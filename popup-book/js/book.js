@@ -88,7 +88,6 @@
       if (s.storyStyle) st.style.cssText = s.storyStyle;
       f.append(st);
     }
-    if (p.folio) f.append(el('div', 'folio', String(p.folio)));
     return f;
   }
 

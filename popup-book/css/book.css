@@ -113,7 +113,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2));color:var(--ui-i
 .popset.up .pop-body.bob{animation:bob2 var(--sw,4.5s) ease-in-out calc(var(--d,0s) + .9s) infinite alternate}
 @keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 @keyframes bob2{from{transform:translateY(0)}to{transform:translateY(-10px)}}
-.pop-shade{position:absolute;opacity:0;background:linear-gradient(180deg,rgba(50,30,10,.34),rgba(50,30,10,.10) 45%,rgba(50,30,10,0));border-radius:4px 4px 50% 50%;transition:opacity .5s linear calc(var(--d,0s) + .25s)}
+.pop-shade{position:absolute;opacity:0;background:radial-gradient(50% 100% at 50% 0%,rgba(50,30,10,.26),rgba(50,30,10,.08) 55%,rgba(50,30,10,0));transition:opacity .5s linear calc(var(--d,0s) + .25s)}
 .popset.up .pop-shade{opacity:1}
 .popset.folding .pop-shade{transition:opacity .2s;opacity:0}
 /* lift-the-flap */

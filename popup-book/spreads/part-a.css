@@ -1,1 +1,20 @@
-/* part a styles */
+/* part a styles: every rule scoped to one of this part's spreads */
+
+/* 1. title */
+.sp-title .story{align-items:center}
+.sp-title .story h2{font-size:86px;line-height:.9;margin:6px 0 12px;color:#3f3160}
+.sp-title .story .chap{font-size:26px}
+.sp-title .ta-plate{position:absolute;left:100px;top:84px;width:400px;height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--noise),#fff8e8;border-radius:26px;border:4px double #8a7bb5;outline:1.5px solid rgba(138,123,181,.55);outline-offset:8px;box-shadow:0 4px 0 rgba(60,40,90,.16),0 12px 26px rgba(60,40,90,.18)}
+.sp-title .ta-k{font:600 30px/1 var(--note);color:#6b5a8f}
+.sp-title .ta-n{font:700 84px/.9 var(--title);color:#3f3160;white-space:nowrap;margin:10px 0 8px}
+.sp-title .ta-d{font:600 28px/1 var(--note);color:#6b5a8f}
+
+/* 2. walmart */
+.sp-walmart .photo img{object-position:center 30%}
+.sp-walmart .photo figcaption{font-size:23px;bottom:2px}
+
+/* 3. lunch: clock hands spin fast (transform only) */
+@keyframes pa-spin{to{transform:rotate(360deg)}}
+.sp-lunch .hand-m{transform-box:view-box;transform-origin:60px 60px;animation:pa-spin 2.8s linear infinite}
+.sp-lunch .hand-h{transform-box:view-box;transform-origin:60px 60px;animation:pa-spin 8s linear infinite}
+@media (prefers-reduced-motion:reduce){.sp-lunch .hand-m,.sp-lunch .hand-h{animation:none}}
