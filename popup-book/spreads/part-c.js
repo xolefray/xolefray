@@ -269,6 +269,7 @@
     id: 'proposal',
     chapter: 'Chapter 9',
     title: 'The Question',
+    storyStyle: 'bottom:196px',
     story: '<p>So on her birthday, he got down on one knee and asked her to spend forever with him &mdash; in front of her and his family.</p>',
     storyOn: 'right',
     sfx: 'sparkle',
