@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Brian &amp; Marlin's Love Story</title>
+<meta name="description" content="Our Love Story: an animated pop-up book from Brian & Marlin.">
+<link rel="stylesheet" href="css/book.css">
+<link rel="stylesheet" href="spreads/part-a.css">
+<link rel="stylesheet" href="spreads/part-b.css">
+<link rel="stylesheet" href="spreads/part-c.css">
+</head>
+<body>
+<div id="app">
+  <div class="sky" aria-hidden="true">
+    <i class="cloud" style="top:8%;--w:260px;--t:140s;--dl:-30s"></i>
+    <i class="cloud" style="top:22%;--w:170px;--t:110s;--dl:-80s"></i>
+    <i class="cloud" style="top:4%;--w:120px;--t:95s;--dl:-10s"></i>
+    <i class="cloud" style="top:62%;--w:210px;--t:160s;--dl:-120s;opacity:.45"></i>
+    <i class="balloon" style="left:7%;top:18%;--c:#e8823a;--dl:-1s"></i>
+    <i class="balloon" style="left:10%;top:24%;--c:#9a8fc0;--dl:-3s;transform:scale(.8)"></i>
+    <i class="balloon" style="right:8%;top:12%;--c:#d9534a;--dl:-2s"></i>
+    <i class="balloon" style="right:5%;top:20%;--c:#5fb39b;--dl:-4s"></i>
+    <i class="star" style="left:12%;top:9%"></i><i class="star" style="left:31%;top:5%"></i><i class="star" style="left:54%;top:12%"></i>
+    <i class="star" style="left:72%;top:6%"></i><i class="star" style="left:88%;top:31%"></i><i class="star" style="left:20%;top:40%"></i>
+    <i class="star" style="left:64%;top:26%"></i><i class="star" style="left:92%;top:9%"></i>
+  </div>
+
+  <main class="area" id="area">
+    <div class="stage closed" id="stage" aria-label="Pop-up book. Tap the right side or swipe left for the next page.">
+      <div class="ground"></div>
+      <div class="book" id="book"></div>
+    </div>
+    <div class="hint" id="hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      Tap the book to open
+    </div>
+  </main>
+
+  <aside class="caption" id="caption" aria-live="polite"></aside>
+
+  <nav class="controls" id="controls" aria-label="Book controls">
+    <button class="btn" id="prev" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="progress"><div class="plabel" id="plabel">Our Love Story</div><div class="dots" id="dots"></div></div>
+    <button class="btn big" id="next" type="button" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="btn" id="auto" type="button" aria-label="Auto-play the story" aria-pressed="false">
+      <svg class="on" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      <svg class="off" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>
+    </button>
+    <button class="btn" id="snd" type="button" aria-label="Music and sound" aria-pressed="true">
+      <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+      <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/></svg>
+    </button>
+  </nav>
+</div>
+
+<script src="js/book.js"></script>
+<script src="spreads/part-a.js"></script>
+<script src="spreads/part-b.js"></script>
+<script src="spreads/part-c.js"></script>
+<script src="spreads/credits.js"></script>
+<script>PopupBook.start();</script>
+</body>
+</html>
