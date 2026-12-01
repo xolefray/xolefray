@@ -51,11 +51,13 @@
     osc: (lt, period = 2, amp = 1, phase = 0) => amp * Math.sin((lt / period + phase) * Math.PI * 2)
   };
 
-  const acts = {};
+  const acts = {}, shotDefs = {};
   let spreads, N, book, stage, leaves, sets, popRecs, castBySpread, T, titleEl, capEl, capFill, lastCapKey = '', lastTitleKey = '';
   let cues = [];
 
   function act(id, def) { acts[id] = def; }
+  // director shots: Movie.shots('walmart', cue => [[lt, target, dur], ...]); target 'page' | 'full' | {on:[names], zoom, dy} | {s,cx,cy}
+  function shots(id, fn) { shotDefs[id] = fn; }
 
   /* ---------------- build ---------------- */
   function collectPops() {
@@ -133,19 +135,28 @@
     t.leafTurn = [t.open];
     for (let j = 1; j < N; j++) t.leafTurn[j] = t.spreads[j - 1] ? t.spreads[j - 1].turn : Infinity;
 
-    // camera keys {t, s, cx, cy}
-    const K2 = t.camKeys, pageX = f => (f === 'left' ? 330 : 930);
-    K2.push({ t: 0, s: CAM.cover0, cx: 630, cy: CAM.coverCy });
-    K2.push({ t: t.open, s: CAM.cover1, cx: 630, cy: CAM.coverCy });
-    t.spreads.forEach((S, i) => {
-      const px = pageX(S.focus), drift = (i % 2 ? -1 : 1) * 14;
-      K2.push({ t: S.land + 0.1, s: CAM.full, cx: 630, cy: CAM.cy });
-      K2.push({ t: S.land + 1.35, s: CAM.page0, cx: px, cy: CAM.cy - 6 });
-      K2.push({ t: S.end, s: CAM.page1, cx: px + drift, cy: CAM.cy - 14 });
-      if (S.turn !== Infinity) K2.push({ t: S.turn + 0.25, s: CAM.full, cx: 630, cy: CAM.cy });
+    // camera shots {t, dur, target, S}: the camera eases from the previous shot's framing into this one over dur
+    const sh = t.shots = [];
+    sh.push({ t: 0, dur: 0.01, target: 'cover' });
+    sh.push({ t: t.open, dur: OPEN_DUR, target: 'full' });
+    t.spreads.forEach(S => {
+      sh.push({ t: S.land + 0.15, dur: 1.1, target: 'page', S });
+      const fn = shotDefs[S.id];
+      if (fn) {
+        const cue = { caps: S.caps.map(c => c.start - S.land), capEnds: S.caps.map(c => c.end - S.land), end: S.end - S.land,
+                      flap: S.flapT == null ? null : S.flapT - S.land, endCard: S === last ? t.endCard.start - S.land : null };
+        fn(Object.assign(cue.caps.slice(), cue)).forEach(([lt, target, dur]) => { if (isFinite(lt)) sh.push({ t: S.land + lt, dur: dur ?? 0.7, target, S }); });
+      }
+      if (S.turn !== Infinity) sh.push({ t: S.end - 0.05, dur: 0.6, target: 'full', S });
     });
-    K2.push({ t: t.endCard.start + 1.4, s: 1.02, cx: last.focus === 'right' ? 800 : 460, cy: CAM.cy - 10 });
-    K2.push({ t: t.duration, s: 1.04, cx: last.focus === 'right' ? 800 : 460, cy: CAM.cy - 12 });
+    if (!shotDefs[last.id] || !sh.some(x => x.S === last && x.t >= t.endCard.start - 0.01))
+      sh.push({ t: t.endCard.start, dur: 1.4, target: { s: 1.02, cx: last.focus === 'right' ? 800 : 460, cy: CAM.cy - 10 }, S: last });
+    sh.sort((x, y) => x.t - y.t);
+    // chapter title card: visible after the page lands, gone before the first close shot (scenery rises into its band)
+    t.spreads.forEach(S => {
+      const firstClose = sh.filter(x => x.S === S && x.target !== 'page' && x.target !== 'full' && x.t > S.land + 0.5).map(x => x.t)[0];
+      S.titleOff = Math.min(S.land + 4.6, firstClose != null ? firstClose + 0.1 : Infinity);
+    });
 
     // sound cues
     cues = [{ t: 0, s: 'music' }, { t: t.open, s: 'open', v: 0.9 }];
@@ -172,14 +183,49 @@
   }
 
   /* ---------------- render ---------------- */
-  function camAt(t) {
-    const k = T.camKeys;
-    if (t <= k[0].t) return k[0];
-    for (let i = 1; i < k.length; i++) if (t <= k[i].t) {
-      const a = k[i - 1], b = k[i], q = E.inOut(clamp((t - a.t) / (b.t - a.t)));
-      return { s: lerp(a.s, b.s, q), cx: lerp(a.cx, b.cx, q), cy: lerp(a.cy, b.cy, q) };
+  let lastCam = { tx: 0, ty: 0, s: 1 };
+  const pageX = f => (f === 'left' ? 330 : 930);
+  function charBox(S, names) {
+    const cast = castBySpread[S.i]; if (!cast) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
+    cast.list.forEach(st => {
+      if (!names.includes(st.name) || !st.vis) return;
+      const r = st.wrap.getBoundingClientRect();
+      const lx0 = (r.left - lastCam.tx) / lastCam.s, lx1 = (r.right - lastCam.tx) / lastCam.s;
+      const ly0 = (r.top - lastCam.ty) / lastCam.s, ly1 = (r.bottom - lastCam.ty) / lastCam.s;
+      const minH = st.ch.h * st.sc * 0.72;                      // while still rising, frame as if standing
+      x0 = Math.min(x0, lx0); x1 = Math.max(x1, lx1); y1 = Math.max(y1, ly1); y0 = Math.min(y0, ly0, ly1 - minH); n++;
+    });
+    return n ? { x0, y0, x1, y1 } : null;
+  }
+  function resolve(shot, t) {
+    const tg = shot.target, S = shot.S;
+    if (tg === 'cover') return { s: lerp(CAM.cover0, CAM.cover1, clamp(t / T.open)), cx: 630, cy: CAM.coverCy };
+    if (tg === 'full') return { s: CAM.full, cx: 630, cy: CAM.cy };
+    if (tg === 'page') {
+      const k = clamp((t - S.land) / Math.max(1, S.end - S.land)), drift = (S.i % 2 ? -1 : 1) * 14;
+      return { s: lerp(CAM.page0, CAM.page1, k), cx: pageX(S.focus) + drift * k, cy: CAM.cy - 6 - 8 * k };
     }
-    return k[k.length - 1];
+    if (tg.on) {
+      const bx = charBox(S, tg.on);
+      if (!bx) return { s: CAM.page1, cx: pageX(S.focus), cy: CAM.cy - 10 };
+      const bw = bx.x1 - bx.x0, bh = bx.y1 - bx.y0;
+      let sc = Math.min(FW * 0.78 / bw, FH * 0.33 / bh) * (tg.zoom || 1);
+      sc = clamp(sc * (1 + 0.012 * clamp(t - shot.t, 0, 4)), 1.15, 3.4);
+      return { s: sc, cx: (bx.x0 + bx.x1) / 2 + (tg.dx || 0), cy: (bx.y0 + bx.y1) / 2 + bh * 0.04 + (tg.dy || 0) };
+    }
+    return { s: tg.s, cx: tg.cx, cy: tg.cy };
+  }
+  function camAt(t) {
+    const sh = T.shots;
+    let k = 0;
+    while (k + 1 < sh.length && sh[k + 1].t <= t) k++;
+    const cur = resolve(sh[k], t);
+    if (k === 0) return cur;
+    const w = E.inOut(clamp((t - sh[k].t) / sh[k].dur));
+    if (w >= 1) return cur;
+    const prev = resolve(sh[k - 1], t);
+    return { s: Math.exp(lerp(Math.log(prev.s), Math.log(cur.s), w)), cx: lerp(prev.cx, cur.cx, w), cy: lerp(prev.cy, cur.cy, w) };
   }
 
   function renderPops(S, recs, t) {
@@ -213,7 +259,7 @@
     cast.list.forEach(st => {
       const rp = st.riseOv != null ? clamp(st.riseOv) : clamp((lt - st.d) / RISE);
       const kk = (st.riseOv != null ? rp : E.back(rp)) * (1 - fq);
-      const vis = !st.hidden && (st.riseOv != null ? st.riseOv > 0.001 : rp > 0) && fq < 0.92;
+      const vis = st.vis = !st.hidden && (st.riseOv != null ? st.riseOv > 0.001 : rp > 0) && fq < 0.92;
       const w = st.ch.w * st.sc, h = st.ch.h * st.sc;
       st.wrap.style.cssText = `left:${(st.x - w / 2).toFixed(1)}px;top:${(st.y - h).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;opacity:${vis ? 1 : 0};transform:rotateX(${(-st.stand * kk).toFixed(2)}deg)`;
       st.ch.el.style.transform = `scale(${st.sc})`;
@@ -234,7 +280,7 @@
     else T.spreads.forEach(S => {
       if (t >= S.land + (S.i === 0 ? 0 : 0.25) && t < S.fold + 0.1) {
         const fin = S.i === 0 ? 1 : clamp((t - S.land - 0.25) / 0.45);   // first spread keeps the cover's title (same words): no dip
-        const a = fin * (1 - clamp((t - S.fold + 0.3) / 0.4));
+        const a = fin * (1 - clamp((t - S.fold + 0.3) / 0.4)) * (1 - clamp((t - S.titleOff) / 0.4));
         if (a > 0) { title = { chapter: S.s.chapter || '', title: S.s.title || '' }; top = a; }
       }
     });
@@ -284,7 +330,8 @@
     });
     // camera
     const c = camAt(t);
-    stage.style.transform = `translate(${(ANCHOR.x - c.cx * c.s).toFixed(2)}px, ${(ANCHOR.y - c.cy * c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`;
+    lastCam = { tx: ANCHOR.x - c.cx * c.s, ty: ANCHOR.y - c.cy * c.s, s: c.s };
+    stage.style.transform = `translate(${lastCam.tx.toFixed(2)}px, ${lastCam.ty.toFixed(2)}px) scale(${c.s.toFixed(4)})`;
     renderOverlays(t);
     // CSS loop animations (clouds, balloons, clock hands...) locked to t
     document.getAnimations().forEach(a => { try { a.pause(); a.currentTime = t * 1000; } catch (e) {} });
@@ -302,6 +349,7 @@
     sets = [...book.querySelectorAll('.popset')];
     collectPops(); buildCast(); buildOverlays();
     T = buildTimeline();
+    stage.style.transform = 'translate(0px, 0px) scale(1)';   // matches lastCam's initial value (needed by charBox)
     render(0);
   }
 
@@ -309,7 +357,7 @@
   function at(id, lt) { const S = T.spreads.find(s => s.id === id); return S ? S.land + lt : null; }
 
   window.Movie = {
-    act, init, render, at, K, FPS, W: FW, H: FH,
+    act, shots, init, render, at, K, FPS, W: FW, H: FH,
     get duration() { return T.duration; },
     get cues() { return cues; },
     get timeline() { return T.spreads.map(S => ({ id: S.id, land: +S.land.toFixed(3), end: +S.end.toFixed(3), turn: S.turn === Infinity ? null : +S.turn.toFixed(3), focus: S.focus, flap: S.flapT, caps: S.caps.map(c => ({ t: strip(c.t), start: +(c.start - S.land).toFixed(2), end: +(c.end - S.land).toFixed(2) })) })); },

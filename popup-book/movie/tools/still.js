@@ -17,7 +17,13 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
   await p.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));
   const list = [];
   for (const s of specs) {
-    if (/@all$/.test(s)) {
+    if (/@caps$/.test(s)) {
+      const id = s.split('@')[0];
+      const info = await p.evaluate(id => Movie.timeline.find(x => x.id === id), id);
+      if (!info) { errs.push('unknown spread ' + id); continue; }
+      list.push([`${id}@0.6`, info.land + 0.6]);
+      info.caps.forEach((c, i) => list.push([`${id}#${i}@${(c.start + 0.9).toFixed(1)}`, info.land + c.start + 0.9]));
+    } else if (/@all$/.test(s)) {
       const id = s.split('@')[0];
       const info = await p.evaluate(id => Movie.timeline.find(x => x.id === id), id);
       if (!info) { errs.push('unknown spread ' + id); continue; }
