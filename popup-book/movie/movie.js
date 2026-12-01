@@ -124,6 +124,7 @@
       const end = (caps.length ? caps[caps.length - 1].end : land + 3.5) + END_HOLD;
       const flapCap = caps.find(c => c.flap);
       const S = { i, id: s.id, s, land, caps, end, fold: end, turn: end + 0.22, flapT: flapCap ? flapCap.start - 0.15 : null,
+                  hasFilmPage: !!document.querySelector('.film-page.sp-' + s.id) && ((s.storyOn || 'left') !== (s.focus || ((s.storyOn || 'left') === 'left' ? 'right' : 'left'))),
                   focus: s.focus || ((s.storyOn || 'left') === 'left' ? 'right' : 'left') };
       t.spreads.push(S);
       land = S.turn + TURN;
@@ -140,7 +141,10 @@
     sh.push({ t: 0, dur: 0.01, target: 'cover' });
     sh.push({ t: t.open, dur: OPEN_DUR, target: 'full' });
     t.spreads.forEach(S => {
-      sh.push({ t: S.land + 0.15, dur: 1.1, target: 'page', S });
+      if (S.hasFilmPage) {                                    // open on the (former text) pop-up page, then pan to the scene
+        sh.push({ t: S.land + 0.15, dur: 1.1, target: 'other', S });
+        sh.push({ t: S.land + 2.2, dur: 1.0, target: 'page', S });
+      } else sh.push({ t: S.land + 0.15, dur: 1.1, target: 'page', S });
       const fn = shotDefs[S.id];
       if (fn) {
         const cue = { caps: S.caps.map(c => c.start - S.land), capEnds: S.caps.map(c => c.end - S.land), end: S.end - S.land,
@@ -202,6 +206,10 @@
     const tg = shot.target, S = shot.S;
     if (tg === 'cover') return { s: lerp(CAM.cover0, CAM.cover1, clamp(t / T.open)), cx: 630, cy: CAM.coverCy };
     if (tg === 'full') return { s: CAM.full, cx: 630, cy: CAM.cy };
+    if (tg === 'other') {
+      const side = (S.s.storyOn || 'left');
+      return { s: CAM.page0, cx: pageX(side), cy: CAM.cy - 6 };
+    }
     if (tg === 'page') {
       const k = clamp((t - S.land) / Math.max(1, S.end - S.land)), drift = (S.i % 2 ? -1 : 1) * 14;
       return { s: lerp(CAM.page0, CAM.page1, k), cx: pageX(S.focus) + drift * k, cy: CAM.cy - 6 - 8 * k };

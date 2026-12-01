@@ -7,7 +7,8 @@
   const TURN = 1100, TURN_FAST = 320;   // ms, must match .leaf transition in CSS
   const OPEN = { tilt: 36, ty: 70, zoom: 1, shift: 0 };
   const CLOSED = { tilt: 10, ty: -28, zoom: 1.3 };
-  const spreads = [];
+  const spreads = [], filmPages = {};
+  const filmMode = () => document.body.classList.contains('movie');
   let credits = '';
   const q = new URLSearchParams(location.search);
   const $ = (s, r = document) => r.querySelector(s);
@@ -81,9 +82,18 @@
     }
     const s = p.s, pos = p.kind;
     f.classList.add('page', 'sp-' + s.id, 'page-' + pos);
+    // film mode: the text page becomes a second pop-up scene (PopupBook.filmPage), no story card
+    const fp = filmMode() && filmPages[s.id], storyPage = (s.storyOn || 'left') === pos;
+    if (fp && storyPage) {
+      f.classList.add('film-page');
+      if (fp.bg) f.style.background = fp.bg;
+      if (fp.keepArt) f.append(el('div', 'art', s[pos] || ''));
+      f.append(el('div', 'art film-art', fp.art || ''));
+      return f;
+    }
     const bg = s[pos + 'Bg']; if (bg) f.style.background = bg;
     f.append(el('div', 'art', s[pos] || ''));
-    if ((s.storyOn || 'left') === pos && (s.title || s.story)) {
+    if (storyPage && (s.title || s.story)) {
       const st = el('div', 'story', storyHTML(s));
       if (s.storyStyle) st.style.cssText = s.storyStyle;
       f.append(st);
@@ -133,7 +143,8 @@
     layer.style.setProperty('--pz', (N * 0.6 + 4).toFixed(1) + 'px');
     spreads.forEach(s => {
       const set = el('div', 'popset sp-' + s.id);
-      (s.pops || []).forEach((p, k) => set.append(popEl(p, k, set)));
+      const fp = filmMode() && filmPages[s.id];
+      (s.pops || []).concat(fp && fp.pops ? fp.pops : []).forEach((p, k) => set.append(popEl(p, k, set)));
       layer.append(set); sets.push(set);
     });
     spin.append(layer);
@@ -382,6 +393,8 @@
 
   window.PopupBook = {
     addSpread: def => { spreads.push(def); },
+    // film-only replacement for a spread's text page: { art, pops, bg, keepArt }
+    filmPage: (id, def) => { filmPages[id] = def; },
     setCredits: html => { credits = html; },
     start,
     go: n => userGo(n),
