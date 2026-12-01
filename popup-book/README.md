@@ -14,23 +14,27 @@ Controls: tap the right side of the book / swipe left / → for the next page; l
 back; the dots jump to a page; ▶ auto-plays the whole story (good on a TV); the note button mutes music
 and sounds. Some notes are lift-the-flaps: tap them. On phones the story text appears under the book.
 
-## The movie (vertical 1080×1920 video)
-`dist/our-love-story-movie.mp4` is the non-interactive film of the book: the cover opens, pages turn, pieces pop up,
-paper-cut Brian, Marlin, her sister, Oliver and Cherry act out each page, and captions tell the story (3:51, 30 fps,
-music + page-turn/pop sounds, mastered to -14 LUFS).
+## The movie
+A non-interactive film of the book: the cover opens, each page turns slowly, the paper scenery pops up on both pages,
+and paper-cut Brian, Marlin, her sister, Oliver and Cherry act out the story line by line while captions tell it.
+The camera stays on the whole open book; the book closes at the end. Music + page-turn/pop sounds, -14 LUFS.
+The newest cut is delivered separately; `dist/our-love-story-movie.mp4` here is an older version.
 
 Everything is rendered from code, frame by frame (`movie/`):
 * `movie/script.js`: the on-screen captions (your words, chunked) and the end card.
-* `movie/chars.js`: the paper-cut character rig and outfits (`movie/castsheet.html` shows every pose).
-* `movie/acts-a.js`, `acts-b.js`, `acts-c.js`: what the characters do on each spread, timed to the captions.
-* `movie/shots.js`: the camera (close-ups and two-shots that follow the characters).
-* `movie/movie.js`: the timeline engine.
+* `movie/chars.js`: the paper-cut characters, outfits and movable props (`movie/castsheet.html` shows every pose).
+* `movie/acts-a.js`, `acts-b.js`, `acts-c.js`: what the characters do on each spread, timed to the captions
+  (`movie/ACTS.md` explains the stage and the API).
+* `movie/pages-*.js`: the pop-up scenes that replace the book's text pages in the film.
+* `movie/tweaks.js`: film-only changes to the book's pieces (notes and some photos removed, photos moved back).
+* `movie/movie.js`: the timeline engine (pacing constants at the top).
 
-Re-render after an edit (needs Node + Playwright + ffmpeg):
+Render (needs Node + Playwright + ffmpeg):
 ```
-node movie/tools/still.js /tmp/stills walmart@caps --sheet check   # preview one spread, one frame per caption
-node movie/tools/render.js /tmp/film --workers 4                    # all frames -> video.mp4 (~10 min)
-python3 movie/tools/mix.py /tmp/film                                # music + sound effects -> movie.mp4
+node movie/tools/still.js /tmp/stills walmart@caps --book --sheet check   # preview one spread, one frame per caption
+node movie/tools/render.js /tmp/film --workers 4                           # vertical 1080x1920 -> video.mp4 (~25 min)
+node movie/tools/render.js /tmp/film-wide --workers 4 --wide               # landscape 1920x1080
+python3 movie/tools/mix.py /tmp/film                                       # music + sound effects -> movie.mp4
 ```
 
 ## Edit it
