@@ -211,7 +211,11 @@
                 extraTorso: `<path d="M42 84 Q42 80 49 79 L56 79 L60 150 L42 150 Z" fill="#b07a45" ${S}/><path d="M88 84 Q88 80 81 79 L74 79 L70 150 L88 150 Z" fill="#b07a45" ${S}/>
                              <path d="M56 79 L65 92 L74 79 Z" fill="#15171a" ${S}/>
                              <path d="M50 80 L58 80 L64 104 L50 100 Z" fill="#8f5f36" ${S}/><path d="M80 80 L72 80 L66 104 L80 100 Z" fill="#8f5f36" ${S}/>
-                             <path d="M65 92 L65 150" stroke="#15171a" stroke-width="3"/>` }
+                             <path d="M65 92 L65 150" stroke="#15171a" stroke-width="3"/>` },
+      wedding: { shirt: '#f6f4ee', sleeve: '#f6f4ee', pants: '#c8b08a', shoes: '#7a5236', shortSleeve: true,
+                 collar: `<path d="M55 78 L65 90 L75 78" fill="#f6f4ee" ${S}/>`,
+                 extraTorso: `<path d="M65 90 L65 146" stroke="#c9c3b5" stroke-width="1.4"/><circle cx="65" cy="104" r="1.3" fill="#c9c3b5"/><circle cx="65" cy="120" r="1.3" fill="#c9c3b5"/><circle cx="65" cy="136" r="1.3" fill="#c9c3b5"/>
+                              <path d="M50 92 Q53 86 57 92 Q53 96 50 92Z" fill="#f2a7b8" ${S}/><path d="M53.5 93 L53.5 100" stroke="#7cae5a" stroke-width="2"/>` }
     }
   };
 

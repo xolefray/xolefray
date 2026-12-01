@@ -67,4 +67,33 @@
     [c[5], { on: ['marlin', 'cherry'], zoom: 0.95 }, 0.6],
     [c[6], 'page', 0.7]
   ]);
+  S('japan', c => [
+    [c[1], close('marlin', 0.9), 0.6],
+    [c[2], 'page', 0.7],
+    [c[3], two, 0.6],
+    [c[4], close('brian', 0.85), 0.45],
+    [c[5], close('marlin', 0.8), 0.4]
+  ]);
+
+  S('proposal', c => [
+    [c[1], close('brian', 0.85), 0.5],
+    [c[2], close('marlin', 0.85), 0.4],
+    [c[3], 'page', 0.7],
+    [c[4], { on: ['brian', 'marlin'], zoom: 1.0 }, 0.45]
+  ]);
+
+  S('date', c => [
+    [c[4], { on: ['brian', 'marlin'], zoom: 1.12 }, 0.9],
+    [c[7], 'page', 0.7],
+    [c[8], { on: ['brian', 'marlin'], zoom: 1.05 }, 0.5]
+  ]);
+
+  const pair = ['bV', 'bC', 'bP', 'mV', 'mC', 'mW'];
+  S('next', c => [
+    [c[1], { on: ['oliver', 'cherry'], zoom: 0.85 }, 0.6],
+    [c[2], { on: pair, zoom: 1.0 }, 0.6],
+    [c[5], 'page', 0.7],
+    [c[7], { on: pair, zoom: 1.08 }, 0.6],
+    [c.endCard + 0.2, { on: pair.concat(['oliver', 'cherry']), zoom: 0.92 }, 1.4]
+  ]);
 })();

@@ -124,7 +124,7 @@
   Movie.act('date', {
     cast: {
       // no wedding suit exists for brian in chars.js: 'party' is the formal stand-in
-      brian:  { who: 'brian',  outfit: 'party',   x: 640,  y: 396, scale: 0.95, d: 0.5 },
+      brian:  { who: 'brian',  outfit: 'wedding', x: 640,  y: 396, scale: 0.95, d: 0.5 },
       marlin: { who: 'marlin', outfit: 'wedding', x: 1150, y: 396, scale: 0.93, d: 0.65 }
     },
     frame(lt, C, cue, K) {
@@ -185,7 +185,7 @@
       // outfit recap: one entry per outfit, paper-flipped in and out at the same spot
       bV: { who: 'brian',  outfit: 'vest',   x: 660,  y: 384, scale: 0.95 },
       bC: { who: 'brian',  outfit: 'casual', x: 660,  y: 384, scale: 0.95 },
-      bP: { who: 'brian',  outfit: 'party',  x: 660,  y: 384, scale: 0.95 },   // no wedding suit: formal stand-in
+      bP: { who: 'brian',  outfit: 'wedding', x: 660,  y: 384, scale: 0.95 },
       mV: { who: 'marlin', outfit: 'vest',   x: 1140, y: 384, scale: 0.93 },
       mC: { who: 'marlin', outfit: 'casual', x: 1140, y: 384, scale: 0.93 },
       mW: { who: 'marlin', outfit: 'wedding', x: 1140, y: 384, scale: 0.93 },
@@ -239,13 +239,21 @@
         bob: -Math.abs(K.osc(lt, 0.5, 4)) * (lt >= c[1] ? 1 : 0)
       });
 
+      // before the kiss the couple walks together, behind the dogs (director's patch)
+      const together = K.seg(lt, c[6] + 1.0, c[7] + 0.7);
+      const bx = K.lerp(660, 845, together), mx = K.lerp(1140, 958, together);
+      if (together > 0 && together < 1) {
+        const wb = K.walk(lt, 1, 1), wm = K.walk(lt + 0.3, 1, -1);
+        Object.assign(brianPose, { liftL: wb.liftL, liftR: wb.liftR, legL: wb.legL, legR: wb.legR, bob: brianPose.bob + wb.bob });
+        Object.assign(marlinPose, { liftL: wm.liftL, liftR: wm.liftR, legL: wm.legL, legR: wm.legR, bob: marlinPose.bob + wm.bob });
+      }
       // paper-flip outfits (vest / casual / wedding) at the same spot
       C.bV.at(660, 384).rise(rVest).pose(brianPose);
       C.bC.at(660, 384).rise(rCas).pose(brianPose);
-      C.bP.at(660, 384).rise(rWed).pose(brianPose);
+      C.bP.at(bx, 380).rise(rWed).pose(brianPose);
       C.mV.at(1140, 384).rise(rVest).pose(marlinPose);
       C.mC.at(1140, 384).rise(rCas).pose(marlinPose);
-      C.mW.at(1140, 384).rise(rWed).pose(marlinPose);
+      C.mW.at(mx, 380).rise(rWed).pose(marlinPose);
 
       // dog parents: pop up at caps[1], stay to the end
       C.oliver.at(790, 392).rise(K.seg(lt, c[1], c[1] + 0.5, K.ease.back)).pose(dogPose(true));
