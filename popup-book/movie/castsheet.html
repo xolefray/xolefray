@@ -1,0 +1,53 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Cast sheet</title>
+<link rel="stylesheet" href="../css/book.css">
+<style>
+body{overflow:auto;background:#efe2c8;font:14px var(--hand);color:#3b2a20;padding:16px;user-select:auto}
+h2{font:700 34px var(--title);margin:18px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.cell{background:var(--noise),#f7efdf;border-radius:8px;padding:8px 8px 4px;text-align:center}
+.cell .stage2{position:relative;display:flex;align-items:flex-end;justify-content:center;width:170px;height:250px}
+.char{position:relative;flex:none}
+</style></head>
+<body>
+<div id="sheet"></div>
+<script src="chars.js"></script>
+<script>
+// ?who=brian,marlin  &outfits=1  (default: everyone, every outfit, a row of poses)
+Cast.installDefs();
+const q = new URLSearchParams(location.search);
+const who = (q.get('who') || Object.keys(Cast.defs).join(',')).split(',');
+const POSES = [
+  ['stand', {}],
+  ['wave', { armR: 150, mouth: 'grin', head: 6 }],
+  ['walk A', Cast.walk(0.15)],
+  ['walk B', Cast.walk(0.47)],
+  ['cheer', { armL: 160, armR: 160, mouth: 'grin', bob: -10 }],
+  ['kneel+ring', { kneel: 1, armR: 70, prop: 'ringbox', mouth: 'smile', head: -6 }],
+  ['sit+popcorn', { sit: 1, armR: 40, prop: 'popcorn', look: 1 }],
+  ['phone o!', { armR: 120, prop: 'phone', mouth: 'o' }],
+  ['sick', { mouth: 'sick', lean: 6, armL: -30, armR: -30, blink: .5 }],
+  ['kiss', { mouth: 'kiss', blink: 1, lean: 8, head: 12, blush: 1 }],
+  ['box', { box: true, mouth: 'smile', look: -1 }],
+  ['keys', { armR: 60, prop: 'keys', mouth: 'smile', head: 4 }],
+  ['ticket', { armR: 60, prop: 'ticket', mouth: 'grin' }],
+  ['camera', { armR: 60, prop: 'camera', mouth: 'smile', look: 1 }],
+  ['flip wave', { flip: true, armR: 120, mouth: 'smile' }]
+];
+const sheet = document.getElementById('sheet');
+for (const w of who) {
+  const d = Cast.defs[w]; if (!d) continue;
+  const outfits = d.outfits ? Object.keys(d.outfits) : ['default'];
+  for (const of of outfits) {
+    const h = document.createElement('h2'); h.textContent = w + ' · ' + of; sheet.appendChild(h);
+    const row = document.createElement('div'); row.className = 'row'; sheet.appendChild(row);
+    const poses = d.poses || POSES;
+    for (const [name, p] of poses) {
+      const c = document.createElement('div'); c.className = 'cell';
+      const st = document.createElement('div'); st.className = 'stage2';
+      const ch = Cast.make(w, of); ch.pose(p); st.appendChild(ch.el);
+      c.appendChild(st); const l = document.createElement('div'); l.textContent = name; c.appendChild(l); row.appendChild(c);
+    }
+  }
+}
+</script></body></html>

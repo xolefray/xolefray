@@ -1,0 +1,27 @@
+/* Movie mode: fixed 1080x1920 frame, no transitions (every frame is set from the timeline). */
+.movie *,.movie *::before,.movie *::after{transition:none!important}
+.movie .controls,.movie .hint,.movie .caption,.movie .flap-hint{display:none!important}
+.movie #app{width:1080px;height:1920px}
+.movie .area{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+.movie .stage{left:0;top:0;margin:0;transform-origin:0 0;cursor:default}
+.movie .face::before{opacity:var(--shade,0)!important}
+.movie .ground{transform:none!important}
+.movie .board{transition:none}
+.movie .sky .cloud{opacity:.85}
+.movie .pop-char{position:absolute;transform-origin:50% 100%;transform-style:preserve-3d}
+.movie .pop-char>.char{position:absolute;left:0;top:0;transform-origin:0 0}
+.char-shade{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(50,30,10,.38),rgba(50,30,10,0))}
+
+/* title band (top) */
+#mv-title{position:absolute;left:60px;right:60px;top:168px;text-align:center;pointer-events:none}
+.mv-chap{font:600 50px/1 var(--note);color:#b0603a;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+.mv-ttl{font:700 118px/.92 var(--title);color:#3b2a20;letter-spacing:.01em;text-shadow:0 3px 0 rgba(255,255,255,.75),0 0 24px rgba(255,255,255,.55)}
+
+/* caption band (lower middle): bold white, thick dark outline */
+#mv-cap{position:absolute;left:56px;right:56px;top:1118px;height:240px;display:flex;align-items:center;justify-content:center;pointer-events:none;transform-origin:50% 50%}
+.mv-cap-in{position:relative;text-align:center;font:700 70px/1.14 var(--hand);max-width:968px}
+.mv-stroke,.mv-fill{display:block}
+.mv-stroke{position:absolute;inset:0;color:#2a1c14;-webkit-text-stroke:16px #2a1c14}
+.mv-fill{position:relative;color:#fff}
+#mv-cap.end .mv-cap-in{font:700 104px/1 var(--title)}
+#mv-cap.end .mv-fill{color:#ffe08a}

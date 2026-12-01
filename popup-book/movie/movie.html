@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>Our Love Story (movie)</title>
+<link rel="stylesheet" href="css/book.css">
+<link rel="stylesheet" href="spreads/part-a.css">
+<link rel="stylesheet" href="spreads/part-b.css">
+<link rel="stylesheet" href="spreads/part-c.css">
+<link rel="stylesheet" href="movie/movie.css">
+</head>
+<body>
+<div id="app">
+  <div class="sky" aria-hidden="true">
+    <i class="cloud" style="top:5%;--w:300px;--t:140s;--dl:-30s"></i>
+    <i class="cloud" style="top:12%;--w:200px;--t:110s;--dl:-80s"></i>
+    <i class="cloud" style="top:70%;--w:260px;--t:160s;--dl:-120s"></i>
+    <i class="cloud" style="top:83%;--w:180px;--t:120s;--dl:-60s"></i>
+    <i class="cloud" style="top:92%;--w:320px;--t:180s;--dl:-10s"></i>
+    <i class="balloon" style="left:6%;top:76%;--c:#e8823a;--dl:-1s"></i>
+    <i class="balloon" style="left:12%;top:80%;--c:#9a8fc0;--dl:-3s"></i>
+    <i class="balloon" style="right:7%;top:74%;--c:#d9534a;--dl:-2s"></i>
+    <i class="balloon" style="right:13%;top:79%;--c:#5fb39b;--dl:-4s"></i>
+  </div>
+  <main class="area" id="area">
+    <div class="stage closed" id="stage"><div class="ground"></div><div class="book" id="book"></div></div>
+    <div class="hint" id="hint"></div>
+  </main>
+  <aside class="caption" id="caption"></aside>
+  <nav class="controls" id="controls"><button id="prev"></button><div id="plabel"></div><div id="dots"></div><button id="next"></button><button id="auto"></button><button id="snd"></button></nav>
+</div>
+<script src="js/book.js"></script>
+<script src="spreads/part-a.js"></script>
+<script src="spreads/part-b.js"></script>
+<script src="spreads/part-c.js"></script>
+<script src="spreads/credits.js"></script>
+<script src="movie/chars.js"></script>
+<script src="movie/script.js"></script>
+<script src="movie/movie.js"></script>
+<script src="movie/acts-a.js"></script>
+<script src="movie/acts-b.js"></script>
+<script src="movie/acts-c.js"></script>
+<script>Movie.init();</script>
+</body>
+</html>
