@@ -15,10 +15,10 @@
   const FW = WIDE ? 1920 : 1080, FH = WIDE ? 1080 : 1920, FPS = 30;
   const TURN = 2.3, OPEN_DUR = 2.8, CLOSE_DUR = 2.8, FOLD = 0.75, RISE = 1.0;
   const CAP_LEAD = 1.9, END_HOLD = 1.0, GAP = 0.14, COVER_HOLD = 3.0, BACK_HOLD = 4.5, END_CARD = 3.6;
-  const CLOSED = { tilt: 12, ty: -10, zoom: 1.3 };
+  const CLOSED = { tilt: 12, ty: -10, zoom: 1.2 };
   const OPEN = { tilt: 36, ty: 70, zoom: 1 };
-  const CAM = WIDE ? { full: 1.34, cover: 1.2, cx: 630, cy: 330, coverCy: 340, ax: 960, ay: 575 }
-                   : { full: 0.815, cover: 1.0, cx: 630, cy: 330, coverCy: 350, ax: 540, ay: 915 };
+  const CAM = WIDE ? { full: 1.34, cover: 1.08, cx: 630, cy: 330, coverCy: 332, ax: 960, ay: 575 }
+                   : { full: 0.815, cover: 0.98, cx: 630, cy: 330, coverCy: 276, ax: 540, ay: 915 };
   const CHAR = { stand: 78, scale: 1.2, stretch: 1.1 };      // characters stand parallel to the scenery, a bit oversized
   const LANE_BACK = 372, PAD = 60;                                       // nothing but characters stands in front of this line
 
@@ -259,8 +259,10 @@
     if (cast.def.frame) cast.def.frame(lt, cast.C, cue, K);
     const leashes = [];
     cast.list.forEach(st => {
-      const rp = st.riseOv != null ? clamp(st.riseOv) : clamp((lt - st.d) / RISE);
-      const kk = (st.riseOv != null ? rp : E.back(rp)) * (1 - fq);
+      // characters never stand before the page has landed: act-driven rises are gated by a landing pop
+      const gate = clamp((lt - 0.45) / 0.8);
+      const rp = st.riseOv != null ? clamp(st.riseOv) * Math.min(1, gate * 4) : clamp((lt - st.d) / RISE);
+      const kk = (st.riseOv != null ? clamp(st.riseOv) * E.back(gate) : E.back(rp)) * (1 - fq);
       const vis = st.vis = !st.hidden && rp > 0.001;
       const g = st.sc * CHAR.scale, sy = st.human ? CHAR.stretch : 1;
       const w = st.ch.w * g, h = st.ch.h * g * sy;
