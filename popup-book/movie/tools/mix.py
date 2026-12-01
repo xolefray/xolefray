@@ -74,10 +74,10 @@ def main():
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', str(raw)], input=pcm, check=True)
 
     # two-pass loudnorm to -14 LUFS / -1 dBTP
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', str(raw), '-af', 'loudnorm=I=-14:TP=-1:LRA=11:print_format=json', '-f', 'null', '-'],
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', str(raw), '-af', 'loudnorm=I=-14:TP=-1.6:LRA=11:print_format=json', '-f', 'null', '-'],
                        capture_output=True, text=True)
     js = json.loads(r.stderr[r.stderr.rindex('{'):r.stderr.rindex('}') + 1])
-    af = ('loudnorm=I=-14:TP=-1:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:'
+    af = ('loudnorm=I=-14:TP=-1.6:LRA=11:measured_I={input_i}:measured_TP={input_tp}:measured_LRA={input_lra}:'
           'measured_thresh={input_thresh}:offset={target_offset}:linear=true').format(**js)
     wav = d / 'soundtrack.wav'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-af', af, '-ar', str(SR), str(wav)], check=True)
