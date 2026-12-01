@@ -203,10 +203,9 @@
                 <path d="M49 6 Q52 14 51 22" fill="none" stroke="#5b4a40" stroke-width="1.6" stroke-linecap="round"/>
                 <path d="M56 14 Q68 3 86 6 M55 21 Q70 10 92 15 M60 25 Q76 17 93 26" fill="none" stroke="#3f322b" stroke-width="1.7" stroke-linecap="round"/>
                 <path d="M57 9 Q66 2 78 2 M41 22 Q44 15 48 11" fill="none" stroke="#b9b3ad" stroke-width="2" stroke-linecap="round" opacity=".9"/>`,
-    extraFace: `<path d="M41 54 Q44 71 65 76 Q86 71 89 54 Q82 66 65 66 Q48 66 41 54 Z" fill="#4e3b2f" opacity=".2"/>
-                <path d="M57 57.6 Q61 55.4 65 56.4 Q69 55.4 73 57.6 Q69 58.8 65 58.1 Q61 58.8 57 57.6 Z" fill="#2a1f19" stroke="#2a1f19" stroke-width="1.2" stroke-linejoin="round"/>
-                <path d="M57.6 58.6 Q57 64 59.6 68.4 M72.4 58.6 Q73 64 70.4 68.4" fill="none" stroke="#2a1f19" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
-                <path d="M59 68 Q65 74.5 71 68 Q72 72.5 68 74.8 Q65 76.2 62 74.8 Q58 72.5 59 68 Z" fill="#2a1f19" opacity=".88"/>`,
+    extraFace: `<path d="M40 51 Q42 72 65 77.5 Q88 72 90 51 Q87 60 80 63.5 Q74 65 70 61.6 Q65 60.2 60 61.6 Q56 65 50 63.5 Q43 60 40 51 Z" fill="#4a382d" opacity=".3"/>
+                <path d="M55.5 57.2 Q60.5 54.2 65 55.6 Q69.5 54.2 74.5 57.2 Q72 58.2 68 57.8 Q65 57.4 62 57.8 Q58 58.2 55.5 57.2 Z" fill="#3a2b23" opacity=".55"/>
+                <path d="M41 52 Q43 71 65 77 Q87 71 89 52" fill="none" stroke="#3a2b23" stroke-width="1.6" opacity=".35"/>`,
     outfits: {
       casual: { shirt: '#3d5a80', sleeve: '#3d5a80', pants: '#2b2f3a', shoes: '#4a3426' },
       vest: { shirt: '#8a8f98', sleeve: '#8a8f98', pants: '#b99d74', shoes: '#4a3426', shortSleeve: true, extraTorso: vest('BRIAN') },
@@ -424,7 +423,8 @@
     const el = document.createElement('div');
     el.className = 'char char-' + who;
     el.style.width = d.w + 'px'; el.style.height = d.h + 'px';
-    el.innerHTML = `<svg viewBox="0 0 ${d.w} ${d.h}" width="${d.w}" height="${d.h}" overflow="visible" style="filter:url(#cut-edge)">${d.build(outfit || d.defaultOutfit, opts || {})}</svg>`;
+    const P = 60;   // padding so raised arms / tails stay inside the SVG box (overflow:visible SVGs get culled by Chrome at high zoom)
+    el.innerHTML = `<svg viewBox="${-P} ${-P} ${d.w + 2 * P} ${d.h + 2 * P}" width="${d.w + 2 * P}" height="${d.h + 2 * P}" overflow="hidden" style="position:absolute;left:${-P}px;top:${-P}px;overflow:hidden;filter:url(#cut-edge)">${d.build(outfit || d.defaultOutfit, opts || {})}</svg>`;
     const parts = {};
     el.querySelectorAll('[data-part]').forEach(g => { parts[g.dataset.part] = g; });
     const api = { el, who, w: d.w, h: d.h, parts, pose: p => { d.pose(parts, p || {}); return api; } };

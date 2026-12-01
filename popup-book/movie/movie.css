@@ -25,3 +25,6 @@
 .mv-fill{position:relative;color:#fff}
 #mv-cap.end .mv-cap-in{font:700 104px/1 var(--title)}
 #mv-cap.end .mv-fill{color:#ffe08a}
+
+/* Chrome culls inline SVGs with overflow:visible inside 3D layers at high zoom: clip every SVG in the film to its box */
+.movie .area svg{overflow:hidden!important}
