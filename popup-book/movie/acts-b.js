@@ -1,239 +1,308 @@
-// acts b: written by its choreographer
+// acts b: written by its choreographer (v4: the whole book, every caption acted out literally)
 (() => {
   'use strict';
+  // helpers (this file only)
+  const mix = (a, b, k) => a + (b - a) * k;
+  const lin = t => t;                                  // linear ease for walks (steady speed)
+  const near = (a, b) => Math.max(0, 1 - Math.abs(a - b) / 120);   // 0..1: two people overlapping in depth
+  // a mirrored figure (flip:true) turns its eyes too, so look is written in viewer terms
+  const lk = (v, flip) => (flip ? -v : v);
 
-  /* ---------- ACT movies: the cinema, four seats ---------- */
+  /* ---------- ACT movies: the lobby, then four seats in the theatre ---------- */
   Movie.act('movies', {
     cast: {
-      brian:  { who: 'brian',  outfit: 'casual', x: 690,  y: 250, scale: 0.95, d: 0.5 },
-      marlin: { who: 'marlin', outfit: 'casual', x: 1100, y: 250, scale: 0.92, d: 0.7 }
+      brian:  { who: 'brian',  outfit: 'casual', x: 470, y: 396 },
+      marlin: { who: 'marlin', outfit: 'casual', x: 60,  y: 396 }
     },
     frame(lt, C, cue, K) {
-      const c = cue.caps, a = c[2], b = c[3], d = c[4], e = c[5], f = c[6];
-      const seated = { sit: 1 };
+      const c = cue.caps, seg = K.seg, back = K.ease.back;
+      const seated = lt >= c[5] + 0.45;                          // folded flat in the lobby, risen in the theatre
+      const fold = seg(lt, c[5], c[5] + 0.4);
+      const riseSeated = seg(lt, c[5] + 0.5, c[5] + 1.0, back);
+      const shrug = seg(lt, c[5] + 1.4, c[5] + 1.8);
+      const wv = seg(lt, c[6], c[6] + 0.3);
+      const wave = K.wave(lt, 140, 18, 1.1);
 
-      // Brian: watches the screen, smiles; waves back at caption 4; leans in and shrugs at 5; cheers at 6
-      const bcheer = K.seg(lt, f, f + 0.4);
-      const bshrug = K.seg(lt, e, e + 0.45);
-      const bWave = lt >= d && lt < e;
-      C.brian.pose({
-        ...seated,
-        mouth: lt >= d ? 'grin' : 'smile',
-        head: -3 + K.osc(lt, 4.2, 1.6),
-        look: lt >= e - 0.2 ? 1 : 0,
-        lean: 8 * K.seg(lt, e, e + 0.9),
-        armR: bWave ? K.wave(lt) : lt >= e ? 40 * bshrug + bcheer * (K.wave(lt, 60, 18, 0.7) - 40) : 0,
-        armL: lt >= e ? 40 * bshrug : 0,
-        blush: K.seg(lt, f, f + 0.6) * 0.3
-      });
+      /* Brian: waits with the tickets, then reaches across to hand one to Marlin */
+      const osc = K.osc(lt, 1.3, 7);
+      const s4 = seg(lt, c[4], c[4] + 0.8);
+      const relax = seg(lt, c[4] + 0.8, c[4] + 1.4);
+      const wavL = seg(lt, c[4] + 0.1, c[4] + 0.5);
+      let bx = 470, by = 396, brise, bp;
+      if (!seated) {
+        brise = (1 - fold) * seg(lt, 0, 0.5, back);
+        bp = {
+          armL: wavL * wave + (1 - wavL) * 6,
+          armR: mix(mix(100 + osc, -25, s4), 8, relax),
+          prop: lt < c[4] + 0.8 ? 'ticket' : null,
+          look: mix(K.osc(lt, 3.6, 0.9), -1, s4),
+          mouth: lt < c[4] ? 'smile' : 'grin',
+          blush: seg(lt, c[4], c[4] + 0.6) * (1 - fold) * 0.8
+        };
+      } else {
+        bx = 695; by = 280; brise = riseSeated;
+        bp = {
+          sit: 0.75,
+          look: seg(lt, c[5] + 1.0, c[5] + 1.4),                 // screen, then across the two empty seats
+          armL: 50 * shrug * (1 - wv),
+          armR: mix(50 * shrug, wave, wv),
+          mouth: 'grin', blush: 0
+        };
+      }
+      C.brian.at(bx, by).rise(brise).pose(bp);
 
-      // Marlin: munches popcorn, sneaks a look, whispers, waves, shrugs, blushes
-      const munch = lt < a;
-      const sneak = lt >= a && lt < d;
-      const whisper = K.seg(lt, b, b + 0.4);
-      const wave = K.seg(lt, d, d + 0.35);
-      const armL = lt < d
-        ? -110 * whisper
-        : K.lerp(-110, K.wave(lt), wave);
-      const mouth = munch || sneak ? (sneak ? 'flat' : 'smile') : lt < b + 0.3 ? 'o' : lt < d ? 'o' : lt < e ? 'grin' : lt < f ? 'smile' : 'grin';
-      C.marlin.pose({
-        ...seated,
-        mouth,
-        look: sneak ? K.clamp(K.osc(lt, 2.4, 1.6)) : lt >= d && lt < e ? -1 : lt >= e ? -1 : 0,
-        armR: munch ? 120 + K.osc(lt, 1.1, 12) : 12 + K.osc(lt, 3.4, 2),
-        armL: lt >= b ? armL : 0,
-        head: lt >= b ? 2 + K.osc(lt, 3.5, 2) : K.osc(lt, 3, 1.5),
-        lean: lt >= e ? -8 * K.seg(lt, e, e + 0.9) : 0,
-        blush: K.seg(lt, f, f + 0.6),
-        prop: 'popcorn'
-      });
+      /* Marlin: sneaks in on tiptoe, hurries to Brian, then sits far away */
+      const mKeys = [[0, 60], [c[2] + 0.5, 60], [c[4], 300], [c[4] + 0.8, 350]];
+      const hurry = lt >= c[4] && lt < c[4] + 0.8;
+      let mx = 60, my = 396, mrise, mp;
+      if (!seated) {
+        mx = K.path(lt, mKeys, lin);
+        mrise = lt < c[2] ? 0 : seg(lt, c[2], c[2] + 0.5, back) * (1 - fold);
+        const walking = K.moving(lt, mKeys);
+        const mw = seg(lt, c[4] + 0.8, c[4] + 1.1);
+        const peek = Math.floor(lt - c[2]) % 2 === 0 ? -1 : 1;   // looks back over her shoulder every second
+        mp = {
+          ...(walking ? K.walk(lt, hurry ? 1.3 : 0.6, K.dir(lt, mKeys)) : {}),
+          armL: 0,
+          armR: mw * wave,                                       // waves the ticket at Brian
+          prop: lt >= c[4] + 0.8 && lt < c[5] ? 'ticket' : null,
+          look: lt < c[2] + 0.5 ? 0 : (lt < c[4] ? peek : 1),
+          mouth: lt < c[4] ? 'flat' : 'grin',
+          blush: seg(lt, c[4], c[4] + 0.6) * (1 - fold) * 0.8
+        };
+      } else {
+        mx = 1095; my = 280; mrise = riseSeated;
+        const flip = lt >= c[6];                                 // popcorn on her other side
+        mp = {
+          sit: 0.75, flip,
+          armL: flip ? mix(50 * shrug, wave, wv) : 50 * shrug,   // wave across the empty seats from c6
+          armR: flip ? 70 : 50 * shrug,
+          prop: flip ? 'popcorn' : null,
+          look: lk(-seg(lt, c[5] + 1.0, c[5] + 1.4), flip),      // screen, then Brian
+          mouth: 'grin', blush: 0
+        };
+      }
+      C.marlin.at(mx, my).rise(mrise).pose(mp);
     }
   });
 
-  /* ---------- ACT fate: the college, the little Walmart, a coincidence ---------- */
+  /* ---------- ACT fate: campus, then the classroom ---------- */
   Movie.act('fate', {
     cast: {
-      marlin: { who: 'marlin', outfit: 'casual', x: 300, y: 392, scale: 0.95, d: 0.5 },
-      brian:  { who: 'brian',  outfit: 'casual', x: 470, y: 386, scale: 0.97, d: 0.5 }
+      mV:    { who: 'marlin', outfit: 'vest',   x: 250, y: 396 },
+      mC:    { who: 'marlin', outfit: 'casual', x: 250, y: 396 },
+      brian: { who: 'brian',  outfit: 'casual', x: 990, y: 396 },
+      heart: { who: 'heart',  x: 910, y: 392 }
     },
     frame(lt, C, cue, K) {
-      const c = cue.caps;
-      const c2 = c[2], c3 = c[3], c4 = c[4], c5 = c[5], c6 = c[6], c7 = c[7];
+      const c = cue.caps, seg = K.seg, back = K.ease.back;
 
-      // Marlin: alone, looks up at the college; steps toward it; looks back at the Walmart; then surprised
-      const step = K.seg(lt, c2, c2 + 1.6);
-      const stepping = step > 0 && step < 1;
-      const hop = K.hop(lt, c5, c5 + 0.6, 24);
-      const surprise = lt >= c5 && lt < c5 + 1.0;
-      const meet = K.seg(lt, c6, c6 + 1.2);      // she rests her head toward him at caption 7
-      const lift = K.seg(lt, c7, c7 + 0.6);
-      const walmart = lt >= c3 && lt < c4;
-      const pose = {
-        mouth: surprise ? 'o' : lt >= c2 && lt < c3 ? 'grin' : lt >= c3 && lt < c4 ? 'flat' : 'grin',
-        head: lt < c3 ? -5 + K.osc(lt, 3.2, 2) : walmart ? 7 : 2 + K.osc(lt, 3, 1.5),
-        look: lt < c3 ? 0 : walmart ? -1 : lt < c5 ? 1 : 1,
-        armL: surprise ? 120 * K.seg(lt, c5, c5 + 0.2) : 0,
-        armR: surprise ? 120 * K.seg(lt, c5, c5 + 0.2) : 0,
-        bob: hop,
-        blush: K.seg(lt, c6, c6 + 1.0) * 0.6
+      /* Marlin: vest -> casual paper flip, then walks across the fold into the classroom */
+      const t0 = c[3] + 0.3;
+      const intro = seg(lt, 0, 0.5, back);
+      const vestR = (1 - seg(lt, t0, t0 + 0.35)) * intro;
+      const casR = seg(lt, t0 + 0.35, t0 + 0.7);
+      const walkStart = Math.max(c[3] + 1.4, Math.min(c[4], c[5] - 3.8));   // keeps the walk under ~160 px/s
+      const mKeys = [[0, 250], [walkStart, 250], [c[5], 800], [c[6], 800], [c[6] + 1.0, 860]];
+      const mx = K.path(lt, mKeys, lin);
+      const mWalk = K.moving(lt, mKeys);
+      const surprise = seg(lt, c[5], c[5] + 0.25) * (1 - seg(lt, c[5] + 0.9, c[5] + 1.4));
+      const mouth = lt < c[2] ? 'flat'
+        : lt < t0 + 0.6 ? 'smile'
+        : lt < t0 + 1.5 ? 'flat'
+        : lt < c[5] ? 'smile'
+        : lt < c[5] + 0.9 ? 'o'
+        : 'grin';
+      const mp = {
+        ...(mWalk ? K.walk(lt, 1.0, K.dir(lt, mKeys)) : {}),
+        head: lt < c[2] ? -5 : (lt < c[3] ? K.osc(lt, 1.1, 6) : 0),
+        look: lt >= t0 + 0.9 && lt < t0 + 1.7 ? -1 : 1,         // glances back once at the Walmart
+        mouth,
+        bob: K.hop(lt, c[2] + 0.2, c[2] + 1.0, 16) + K.hop(lt, c[5], c[5] + 0.7, 22),
+        armL: 120 * surprise,
+        armR: mix(35 * casR, 120, surprise),                    // book in the right hand
+        prop: lt >= t0 + 0.35 ? 'book' : null,
+        blush: seg(lt, c[6] + 1.0, c[6] + 1.4)
       };
-      if (stepping) Object.assign(pose, K.walk(lt, 1, 1));
-      if (lt >= c6 && stepping === false) {
-        pose.armR = 40 * lift;
-        pose.head = pose.head + 10 * meet;
-      }
-      if (lt >= c7) { pose.armR = 40 * lift; pose.head = 10 * meet; }
-      if (lt >= c5 + 1.0 && lt < c6) { pose.armL = 0; pose.armR = 0; }
-      if (lt >= c4 && lt < c5) pose.mouth = 'grin';
-      C.marlin.at(300 + 30 * step, 392).pose(pose);
+      C.mV.at(mx, 396).rise(vestR).pose(mp);
+      C.mC.at(mx, 396).rise(casR).pose(mp);
 
-      // Brian: pops up to the right of her and waves, then walks in to meet her
-      const risen = K.seg(lt, c4, c4 + 0.5, K.ease.back);
-      const walk = K.seg(lt, c6, c6 + 2.0);
-      const bWalking = walk > 0 && walk < 1;
-      const bp = {
-        mouth: lt >= c5 && lt < c6 ? 'grin' : 'grin',
-        look: -1,
-        head: 2 + K.osc(lt, 3.8, 1.5),
-        armL: lt >= c4 && lt < c5 + 0.6 ? K.wave(lt) : lt >= c7 ? 40 * K.seg(lt, c7, c7 + 0.6) : 0,
-        blush: K.seg(lt, c6, c6 + 1.0) * 0.6
-      };
-      if (lt >= c6) bp.look = 1;
-      if (bWalking) Object.assign(bp, K.walk(lt, 1, -1));
-      if (lt >= c7) bp.head = -10 * K.seg(lt, c7, c7 + 1.0);
-      C.brian.rise(risen).at(K.lerp(470, 420, walk), 386).pose(bp);
+      /* Brian: pops up in the classroom with a book, waves, then walks to Marlin */
+      const bKeys = [[0, 990], [c[6], 990], [c[6] + 1.0, 960]];
+      const bWalk = K.moving(lt, bKeys);
+      const bwave = seg(lt, c[5] + 0.3, c[5] + 0.6) * (1 - seg(lt, c[6] + 0.4, c[6] + 0.8));
+      C.brian.at(K.path(lt, bKeys, lin), 396).rise(seg(lt, c[5], c[5] + 0.5, back)).pose({
+        flip: true,                                             // book in the hand nearest Marlin
+        ...(bWalk ? K.walk(lt, 1.0, K.dir(lt, bKeys)) : {}),
+        armL: bwave * K.wave(lt, 140, 18, 1.1),
+        armR: 35,
+        prop: lt >= c[5] ? 'book' : null,
+        look: 1,                                                // flipped: eyes point at Marlin (viewer's left)
+        mouth: 'grin'
+      });
+
+      /* the heart floats above them */
+      C.heart.at(910, 392).rise(seg(lt, c[7], c[7] + 0.5, back)).lift(K.lerp(200, 300, seg(lt, c[7], c[7] + 2.5)));
     }
   });
 
-  /* ---------- ACT official: the calendar, the kiss ---------- */
+  /* ---------- ACT official: the Valentine park, then the calendar ---------- */
   Movie.act('official', {
     cast: {
-      marlin: { who: 'marlin', outfit: 'casual', x: 760,  y: 388, scale: 0.95, d: 0.5 },
-      brian:  { who: 'brian',  outfit: 'casual', x: 1040, y: 386, scale: 0.98, d: 0.65 }
+      mC:    { who: 'marlin', outfit: 'casual', x: 1070, y: 396 },
+      mV:    { who: 'marlin', outfit: 'vest',   x: 1070, y: 396 },
+      bC:    { who: 'brian',  outfit: 'casual', x: 940,  y: 396 },
+      bV:    { who: 'brian',  outfit: 'vest',   x: 940,  y: 396 },
+      heart: { who: 'heart',  x: 1005, y: 392 }
     },
     frame(lt, C, cue, K) {
-      const c = cue.caps;
-      const c0 = c[0], c1 = c[1], c2 = c[2], c3 = c[3], c4 = c[4], c5 = c[5], c6 = c[6];
+      const c = cue.caps, seg = K.seg, back = K.ease.back;
+      const intro = seg(lt, 0, 0.5, back);
+      const s5 = seg(lt, c[5], c[5] + 0.3), s6 = seg(lt, c[6], c[6] + 0.6);
+      const casR = intro * (1 - s5 + s6), vestR = s5 - s6;      // paper flip casual -> vest at c5, back at c6
+      const pt = 1 - seg(lt, c[1], c[1] + 0.2);                 // pointing at the calendar until caption 1
+      const offer = seg(lt, c[1], c[1] + 0.4) * (1 - seg(lt, c[1] + 1.2, c[1] + 1.8));
+      const shrugK = seg(lt, c[2], c[2] + 0.3) * (1 - seg(lt, c[4] - 0.2, c[4] + 0.2));
+      const bookK = seg(lt, c[4] - 0.2, c[4] + 0.2) * (1 - seg(lt, c[5] - 0.1, c[5] + 0.1));
+      const kissK = seg(lt, c[6] + 0.9, c[6] + 1.2) * (1 - seg(lt, c[6] + 2.4, c[6] + 2.7));
+      const inKiss = lt >= c[6] + 0.9 && lt < c[6] + 2.6;
+      const turn = seg(lt, c[6] + 0.2, c[6] + 0.8);
+      const walkB = [[0, 940], [c[6] + 0.3, 940], [c[6] + 1.2, 975]];
+      const walkM = [[0, 1070], [c[6] + 0.3, 1070], [c[6] + 1.2, 1045]];
+      const bxW = K.path(lt, walkB, lin), mxW = K.path(lt, walkM, lin);
+      const bWalk = K.moving(lt, walkB), mWalk = K.moving(lt, walkM);
+      const shake = K.osc(lt, 1.4, 5) * shrugK;
+      const bLook = lt < c[1] ? -1 : (lt < c[2] ? 1 : 0);
+      const flipM = lt >= c[1] + 1.2 && lt < c[4];              // heart goes into her right hand (viewer's left)
+      const take = seg(lt, c[1] + 0.8, c[1] + 1.3);
 
-      // walk toward each other across captions 4 and 5
-      const walk = K.seg(lt, c4, c5 + 0.6);
-      const walking = walk > 0 && walk < 1;
-      const mx = K.lerp(760, 860, walk), bx = K.lerp(1040, 960, walk);
-
-      // kiss window for caption 6
-      const lean = K.seg(lt, c6, c6 + 0.6) * (1 - K.seg(lt, c6 + 2.0, c6 + 2.6));
-      const kissing = lt >= c6 + 0.6 && lt < c6 + 1.9;
-      const cheer = K.hop(lt, c1, c1 + 0.6, 20) + K.hop(lt, c1 + 0.9, c1 + 1.5, 16);
-
-      // Marlin: points at the calendar, cheers, laughs, walks, kisses
-      const mp = {
-        mouth: kissing ? 'kiss' : lt >= c6 ? 'grin' : lt >= c1 ? 'grin' : 'smile',
-        blink: kissing ? 1 : 0,
-        blush: K.seg(lt, c6, c6 + 1.0),
-        lean: lt >= c2 && lt < c4 ? -5 * K.seg(lt, c2, c2 + 0.5) + K.osc(lt, 0.9, 2) * K.seg(lt, c2, c2 + 0.5) : 9 * lean,
-        head: lt >= c6 ? 10 * lean : K.osc(lt, 3, 2),
-        bob: cheer,
-        armL: lt < c1 ? 150 * K.seg(lt, c0 + 0.2, c0 + 0.8) : lt < c2 ? 160 : lt < c3 ? 30 : 0,
-        armR: lt >= c1 && lt < c2 ? 160 : lt >= c2 && lt < c4 ? 0 : lt >= c4 ? 0 : 0
-      };
-      if (lt >= c1 && lt < c2) mp.armL = 160 + K.osc(lt, 0.8, 6);
-      if (lt >= c1 && lt < c2) mp.armR = 160 + K.osc(lt, 0.8, 6);
-      if (walking) Object.assign(mp, K.walk(lt, 1, 1));
-      C.marlin.at(mx, 388).pose(mp);
-
-      // Brian: claps, shrugs at the dating question, walks to meet her, kisses
+      /* Brian: points at the calendar, offers Marlin a heart, shrugs, kisses */
       const bp = {
-        mouth: kissing ? 'kiss' : lt >= c2 && lt < c4 ? 'o' : 'grin',
-        blink: kissing ? 1 : 0,
-        blush: K.seg(lt, c6, c6 + 1.0),
-        look: lt >= c2 && lt < c4 ? -1 : 0,
-        head: lt >= c2 && lt < c4 ? 12 : lt >= c6 ? -10 * lean : K.osc(lt, 3.6, 1.5),
-        lean: lt >= c6 ? -9 * lean : 0,
-        armL: lt < c1 ? 0 : lt < c2 ? -20 + K.osc(lt, 0.7, 14) : lt < c4 ? 55 * K.seg(lt, c2, c2 + 0.5) : 0,
-        armR: lt < c1 ? 0 : lt < c2 ? -20 + K.osc(lt, 0.7, 14) : lt < c4 ? 55 * K.seg(lt, c2, c2 + 0.5) : 0
+        ...(bWalk ? K.walk(lt, 0.6, 1) : {}),
+        armL: 105 * pt + (60 + shake) * shrugK,
+        armR: 85 * offer + (60 - shake) * shrugK + 35 * bookK,
+        prop: lt < c[1] + 1.2 ? 'heart' : (bookK > 0.5 ? 'book' : null),
+        look: mix(bLook, 1, turn),
+        head: 8 * shrugK + 10 * kissK,
+        lean: 8 * kissK,
+        mouth: inKiss ? 'kiss' : (lt >= c[2] && lt < c[4] ? 'o' : 'smile'),
+        blink: inKiss ? 1 : 0,
+        blush: kissK
       };
-      if (walking) Object.assign(bp, K.walk(lt, 1, -1));
-      C.brian.at(bx, 386).pose(bp);
+      C.bC.at(bxW, 396).rise(casR).pose(bp);
+      C.bV.at(bxW, 396).rise(vestR).pose(bp);
+
+      /* Marlin: points at the calendar, takes the heart, laughs at him, kisses */
+      const laugh = shrugK;
+      const mp = {
+        ...(mWalk ? K.walk(lt, 0.6, 1) : {}),
+        flip: flipM,
+        armL: 0,
+        armR: mix(55 * take, 35, seg(lt, c[4] - 0.2, c[4] + 0.2)) * (1 - seg(lt, c[5] - 0.1, c[5] + 0.1)),
+        prop: lt >= c[1] + 1.2 && lt < c[4] ? 'heart' : (bookK > 0.5 ? 'book' : null),
+        look: lk(lt < c[4] ? -1 : (lt < c[6] ? 0 : mix(0, -1, turn)), flipM),
+        bob: K.hop(lt, c[1] + 0.4, c[1] + 1.2, 16),
+        lean: laugh * K.osc(lt, 1.6, 4) - 8 * kissK,
+        head: -10 * kissK,
+        mouth: inKiss ? 'kiss' : (lt < c[1] ? 'smile' : lt < c[1] + 0.6 ? 'o' : lt < c[4] ? 'grin' : 'smile'),
+        blink: inKiss ? 1 : 0,
+        blush: Math.max(seg(lt, c[1] + 0.6, c[1] + 1.0), kissK)
+      };
+      C.mC.at(mxW, 396).rise(casR).pose(mp);
+      C.mV.at(mxW, 396).rise(vestR).pose(mp);
+
+      /* the heart floats up above them at the kiss */
+      C.heart.at(1005, 392).rise(seg(lt, c[6] + 1.0, c[6] + 1.6, back)).lift(K.lerp(210, 310, seg(lt, c[6] + 1.0, c[6] + 4.0)));
     }
   });
 
-  /* ---------- ACT home: the house, the window, Cherry ---------- */
+  /* ---------- ACT home: the new home, boxes out of the window, Cherry ---------- */
   Movie.act('home', {
     cast: {
-      brian:  { who: 'brian',  outfit: 'casual', x: 430, y: 374, scale: 0.95, d: 0.5 },
-      marlin: { who: 'marlin', outfit: 'casual', x: 210, y: 376, scale: 0.93, d: 0.6 },
-      cherry: { who: 'cherry', x: 560, y: 396, scale: 1.1, d: 0.8, hidden: true }
+      brian:  { who: 'brian',  outfit: 'casual', x: 380, y: 396 },
+      marlin: { who: 'marlin', outfit: 'casual', x: 260, y: 396 },
+      box1:   { who: 'box', x: 405, y: 150 },
+      box2:   { who: 'box', x: 405, y: 150 },
+      cherry: { who: 'cherry', scale: 1.15, x: 1090, y: 400 }
     },
     frame(lt, C, cue, K) {
-      const c = cue.caps;
-      const c0 = c[0], c1 = c[1], c2 = c[2], c3 = c[3], c4 = c[4], c5 = c[5], c6 = c[6];
+      const c = cue.caps, seg = K.seg, back = K.ease.back;
 
-      // Marlin: waves at the house; walks in with a box; tiptoes out the window; walks back and kneels to Cherry
-      const inWalk = K.seg(lt, c2, c3 + 0.2);           // 210 -> 250
-      const outWalk = K.seg(lt, c3 + 0.3, c4 + 1.2);    // 250 -> 120, tiptoe
-      const backWalk = K.seg(lt, c5, c5 + 2.4);         // 120 -> 330
-      const mxLeft = K.lerp(210, 250, inWalk);
-      let mx = mxLeft;
-      if (lt >= c3) mx = K.lerp(250, 120, outWalk);
-      if (lt >= c5) mx = K.lerp(120, 280, backWalk);
-      const movingIn = inWalk > 0 && inWalk < 1 && lt >= c2;
-      const movingOut = outWalk > 0 && outWalk < 1;
-      const movingBack = backWalk > 0 && backWalk < 1;
-      const mKneel = 0.5 * K.seg(lt, c5 + 2.2, c5 + 2.9) * (1 - K.seg(lt, c6, c6 + 0.5));
-      const mCheer = K.seg(lt, c6, c6 + 0.6);
-      const mp = {
-        mouth: lt >= c4 ? 'grin' : lt >= c3 ? 'flat' : 'smile',
-        look: lt < c3 + 1.0 ? (lt >= c3 ? -1 : 1) : lt < c3 + 1.5 ? K.lerp(-1, 1, K.seg(lt, c3 + 1.0, c3 + 1.5)) : 1,
-        box: lt >= c2 && lt < c5,
-        head: K.osc(lt, 3, 1.5),
-        kneel: mKneel * (lt >= c5 ? 1 : 0),
-        armR: lt < c2 ? K.wave(lt) : 0,
-        armL: lt >= c6 ? 165 * mCheer : 0,
-        bob: 0
-      };
-      if (lt < c2) mp.look = 1;
-      if (lt >= c6) { mp.armR = 165 * mCheer; mp.kneel = 0; mp.look = 1; }
-      if (movingIn) Object.assign(mp, K.walk(lt, 1, 1));
-      if (movingOut) {
-        const w = K.walk(lt, 0.6, -1);
-        Object.assign(mp, w, { bob: w.bob * 0.4 });
-      }
-      if (movingBack) Object.assign(mp, K.walk(lt, 1, 1));
-      C.marlin.at(mx, 376).pose(mp);
+      // walks: both carry boxes into the living room (start early enough for speed), Marlin walks back out,
+      // Brian walks to the dog, Marlin walks in again
+      const bStart = Math.min(c[2], c[3] - 3.3);                 // ~140 px/s for the 460 px into the living room
+      const bKeys = [[0, 380], [bStart, 380], [c[3] - 0.1, 840], [c[5] + 0.2, 840], [c[5] + 1.8, 1040]];
+      // Marlin turns round at 720 just before c3 so her walk back out to 330 is not too fast; she gets to the
+      // living room again at c5 + 1.9 (after the boxes are caught)
+      const mKeys = [[0, 260], [bStart, 260], [c[3] - 0.1, 720], [c[3] + 0.5, 720], [c[4], 330], [c[4] + 2.0, 330], [c[5] + 1.9, 800]];
+      const cKeys = [[0, 1090], [c[5] + 0.5, 1090], [c[5] + 2.0, 930]];
 
-      // Brian: waves at the house, carries a box to the door, watches her sneak out, waves at Cherry, holds up keys
-      const bIn = K.seg(lt, c2, c3 + 0.2);              // 430 -> 340, then steps aside to 460 for Cherry
-      const bOut = K.seg(lt, c4 + 0.4, c5 + 0.6);
-      const bx = K.lerp(K.lerp(430, 340, bIn), 460, bOut);
-      const bMoving = (bIn > 0 && bIn < 1 && lt >= c2) || (bOut > 0 && bOut < 1);
-      const keysUp = K.seg(lt, c6, c6 + 0.5);
-      const bp = {
-        mouth: lt >= c3 && lt < c4 ? 'o' : lt >= c6 ? 'grin' : 'smile',
-        look: lt < c2 ? -1 : lt < c3 ? -1 : -1,
-        box: lt >= c2 && lt < c3,
-        head: K.osc(lt, 3.6, 1.5),
-        armL: lt < c2 ? K.wave(lt) : lt >= c5 && lt < c6 ? K.wave(lt) : 0,
-        armR: lt >= c6 ? 140 * keysUp : 0,
-        prop: lt >= c6 ? 'keys' : null
-      };
-      if (lt >= c3) bp.look = 1;
-      if (bMoving) Object.assign(bp, K.walk(lt, 1, bOut > 0 ? 1 : -1));
-      C.brian.at(bx, 374).pose(bp);
+      const bx = K.path(lt, bKeys, lin), mx = K.path(lt, mKeys, lin), cx = K.path(lt, cKeys, lin);
+      const bWalk = K.moving(lt, bKeys), mWalk = K.moving(lt, mKeys);
+      const cWalk = K.moving(lt, cKeys);
 
-      // Cherry: pops up and trots in from the right, tail wagging, then hops for joy
-      const trotIn = K.lin(lt, c5, c5 + 1.6);
-      const cx = K.lerp(560, 370, trotIn);
-      const cMoving = trotIn > 0 && trotIn < 1;
-      const hops = K.hop(lt, c6, c6 + 0.5, 16) + K.hop(lt, c6 + 0.7, c6 + 1.2, 16);
-      const cp = {
-        mouth: 'open',
-        tail: 20 + K.osc(lt, 0.42, 22),
+      /* Brian */
+      const holdHands = lt < bStart;
+      const carrying = lt >= bStart && lt < c[3];
+      const kneelB = 0.45 * seg(lt, c[5] + 1.9, c[5] + 2.3) * (1 - seg(lt, c[6], c[6] + 0.4));
+      let bLook;
+      if (holdHands) bLook = -1;                                 // toward Marlin (on his left)
+      else if (lt < c[5] + 0.2) bLook = lt < c[3] ? 0 : -1;     // watches her go
+      else bLook = lt < c[5] + 1.6 ? 1 : -1;                    // then turns to Cherry
+      C.brian.at(bx, 396 - 12 * Math.max(near(bx, mx), near(bx, cx))).pose({
+        ...(bWalk && !holdHands ? K.walk(lt, 0.9, K.dir(lt, bKeys)) : {}),
+        box: carrying,
+        armL: holdHands ? 35 : 0,
+        lean: holdHands ? K.osc(lt, 3.2, 2) : 0,
+        head: holdHands ? K.osc(lt, 4, 2) : 0,
+        kneel: kneelB,
+        armR: lt >= c[6] ? 150 * seg(lt, c[6], c[6] + 0.5) : 0,
+        prop: lt >= c[6] ? 'keys' : null,
+        look: bLook,
+        mouth: lt >= c[5] + 1.5 ? 'grin' : 'smile'
+      });
+
+      /* Marlin */
+      const holdM = lt < bStart;
+      const carryM = lt >= bStart && lt < c[3] - 0.1;
+      const catchK = seg(lt, c[4], c[4] + 0.3) * (1 - seg(lt, c[4] + 1.8, c[4] + 2.1));
+      const kneelM = 0.45 * seg(lt, c[5] + 2.0, c[5] + 2.4) * (1 - seg(lt, c[6], c[6] + 0.4));
+      const hop = K.hop(lt, c[6] + 0.1, c[6] + 0.8, 20);
+      let mLook;
+      if (holdM) mLook = 1;                                       // toward Brian (on her right)
+      else if (lt < c[3] + 0.5) mLook = 1;                        // carrying the boxes in, toward the living room
+      else if (lt < c[4]) mLook = -1;                             // walking back out
+      else if (lt < c[4] + 1.8) mLook = Math.floor((lt - c[4]) / 0.8) % 2 === 0 ? -1 : 1;   // sneaky look-around
+      else mLook = 1;
+      C.marlin.at(mx, 396).pose({
+        ...(mWalk && !holdM ? K.walk(lt, 0.9, K.dir(lt, mKeys)) : {}),
+        box: carryM,
+        armL: catchK * 70 + (lt >= c[6] ? 150 * seg(lt, c[6], c[6] + 0.4) : 0),
+        armR: holdM ? 35 : catchK * 70 + (lt >= c[6] ? 150 * seg(lt, c[6], c[6] + 0.4) : 0),
+        kneel: kneelM,
+        bob: hop,
+        look: mLook,
+        mouth: lt >= c[4] + 1.8 ? 'grin' : (lt >= c[4] && lt < c[4] + 1.8 ? 'flat' : 'smile'),
+        blush: 0
+      });
+
+      /* the boxes: fly out of the window one after the other and land by Marlin */
+      const flight = t0 => [t0, t0 + 0.45, t0 + 0.9];
+      const f1 = flight(c[4] + 0.1), f2 = flight(c[4] + 0.8);
+      const b1 = K.path(lt, [[f1[0], [405, 150, 95]], [f1[1], [418, 270, 130]], [f1[2], [430, 392, 0]]], lin);
+      const b2 = K.path(lt, [[f2[0], [405, 150, 95]], [f2[1], [418, 270, 130]], [f2[2], [430, 392, 46]]], lin);
+      C.box1.rise(seg(lt, c[4] + 0.05, c[4] + 0.15)).at(b1[0], b1[1]).lift(b1[2]).pose({ rot: 360 * K.lin(lt, f1[0], f1[2]) });
+      C.box2.rise(seg(lt, c[4] + 0.75, c[4] + 0.85)).at(b2[0], b2[1]).lift(b2[2]).pose({ rot: 360 * K.lin(lt, f2[0], f2[2]) });
+
+      /* Cherry: pops up in the living room and trots left to the two of them */
+      const cMoving = cWalk;
+      C.cherry.rise(seg(lt, c[5], c[5] + 0.5, back)).at(cx, 400).pose({
+        ...(cMoving ? K.trot(lt) : {}),
         flip: true,
-        head: K.osc(lt, 1.6, 4),
-        bob: hops
-      };
-      if (cMoving) { const tr = K.trot(lt, 1.3); cp.walk = tr.walk; cp.bob = tr.bob + hops; }
-      C.cherry.show().rise(K.seg(lt, c5, c5 + 0.5, K.ease.back)).at(cx, 396).pose(cp);
+        mouth: 'open',
+        tail: 12 + K.osc(lt, 0.28, 22),
+        bob: K.hop(lt, c[6] + 0.2, c[6] + 0.9, 22)
+      });
     }
   });
 })();

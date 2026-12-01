@@ -59,7 +59,7 @@ window.FILM = {
     ],
     date: [
       'And now, after three years together,', 'we&rsquo;re finally making it official', 'in a whole new way!',
-      { t: 'On February 6, 2027,', sfx: 'sparkle' }, 'we&rsquo;ll be saying &ldquo;I do.&rdquo;',
+      { t: 'On February 6, 2027,', sfx: 'sparkle', hold: 0.8 }, { t: 'we&rsquo;ll be saying &ldquo;I do.&rdquo;', hold: 0.9 },
       'We originally wanted February 7,', 'our anniversary,', 'but apparently celebrating on a Sunday', 'wasn&rsquo;t everyone&rsquo;s idea of a good party!'
     ],
     next: [

@@ -50,7 +50,7 @@ def main():
         track = np.concatenate([head, tail, m[xf:]])
     seg = track[int(t0 * SR): int(t0 * SR) + total]
     mix[:len(seg)] += seg
-    fade = int(2.5 * SR)
+    fade = int(4.5 * SR)
     if t1 >= meta['duration'] - 0.01:
         mix[-fade:] *= np.linspace(1, 0.0, fade, dtype=np.float32)[:, None] ** 1.5
 

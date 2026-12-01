@@ -45,7 +45,7 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
     await p.screenshot(book && !wide ? { path: f, clip: { x: 0, y: 470, width: 1080, height: 980 } } : { path: f }); files.push([f, label]); console.log(f, `(t=${t.toFixed(2)})`);
   }
   if (sheet && files.length) {
-    const py = `import sys,json\nfrom PIL import Image,ImageDraw\nfs=json.loads(sys.argv[1]);out=sys.argv[2]\nims=[(Image.open(f).convert('RGB'),l) for f,l in fs]\nw,h=ims[0][0].size;tw,th=int(w*.5),int(h*.5);cols=min(6,len(ims));rows=(len(ims)+cols-1)//cols\ng=Image.new('RGB',(cols*tw,rows*(th+26)),'white');d=ImageDraw.Draw(g)\nfor i,(im,l) in enumerate(ims):\n  x,y=(i%cols)*tw,(i//cols)*(th+26);g.paste(im.resize((tw,th)),(x,y+26));d.text((x+6,y+6),l,fill='black')\ng.save(out,quality=88)\nprint(out)`;
+    const py = `import sys,json\nfrom PIL import Image,ImageDraw\nfs=json.loads(sys.argv[1]);out=sys.argv[2]\nims=[(Image.open(f).convert('RGB'),l) for f,l in fs]\nw,h=ims[0][0].size;tw,th=int(w*.5),int(h*.5);cols=min(4 if w>h else 6,len(ims));rows=(len(ims)+cols-1)//cols\ng=Image.new('RGB',(cols*tw,rows*(th+26)),'white');d=ImageDraw.Draw(g)\nfor i,(im,l) in enumerate(ims):\n  x,y=(i%cols)*tw,(i//cols)*(th+26);g.paste(im.resize((tw,th)),(x,y+26));d.text((x+6,y+6),l,fill='black')\ng.save(out,quality=88)\nprint(out)`;
     console.log(execFileSync('python3', ['-c', py, JSON.stringify(files), path.join(out, sheet + '.jpg')]).toString().trim());
   }
   console.log(errs.length ? 'ERRORS:\n' + [...new Set(errs)].join('\n') : 'no JS errors');
