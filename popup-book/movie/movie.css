@@ -13,18 +13,35 @@
 .char-shade{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(50,30,10,.38),rgba(50,30,10,0))}
 
 /* title band (top) */
-#mv-title{position:absolute;left:60px;right:60px;top:168px;text-align:center;pointer-events:none}
+#mv-title{position:absolute;left:50px;right:50px;top:505px;text-align:center;pointer-events:none}
 .mv-chap{font:600 50px/1 var(--note);color:#b0603a;text-shadow:0 2px 0 rgba(255,255,255,.6)}
-.mv-ttl{font:700 118px/.92 var(--title);color:#3b2a20;letter-spacing:.01em;text-shadow:0 3px 0 rgba(255,255,255,.75),0 0 24px rgba(255,255,255,.55)}
+.mv-ttl{font:700 116px/.92 var(--title);color:#3b2a20;letter-spacing:.01em;text-shadow:0 3px 0 rgba(255,255,255,.75),0 0 24px rgba(255,255,255,.55)}
 
-/* caption band (lower middle): bold white, thick dark outline */
-#mv-cap{position:absolute;left:56px;right:56px;top:1118px;height:240px;display:flex;align-items:center;justify-content:center;pointer-events:none;transform-origin:50% 50%}
-.mv-cap-in{position:relative;text-align:center;font:700 70px/1.14 var(--hand);max-width:968px}
+/* caption band (under the book): bold white, thick dark outline */
+#mv-cap{position:absolute;left:50px;right:50px;top:1195px;height:240px;display:flex;align-items:center;justify-content:center;pointer-events:none;transform-origin:50% 50%}
+.mv-cap-in{position:relative;text-align:center;font:700 70px/1.14 var(--hand);max-width:980px}
 .mv-stroke,.mv-fill{display:block}
 .mv-stroke{position:absolute;inset:0;color:#2a1c14;-webkit-text-stroke:16px #2a1c14}
 .mv-fill{position:relative;color:#fff}
 #mv-cap.end .mv-cap-in{font:700 104px/1 var(--title)}
 #mv-cap.end .mv-fill{color:#ffe08a}
+#mv-credit{position:absolute;left:70px;right:70px;top:1500px;text-align:center;font:400 27px/1.35 var(--hand);color:#4a3a2e;opacity:0;pointer-events:none}
+
+/* film look of the book's pieces */
+.movie .photo{padding:8px}
+.movie .stage-plane{pointer-events:none}
 
 /* Chrome culls inline SVGs with overflow:visible inside 3D layers at high zoom: clip every SVG in the film to its box */
 .movie .area svg{overflow:hidden!important}
+
+/* landscape cut (?fmt=wide): 1920x1080, the whole book fills the frame */
+.movie.wide #app{width:1920px;height:1080px}
+.movie.wide .area{width:1920px;height:1080px}
+.wide #mv-title{top:26px;left:120px;right:120px}
+.wide .mv-chap{font-size:38px}
+.wide .mv-ttl{font-size:86px}
+.wide #mv-cap{top:905px;height:160px;left:160px;right:160px}
+.wide .mv-cap-in{font-size:60px;max-width:1500px}
+.wide .mv-stroke{-webkit-text-stroke:14px #2a1c14}
+.wide #mv-cap.end .mv-cap-in{font-size:92px}
+.wide #mv-credit{top:1010px;font-size:24px;left:200px;right:200px}

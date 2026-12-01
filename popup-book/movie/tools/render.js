@@ -7,11 +7,13 @@ const path = require('path'), fs = require('fs'), { spawn, execFileSync } = requ
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const out = args[0]; fs.mkdirSync(out, { recursive: true });
-const PAGE = 'file://' + path.resolve(__dirname, '..', 'movie.html');
+const WIDE = args.includes('--wide');
+const VP = WIDE ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 };
+const PAGE = 'file://' + path.resolve(__dirname, '..', 'movie.html') + (WIDE ? '?fmt=wide' : '');
 
 async function openPage() {
   const b = await chromium.launch();
-  const p = await (await b.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 })).newPage();
+  const p = await (await b.newContext({ viewport: VP, deviceScaleFactor: 1 })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(PAGE);
   await p.evaluate(() => document.fonts.ready);
@@ -23,7 +25,7 @@ async function openPage() {
 // chunks, each on a fresh page (a short run is always clean).
 const CHUNK = 150;
 async function freshPage(b) {
-  const ctx = await b.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  const ctx = await b.newContext({ viewport: VP, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(PAGE);

@@ -1,7 +1,6 @@
 /* Film script: on-screen captions per spread (the couple's own words, chunked for reading).
    Each chunk is shown in the caption band; its time on screen is derived from its length (Movie.capDur).
-   Flags:  flap:true -> that spread's lift-the-flap opens when this chunk appears
-           sfx:'sparkle' -> sound cue when this chunk appears
+   Flags:  sfx:'sparkle' -> sound cue when this chunk appears
            hold:<s> -> extra seconds on screen */
 window.FILM = {
   cover: { chapter: 'Brian &amp; Marlin', title: 'Our Love Story' },
@@ -30,7 +29,7 @@ window.FILM = {
     ],
     movies: [
       'Our first official date outside of work', 'was at the movies.',
-      'Marlin had to pretend', { t: 'she was going out with a friend&hellip;', flap: true }, 'just to go on the date with Brian!',
+      'Marlin had to pretend', { t: 'she was going out with a friend&hellip;' }, 'just to go on the date with Brian!',
       'We didn&rsquo;t even sit next to each other,', 'but it was a start!'
     ],
     fate: [
@@ -52,7 +51,7 @@ window.FILM = {
     japan: [
       'For our two-year anniversary,', 'we traveled to Japan,', 'where another unforgettable chapter began.',
       'We tried so much food&hellip;', 'and that&rsquo;s when Brian was supposed to propose&hellip;',
-      { t: '&hellip;but Marlin got food poisoning!', flap: true, hold: 0.4 }
+      { t: '&hellip;but Marlin got food poisoning!', hold: 0.4 }
     ],
     proposal: [
       'So on her birthday,', 'he got down on one knee', 'and asked her to spend forever with him,',
@@ -70,5 +69,6 @@ window.FILM = {
       { t: 'Love, Brian &amp; Marlin', hold: 0.6 }
     ]
   },
-  endCard: { t: 'See you February 6, 2027!', secs: 4.0 }
+  endCard: { t: 'See you February 6, 2027!' },
+  credit: 'Music: &ldquo;Salut d&rsquo;Amour&rdquo; by Edward Elgar, performed by Emanuel Salvador &amp; Pau Casan (Wikimedia Commons, CC BY 3.0)'
 };

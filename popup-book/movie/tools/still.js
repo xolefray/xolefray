@@ -8,11 +8,13 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
   const out = args[0]; fs.mkdirSync(out, { recursive: true });
   const opt = (k, d) => { const i = args.indexOf(k); return i > 0 ? args[i + 1] : d; };
   const sheet = opt('--sheet', null), scale = parseFloat(opt('--scale', '0.5'));
-  const specs = args.slice(1).filter((a, i, arr) => !a.startsWith('--') && !(arr[i - 1] || '').startsWith('--'));
+  const book = args.includes('--book');     // crop each still to the book band (title + book + caption)
+  const specs = args.slice(1).filter((a, i, arr) => !a.startsWith('--') && !['--sheet', '--scale'].includes(arr[i - 1] || ''));
   const b = await chromium.launch();
-  const p = await (await b.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: scale })).newPage();
+  const wide = args.includes('--wide');
+  const p = await (await b.newContext({ viewport: wide ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 }, deviceScaleFactor: scale })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + path.resolve(__dirname, '..', 'movie.html'));
+  await p.goto('file://' + path.resolve(__dirname, '..', 'movie.html') + (wide ? '?fmt=wide' : ''));
   await p.evaluate(() => document.fonts.ready);
   await p.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));
   const list = [];
@@ -27,7 +29,7 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
       const id = s.split('@')[0];
       const info = await p.evaluate(id => Movie.timeline.find(x => x.id === id), id);
       if (!info) { errs.push('unknown spread ' + id); continue; }
-      const endLt = (info.turn ?? (info.end + 4)) - info.land;
+      const endLt = info.turn - info.land;
       for (let lt = -0.6; lt <= endLt + 0.01; lt += 0.7) list.push([`${id}@${lt.toFixed(1)}`, info.land + lt]);
     } else if (s.includes('@')) {
       const [id, lt] = s.split('@');
@@ -40,7 +42,7 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
   for (const [label, t] of list) {
     await p.evaluate(t => Movie.render(t), t);
     const f = path.join(out, label.replace(/[^\w.@-]/g, '_') + '.png');
-    await p.screenshot({ path: f }); files.push([f, label]); console.log(f, `(t=${t.toFixed(2)})`);
+    await p.screenshot(book && !wide ? { path: f, clip: { x: 0, y: 470, width: 1080, height: 980 } } : { path: f }); files.push([f, label]); console.log(f, `(t=${t.toFixed(2)})`);
   }
   if (sheet && files.length) {
     const py = `import sys,json\nfrom PIL import Image,ImageDraw\nfs=json.loads(sys.argv[1]);out=sys.argv[2]\nims=[(Image.open(f).convert('RGB'),l) for f,l in fs]\nw,h=ims[0][0].size;tw,th=int(w*.5),int(h*.5);cols=min(6,len(ims));rows=(len(ims)+cols-1)//cols\ng=Image.new('RGB',(cols*tw,rows*(th+26)),'white');d=ImageDraw.Draw(g)\nfor i,(im,l) in enumerate(ims):\n  x,y=(i%cols)*tw,(i//cols)*(th+26);g.paste(im.resize((tw,th)),(x,y+26));d.text((x+6,y+6),l,fill='black')\ng.save(out,quality=88)\nprint(out)`;

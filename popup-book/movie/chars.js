@@ -138,6 +138,8 @@
       <g data-prop="popcorn" style="display:none"><path d="M-12 -18 L12 -18 L9 8 L-9 8 Z" fill="#fff" ${S}/><path d="M-6 -18 L-4.5 8M0 -18 L0 8M6 -18 L4.5 8" stroke="#d9534a" stroke-width="3.2"/><circle cx="-7" cy="-21" r="5" fill="#fff6d6" ${S}/><circle cx="1" cy="-24" r="5.5" fill="#fff6d6" ${S}/><circle cx="8" cy="-20" r="4.5" fill="#fff6d6" ${S}/></g>
       <g data-prop="sandwich" style="display:none"><path d="M-13 -4 L13 -4 L0 -18 Z" fill="#f2d49b" ${S}/><path d="M-11 -6 L11 -6" stroke="#7cae5a" stroke-width="3"/></g>
       <g data-prop="bouquet" style="display:none"><path d="M-4 6 L0 -10 L4 6Z" fill="#7cae5a" ${S}/><circle cx="-6" cy="-14" r="6" fill="#f2a7b8" ${S}/><circle cx="6" cy="-14" r="6" fill="#fff" ${S}/><circle cx="0" cy="-22" r="6" fill="#9a8fc0" ${S}/></g>
+      <g data-prop="book" style="display:none"><rect x="-10" y="-16" width="20" height="24" rx="2" fill="#3f7fd1" ${S}/><path d="M-6 -16 V8" stroke="${INK}" stroke-width="1.4"/><rect x="-3" y="-10" width="10" height="5" fill="#fff" opacity=".85"/></g>
+      <g data-prop="ramen" style="display:none"><path d="M-15 -8 H15 Q13 8 0 9 Q-13 8 -15 -8 Z" fill="#d9534a" ${S}/><path d="M-12 -8 Q-6 -14 0 -9 Q6 -14 12 -8" fill="#f6e3a1" ${S}/><path d="M4 -10 L16 -26 M8 -9 L20 -24" stroke="#7a5236" stroke-width="2.2" stroke-linecap="round"/></g>
       <g data-prop="heart" style="display:none"><path d="M0 4 C-14 -6 -10 -20 0 -12 C10 -20 14 -6 0 4Z" fill="#d9534a" ${S}/></g>
       <g data-prop="keys" style="display:none">
         <circle cx="0" cy="-10" r="3.2" fill="none" stroke="#9aa3ad" stroke-width="1.8"/>
@@ -323,7 +325,7 @@
     };
   }
   function dogDef(G, art, poses) {
-    return { w: G.w, h: G.h, defaultOutfit: 'default', outfits: { default: {} }, poses, build: () => art(G), pose: dogPose(G) };
+    return { w: G.w, h: G.h, collar: G.collar, defaultOutfit: 'default', outfits: { default: {} }, poses, build: () => art(G), pose: dogPose(G) };
   }
   const trotPose = t => { const ph = (t * 2.2) % 1; return { walk: ph, bob: -Math.abs(Math.sin(ph * Math.PI * 2)) * 3 }; };
   const dogPoses = [
@@ -333,7 +335,7 @@
 
   // Oliver: husky mix, 170 x 140
   const OLIVER = { w: 170, h: 140, ground: 139, paw: 6.8, width: 12.5, swing: 22, lift: 4, fold: 36, sitAngle: 16, sitDrop: 6,
-    pivot: [118, 98], hipB: [60, 98], neck: [120, 62], tail: [52, 80], farDx: 4, legMin: 8 };
+    pivot: [118, 98], hipB: [60, 98], neck: [120, 62], tail: [52, 80], farDx: 4, legMin: 8, collar: [126, 70] };
   function oliverArt(G) {
     const cream = '#f1dfb8', creamD = '#d7bd8d', grey = '#8c7866', pink = '#f2a7b8';
     return `<g data-part="root">
@@ -378,7 +380,7 @@
 
   // Cherry: tiny tan chihuahua puppy, 84 x 74
   const CHERRY = { w: 84, h: 74, ground: 72, paw: 2.9, width: 4.6, swing: 20, lift: 1.4, fold: 36, sitAngle: 14, sitDrop: 3,
-    pivot: [50, 56], hipB: [28, 56], neck: [50, 40], tail: [22, 42], farDx: 2.5, legMin: 6 };
+    pivot: [50, 56], hipB: [28, 56], neck: [50, 40], tail: [22, 42], farDx: 2.5, legMin: 6, collar: [53, 47] };
   function cherryArt(G) {
     const tan = '#d9a46a', tanD = '#b98048', cream = '#f5e6c8', pink = '#f0a6b4';
     return `<g data-part="root">
@@ -414,6 +416,45 @@
     </g>`;
   }
   defs.cherry = dogDef(CHERRY, cherryArt, dogPoses);
+
+  /* ---------- movable props: Cast.make('car') etc. Pose: { flip, bob, rot (deg), roll (wheel deg), phone (car only) } ---------- */
+  function propDef(w, h, art, extra) {
+    return { w, h, defaultOutfit: 'default', outfits: { default: {} }, build: () => `<g data-part="root"><g data-part="body">${art}</g></g>`,
+      poses: [['prop', {}], ['flip', { flip: true }]],
+      pose: (P, p) => {
+        P.root.setAttribute('transform', p.flip ? `translate(${w} 0) scale(-1 1)` : '');
+        P.body.setAttribute('transform', `translate(0 ${(p.bob || 0).toFixed(2)}) rotate(${(p.rot || 0).toFixed(2)} ${w / 2} ${h / 2})`);
+        if (extra) extra(P, p);
+      } };
+  }
+  const wheel = (part, x, y, r) => `<g data-part="${part}" data-c="${x} ${y}" transform="translate(${x} ${y})"><circle r="${r}" fill="#26262b" ${S}/><circle r="${(r * 0.45).toFixed(1)}" fill="#cfd4da"/><path d="M${-r * 0.42} 0 H${r * 0.42} M0 ${-r * 0.42} V${r * 0.42}" stroke="#6b7078" stroke-width="1.6"/></g>`;
+  const spin = (P, p, names) => names.forEach(n => { const g = P[n]; if (g) g.setAttribute('transform', `translate(${g.dataset.c}) rotate(${(p.roll || 0).toFixed(1)})`); });
+  defs.car = propDef(200, 95, `
+      <path d="M8 66 Q8 50 24 48 L52 46 Q66 22 92 20 L128 20 Q150 22 164 46 L184 50 Q194 54 194 66 L194 76 Q194 81 188 81 L14 81 Q8 81 8 76 Z" fill="#2c3e57" ${S}/>
+      <path d="M62 46 Q72 28 92 27 L104 27 L104 46 Z" fill="#bfe3f5" ${S}/><path d="M110 27 L128 27 Q144 29 154 46 L110 46 Z" fill="#bfe3f5" ${S}/>
+      <path d="M12 62 H192" stroke="#1d2a3d" stroke-width="2"/><rect x="100" y="52" width="12" height="4" rx="2" fill="#cfd4da"/>
+      <rect x="86" y="7" width="44" height="14" rx="3" fill="#fffdf6" ${S}/><g data-part="sign"><text x="108" y="18" font-size="10" text-anchor="middle" font-family="Kalam,sans-serif" font-weight="700" fill="${INK}">UBER</text></g>
+      <circle cx="188" cy="60" r="4.5" fill="#ffe08a" ${S}/><rect x="8" y="56" width="6" height="9" rx="2" fill="#d9534a" ${S}/>
+      <g data-part="phone" style="display:none"><rect x="142" y="6" width="10" height="16" rx="2.2" fill="#222" ${S}/><rect x="143.8" y="8.2" width="6.4" height="10" fill="#6fb6e8"/></g>
+      ${wheel('wheelB', 48, 80, 13)}${wheel('wheelF', 152, 80, 13)}`,
+    (P, p) => { spin(P, p, ['wheelB', 'wheelF']); P.phone.style.display = p.phone ? '' : 'none'; P.sign.setAttribute('transform', p.flip ? 'translate(216 0) scale(-1 1)' : ''); });
+  defs.cart = propDef(100, 90, `
+      <path d="M6 20 L22 20 L32 62" fill="none" stroke="${INK}" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M6 20 L22 20 L32 62" fill="none" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="38" y="14" width="20" height="18" rx="2" fill="#e9b44c" ${S}/><rect x="60" y="8" width="22" height="24" rx="2" fill="#5fb39b" ${S}/>
+      <path d="M24 30 L94 30 L84 62 L32 62 Z" fill="#f4c9c4" stroke="#c0392b" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M38 30 L42 62 M54 30 L55 62 M70 30 L68 62 M84 30 L78 62 M28 46 H89" stroke="#c0392b" stroke-width="1.8"/>
+      <path d="M32 62 L28 76 L82 76" fill="none" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${wheel('wheelB', 34, 82, 6.5)}${wheel('wheelF', 76, 82, 6.5)}`,
+    (P, p) => spin(P, p, ['wheelB', 'wheelF']));
+  defs.box = propDef(60, 48, `
+      <rect x="3" y="6" width="54" height="40" rx="3" fill="#c9965c" ${S}/><path d="M3 18 H57 M30 6 V18" stroke="${INK}" stroke-width="2"/>
+      <rect x="18" y="25" width="24" height="11" fill="#f7efdf" opacity=".9"/>`);
+  defs.heart = propDef(50, 46, `<path d="M25 42 C-6 20 6 -4 25 12 C44 -4 56 20 25 42 Z" fill="#d9534a" ${S}/><path d="M13 14 Q17 9 22 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`);
+  defs.suitcase = propDef(56, 80, `
+      <path d="M20 16 V8 Q20 4 24 4 H32 Q36 4 36 8 V16" fill="none" stroke="${INK}" stroke-width="3.2"/>
+      <rect x="6" y="16" width="44" height="54" rx="6" fill="#5fb39b" ${S}/><path d="M6 34 H50 M6 52 H50" stroke="${INK}" stroke-width="1.6" opacity=".6"/>
+      <circle cx="16" cy="74" r="4.5" fill="#26262b" ${S}/><circle cx="40" cy="74" r="4.5" fill="#26262b" ${S}/>`);
 
   for (const k of ['brian', 'marlin', 'sister']) { defs[k].build = (outfit, o) => human(defs[k], outfit, o); defs[k].pose = humanPose; }
 
@@ -451,7 +492,7 @@
   function walk(t, speed = 1, dir = 1) {
     const ph = t * Math.PI * 2 * 1.6 * speed, s = Math.sin(ph);
     return { liftL: Math.max(0, s), liftR: Math.max(0, -s), legL: dir * 6 + 4 * s, legR: -dir * 6 + 4 * s,
-             armL: 8 - 10 * s, armR: 8 + 10 * s, bob: -Math.abs(s) * 5, lean: dir * 2 };
+             armL: 8 - 10 * s, armR: 8 + 10 * s, bob: 0, lean: dir * 2 };
   }
   // dog walk helper: returns {walk: phase0..1, bob}
   function trot(t, speed = 1) { const ph = (t * 2.2 * speed) % 1; return { walk: ph, bob: -Math.abs(Math.sin(ph * Math.PI * 2)) * 3 }; }
