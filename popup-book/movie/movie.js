@@ -327,11 +327,12 @@
       leaf.style.transform = `translateZ(${(((ang > -90) ? (N - j) : j) * 0.6).toFixed(2)}px) rotateY(${ang.toFixed(3)}deg)`;
       leaf.style.setProperty('--shade', (Math.sin(Math.PI * q) * 0.85).toFixed(3));
     });
-    leaves.forEach((leaf, j) => { leaf.style.visibility = j >= started - 2 && j <= started + 1 ? 'visible' : 'hidden'; });
+    leaves.forEach((leaf, j) => { const on = j >= started - 2 && j <= started + 1; leaf.style.visibility = on ? 'visible' : 'hidden'; leaf.style.display = on ? '' : 'none'; });
     // spreads: pops + cast
     T.spreads.forEach((S, i) => {
       const vis = t >= S.land - 0.02 && t < S.turn + 0.05;
       sets[i].style.visibility = vis ? 'visible' : 'hidden';
+      sets[i].style.display = vis ? '' : 'none';     // drop inactive pop-up layers entirely
       if (!vis) return;
       renderPops(S, popRecs[i], t);
       renderCast(S, castBySpread[i], t);

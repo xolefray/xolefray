@@ -19,14 +19,31 @@ async function openPage() {
   return { b, p, errs };
 }
 
+// Chrome stops rasterising some large 3D layers after ~1000 frames in one page, so each worker renders in short
+// chunks, each on a fresh page (a short run is always clean).
+const CHUNK = 150;
+async function freshPage(b) {
+  const ctx = await b.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto(PAGE);
+  await p.evaluate(() => document.fonts.ready);
+  await p.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));
+  return { ctx, p, errs, cdp: await ctx.newCDPSession(p) };
+}
 async function worker(k, f0, f1, crf) {
-  const { b, p, errs } = await openPage();
-  const cdp = await p.context().newCDPSession(p);
+  const b = await chromium.launch();
+  let cur = null; const errs = [];
   const seg = path.join(out, `seg${String(k).padStart(2, '0')}.mp4`);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-r', '30', '-g', '60', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now();
   for (let f = f0; f < f1; f++) {
+    if ((f - f0) % CHUNK === 0) {
+      if (cur) { errs.push(...cur.errs); await cur.ctx.close(); }
+      cur = await freshPage(b);
+    }
+    const { p, cdp } = cur;
     await p.evaluate(t => Movie.render(t), f / 30);
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 94 });
     if (!ff.stdin.write(Buffer.from(data, 'base64'))) await new Promise(r => ff.stdin.once('drain', r));
@@ -34,6 +51,7 @@ async function worker(k, f0, f1, crf) {
   }
   ff.stdin.end();
   await new Promise(r => ff.on('close', r));
+  if (cur) errs.push(...cur.errs);
   await b.close();
   if (errs.length) console.log(`worker ${k} JS errors:`, [...new Set(errs)].join(' | '));
   return seg;
