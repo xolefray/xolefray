@@ -1,1 +1,6 @@
-/* film pages b */
+/* film pages b: every rule scoped under its spread class */
+.sp-movies .pop-body svg,.sp-fate .pop-body svg,.sp-official .pop-body svg,.sp-home .pop-body svg{overflow:visible}
+.sp-movies .fp-sign{letter-spacing:.02em}
+.sp-fate .pop-body svg text{paint-order:stroke;stroke:#2f5a46;stroke-width:0}
+.sp-official .pop-body svg{filter:drop-shadow(0 3px 0 rgba(120,40,60,.18))}
+.sp-home .pop-body svg{filter:drop-shadow(0 3px 0 rgba(90,50,20,.18))}

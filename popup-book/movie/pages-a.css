@@ -1,1 +1,6 @@
-/* film pages a */
+/* film pages a: every rule scoped to one film page (.sp-<id>) */
+
+/* adventures: the street lamp glow breathes (opacity only) */
+@keyframes pf-glow{0%,100%{opacity:.8}50%{opacity:1}}
+.sp-adventures .fp-glow{animation:pf-glow 3.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sp-adventures .fp-glow{animation:none}}
