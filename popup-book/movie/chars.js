@@ -68,7 +68,7 @@
         <ellipse cx="75" cy="46" rx="3.4" ry="4.3" fill="#2a1d17"/><circle cx="76.2" cy="44.6" r="1.2" fill="#fff"/>
       </g>
       <g data-part="lids" style="display:none"><path d="M51 46 Q55 49 59 46M71 46 Q75 49 79 46" fill="none" ${S}/></g>
-      <path d="M50 38.5 Q55 36 60 38M70 38 Q75 36 80 38.5" fill="none" stroke="${brows}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M50 38.5 Q55 36 60 38M70 38 Q75 36 80 38.5" fill="none" stroke="${brows}" stroke-width="${o.browW || 2.4}" stroke-linecap="round"/>
       <path d="M64 50 Q66 54 63.5 55" fill="none" stroke="#9c6446" stroke-width="1.6" stroke-linecap="round"/>
       <g data-part="blush" opacity=".45"><ellipse cx="48" cy="54" rx="5" ry="3" fill="#f08a8a"/><ellipse cx="82" cy="54" rx="5" ry="3" fill="#f08a8a"/></g>
       ${o.extraFace || ''}
@@ -123,7 +123,7 @@
         </g>
         <g data-part="head">
           <circle cx="39" cy="47" r="6" fill="${skin}" ${S}/><circle cx="91" cy="47" r="6" fill="${skin}" ${S}/>
-          <ellipse cx="65" cy="44" rx="26" ry="29" fill="${skin}" ${S}/>
+          ${c.facePath ? `<path d="${c.facePath}" fill="${skin}" ${S}/>` : `<ellipse cx="65" cy="44" rx="26" ry="29" fill="${skin}" ${S}/>`}
           ${face(c)}
           ${c.hairFront || ''}
           ${c.headExtra || ''}
@@ -193,13 +193,20 @@
     <text x="52" y="103.5" font-size="5" text-anchor="middle" font-family="Kalam,sans-serif" font-weight="700" fill="${INK}">${name}</text>`;
 
   defs.brian = {
-    w: H.w, h: H.h, skin: '#c98f62', skinDark: '#b57c52', defaultOutfit: 'casual',
-    hairFront: `<path d="M38 44 Q34 12 64 10 Q95 9 93 40 Q92 44 90 46 Q88 30 76 25 Q60 22 50 28 Q42 34 40 46 Z" fill="#1f1714" ${S}/>
-                <path d="M52 18 Q66 12 82 20" fill="none" stroke="#4a3a33" stroke-width="2" stroke-linecap="round"/>
-                <path d="M46 30 Q60 22 80 24" fill="none" stroke="#3a2c26" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>`,
-    extraFace: `<path d="M57 57 Q65 53 73 57" fill="none" stroke="#241a15" stroke-width="3" stroke-linecap="round"/>
-                <path d="M60 66 Q65 72 70 66 Q65 69 60 66Z" fill="#241a15" stroke="#241a15" stroke-width="2" stroke-linejoin="round"/>
-                <path d="M41 52 Q44 70 65 73 Q86 70 89 52" fill="none" stroke="#7a5a48" stroke-width="3" opacity=".25"/>`,
+    // From the photos: dark hair slicked straight back off a high forehead, collar length at the back, a little grey at
+    // the temple; mustache joined to a goatee + a thin beard line along the jaw; longer face; thick straight brows.
+    w: H.w, h: H.h, skin: '#d6a37d', skinDark: '#c08b65', defaultOutfit: 'casual',
+    facePath: 'M38 44 Q37 15 65 14 Q93 15 92 44 Q92 62 82 71 Q74 77 65 77 Q56 77 48 71 Q38 62 38 44 Z',
+    brows: '#1b1411', browW: 3.4,
+    hairBack: `<path d="M40 40 Q39 18 65 16 Q91 18 90 40 L91 60 Q88 66 82 64 L80 56 L50 56 L48 64 Q42 66 39 60 Z" fill="#1b1411" ${S}/>`,
+    hairFront: `<path d="M37 48 Q32 30 37 18 Q41 9 49 6 Q52 14 51 21 Q56 8 70 -2 Q90 -3 98 13 Q102 30 93 48 Q92 37 87 31 Q81 25 72 24 Q62 23 55 26 Q47 28 42 34 Q39 40 37 48 Z" fill="#1b1411" ${S}/>
+                <path d="M49 6 Q52 14 51 22" fill="none" stroke="#5b4a40" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M56 14 Q68 3 86 6 M55 21 Q70 10 92 15 M60 25 Q76 17 93 26" fill="none" stroke="#3f322b" stroke-width="1.7" stroke-linecap="round"/>
+                <path d="M57 9 Q66 2 78 2 M41 22 Q44 15 48 11" fill="none" stroke="#b9b3ad" stroke-width="2" stroke-linecap="round" opacity=".9"/>`,
+    extraFace: `<path d="M41 54 Q44 71 65 76 Q86 71 89 54 Q82 66 65 66 Q48 66 41 54 Z" fill="#4e3b2f" opacity=".2"/>
+                <path d="M57 57.6 Q61 55.4 65 56.4 Q69 55.4 73 57.6 Q69 58.8 65 58.1 Q61 58.8 57 57.6 Z" fill="#2a1f19" stroke="#2a1f19" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M57.6 58.6 Q57 64 59.6 68.4 M72.4 58.6 Q73 64 70.4 68.4" fill="none" stroke="#2a1f19" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
+                <path d="M59 68 Q65 74.5 71 68 Q72 72.5 68 74.8 Q65 76.2 62 74.8 Q58 72.5 59 68 Z" fill="#2a1f19" opacity=".88"/>`,
     outfits: {
       casual: { shirt: '#3d5a80', sleeve: '#3d5a80', pants: '#2b2f3a', shoes: '#4a3426' },
       vest: { shirt: '#8a8f98', sleeve: '#8a8f98', pants: '#b99d74', shoes: '#4a3426', shortSleeve: true, extraTorso: vest('BRIAN') },
