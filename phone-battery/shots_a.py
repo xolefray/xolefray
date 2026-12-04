@@ -391,7 +391,7 @@ def _s01_b3(g):
 
 # S01 b4: flashback. two citizens chatting at the mailbox at 1 %; LIGHTS OUT on s01_black.
 MB = T.TOWN['mailboxes'][1]           # (-6.2, 0, -0.2), in front of the gap between Grandma's and Milo's
-B4_TALK = ('cit1', (MB[0] - 2.1, 0.08, 1.6), 42)
+B4_TALK = ('cit1', (MB[0] - 2.1, 0.08, 1.6), 30)
 B4_LIST = ('cit2', (MB[0] + 0.7, 0.08, 1.4), -40)
 
 
@@ -411,7 +411,7 @@ def _b4_poses(g, dark):
     gest = math.sin(2 * math.pi * 1.6 * tg)
     talk = {'pos': p1, 'yaw': y1 + 4 * math.sin(tg * 2.0), 'face': 'talk',
             'mouth': 0.85 if dark else 0.15 + 0.7 * abs(math.sin(2 * math.pi * 3.4 * tg + 0.3)),
-            'arm_l': (82 + 26 * gest, -4 + 8 * math.sin(2 * math.pi * 0.8 * tg)), 'arm_r': (8, 6),
+            'arm_r': (70 + 26 * gest, 10 + 8 * math.sin(2 * math.pi * 0.8 * tg)), 'arm_l': (8, 6),
             'head_yaw': 6, 'head_pitch': -2 + 3 * math.sin(tg * 3.3), 'blink': 0 if dark else blink_at(tg, 2.9, 0.4)}
     lis = {'pos': p2, 'yaw': y2, 'face': 'happy', 'arm_l': (10, 4), 'arm_r': (10, 4),
            'head_pitch': 4 * math.sin(2 * math.pi * 1.3 * tg) if not dark else 0.0, 'head_yaw': -4,
@@ -427,12 +427,12 @@ def _s01_b4(g):
     items += A.avatar_items(st1, talk) + A.avatar_items(st2, lis)
     f1, f2 = face_px(cam, st1, talk), face_px(cam, st2, lis)
     if not dark:
-        s_items, d, box = sun(cam, 1, g, at=(540, 310), px=420)
+        s_items, d, box = sun(cam, 1, g, at=(600, 300), px=420)
         fr = {'cam': cam, 'items': items + s_items, **SP.phone_look(1, g, 'dim', center=MB, sun_dir=d)}
         fr['_dbg'] = {'talker': f1, 'listener': f2, 'sun': box}
         return fr
     td = g - CUE['s01_black']
-    s_items, d, box = sun(cam, 0, g, at=(540, 310), px=420)
+    s_items, d, box = sun(cam, 0, g, at=(600, 300), px=420)
     fr = {'cam': cam, 'items': items + s_items, **SP.phone_look(0, g, 'off', center=MB, sun_dir=d)}
     # eyes: at each other, then (one beat later) both swivel to the viewer
     if td < 0.75:
@@ -441,8 +441,8 @@ def _s01_b4(g):
         l1, l2 = (0.5, 0.0), (-0.5, 0.0)
     else:
         l1, l2 = (0.0, -0.1), (0.0, -0.1)
-    pairs = [(f1[0], f1[1] - f1[2] * 0.03, round(f1[2] * 0.3), 11, l1),
-             (f2[0], f2[1] - f2[2] * 0.03, round(f2[2] * 0.36), 12, l2)]
+    pairs = [(f1[0], f1[1] - f1[2] * 0.03, round(f1[2] * 0.3), 2, l1),
+             (f2[0], f2[1] - f2[2] * 0.03, round(f2[2] * 0.36), 31, l2)]
     fr['overlay'] = [{'kind': 'eyes', 't': td + 0.4, 'pairs': pairs}]
     fr['_dbg'] = {'talker': f1, 'listener': f2, 'sun': box}
     return fr
