@@ -1291,8 +1291,8 @@ def _box_face_img(face, crumpled=False):
         d.rectangle([W / 2 - tw / 2 + 4 * k, 0, W / 2 - tw / 2 + 9 * k, 0.6 * ppu], fill=(250, 232, 190, 255))
         # 'this way up' arrows (upside-down box -> pointing down) and the fragile glass, top corners
         if face == 'front':
-            _arrow_pair(d, 0.85 * ppu, 0.95 * ppu, 0.95 * ppu, k, down=True)
-            _glass_icon(d, W - 0.8 * ppu, 0.95 * ppu, 0.95 * ppu, k)
+            _arrow_pair(d, 0.72 * ppu, 0.95 * ppu, 0.8 * ppu, k, down=True)
+            _glass_icon(d, W - 0.72 * ppu, 0.95 * ppu, 0.85 * ppu, k)
             _dent(d, W - 0.9 * ppu, H - 1.1 * ppu, 0.5 * ppu, k, ang=-0.5)
             _dent(d, 0.75 * ppu, H * 0.62, 0.38 * ppu, k, ang=0.9)
         else:
