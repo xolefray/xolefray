@@ -383,9 +383,9 @@ def s13(t, g):
     ov = []
     tr = g - C13_REV
     if tr >= 0:
-        sc = 1.15 * (1.0 + 0.0 if tr > 0.3 else 1.0)
-        pop = overshoot(tr / 0.22)
-        sc = 1.15 * max(0.05, pop) * (1.0 + 0.25 * math.exp(-10 * tr) * math.sin(math.pi * clamp(tr / 0.18)))
+        # scale pop: already half size on the cue frame, overshoots ~1.4x, settles at 1.15
+        pop = 0.5 + 0.5 * overshoot((tr + F) / 0.2)
+        sc = 1.15 * pop * (1.0 + 0.25 * math.exp(-10 * tr) * math.sin(math.pi * clamp((tr + F) / 0.18)))
         b = O.battery_badge(c, 'maya', my, 1, g, scale=sc)
         ov.append(b)
         if b and tr < 0.4:
@@ -526,7 +526,7 @@ def s15(t, g):
             items += P.prop('bird', pos=tuple(pos), rot=(hd, 8, 0), flap=g * 6, scale=1.5)
         else:
             tb = g - C15_BIRD
-            hop = clamp((tb - 0.0) / 0.0) if False else 0.0
+            hop = 0.0
             if 0.05 <= tb < 0.3:
                 hop = (tb - 0.05) / 0.25
             tc = g - C15_CHIRP

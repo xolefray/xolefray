@@ -112,6 +112,15 @@ def badge(cam, style, pose, pct, g, prev=None, since=None, anchor=None, min_scal
     return b
 
 
+def drain_below(b, t, text='-3%'):
+    """'-3%' popup just under the badge's right half (clear of the caption band and of the ticking digits)."""
+    if not b:
+        return None
+    bw, bh = O.badge_size(b['pct'], b['scale'])
+    return {'kind': 'drain', 'xy': (b['xy'][0] + 0.12 * bw, b['xy'][1] + 0.95 * bh), 't': t, 'text': text,
+            'size': 1.1}
+
+
 def milo_pct(g):
     """Milo's badge state for this act -> (pct, prev, since)."""
     if g >= CUE['s05_twelve']:
@@ -210,17 +219,18 @@ def _s03_b1(t, g):
     u = smooth(tb / T)
     # dolly-zoom: camera pushes toward the doors while the fov widens -> the corridor stretches away
     u = smooth(clamp((g - CUE['s03_b1'] + 0.05) / 1.35))
-    zc = lerp(3.4, -2.2, u)
-    fov = lerp(30.0, 62.0, u)
-    cam = {'pos': (-6.0, 7.9, zc), 'target': (-1.6, 3.6, zc - 40.0), 'fov': fov}
+    zc = lerp(3.6, 0.0, u)
+    fov = lerp(30.0, 57.0, u)
+    cam = {'pos': (-6.2, 6.9, zc), 'target': (-1.6, 3.2, zc - 40.0), 'fov': fov}
     mp = _milo_peek(g, lean=1.0, face='nervous_smile')
-    crowd = _crowd(g, zmax=-11.0, skip=(1, 3, 4))
+    crowd = _crowd(g, zmax=-11.0, skip=(0, 1, 3, 4))
     items = H.hall_items() + A.avatar_items('milo', mp)
     for s, p, lv in crowd:
         items += A.avatar_items(s, p)
     cb = []
     for i, (s, p, lv) in enumerate(crowd):
-        cb.append(O.battery_badge(cam, s, p, lv, g + i * 0.13, scale=None))
+        if i % 2 == 0:                     # thinned (fixed subset, so nothing pops between frames)
+            cb.append(O.battery_badge(cam, s, p, lv, g + i * 0.13))
     ov = O.sort_badges(cb)
     mb = None
     return frame(cam, items, (-2.0, 0, -30.0), ov + [mb], radius=40, milo=mp)
@@ -241,7 +251,7 @@ def _s03_b2(t, g):
         look_dx = -0.6
     mp = _milo_peek(g, lean=1.0 - 0.15 * flinch, face=face, look=(look_dx, 0.0),
                     head_pitch=2 - 6 * flinch, sweat=1 if t3 >= 0 else 0)
-    mp['arm_l'] = (4, -12)
+    mp['arm_l'] = (-35, -18)
     if t3 >= 0:
         mp['blink'] = 0.0
     # passing student, near-foreground edge, walking across toward +Z; she turns her head and waves at Milo
@@ -260,7 +270,7 @@ def _s03_b2(t, g):
         ov.append({'kind': 'fx', 'name': 'eyecontact', 'xy': e1, 'xy2': e2, 't': t3 + 0.28, 'size': 14})
     ov.append(mb)
     if t3 >= 0 and mb:
-        ov.append({'kind': 'drain', 'xy': (mb['xy'][0] - 40, mb['xy'][1] - 70), 't': t3, 'text': '-3%', 'size': 1.1})
+        ov.append(drain_below(mb, t3))
         ov.append({'kind': 'pricetag', 'xy': (330, 1420), 't': t3, 'text': 'EYE CONTACT', 'cost': '-3%',
                    'icon': 'eye', 'angle': -5, 'size': 0.85})
     return frame(cam, items, CORNER, ov, milo=mp, stu=sp)
@@ -281,8 +291,8 @@ def _s03_b3(t, g):
         mp['blink'] = 0.0
     # far-too-friendly student leans in right beside him (screen left of him? -> hall side)
     k_in = overshoot(tb / 0.22)
-    cx = lerp(-0.6, -3.2, k_in)
-    cp = {'pos': (cx, 0.0, -7.0), 'yaw': 192.0, 'bend': 10 * k_in, 'face': 'talk', 'roll': 12 * k_in,
+    cx = lerp(-0.6, -2.95, k_in)
+    cp = {'pos': (cx, 0.0, -7.0), 'yaw': 192.0, 'bend': 10 * k_in, 'face': 'talk', 'roll': -12 * k_in,
           'mouth': talk_mouth(g, 8.0), 'head_yaw': 22 + 6 * math.sin(5 * g), 'head_pitch': -4, 'look': (0.8, 0.1),
           'arm_r': (60 + 30 * math.sin(9 * g), -10), 'arm_l': (20, 6), 'blink': blink_at(g, 2.9, 0.2)}
     items = H.hall_items() + A.avatar_items('milo', mp) + A.avatar_items('stu3', cp)
@@ -291,7 +301,7 @@ def _s03_b3(t, g):
     ov.append(mb)
     if t10 >= 0:
         cpx = px(cam, A.head_center('stu3', cp))
-        ov.append({'kind': 'pricetag', 'xy': (cpx[0] + 140, 1530), 't': t10, 'text': 'SMALL TALK', 'cost': '-10%',
+        ov.append({'kind': 'pricetag', 'xy': (cpx[0] + 385, 1535), 't': t10, 'text': 'SMALL TALK', 'cost': '-10%',
                    'icon': 'chat', 'angle': 6, 'size': 1.0})
     return frame(cam, items, CORNER, ov, milo=mp, stu=cp)
 
@@ -361,10 +371,10 @@ S05_B1B = CUE['s05_b1'] + 0.94          # second setup of b1 (low tracking) star
 
 
 def _stud_levels(g):
-    """The bored students' badges tick down a point every 0.6 s while the teacher talks."""
-    k = int(max(0.0, g - CUE['s05_b1'] - 0.3) // 0.6)
+    """The bored students' badges tick down a point every 0.55 s while the teacher talks."""
+    k = int(max(0.0, g - CUE['s05_b1'] + 0.2) // 0.55)
     k = min(k, 4)
-    ks = g - CUE['s05_b1'] - 0.3 - 0.6 * k
+    ks = g - CUE['s05_b1'] + 0.2 - 0.55 * k
     a = (34 - k, 35 - k if k > 0 else None, ks if k > 0 else None)
     b = (41 - k, 42 - k if k > 0 else None, ks if k > 0 else None)
     return a, b
@@ -379,8 +389,8 @@ def _milo_crawl_z(g):
         if tz > 2 * F:                   # nervous scrabble, then a cartoon zip out under the camera
             u = tz - 2 * F
             z -= 0.9 * u
-            if tz > 0.30:
-                z -= 100.0 * (tz - 0.30) ** 2
+            if tz > 0.42:
+                z -= 320.0 * (tz - 0.42) ** 2
     return z
 
 
@@ -471,9 +481,9 @@ def _s05_b2(t, g):
         ov.append({'kind': 'fx', 'name': 'eyecontact', 'xy': e1, 'xy2': e2, 't': t12 + 0.15, 'size': 12})
     ov.append(mb)
     if t12 >= 0:
-        ov.append(O.drain_at(mb, t12, '-3%'))
-    if t12 > 0.30:
-        ov.insert(0, {'kind': 'fx', 'name': 'speed', 'dir': 'radial', 'xy': (560, 1450), 't': t12 - 0.30,
+        ov.append(drain_below(mb, t12))
+    if t12 > 0.40:
+        ov.insert(0, {'kind': 'fx', 'name': 'speed', 'dir': 'radial', 'xy': (560, 1450), 't': t12 - 0.40,
                       'strength': 0.7})
     return frame(cam, items, (CA[0], 0, z), ov, milo=mp, teacher=tp, sa=sa, sb=sb)
 

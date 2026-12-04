@@ -572,7 +572,7 @@ def _s10_punch(t, g, which):
         dr = O.drain_at(bm, dt, drop)
         bw, bh = O.badge_size(bm['pct'], bm['scale'])
         ds = max(0.6, min(1.3, bm['scale']))
-        dr['xy'] = (min(bm['xy'][0] + bw * 0.5 + 40 * bm['scale'], 950.0 - 150.0 * ds), bm['xy'][1] + 0.9 * bh)   # beside/below the badge: its float-up stays out of the caption band
+        dr['xy'] = (min(bm['xy'][0] + bw * 0.5 + 130 * ds, 950.0 - 105.0 * ds), bm['xy'][1] + 0.9 * bh)   # beside/below the badge: its float-up stays out of the caption band
         ov.append(dr)
     ov.append(bm)
     return frame(cam, items, look('hall', center=MILO_P, radius=20), ov,
