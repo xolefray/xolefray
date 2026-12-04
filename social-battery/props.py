@@ -48,6 +48,51 @@ PROPS (sizes in world units; avatar = 5.2 tall, fist ~1 wide)
     iron_boot / gold_boot  avatar.boot_items (fallback: own boot), origin = sole centre.
     strap       gold strap from the origin up +Y, kw length=1.6, broken=False.
     nest        twig nest r 0.5 with one egg, origin bottom centre (sit it on avatar.head_top).
+
+NEW (film 7 "social battery")
+    phone       0.75 x 1.35 x 0.14 chunky smartphone, screen on +Z, origin = grip (0.45 above the bottom edge).
+                kw screen='msg'|'on'|'off', color=name in PHONE_CASES ('teal' default, 'coral', 'lilac', 'lime',
+                'yellow', 'navy') or rgb, glow=0..1 (soft light sprite in front of the screen), turn=deg (spin
+                about the long axis). ~25 items.
+                HELD: pose['prop_r'] = phone_held(fwd) with the arm at arm_r=(fwd, 0..12), fwd 65..80 (screen
+                faces the eyes; head_pitch ~16-18, look=(0.4,-1)). phone_held(fwd=70, side='r', screen='msg',
+                turn=None, scale=1.0, **kw) -> {'name':'phone','rot':(180,-(25+fwd),0),'offset':(0,-0.1,0.3),...}.
+                Seen from the phone's side the phone sits beside the chin; above fwd ~85 it covers the face from
+                that side, so frame from the other 3/4 side or keep fwd <= 80.
+    box         wearable cardboard box BOX_W x BOX_H x BOX_D = 4.4 x 4.2 x 2.8 (wide enough for R6 shoulders),
+                hollow (dark inside), open at the bottom, origin = centre of the open bottom, front = +Z.
+                kw eyes=(dx,dy) -1..1 | None (two white comic eyes peek out of the jagged holes), blink 0..1,
+                flaps 0..1 (top flaps lift open), crumple 0..1 (squashed / leaning / dented for the rip-off and
+                fling). ~16 items (19 with flaps).
+                WEAR: prop('box', pos=(x, y + BOX_WEAR_Y, z), rot=(yaw,0,0), eyes=..)   BOX_WEAR_Y = 1.7
+                (= box_offset(scale)); rim at y 1.7 (just under the hips, legs+sneakers show), inner top 5.8 >
+                Milo's hair 5.73. Keep the wearer's arms in arm_*=(-20..20, <=0) or they poke out.
+                Eye holes sit at BOX_HOLE_Y = 2.92 above the origin (Milo's eye line), x = +-BOX_HOLE_X.
+                box_top(pos=None, rot=(0,0,0), m=None, scale=1.0, crumple=0.0) -> world xyz of the top centre
+                (badge anchor). box_lifted(hand_m, yaw=0, tilt=60, roll=0, scale=1) -> m: held up high by one
+                fist inside the back rim, leaning back so the open bottom faces the camera in front.
+    clipboard   1.0 x 1.36 x 0.07, paper/clip on +Z, origin = bottom-centre edge. ~21 items. Best held with a
+                world orientation: prop('clipboard', m=held_m(A.hand_matrix(st, pose, 'l'), (yaw, -12, 0),
+                (0.35, -0.45, 0.55))) with arm_l=(55,-40) (against the chest, paper to the audience);
+                reading: arm_l=(60,-30), held_m(H, (yaw+180, -40, 0), (-0.3, -0.4, -0.55)).
+    bird        tiny blocky yellow songbird ~0.55 long, beak toward +Z, origin = feet. ~20 items.
+                kw flap=phase|None (cycles; wings beat once per unit), perched=True (wings folded, default when
+                flap is None), hop 0..1 (one hop arc), look=deg (head yaw), tilt=deg (head roll), color.
+                PERCH: prop('bird', pos=arm_perch(A.hand_matrix('milo', pose, 'r')), rot=(yaw,0,0),
+                perched=True, scale=1.3). arm_perch(hand_m, along=0.6) -> world xyz on the arm's up-facing face.
+    party_horn  paper party blower, origin = mouthpiece tip, blows along +Z. kw blow 0..1 (curled .. unrolled),
+                color, color2. ~26 items. prop('party_horn', m=at_mouth(st, pose), blow=k, scale=1.3) (hands
+                free; a fist reaches it with arm_r ~ (102,-46) but then hides it).
+    party_hat   cone hat 1.4 tall r 0.6, origin = brim centre. kw color, tilt. ~63 items.
+                prop('party_hat', m=on_head(st, pose), tilt=-8).
+    helpers     on_head(style, pose, sink=0.28) / at_mouth(style, pose) -> 4x4 head-following frames.
+                held_m(hand_m, rot, offset) -> 4x4 at the fist with a WORLD rot (yaw,pitch,roll).
+                hand_rot(hand_m, rot) -> the prop_r 'rot' giving that world rot for this pose. euler_of(R).
+    fx confetti(pos, t, n=40, seed=1, spread=3.0, colors=None, floor=None, size=1.0) -> items
+                paper burst, t = seconds since the pop: shoots up/out ~spread, tumbles, flutters down
+                (linear drag, terminal ~2 u/s, side sway), lies flat on 'floor' if given. One numpy RNG per piece
+                seeded from (seed, i, 7919), 16 unconditional draws: identity and path never reshuffle, and the
+                first k pieces are the same for any n >= k. 1 item per piece (+1 pop glow for t < 0.18).
 """
 import math
 import random

@@ -425,7 +425,6 @@ def _walls(out):
     # hall-mouth pilasters (the hall end frames the lobby)
     for s in (-1, 1):
         _B(out, (0.8, CEIL, 0.8), (s * (XW + 0.1), CEIL / 2, Z_LOBBY - 0.2), FRAME_C, cast=False)
-    _B(out, (2 * XW + 1.0, 0.9, 0.8), (0, CEIL - 0.45, Z_LOBBY - 0.2), FRAME_C, cast=False)
 
 
 # ---------------------------------------------------------------- lockers
@@ -436,7 +435,12 @@ def _bank(out, side, z0, n, seed, milo_i=None):
     zc = z0 - L / 2
     xf = side * XL                                   # front plane
     xb = side * (XL + LD / 2)                        # body centre
-    _B(out, (LD, LH, L), (xb, LH / 2, zc), LOCK_BODY, bevel=False)
+    if milo_i is None:
+        _B(out, (LD, LH, L), (xb, LH / 2, zc), LOCK_BODY, bevel=False)
+    else:                                            # leave a real cavity for Milo's locker
+        for (i0, i1) in ((0, milo_i), (milo_i + 1, n)):
+            if i1 > i0:
+                _B(out, (LD, LH, (i1 - i0) * LW), (xb, LH / 2, z0 - (i0 + i1) / 2 * LW), LOCK_BODY, bevel=False)
     _B(out, (LD + 0.16, 0.24, L + 0.1), (xb - side * 0.08, LH + 0.12, zc), LOCK_CAP, cast=False)
     _B(out, (0.1, 0.44, L), (xf - side * 0.0, 0.22, zc), LOCK_PLINTH, bevel=False, cast=False)
     for i in range(n):
@@ -496,13 +500,16 @@ def _lockers(out):
     # Milo's locker cavity (index 8 of the right bank 0..-22.4)
     z0, z1 = MILO_LOCKER_Z + LW / 2, MILO_LOCKER_Z - LW / 2
     zc = MILO_LOCKER_Z
-    cav = (30, 64, 150)
-    _B(out, (0.1, LH - 0.7, LW - 0.1), (XL + 0.02, 0.5 + (LH - 0.7) / 2 + 0.05, zc), (24, 50, 120), bevel=False,
-       cast=False)                                                     # dark back of the opening (inset face)
+    cav = (86, 120, 196)
+    _B(out, (0.1, LH, LW), (XW - 0.05, LH / 2, zc), (70, 100, 180), bevel=False, cast=False)    # back
+    _B(out, (LD, 0.5, LW), (XL + LD / 2, 0.25, zc), cav, bevel=False, cast=False)                # floor
+    _B(out, (LD, 0.12, LW), (XL + LD / 2, LH - 0.06, zc), cav, bevel=False, cast=False)          # roof
+    for dz in (-1, 1):
+        _B(out, (LD, LH, 0.06), (XL + LD / 2, LH / 2, zc + dz * (LW / 2 - 0.03)), cav, bevel=False, cast=False)
     _B(out, (1.0, 0.12, LW - 0.3), (XL + 0.56, 4.9, zc), (220, 226, 240), cast=False)       # shelf
     for k, c in enumerate(((255, 90, 90), (80, 200, 120), (255, 200, 60))):                 # books on the shelf
         _B(out, (0.7, 0.55 - 0.08 * k, 0.16), (XL + 0.5, 5.25 - 0.04 * k, zc - 0.45 + 0.2 * k), c, cast=False)
-    _B(out, (0.04, 0.9, 0.7), (XL + 1.06, 3.9, zc + 0.1), (255, 150, 190), cast=False)      # photo / doodle
+    _B(out, (0.04, 0.9, 0.7), (XW - 0.12, 3.9, zc + 0.1), (255, 150, 190), cast=False)      # photo / doodle
     _B(out, (0.8, 1.6, 1.1), (XL + 0.6, 1.3, zc), (250, 120, 70), cast=False)               # backpack lump
     _B(out, (0.5, 0.5, 0.9), (XL + 0.45, 2.3, zc), (255, 160, 100), cast=False)
     _C(out, 0.06, LW - 0.3, (XL + 0.6, 5.85, zc), METAL_C, rot=(0, 90, 0), seg=8, cast=False)   # coat rod

@@ -725,9 +725,9 @@ CAMS = {
     # S13: medium close-up of seated Maya from the front, a touch left (Milo's side) and low: clean sky above her
     'maya_close': {'pos': (3.0, 3.4, 7.2), 'target': (5.3, 6.1, -0.4), 'fov': 40},
     # S14: medium-wide: Maya lying across the bench + Milo standing
-    'bench_wide': {'pos': (1.0, 4.6, 17.0), 'target': (5.6, 6.0, 0.0), 'fov': 46},
+    'bench_wide': {'pos': (14.0, 4.4, 19.0), 'target': (5.0, 5.8, 0.0), 'fov': 46},
     # S15: wholesome wide pull-back (bench, both, bench tree, school behind). Use with look_final().
-    'final_wide': {'pos': (6.5, 7.0, 28.0), 'target': (5.8, 7.4, -2.0), 'fov': 50},
+    'final_wide': {'pos': (16.0, 6.2, 31.0), 'target': (5.2, 6.9, -2.0), 'fov': 46},
 }
 
 # ---------------------------------------------------------------- public API
