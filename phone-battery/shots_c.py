@@ -278,7 +278,11 @@ def _s10_party(t, g):
     for i, (st, pos, yaw, ph) in enumerate(guests):
         if not after:
             pz = {'pos': pos, 'yaw': yaw, 'face': 'smile_big', 'blink': blink_at(g, 2.7, ph)}
-            pz = A.clap(pz, t=g + ph) if i < 2 else pz
+            if i < 2:      # 'yay': the OUTER arm up, pumping (never across Milo), little bounce
+                side = 'l' if i == 0 else 'r'
+                pump = 0.5 + 0.5 * math.sin(2 * math.pi * 2.0 * (g + ph))
+                pz['arm_' + side] = (150 + 20 * pump, 22)
+                pz['lift'] = 0.12 * pump
         else:
             kk = overshoot((g - gt - 0.08 * i) / 0.3)
             pz = {'pos': pos, 'yaw': yaw, 'face': 'stunned' if kk > 0.3 else 'smile_big', 'head_pitch': -18 * kk,
@@ -307,9 +311,9 @@ TUBE = dir_ang(0.0, S10_TEL_PITCH)    # = the battery sun's direction: parallel 
 TEL_FWD = (math.sin(math.radians(TEL_YAW)), 0.0, math.cos(math.radians(TEL_YAW)))
 TEL_SIDE = (TEL_FWD[2], 0.0, -TEL_FWD[0])
 # over-the-shoulder: behind Milo's left shoulder, a little above his head, the tube rising to the sun
-_SC_POS = add(S10_TEL, tuple(-7.3 * f - 1.3 * s_ for f, s_ in zip(TEL_FWD, TEL_SIDE)))
-_SC_DIR = dir_ang(4.0, 3.0)
-S10_SCOPE_CAM = {'pos': add(_SC_POS, (0, 5.9, 0)), 'target': add(add(_SC_POS, (0, 5.9, 0)), tuple(20 * c for c in _SC_DIR)),
+_SC_POS = add(S10_TEL, tuple(-12.5 * f - 2.0 * s_ for f, s_ in zip(TEL_FWD, TEL_SIDE)))
+_SC_DIR = dir_ang(-6.0, 4.0)
+S10_SCOPE_CAM = {'pos': add(_SC_POS, (0, 6.4, 0)), 'target': add(add(_SC_POS, (0, 6.4, 0)), tuple(20 * c for c in _SC_DIR)),
                  'fov': 60}
 EYE = P2.telescope_eye(pos=S10_TEL, rot=(TEL_YAW, 0, 0), pitch=S10_TEL_PITCH)
 

@@ -294,7 +294,8 @@ def _s01_b1(g):
     bob = 0.06 * abs(math.sin(2 * math.pi * G_SPEED * g))
     cam = {'pos': (xc + 2.4, 2.2 + bob, 13.4), 'target': (xc + 0.2, 10.5 + bob * 0.5, -12.0), 'fov': fov + 4}
     px = 430 * math.tan(math.radians(25)) / math.tan(math.radians(fov / 2))
-    s_items, d, box = sun(cam, 41, g, at=(540, 330), px=px, prev=42, since=g - CUE['sfx_tick0'])
+    px = min(px, 462.0)                                   # keep the digits out of the caption band
+    s_items, d, box = sun(cam, 41, g, at=(540, 468 - 0.3524 * px), px=px, prev=42, since=g - CUE['sfx_tick0'])
     items = town() + A.avatar_items('grocer', gp) + bags('grocer', gp, spill=0.55, t=g) + s_items
     items += flying_groceries(_B1_SPAWNS, g)
     fr = {'cam': cam, 'items': items, **SP.phone_look(41, g, center=(xg, 0, 2), sun_dir=d)}
@@ -310,7 +311,7 @@ def _s01_b2(g):
     fov = 52.0 - 9.0 * snap(t, 4 * F, over=0.1) - 2.0 * smooth(t / 1.4)
     cam = {'pos': (0.3, 2.6, 21.0), 'target': (0.3, 11.0, -6.0), 'fov': fov}
     cam = shake(cam, td, amp=0.10, dur=0.3)
-    px = 440 + 70 * snap(t, 4 * F, over=0.1) + 20 * smooth(t / 1.4)
+    px = min(440 + 70 * snap(t, 4 * F, over=0.1) + 20 * smooth(t / 1.4), 500.0)
     s_items, d, box = sun(cam, 40, g, at=(540, 290), px=px, prev=41, since=td)
     items = town() + s_items
     pz = []
