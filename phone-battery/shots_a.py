@@ -444,7 +444,10 @@ def _s01_b4(g):
         l1, l2 = (0.0, -0.1), (0.0, -0.1)
     pairs = [(f1[0], f1[1] - f1[2] * 0.03, round(f1[2] * 0.3), 2, l1),
              (f2[0], f2[1] - f2[2] * 0.03, round(f2[2] * 0.36), 31, l2)]
-    fr['overlay'] = [{'kind': 'eyes', 't': td + 0.4, 'pairs': pairs}]
+    # 0% = the screen is OFF: pure black, only the eyes (Brian's note after the first cut)
+    fr['items'] = []
+    fr['overlay'] = [{'kind': 'tint', 'color': (0, 0, 0), 'alpha': 1.0},
+                     {'kind': 'eyes', 't': td + 0.4, 'pairs': pairs}]
     fr['_dbg'] = {'talker': f1, 'listener': f2, 'sun': box}
     return fr
 

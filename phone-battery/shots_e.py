@@ -716,6 +716,8 @@ def _s19_b3_pose(g, cam, off):
 
 
 EYE_SEEDS = {}
+DARK_EYES = [(236, 792, 70), (770, 786, 78), (868, 940, 66), (168, 1016, 100), (806, 1112, 104),
+             (318, 1236, 120), (668, 1300, 128), (150, 1420, 88), (486, 1462, 94), (850, 1440, 82)]
 
 
 def _eyes_t(seed, te):
@@ -746,31 +748,26 @@ def _s19_b3(t, g):
         ov = [{'kind': 'dim', 'k': max(0.3, O.dim_flicker(g, st, seed=193))}]
         DBG['face'] = face_px(cam, 'milo', mp)
         return fr(cam, items, _dim_look(g, MILO19C, d, day=0.35), ov)
-    # ---- LIGHTS OUT (hard cut, no fade)
-    s_items, d = sun(cam, 0, g, at=(540, 290), px=400, dist=14.0)
-    items = town('night') + A.avatar_items('milo', mp) + c_items + s_items
+    # ---- LIGHTS OUT (hard cut, no fade).  0% = the screen is OFF: pure black, only the eyes of the whole
+    # crowd where their heads were (Brian's note after the first cut: no town, no battery, no end card).
+    _, d = sun(cam, 0, g, at=(540, 290), px=400, dist=14.0)
     look = SP.phone_look(0, g, 'off', center=MILO19C, sun_dir=d)
+    # Milo's eyes stay exactly where his head was at the cut; the crowd's eyes are staged around him (in the dark
+    # the layout is free): small = far, big = near, all inside x 100-950 / y 740-1540.
+    x, y, h = head_px(cam, 'milo', mp)
+    spots = [(round(x), round(y + 0.06 * h), round(h * 0.44))] + DARK_EYES
     pairs = []
     te = toff
-    for i, (st, p) in enumerate([('milo', mp)] + heads):
-        x, y, h = head_px(cam, st, p)
-        if not (40 < x < 1040 and 0 < y < 1920):
-            continue
-        size = round(h * 0.44)
+    for i, (x, y, size) in enumerate(spots):
         seed = 3 + i
         before = te < 0.17
         lk = (0.0, 0.0) if not before else ((0.55, 0.5) if i == 0 else (0.5 * ((i % 3) - 1), 0.5))
-        pairs.append((round(x), round(y + 0.06 * h), size, seed, lk))
-    eyes = {'kind': 'eyes', 't': 0.0, 'pairs': []}
-    ov = []
+        pairs.append((x, y, size, seed, lk))
+    ov = [{'kind': 'tint', 'color': (0, 0, 0), 'alpha': 1.0}]
     for (x, y, size, seed, lk) in pairs:
         ov.append({'kind': 'eyes', 't': max(0.4, _eyes_t(seed, te)), 'pairs': [(x, y, size, seed, lk)]})
-    tc = toff - 0.1
-    if tc > 0:
-        tcard = tc * (1.0 + 5.0 * tc)
-        ov.append({'kind': 'endcard', 't': tcard, 'lines': OFF_LINES, 'y': 1250, 'icons': 'battery'})
-    DBG['eyes'] = pairs[:1]
-    return fr(cam, items, look, ov)
+    DBG['eyes'] = pairs
+    return fr(cam, [], look, ov)
 
 
 def s19(t, g):
