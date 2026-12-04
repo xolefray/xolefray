@@ -77,7 +77,7 @@ Beats: b1 13.929 (2.26 s) · b2 16.187 (2.68 s)
 ## S04  18.867 -> 26.000  (7.133 s, frames 566-779)
 > At twenty percent, the entire sky flashes red and a giant yellow warning pops over the clouds. Half the town runs inside.
 
-Beats: b1 18.952 (2.28 s) · b2 21.236 (2.56 s) · b3 23.791 (2.21 s)
+Beats: b1 18.952 (2.46 s) · b2 21.416 (2.37 s) · b3 23.791 (2.21 s)
 
 | cue | time | in-shot | frame | lands on |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ Beats: b1 18.952 (2.28 s) · b2 21.236 (2.56 s) · b3 23.791 (2.21 s)
 | sfx_s04_twenty | 19.075 | +0.208 | 572 | sfx, on "twenty" |
 | s04_red | 20.943 | +2.076 | 628 | word "red" |
 | sfx_s04_red | 20.943 | +2.076 | 628 | sfx, on "flashes" |
-| s04_b2 | 21.236 | +2.369 | 637 | beat: "and a giant yellow warning ..." |
+| s04_b2 | 21.416 | +2.549 | 642 | beat: "and a giant yellow warning ..." |
 | s04_warn | 22.282 | +3.415 | 668 | word "warning" |
 | sfx_s04_warn | 22.282 | +3.415 | 668 | sfx, on "warning" |
 | sfx_s04_feet | 23.733 | +4.866 | 711 | sfx, gap after "clouds" |
@@ -146,7 +146,7 @@ Beats: b1 34.850 (1.75 s) · b2 36.603 (1.47 s) · b3 38.075 (2.49 s)
 | sfx_s07_dim | 37.019 | +2.252 | 1110 | sfx, on "dims" |
 | s07_b3 | 38.075 | +3.308 | 1142 | beat: "she just yells at it ..." |
 | s07_yell | 38.349 | +3.582 | 1150 | word "yells" |
-| sfx_s07_yell | 38.349 | +3.582 | 1150 | sfx, on "yells" |
+| sfx_s07_yell | 38.469 | +3.702 | 1154 | sfx, on "yells" |
 | sfx_s07_up | 38.649 | +3.882 | 1159 | sfx, on "yells" |
 | s07_up | 39.937 | +5.170 | 1198 | word "up" |
 

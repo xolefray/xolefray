@@ -6,7 +6,7 @@
    a[1.68-1.76 -13dB] giant[1.76-2.33 -24dB] battery[2.33-2.92 -24dB] icon[2.92-3.37 -17dB] in[3.37-3.46 -18dB] the[3.46-3.53 -21dB]
    sky[3.53-4.07 -22dB] and[4.51-4.63 -17dB] right[4.63-4.84 -12dB] now[4.84-5.26 -13dB] it's[5.56-5.76 -18dB] dropping[5.77-6.37 -25dB]
    see[6.91-7.05 -16dB] that[7.05-7.20 -9dB] guy[7.20-7.42 -13dB] sprinting[7.42-7.83 -19dB] home[7.83-8.04 -12dB] with[8.04-8.15 -12dB]
-   groceries[8.15-8.75 -20dB] yesterday[9.19-9.72 -10dB] it[9.72-9.79 -11dB] hit[9.79-9.95 -16dB] one[9.95-10.34 -25dB] percent[10.34-10.92 -31dB]
+   groceries[8.15-8.75 -20dB] yesterday[9.19-9.72 -10dB] it[9.72-9.79 -11dB] hit[9.79-9.95 -16dB] one[9.95-10.36 -25dB] percent[10.39-10.92 -15dB]
    and[11.15-11.24 -13dB] the[11.24-11.33 -11dB] whole[11.33-11.65 -21dB] town[11.65-11.99 -19dB] went[11.99-12.21 -12dB] pitch[12.31-12.58 -26dB]
    black[12.59-12.96 -16dB] midsentence[12.96-13.77 -15dB]
 -- P02 [sphinx] audio 14.38-19.05  first "my" 14.38 (d+0.00)  last "it" 19.09 (d+0.04)
@@ -22,7 +22,7 @@
 -- P04 [sphinx] audio 26.83-35.04  first "at" 26.84 (d+0.01)  last "inside" 35.05 (d+0.01)
    heard (free ASR): "at twenty percent the entire sky flashes red and a jolly in yellow warning cops over the clouds half the town runs inside"
    at[26.84-26.97 -12dB] twenty[27.00-27.27 -21dB] percent[27.27-27.77 -26dB] the[28.02-28.11 -14dB] entire[28.11-28.59 -12dB] sky[28.59-28.98 -20dB]
-   flashes[28.98-29.58 -20dB] red[29.58-29.96 -20dB] and[29.96-30.30 -25dB] a[30.30-30.35 -13dB] giant[30.35-30.91 -22dB] yellow[30.91-31.32 -24dB]
+   flashes[28.98-29.58 -20dB] red[29.58-29.98 -20dB] and[30.20-30.30 -14dB!G-0.23] a[30.30-30.35 -13dB] giant[30.35-30.91 -22dB] yellow[30.91-31.32 -24dB]
    warning[31.32-31.87 -15dB] pops[31.91-32.22 -21dB] over[32.22-32.39 -11dB] the[32.39-32.47 -14dB] clouds[32.47-33.11 -23dB] half[33.45-33.68 -11dB]
    the[33.71-33.79 -13dB] town[33.79-34.15 -21dB] runs[34.15-34.43 -12dB] inside[34.43-35.05 -14dB]
 -- P05 [sphinx] audio 35.46-39.28  first "my" 35.46 (d+0.00)  last "walls" 39.28 (d+0.00)
@@ -33,7 +33,7 @@
    heard (free ASR): "see that guy moving in slow motion somebody turned on low power mode he's been pouring that coffee since launch"
    see[39.87-40.03 -21dB] that[40.03-40.19 -10dB] guy[40.19-40.40 -14dB] moving[40.40-40.72 -14dB] in[40.72-40.80 -14dB] slow[40.81-41.05 -21dB]
    motion[41.06-41.54 -15dB] somebody[41.90-42.26 -20dB] turned[42.26-42.55 -20dB] on[42.56-42.73 -10dB] low[42.73-43.05 -16dB] power[43.06-43.44 -30dB]
-   mode[43.44-43.88 -17dB] he's[44.21-44.34 -14dB] been[44.34-44.50 -9dB] pouring[44.50-44.90 -31dB] that[44.90-45.07 -12dB] coffee[45.12-45.51 -23dB]
+   mode[43.44-43.88 -17dB] he's[44.21-44.34 -14dB] been[44.34-44.52 -9dB] pouring[44.56-44.90 -19dB] that[44.90-45.07 -12dB] coffee[45.12-45.51 -23dB]
    since[45.51-45.77 -23dB] lunch[45.77-46.28 -19dB]
 -- P07 [sphinx] audio 46.73-54.15  first "and" 46.73 (d-0.00)  last "up" 54.15 (d+0.00)
    heard (free ASR): "my grandma she doesn't even care when the sky games in five percent she just yells at it until the brightness goes back up"
@@ -45,21 +45,21 @@
 -- P08 [sphinx] audio 54.74-64.18  first "the" 54.73 (d-0.01)  last "helmets" 64.19 (d+0.01)
    heard (free ASR): "the worst part is airplane mode whenever that little plane icon shows up every bird drops straight out of the sky our mayor had to buy them tiny helmets"
    the[54.73-54.78 -11dB] worst[54.78-55.10 -11dB] part[55.16-55.42 -14dB] is[55.48-55.66 -13dB] airplane[55.73-56.23 -12dB] mode[56.24-56.67 -22dB]
-   whenever[57.04-57.30 -11dB] that[57.30-57.46 -12dB] little[57.46-57.69 -16dB] plane[57.69-58.05 -33dB] icon[58.05-58.55 -16dB] shows[58.56-58.91 -21dB]
+   whenever[57.04-57.30 -11dB] that[57.30-57.46 -12dB] little[57.46-57.70 -16dB] plane[57.75-58.05 -23dB] icon[58.05-58.55 -16dB] shows[58.56-58.91 -21dB]
    up[58.91-59.11 -13dB] every[59.37-59.69 -11dB] bird[59.69-60.09 -22dB] drops[60.10-60.48 -24dB] straight[60.49-60.88 -19dB] out[60.88-61.02 -12dB]
    of[61.02-61.09 -17dB] the[61.09-61.17 -18dB] sky[61.17-61.71 -22dB] our[62.13-62.26 -12dB] mayor[62.26-62.59 -15dB] had[62.59-62.73 -13dB]
-   to[62.73-62.80 -12dB] buy[62.80-63.03 -18dB] them[63.03-63.20 -13dB] tiny[63.21-63.61 -21dB] helmets[63.61-64.19 -20dB]
+   to[62.73-62.80 -12dB] buy[62.80-63.03 -18dB] them[63.03-63.20 -13dB] tiny[63.24-63.61 -21dB] helmets[63.61-64.19 -20dB]
 -- P09 [sphinx] audio 64.61-75.49  first "then" 64.61 (d-0.00)  last "horizon" 75.52 (d+0.03)
    heard (free ASR): "then every night this guy goes completely black for eight hours but when it wakes up boom one hundred percent again with a giant white cord plugged into the horizon"
    then[64.61-65.03 -10dB] every[65.17-65.44 -11dB] night[65.44-65.80 -15dB] the[66.03-66.08 -14dB] sky[66.08-66.44 -19dB] goes[66.44-66.70 -19dB]
    completely[66.70-67.38 -24dB] black[67.38-67.78 -27dB] for[67.78-67.97 -28dB] eight[68.03-68.24 -14dB] hours[68.24-68.75 -15dB] and[69.06-69.16 -14dB]
    when[69.16-69.28 -11dB] it[69.28-69.35 -12dB] wakes[69.35-69.66 -21dB] up[69.66-69.94 -11dB] boom[70.23-70.91 -21dB] one[71.24-71.48 -16dB]
    hundred[71.48-71.77 -12dB] percent[71.80-72.11 -14dB] again[72.11-72.52 -14dB] with[72.77-72.88 -12dB] a[72.88-72.94 -11dB] giant[72.94-73.41 -24dB]
-   white[73.41-73.72 -24dB] cord[73.81-74.20 -26dB!G-0.10] plugged[74.20-74.56 -31dB] into[74.56-74.77 -13dB] the[74.77-74.88 -12dB] horizon[74.88-75.52 -17dB]
+   white[73.41-73.72 -24dB] cord[73.81-74.20 -26dB!G-0.10] plugged[74.26-74.56 -31dB] into[74.56-74.77 -13dB] the[74.77-74.88 -12dB] horizon[74.88-75.52 -17dB]
 -- P10 [sphinx] audio 75.92-85.39  first "nobody" 75.92 (d+0.00)  last "icon" 85.39 (d+0.00)
    heard (free ASR): "nobody questioned it until last tuesday the sun hit twelve percent right during my birthday so i grabbed a telescope and looked past the battery icon"
    nobody[75.92-76.36 -13dB] questioned[76.36-76.84 -30dB] it[76.84-77.03 -26dB] until[77.42-77.75 -16dB] last[77.75-78.10 -17dB] tuesday[78.14-78.72 -16dB]
-   the[79.30-79.36 -12dB] sun[79.36-79.64 -15dB] hit[79.64-79.86 -16dB] twelve[79.89-80.22 -20dB] percent[80.22-80.67 -37dB] right[80.67-80.98 -24dB]
+   the[79.30-79.36 -12dB] sun[79.36-79.64 -15dB] hit[79.64-79.86 -16dB] twelve[79.89-80.22 -20dB] percent[80.30-80.67 -15dB] right[80.67-80.98 -24dB]
    during[80.98-81.28 -30dB] my[81.28-81.42 -15dB] birthday[81.42-82.03 -16dB] so[82.36-82.50 -20dB] i[82.50-82.56 -12dB] grabbed[82.56-82.91 -15dB]
    a[82.91-82.97 -12dB] telescope[82.97-83.58 -20dB] and[83.58-83.69 -15dB] looked[83.69-83.94 -15dB] past[84.00-84.36 -18dB] the[84.39-84.44 -12dB]
    battery[84.44-84.88 -18dB] icon[84.88-85.39 -19dB]
@@ -113,11 +113,11 @@
    to[141.82-141.90 -11dB] live[141.90-142.32 -11dB]
 -- P19 [sphinx] audio 142.71-149.45  first "wait" 142.71 (d+0.00)  last "going" 149.45 (d+0.00)
    heard (free ASR): "wait did just drop to one percent nope nope grab a cable plugged in all know this guy is going"
-   wait[142.71-142.98 -8dB] did[143.36-143.45 -9dB] it[143.45-143.55 -13dB] just[143.56-143.75 -12dB] drop[143.76-143.97 -8dB] to[143.97-144.07 -11dB]
+   wait[142.71-142.98 -8dB] did[143.36-143.45 -9dB] it[143.45-143.55 -13dB] just[143.56-143.75 -12dB] drop[143.76-143.97 -8dB] to[144.00-144.07 -10dB]
    one[144.07-144.31 -11dB] percent[144.31-144.82 -17dB] no[145.18-145.47 -9dB] no[145.56-145.83 -9dB] grab[145.99-146.21 -7dB] the[146.21-146.29 -12dB]
    cable[146.29-146.70 -24dB] plug[146.92-147.12 -10dB] it[147.12-147.21 -10dB] in[147.21-147.49 -12dB] oh[147.73-147.91 -10dB] no[147.91-148.33 -13dB]
    the[148.47-148.54 -9dB!G-0.15] sky's[148.54-149.00 -19dB] going[149.00-149.45 -10dB]
-alignment flags: 3 [('paradise', 21.77, '!G-0.11'), ('cord', 73.81, '!G-0.10'), ('the', 148.47, '!G-0.15')]
+alignment flags: 4 [('paradise', 21.77, '!G-0.11'), ('and', 30.2, '!G-0.23'), ('cord', 73.81, '!G-0.10'), ('the', 148.47, '!G-0.15')]
 
 speed-up: ffmpeg len 5334776 vs expected 5334775; lag vs polyphase 0 samples
 
@@ -523,16 +523,16 @@ GAPS (boundary, kind, natural final s, target final s, action), non-trivial boun
          sky's | going        in    0.000 -> 0.080 nosil
 payoff hold extras (final s): midsentence: +0.596, inside: +0.845, walls: +0.769, up: +0.273, helmets: +0.477, steve: +0.590, phone: +0.371, park: +0.490, mode: +0.495, hours: +0.507
 END 112.5000  freeze 111.394
-S01   0.000- 10.333 (10.33) In@0.03 this@0.13 town@0.29 the@0.76 sun@0.83 is@1.13 a@1.28 giant@1.34 battery@1.78 icon@2.23 in@2.58 the@2.65 sky@2.70 And@3.25 right@3.34 now@3.50 it's@3.91 dropping@4.07 See@4.64 that@4.75 guy@4.86 sprinting@5.03 home@5.35 with@5.51 groceries@5.59 Yesterday@6.20 it@6.61 hit@6.66 one@6.79 percent@7.09 and@7.62 the@7.68 whole@7.75 town@8.00 went@8.26 pitch@8.49 black@8.71 mid-sentence@9.00
+S01   0.000- 10.333 (10.33) In@0.03 this@0.13 town@0.29 the@0.76 sun@0.83 is@1.13 a@1.28 giant@1.34 battery@1.78 icon@2.23 in@2.58 the@2.65 sky@2.70 And@3.25 right@3.34 now@3.50 it's@3.91 dropping@4.07 See@4.64 that@4.75 guy@4.86 sprinting@5.03 home@5.35 with@5.51 groceries@5.59 Yesterday@6.20 it@6.61 hit@6.66 one@6.79 percent@7.13 and@7.62 the@7.68 whole@7.75 town@8.00 went@8.26 pitch@8.49 black@8.71 mid-sentence@9.00
 S02  10.333- 13.867 (3.53) My@10.41 name@10.51 is@10.65 Milo@10.73 and@11.22 nobody@11.37 here@11.72 controls@11.87 the@12.23 sun@12.31 We@12.77 don't@12.84 even@12.95 know@13.09 who@13.23 owns@13.35 it@13.60
 S03  13.867- 18.867 (5.00) At@13.93 one@14.02 hundred@14.24 percent@14.47 life@14.90 is@15.26 paradise@15.47 Bright@16.19 blue@16.42 sky@16.62 birds@17.14 singing@17.54 everybody's@18.03 happy@18.46
-S04  18.867- 26.000 (7.13) At@18.95 twenty@19.07 percent@19.29 the@19.75 entire@19.81 sky@20.18 flashes@20.48 red@20.94 and@21.24 a@21.50 giant@21.54 yellow@21.97 warning@22.28 pops@22.74 over@22.97 the@23.10 clouds@23.17 Half@23.79 the@23.99 town@24.05 runs@24.33 inside@24.54
+S04  18.867- 26.000 (7.13) At@18.95 twenty@19.07 percent@19.29 the@19.75 entire@19.81 sky@20.18 flashes@20.48 red@20.94 and@21.42 a@21.50 giant@21.54 yellow@21.97 warning@22.28 pops@22.74 over@22.97 the@23.10 clouds@23.17 Half@23.79 the@23.99 town@24.05 runs@24.33 inside@24.54
 S05  26.000- 29.900 (3.90) My@26.06 neighbor@26.15 bought@26.40 four@26.57 hundred@26.81 flashlights@27.02 Now@27.91 he@28.12 has@28.22 no@28.38 walls@28.51
-S06  29.900- 34.767 (4.87) See@29.97 that@30.10 guy@30.22 moving@30.38 in@30.63 slow@30.70 motion@30.89 Somebody@31.39 turned@31.68 on@31.91 Low@32.04 Power@32.29 Mode@32.58 He's@33.05 been@33.15 pouring@33.28 that@33.58 coffee@33.76 since@34.05 lunch@34.25
+S06  29.900- 34.767 (4.87) See@29.97 that@30.10 guy@30.22 moving@30.38 in@30.63 slow@30.70 motion@30.89 Somebody@31.39 turned@31.68 on@31.91 Low@32.04 Power@32.29 Mode@32.58 He's@33.05 been@33.15 pouring@33.32 that@33.58 coffee@33.76 since@34.05 lunch@34.25
 S07  34.767- 40.567 (5.80) And@34.85 my@34.92 grandma@35.02 She@35.62 doesn't@35.71 even@35.89 care@36.04 When@36.60 the@36.67 sky@36.73 dims@37.02 at@37.30 five@37.36 percent@37.67 she@38.08 just@38.18 yells@38.35 at@38.73 it@38.85 until@38.93 the@39.13 brightness@39.18 goes@39.55 back@39.73 up@39.94
-S08  40.567- 48.067 (7.50) The@40.63 worst@40.67 part@40.96 is@41.21 Airplane@41.40 Mode@41.79 Whenever@42.26 that@42.46 little@42.58 plane@42.76 icon@43.03 shows@43.43 up@43.70 every@43.93 bird@44.18 drops@44.50 straight@44.80 out@45.10 of@45.21 the@45.26 sky@45.32 Our@45.87 mayor@45.96 had@46.22 to@46.32 buy@46.38 them@46.55 tiny@46.69 helmets@47.00
-S09  48.067- 56.233 (8.17) Then@48.13 every@48.54 night@48.75 the@49.10 sky@49.14 goes@49.42 completely@49.62 black@50.14 for@50.45 eight@50.64 hours@50.80 And@51.34 when@51.41 it@51.51 wakes@51.56 up@51.80 boom@52.26 One@52.93 hundred@53.12 percent@53.36 again@53.60 with@54.00 a@54.09 giant@54.13 white@54.50 cord@54.80 plugged@55.11 into@55.38 the@55.54 horizon@55.62
-S10  56.233- 63.033 (6.80) Nobody@56.30 questioned@56.63 it@57.01 until@57.26 last@57.51 Tuesday@57.82 The@58.37 sun@58.41 hit@58.64 twelve@58.83 percent@59.08 right@59.43 during@59.67 my@59.90 birthday@60.01 So@60.58 I@60.68 grabbed@60.73 a@60.99 telescope@61.04 and@61.51 looked@61.59 past@61.83 the@62.13 battery@62.17 icon@62.51
+S08  40.567- 48.067 (7.50) The@40.63 worst@40.67 part@40.96 is@41.21 Airplane@41.40 Mode@41.79 Whenever@42.26 that@42.46 little@42.58 plane@42.80 icon@43.03 shows@43.43 up@43.70 every@43.93 bird@44.18 drops@44.50 straight@44.80 out@45.10 of@45.21 the@45.26 sky@45.32 Our@45.87 mayor@45.96 had@46.22 to@46.32 buy@46.38 them@46.55 tiny@46.72 helmets@47.00
+S09  48.067- 56.233 (8.17) Then@48.13 every@48.54 night@48.75 the@49.10 sky@49.14 goes@49.42 completely@49.62 black@50.14 for@50.45 eight@50.64 hours@50.80 And@51.34 when@51.41 it@51.51 wakes@51.56 up@51.80 boom@52.26 One@52.93 hundred@53.12 percent@53.36 again@53.60 with@54.00 a@54.09 giant@54.13 white@54.50 cord@54.80 plugged@55.15 into@55.38 the@55.54 horizon@55.62
+S10  56.233- 63.033 (6.80) Nobody@56.30 questioned@56.63 it@57.01 until@57.26 last@57.51 Tuesday@57.82 The@58.37 sun@58.41 hit@58.64 twelve@58.83 percent@59.14 right@59.43 during@59.67 my@59.90 birthday@60.01 So@60.58 I@60.68 grabbed@60.73 a@60.99 telescope@61.04 and@61.51 looked@61.59 past@61.83 the@62.13 battery@62.17 icon@62.51
 S11  63.033- 67.767 (4.73) There@63.10 wasn't@63.16 a@63.38 real@63.41 sky@63.66 up@64.00 there@64.16 There@64.54 was@64.59 a@64.70 clock@64.73 A@65.31 Wi-Fi@65.36 symbol@65.82 And@66.30 four@66.40 little@66.70 signal@66.90 bars@67.24
 S12  67.767- 76.800 (9.03) Then@67.84 the@68.02 entire@68.12 town@68.50 suddenly@68.84 tilted@69.24 sideways@69.52 Houses@70.26 slid@70.64 into@70.95 the@71.10 lake@71.17 Cars@71.61 rolled@71.96 into@72.24 the@72.37 park@72.45 Sorry@73.07 Steve@73.34 Whoever@74.42 owns@74.69 our@74.85 sky@74.95 just@75.27 turned@75.47 their@75.66 screen@75.77 horizontal@76.09
 S13  76.800- 81.000 (4.20) That's@76.85 when@77.00 it@77.10 hit@77.19 me@77.35 Our@77.66 whole@77.78 town@78.04 lives@78.38 inside@78.65 a@78.95 phone@78.99 Your@79.72 phone@80.04
@@ -541,12 +541,12 @@ S15  85.400- 90.400 (5.00) If@85.46 you're@85.54 above@85.66 fifty@85.93 percent
 S16  90.400- 96.567 (6.17) If@90.48 you're@90.54 under@90.68 twenty@90.88 percent@91.15 bro@91.66 please@92.03 find@92.28 a@92.45 charger@92.49 The@93.03 streetlights@93.08 are@93.55 flickering@93.59 My@94.20 dog@94.30 just@94.56 froze@94.73 in@95.08 Low@95.17 Power@95.36 Mode@95.63
 S17  96.567-101.933 (5.37) Wait@96.63 don't@96.97 lock@97.11 your@97.29 screen@97.36 Last@97.95 time@98.14 somebody@98.30 closed@98.56 the@98.83 app@98.96 my@99.26 uncle@99.36 got@99.61 stuck@99.74 mid-jump@100.00 for@100.49 six@100.57 hours@100.85
 S18 101.933-106.067 (4.13) Leave@102.01 a@102.14 comment@102.19 with@102.53 your@102.63 battery@102.72 percentage@103.04 right@103.40 now@103.64 so@104.07 we@104.17 know@104.27 how@104.41 long@104.55 our@104.80 town@104.90 has@105.18 left@105.33 to@105.54 live@105.60
-S19 106.067-112.500 (6.43) Wait@106.13 did@106.53 it@106.60 just@106.68 drop@106.84 to@107.00 one@107.07 percent@107.26 No@107.79 no@108.08 grab@108.41 the@108.58 cable@108.64 plug@109.08 it@109.24 in@109.31 oh@109.64 no@109.78 the@110.21 sky's@110.26 going@110.62
+S19 106.067-112.500 (6.43) Wait@106.13 did@106.53 it@106.60 just@106.68 drop@106.84 to@107.02 one@107.07 percent@107.26 No@107.79 no@108.08 grab@108.41 the@108.58 cable@108.64 plug@109.08 it@109.24 in@109.31 oh@109.64 no@109.78 the@110.21 sky's@110.26 going@110.62
 sfx built: tick, tick_q, tickdrop, powerdown, powerdown2, sparkle, birds, birdcalls, wave, dingbong, redpulse, alertpop, feet, slam1, slam2, slam3, flashclicks, cricket, pill, slowclock, whirlbloop, dimhum, hey, risedng, cabin, fallwhistle, bonk1, bonk2, bonk3, helmetboing, crickets, boom, clunk, tickhorn, focus, swell, snap1, snapwhip, barticks, tilt, splash_big, splash_small, horn, sadhonk, rotblip, bezel, snapcam, whoosh, plips, cheer, fanfare, rattle, bzzt1, bzzt2, bzzt3, freezeblip, stab, timelapse, wind, typing, ticks, alarm, drag, offtiny
 
 ================ CHECKS ================
 final_mix: integrated -14.02 LUFS, true peak -1.70 dBTP (4x), samples 5400000 = END 112.5 s -> 5400000 (OK), channels 2, last sample [0. 0.]
-limiter: max GR -2.30 dB, 0.16% samples >1 dB GR, 0.00% >3 dB; voice comp max GR -11.4 dB; music gain -22.9 dB
+limiter: max GR -2.34 dB, 0.19% samples >1 dB GR, 0.00% >3 dB; voice comp max GR -11.4 dB; music gain -22.9 dB
 voice speech RMS -17.3 dBFS
 music under speech: -17.5 dB re voice speech RMS
 word count: 416 spoken words in words.json (script tokens 416), in order: True
@@ -555,7 +555,7 @@ shot   start    end     dur   beats (id start dur)
 S01    0.000  10.333 10.33  b1 0.03 3.22 | b2 3.25 1.39 | b3 4.64 1.56 | b4 6.20 4.13
 S02   10.333  13.867  3.53  b1 10.41 2.36 | b2 12.77 1.10
 S03   13.867  18.867  5.00  b1 13.93 2.26 | b2 16.19 2.68
-S04   18.867  26.000  7.13  b1 18.95 2.28 | b2 21.24 2.56 | b3 23.79 2.21
+S04   18.867  26.000  7.13  b1 18.95 2.46 | b2 21.42 2.37 | b3 23.79 2.21
 S05   26.000  29.900  3.90  b1 26.06 1.85 | b2 27.91 1.99
 S06   29.900  34.767  4.87  b1 29.97 1.42 | b2 31.39 1.66 | b3 33.05 1.71
 S07   34.767  40.567  5.80  b1 34.85 1.75 | b2 36.60 1.47 | b3 38.08 2.49
@@ -575,19 +575,19 @@ beats shorter than 0.6 s: none
 
 RMS dBFS per 0.5 s window (row = 10 s):
    0.0s  -16  -18  -18  -18  -18  -19  -20  -19  -19  -17  -17  -17  -18  -17  -19  -17  -18  -14  -18  -27
-  10.0s  -22  -17  -16  -17  -18  -17  -14  -21  -16  -18  -21  -20  -20  -17  -18  -19  -17  -22  -15  -16
+  10.0s  -22  -17  -16  -17  -18  -17  -14  -21  -16  -18  -21  -20  -20  -17  -17  -19  -17  -22  -16  -17
   20.0s  -17  -18  -18  -18  -15  -18  -18  -21  -17  -17  -10  -15  -16  -17  -20  -21  -17  -18  -48  -33
-  30.0s  -15  -16  -19  -16  -16  -19  -16  -18  -17  -21  -16  -15  -18  -17  -15  -18  -16  -14  -17  -18
-  40.0s  -22  -17  -17  -17  -17  -17  -19  -18  -17  -17  -17  -20  -16  -18  -16  -30  -19  -18  -19  -18
-  50.0s  -15  -19  -20  -18  -13  -13  -16  -20  -17  -14  -15  -18  -18  -19  -19  -19  -22  -16  -18  -16
+  30.0s  -15  -16  -19  -16  -16  -19  -16  -17  -17  -21  -16  -15  -18  -17  -15  -18  -18  -14  -17  -18
+  40.0s  -22  -17  -18  -18  -18  -17  -19  -17  -17  -17  -17  -20  -16  -18  -16  -30  -19  -18  -19  -18
+  50.0s  -15  -18  -20  -18  -12  -12  -15  -20  -17  -14  -15  -18  -18  -19  -19  -19  -22  -16  -17  -16
   60.0s  -21  -17  -18  -18  -19  -24  -17  -17  -21  -17  -18  -18  -23  -16  -19  -19  -17  -18  -16  -12
-  70.0s  -15  -16  -17  -15  -16  -22  -17  -21  -20  -15  -19  -16  -16  -23  -19  -17  -17  -17  -18  -14
+  70.0s  -15  -16  -17  -15  -15  -21  -17  -21  -20  -15  -19  -16  -16  -23  -19  -17  -16  -17  -18  -14
   80.0s  -18  -31  -17  -16  -17  -17  -22  -17  -18  -17  -21  -16  -19  -19  -16  -16  -18  -17  -13  -17
-  90.0s  -19  -18  -17  -18  -18  -20  -17  -16  -15  -14  -16  -17  -31  -16  -17  -16  -17  -16  -18  -17
- 100.0s  -16  -16  -21  -28  -15  -17  -18  -18  -16  -16  -17  -17  -20  -17  -16  -16  -16  -17  -15  -14
+  90.0s  -19  -18  -17  -18  -17  -20  -17  -16  -15  -15  -16  -17  -31  -16  -17  -16  -17  -16  -18  -17
+ 100.0s  -16  -16  -21  -28  -15  -17  -18  -18  -16  -16  -17  -17  -20  -16  -16  -16  -16  -17  -15  -14
  110.0s  -16  -16  -29 -180 -180
 0.5 s windows with speech but RMS < -35 dBFS (holes inside speech): []
-0.5 s windows below -40 dBFS (intended silences): [(29.0, np.float64(-48.0)), (111.5, np.float64(-180.0)), (112.0, np.float64(-180.0))]
+0.5 s windows below -40 dBFS (intended silences): [(29.0, np.float64(-47.9)), (111.5, np.float64(-180.0)), (112.0, np.float64(-180.0))]
 
 payoff -> next cut:
   s01_dark           at    9.617  next cut   10.333  gap 0.716 s (min 0.7) OK
@@ -609,10 +609,10 @@ SFX in the master: peak re narration peak (dB), voice overlap %, and in the firs
   sfx_s01_black           8.71    -3 pk  pk   -4.9  ov  57%  band  -18.4  HERO
   sfx_s02_owns           13.35   -15 pk  pk  -14.4  ov  86%  band  -24.2
   sfx_s03_hundred        14.24    -5 pk  pk  -17.3  ov  91%  band  -13.2
-  sfx_s03_birdsong       16.13   -24rms  pk  -31.0  ov  93%  band  -36.4
-  sfx_s03_birds          17.14    -9 pk  pk  -22.5  ov  95%  band  -18.2
+  sfx_s03_birdsong       16.13   -24rms  pk  -28.8  ov  93%  band  -36.1
+  sfx_s03_birds          17.14    -9 pk  pk  -14.4  ov  95%  band  -15.1
   sfx_s03_happy          18.46   -11 pk  pk  -19.6  ov  86%  band  -16.6
-  sfx_s04_twenty         19.07    -2 pk  pk   -5.5  ov  98%  band   -4.6  HERO
+  sfx_s04_twenty         19.07    -4 pk  pk   -7.5  ov  98%  band   -6.7  HERO
   sfx_s04_red            20.94   -12 pk  pk  -10.8  ov  78%  band  -49.1
   sfx_s04_warn           22.28    -7 pk  pk  -10.0  ov  97%  band  -13.7
   sfx_s04_feet           23.73   -14 pk  pk  -15.5  ov  64%  band  -29.3
@@ -625,17 +625,17 @@ SFX in the master: peak re narration peak (dB), voice overlap %, and in the firs
   sfx_s06_clock          32.19   -11 pk  pk  -10.9  ov  88%  band  -30.6
   sfx_s06_lunch          34.25    -6 pk  pk   -6.2  ov  88%  band  -30.1
   sfx_s07_dim            37.02    -6 pk  pk   -7.9  ov  96%  band  -23.4
-  sfx_s07_yell           38.35    -2 pk  pk   -5.1  ov 100%  band   -4.8  HERO
+  sfx_s07_yell           38.47    -4 pk  pk   -7.1  ov 100%  band   -7.8  HERO
   sfx_s07_up             39.94    -3 pk  pk  -13.3  ov  81%  band   -6.1  HERO
-  sfx_s08_plane          41.40    -5 pk  pk   -8.9  ov  93%  band   -4.3
+  sfx_s08_plane          41.40    -7 pk  pk  -10.2  ov  93%  band   -7.2
   sfx_s08_drop           44.50   -11 pk  pk  -14.4  ov  99%  band  -12.0
   sfx_s08_bonk1          44.95    -6 pk  pk   -6.0  ov 100%  band  -17.7
   sfx_s08_bonk2          45.11    -7 pk  pk   -6.5  ov  96%  band  -14.1
   sfx_s08_bonk3          45.27    -8 pk  pk   -7.3  ov  82%  band  -16.3
-  sfx_s08_helmet         47.00    -3 pk  pk   -4.0  ov  45%  band   -3.0  HERO
+  sfx_s08_helmet         47.00    -4 pk  pk   -5.0  ov  45%  band   -4.0  HERO
   sfx_s09_black          50.14    -5 pk  pk   -5.9  ov  89%  band  -17.4
   sfx_s09_crickets       50.29   -27rms  pk  -28.1  ov  83%  band  -30.5
-  sfx_s09_boom           52.26    -1 pk  pk   -3.4  ov  86%  band   -7.2  HERO
+  sfx_s09_boom           52.26    -1 pk  pk   -2.9  ov  86%  band   -9.9  HERO
   sfx_s09_cord           54.80    -3 pk  pk   -5.0  ov  89%  band  -17.7  HERO
   sfx_s10_twelve         58.83    -6 pk  pk   -6.1  ov  96%  band  -12.0
   sfx_s10_scope          61.04    -7 pk  pk   -7.2  ov  97%  band  -10.2
@@ -659,13 +659,13 @@ SFX in the master: peak re narration peak (dB), voice overlap %, and in the firs
   sfx_s16_buzz1          93.59    -7 pk  pk   -8.3  ov  83%  band  -18.6
   sfx_s16_buzz2          93.87    -7 pk  pk   -9.4  ov  85%  band  -10.4
   sfx_s16_buzz3          94.15    -7 pk  pk   -7.1  ov  98%  band  -19.3
-  sfx_s16_froze          94.73    -4 pk  pk   -6.0  ov  93%  band   -6.4  HERO
+  sfx_s16_froze          94.73    -6 pk  pk   -7.9  ov  93%  band   -8.5  HERO
   sfx_s17_wait           96.63    -3 pk  pk   -5.9  ov  87%  band  -14.6  HERO
   sfx_s17_six           100.57    -6 pk  pk   -8.5  ov  66%  band  -24.1
   sfx_s17_wind          101.31   -25rms  pk  -22.3  ov  59%  band  +40.7
   sfx_s18_comment       102.19   -11 pk  pk  -15.3  ov 100%  band  -34.2
   sfx_s18_live          105.60   -10 pk  pk   -9.9  ov  71%  band  -15.4
-  sfx_s19_one           107.07    -9 pk  pk  -11.5  ov  77%  band  -13.3  HERO
+  sfx_s19_one           107.07   -11 pk  pk  -13.5  ov  77%  band  -15.3  HERO
   sfx_s19_cable         108.64    -9 pk  pk  -12.4  ov  85%  band  -19.2
   sfx_s19_off           110.99   -12 pk  pk  -10.8  ov   0%  band   +nan
 
@@ -674,28 +674,28 @@ beat cues: 56, missing: none
 after s19_off + 0.3 s: max |sample| 0.00e+00 (dead silence)
 
 per-word energy check on the final narration: 0 issues []
-beat starts without a clear onset (< 10 dB rise in 50 ms): [('S04', 2, 'and', -25.3, -21.2)]
+beat starts without a clear onset (< 10 dB rise in 50 ms): none
 
 voice-band (1-4 kHz) speech-to-background ratio per shot during speech (dB), worst 100 ms window:
   S01:  22.9 dB   worst   4.5 dB at 6.80
   S02:  32.8 dB   worst  14.9 dB at 12.53
-  S03:  19.2 dB   worst -12.4 dB at 17.17
-  S04:  13.1 dB   worst -10.5 dB at 19.57
+  S03:  17.9 dB   worst -14.1 dB at 17.17
+  S04:  15.5 dB   worst  -7.3 dB at 19.57
   S05:  31.7 dB   worst   9.3 dB at 27.00
   S06:  23.4 dB   worst  10.4 dB at 32.10
-  S07:  14.7 dB   worst  -5.5 dB at 38.37
-  S08:  11.9 dB   worst  -9.6 dB at 41.97
-  S09:  18.5 dB   worst  -6.7 dB at 52.67
+  S07:  15.9 dB   worst   4.5 dB at 39.17
+  S08:  14.5 dB   worst  -5.0 dB at 41.97
+  S09:  20.6 dB   worst  -3.8 dB at 52.67
   S10:  18.9 dB   worst   0.2 dB at 59.63
   S11:  21.7 dB   worst   0.8 dB at 66.43
   S12:  21.3 dB   worst   6.8 dB at 71.17
-  S13:  26.8 dB   worst   3.0 dB at 79.00
+  S13:  26.7 dB   worst   3.0 dB at 79.00
   S14:  20.0 dB   worst   9.9 dB at 84.90
   S15:  17.3 dB   worst   5.2 dB at 88.70
-  S16:  17.0 dB   worst -10.8 dB at 94.70
+  S16:  18.6 dB   worst  -8.9 dB at 94.70
   S17:  25.3 dB   worst   4.3 dB at 101.17
   S18:  29.0 dB   worst   3.7 dB at 105.83
-  S19:  15.5 dB   worst  -5.2 dB at 110.87
+  S19:  17.3 dB   worst  -3.4 dB at 110.87
 spectrograms: /home/user/xolefray/phone-battery/audio/work/spec_open_0-4s.png, /home/user/xolefray/phone-battery/audio/work/spec_S04.png, /home/user/xolefray/phone-battery/audio/work/spec_S07-S08.png, /home/user/xolefray/phone-battery/audio/work/spec_S12.png, /home/user/xolefray/phone-battery/audio/work/spec_S15-S16.png, /home/user/xolefray/phone-battery/audio/work/spec_last_4s.png
 
 cues:
@@ -730,7 +730,7 @@ cues:
   sfx_s04_twenty           19.075  S04  sfx, on "twenty"
   s04_red                  20.943  S04  word "red"
   sfx_s04_red              20.943  S04  sfx, on "flashes"
-  s04_b2                   21.236  S04  beat: "and a giant yellow warning ..."
+  s04_b2                   21.416  S04  beat: "and a giant yellow warning ..."
   s04_warn                 22.282  S04  word "warning"
   sfx_s04_warn             22.282  S04  sfx, on "warning"
   sfx_s04_feet             23.733  S04  sfx, gap after "clouds"
@@ -766,7 +766,7 @@ cues:
   sfx_s07_dim              37.019  S07  sfx, on "dims"
   s07_b3                   38.075  S07  beat: "she just yells at it ..."
   s07_yell                 38.349  S07  word "yells"
-  sfx_s07_yell             38.349  S07  sfx, on "yells"
+  sfx_s07_yell             38.469  S07  sfx, on "yells"
   sfx_s07_up               38.649  S07  sfx, on "yells"
   s07_up                   39.937  S07  word "up"
   s08_b1                   40.633  S08  beat: "The worst part is Airplane ..."

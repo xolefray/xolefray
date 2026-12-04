@@ -7,3 +7,5 @@ out/*.mp4
 !out/phone_battery_final.mp4
 tests/**/*.png
 tests/**/*.wav
+audio/work/**/*.wav
+audio/work/*.wav

@@ -529,6 +529,7 @@ def t_slam1(fs, fe):
 
 
 SLAM_DT = 0.22
+HEY_DELAY = 0.12           # Grandma's bark starts just after the onset of "yells" so the word stays clear
 FANFARE_HIT = 0.42           # the fanfare's held chord lands this long after "statue"
 
 
@@ -1057,12 +1058,12 @@ def chirp(f0, d=0.09, up=True, seed=0):
     return s
 
 
-def bird_call(seed):
+def bird_call(seed, lo=2600, hi=4600):
     """a little songbird phrase: 2-5 chirps"""
     r = np.random.default_rng(seed)
     o = np.zeros(nsamp(1.0))
     t = 0.0
-    base = r.uniform(2600, 4600)
+    base = r.uniform(lo, hi)
     for k in range(r.integers(2, 6)):
         d = r.uniform(0.04, 0.11)
         add_at(o, chirp(base * r.uniform(0.85, 1.2), d, r.uniform() < 0.6, seed * 10 + k), t, r.uniform(0.6, 1.0))
@@ -1070,7 +1071,7 @@ def bird_call(seed):
     return o
 
 
-def ambience(d, seed=251, birds_per_s=0.9, breeze=1.0):
+def ambience(d, seed=251, birds_per_s=0.9, breeze=1.0, lo=2600, hi=4600):
     """courtyard: breeze + distant birdsong, decorrelated stereo"""
     r = np.random.default_rng(seed)
     n = nsamp(d)
@@ -1081,7 +1082,7 @@ def ambience(d, seed=251, birds_per_s=0.9, breeze=1.0):
         o[:, c] += b * sl * breeze
     t = r.uniform(0, 0.4)
     while t < d:
-        add_at(o, pan_st(bird_call(int(r.integers(1, 10 ** 6))), r.uniform(-0.9, 0.9)), t, r.uniform(0.25, 0.7))
+        add_at(o, pan_st(bird_call(int(r.integers(1, 10 ** 6)), lo, hi), r.uniform(-0.9, 0.9)), t, r.uniform(0.25, 0.7))
         t += r.exponential(1 / birds_per_s)
     return stereo_reverb(o, 1.2, 0.3, 7000)[:n]
 
@@ -1303,12 +1304,12 @@ def ding_bong():
     """ORIGINAL low-battery two-tone: bright bell DING (B5) then a rounder lower BONG (E5) with a tiny sag,
     each with a soft sub-octave body"""
     o = np.zeros((nsamp(2.0), 2))
-    for k, (t0, m, tau, sag) in enumerate([(0.0, 83, 0.35, 0.0), (0.26, 76, 0.7, 0.02)]):
+    for k, (t0, m, tau, sag) in enumerate([(0.0, 83, 0.3, 0.0), (0.26, 76, 0.5, 0.02)]):
         f = mtof(m)
         d = 1.5
         t = tt(d)
         pe = 1 - sag * np.clip((t - 0.05) / 0.4, 0, 1)
-        s = modes([f, 2.0 * f, 3.01 * f, 4.2 * f], [1, .35, .15, .06], [tau, tau * .5, tau * .25, tau * .12], d,
+        s = modes([f, 2.0 * f, 3.01 * f, 4.2 * f], [1, .2, .07, .03], [tau, tau * .4, tau * .2, tau * .1], d,
                   pitch_env=pe, seed=40 + k)
         s += 0.45 * np.sin(osc_phase(f / 2 * pe)) * np.exp(-t / (tau * 1.2))
         s[:nsamp(0.003)] += 0.2 * click(0.003, 2000, 9000, 0.0006, seed=42 + k)
@@ -1490,9 +1491,10 @@ def cabin_ding():
     d = 1.6
     t = tt(d)
     f = mtof(81)
-    s = np.sin(osc_phase(np.full(len(t), f))) * np.exp(-t / 0.6) + \
-        0.35 * np.sin(osc_phase(np.full(len(t), 2.0 * f))) * np.exp(-t / 0.25) + \
-        0.12 * np.sin(osc_phase(np.full(len(t), 3.0 * f))) * np.exp(-t / 0.1)
+    s = np.sin(osc_phase(np.full(len(t), f))) * np.exp(-t / 0.45) + \
+        0.2 * np.sin(osc_phase(np.full(len(t), 2.0 * f))) * np.exp(-t / 0.15) + \
+        0.06 * np.sin(osc_phase(np.full(len(t), 3.0 * f))) * np.exp(-t / 0.06) + \
+        0.4 * np.sin(osc_phase(np.full(len(t), f / 2))) * np.exp(-t / 0.5)
     s *= adsr(len(t), 0.003, 0.2)
     return stereo_reverb(pan_st(s, 0.1), 1.0, 0.25, 6000)
 
@@ -1546,7 +1548,7 @@ def power_on_boom(pre=0.24):
     for k, (dt, m) in enumerate([(0.16, 79), (0.30, 86)]):
         bb = bell(mtof(m), 1.3, 0.5, ratios=(1, 2.0, 3.0, 4.2), amps=(1, .35, .15, .05), seed=163 + k)
         bb += 0.3 * np.sin(osc_phase(np.full(len(bb), mtof(m) / 2))) * np.exp(-tt(1.3) / 0.4)
-        add_at(o, pan_st(bb, 0.15 * (2 * k - 1)), pre + dt, 0.55 if k == 0 else 0.7)
+        add_at(o, pan_st(bb, 0.15 * (2 * k - 1)), pre + dt, 0.35 if k == 0 else 0.45)
     return stereo_reverb(o, 1.5, 0.28, 5000), pre
 
 
@@ -1858,8 +1860,8 @@ def freeze_blip():
     for k, (t0, m) in enumerate([(0.0, 76), (0.12, 69)]):
         t = tt(0.1)
         s = bl_square(np.full(len(t), mtof(m)), 9, 6000) * 0.5 + np.sin(osc_phase(np.full(len(t), mtof(m))))
-        add_at(o, pan_st(lp(s, 3500) * adsr(len(t), 0.002, 0.02), 0), t0, 0.8)
-    g = bl_square(np.full(nsamp(0.035), mtof(69)), 9, 6000) * np.hanning(nsamp(0.035))
+        add_at(o, pan_st(lp(s, 2200) * adsr(len(t), 0.002, 0.02), 0), t0, 0.8)
+    g = lp(bl_square(np.full(nsamp(0.035), mtof(69)), 9, 6000), 1800) * np.hanning(nsamp(0.035))
     for k in range(5):
         add_at(o, pan_st(g, 0.1 * (-1) ** k), 0.24 + 0.045 * k, 0.5 * (1 - 0.15 * k))
     t = tt(0.6)
@@ -2212,11 +2214,11 @@ def make_sfx(T):
     D['powerdown2'] = power_down(0.8, 24)
     D['sparkle'] = sparkle_chime()
     b2 = beat_cut(fs, 2, 2)
-    D['birds'] = ambience(st[3] - b2, seed=251, birds_per_s=2.6, breeze=0.35)
+    D['birds'] = ambience(st[3] - b2, seed=251, birds_per_s=2.6, breeze=0.35, lo=4300, hi=6200)
     bc = np.zeros(nsamp(1.2))
     for k in range(3):
-        add_at(bc, bird_call(9100 + k), 0.18 * k, 1.0 - 0.2 * k)
-    D['birdcalls'] = stereo_reverb(pan_st(bc, 0.3), 1.0, 0.25, 8000)
+        add_at(bc, bird_call(9100 + k, 4400, 6400), 0.18 * k, 1.0 - 0.2 * k)
+    D['birdcalls'] = stereo_reverb(pan_st(hp(bc, 3800, 4), 0.3), 1.0, 0.25, 8000)
     D['wave'] = wave_swish()
     D['dingbong'] = ding_bong()
     D['redpulse'] = red_pulse(st[4] - N['s04_red'])
@@ -2306,7 +2308,7 @@ def placements(T, S):
          ('sfx_s03_birdsong', 'birds', beat_cut(fs, 2, 2), -24, 'rms'),
          ('sfx_s03_birds', 'birdcalls', N['s03_birds'], -9, 'pk'),
          ('sfx_s03_happy', 'wave', N['s03_happy'], -11, 'pk'),
-         ('sfx_s04_twenty', 'dingbong', N['s04_twenty'], -2, 'pk'),
+         ('sfx_s04_twenty', 'dingbong', N['s04_twenty'], -4, 'pk'),
          ('sfx_s04_red', 'redpulse', N['s04_red'], -12, 'pk'),
          ('sfx_s04_warn', 'alertpop', N['s04_warn'], -7, 'pk'),
          ('sfx_s04_feet', 'feet', beat_cut(fs, 3, 3), -14, 'pk'),
@@ -2319,12 +2321,12 @@ def placements(T, S):
          ('sfx_s06_clock', 'slowclock', N['s06_lpm'] + 0.15, -11, 'pk'),
          ('sfx_s06_lunch', 'whirlbloop', N['s06_lunch'], -6, 'pk'),
          ('sfx_s07_dim', 'dimhum', N['s07_dim'], -6, 'pk'),
-         ('sfx_s07_yell', 'hey', N['s07_yell'], -2, 'pk'),
+         ('sfx_s07_yell', 'hey', N['s07_yell'] + HEY_DELAY, -4, 'pk'),
          ('sfx_s07_up', 'risedng', N['s07_up'], -3, 'pk'),
-         ('sfx_s08_plane', 'cabin', N['s08_plane'], -5, 'pk'),
+         ('sfx_s08_plane', 'cabin', N['s08_plane'], -7, 'pk'),
          ('sfx_s08_drop', 'fallwhistle', N['s08_drop'], -11, 'pk')]
     P += [(f'sfx_s08_bonk{j + 1}', f'bonk{j + 1}', N[f's08_bonk{j + 1}'], -6 - j, 'pk') for j in range(3)]
-    P += [('sfx_s08_helmet', 'helmetboing', N['s08_helmet'], -3, 'pk'),
+    P += [('sfx_s08_helmet', 'helmetboing', N['s08_helmet'], -4, 'pk'),
           ('sfx_s09_black', 'powerdown2', N['s09_black'], -5, 'pk'),
           ('sfx_s09_crickets', 'crickets', N['s09_black'] + 0.15, -27, 'rms'),
           ('sfx_s09_boom', 'boom', N['s09_boom'], -1, 'pk'),
@@ -2349,13 +2351,13 @@ def placements(T, S):
           ('sfx_s15_statue', 'fanfare', N['s15_statue'], -1, 'pk'),
           ('sfx_s16_charger', 'rattle', N['s16_charger'], -9, 'pk')]
     P += [(f'sfx_s16_buzz{j + 1}', f'bzzt{j + 1}', N[f's16_buzz{j + 1}'], -7, 'pk') for j in range(3)]
-    P += [('sfx_s16_froze', 'freezeblip', N['s16_froze'], -4, 'pk'),
+    P += [('sfx_s16_froze', 'freezeblip', N['s16_froze'], -6, 'pk'),
           ('sfx_s17_wait', 'stab', N['s17_wait'], -3, 'pk'),
           ('sfx_s17_six', 'timelapse', N['s17_six'], -6, 'pk'),
           ('sfx_s17_wind', 'wind', T['PAYT']['sfx_s17_wind'], -25, 'rms'),
           ('sfx_s18_comment', 'typing', N['s18_comment'], -11, 'pk'),
           ('sfx_s18_live', 'ticks', N['s18_live'], -10, 'pk'),
-          ('sfx_s19_one', 'alarm', N['s19_one'], -9, 'pk'),
+          ('sfx_s19_one', 'alarm', N['s19_one'], -11, 'pk'),
           ('sfx_s19_cable', 'drag', N['s19_cable'], -9, 'pk'),
           ('sfx_s19_off', 'offtiny', N['s19_off'], -12, 'pk')]
     return P
