@@ -29,29 +29,29 @@ def frame_cam(st, p, dist, f=0.56, fov=40, side=0.0, up=0.0):
 def scenes():
     S = {}
     p = {'pos': Y, 'yaw': 0, 'face': 'nervous_smile'}
-    S['medium'] = (frame_cam('milo', p, 10.5, 0.58, side=0.5), [('milo', p)], Y)
-    S['close'] = (frame_cam('milo', dict(p, face='panic'), 5.0, 0.62), [('milo', dict(p, face='panic'))], Y)
+    S['medium'] = (frame_cam('milo', p, 13.0, 0.64, side=0.5), [('milo', p)], Y)
+    S['close'] = (frame_cam('milo', dict(p, face='panic'), 6.0, 0.68), [('milo', dict(p, face='panic'))], Y)
     S['far'] = (frame_cam('milo', p, 21.0, 0.56, up=1.0), [('milo', p)], Y)
     cs = T.TOWN['crowd_spots']
     av = []
     for i in range(8):
         av.append(('town%d' % (i + 1), {'pos': cs[i], 'yaw': (i * 37) % 60 - 30, 'face': 'happy'}))
-    cam = {'pos': (0.0, 6.0, 26.0), 'target': (0.0, 6.6, 7.0), 'fov': 46}
+    cam = {'pos': (0.0, 5.0, 24.0), 'target': (0.0, 8.6, 7.0), 'fov': 46}
     S['crowd'] = (cam, av, T.TOWN['street_crowd'])
     ps = A.sit_ground({'pos': Y, 'yaw': 20, 'face': 'bored'})
-    S['sit'] = (frame_cam('milo', ps, 11.0, 0.60, side=1.0), [('milo', ps)], Y)
+    S['sit'] = (frame_cam('milo', ps, 11.0, 0.66, side=1.0), [('milo', ps)], Y)
     pl = A.lie_back({'pos': Y, 'yaw': 90, 'face': 'dizzy'})
-    S['lie'] = (frame_cam('milo', pl, 11.0, 0.62, up=3.0, side=1.5), [('milo', pl)], Y)
+    S['lie'] = (frame_cam('milo', pl, 11.0, 0.68, up=3.0, side=1.5), [('milo', pl)], Y)
     pp = A.belly_flop({'pos': Y, 'yaw': -90, 'face': 'panic'})
-    S['prone'] = (frame_cam('milo', pp, 11.0, 0.62, up=3.0, side=-1.5), [('milo', pp)], Y)
+    S['prone'] = (frame_cam('milo', pp, 11.0, 0.68, up=3.0, side=-1.5), [('milo', pp)], Y)
     pr = {'pos': (Y[0], 0.62, Y[2]), 'yaw': 0, 'roll': 90, 'face': 'stunned'}
-    S['roll90'] = (frame_cam('milo', pr, 11.0, 0.62, up=1.5), [('milo', pr)], Y)
+    S['roll90'] = (frame_cam('milo', pr, 11.0, 0.68, up=1.5), [('milo', pr)], Y)
     pc = {'pos': (Y[0] + 2.5, 2.6, Y[2]), 'yaw': 90, 'pitch': 90, 'face': 'stunned'}
-    S['carried'] = (frame_cam('milo', pc, 11.0, 0.6, up=1.0, side=2.0), [('milo', pc)], Y)
+    S['carried'] = (frame_cam('milo', pc, 11.0, 0.66, up=1.0, side=2.0), [('milo', pc)], Y)
     pf = A.float_idle({'pos': (Y[0], 3.0, Y[2]), 'yaw': -15, 'face': 'zen'}, 0.4)
-    S['float'] = (frame_cam('milo', pf, 13.0, 0.56, up=-1.5), [('milo', pf)], Y)
+    S['float'] = (frame_cam('milo', pf, 13.0, 0.62, up=-1.5), [('milo', pf)], Y)
     pb = {'pos': Y, 'yaw': 30, 'bend': 60, 'face': 'eyes_shut', 'scale': 1.25}
-    S['bent'] = (frame_cam('milo', pb, 12.0, 0.58, side=1.0), [('milo', pb)], Y)
+    S['bent'] = (frame_cam('milo', pb, 12.0, 0.64, side=1.0), [('milo', pb)], Y)
     S['sky'] = ({'pos': (2.0, 1.2, 9.5), 'target': (-1.0, 40.0, -6.0), 'fov': 50}, [], Y)
     S['grass'] = ({'pos': (3.6, 8.0, -1.0), 'target': (3.6, 0.0, -6.5), 'fov': 50}, [], Y)
     S['wall'] = ({'pos': (3.6, 5.0, -4.0), 'target': (3.6, 5.0, -12.0), 'fov': 40}, [], Y)

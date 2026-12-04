@@ -46,6 +46,56 @@ k = img.width / 1080, so 540x960 previews work unchanged)
             'sweatdrops' 2-3 blue drops flying off xy, 0.55 s.  size=80, n=3, loop=False (loop -> every 0.7 s)
             'vignette_gold' soft gold edge glow, strength=1.0, gently pulsing; full-screen.
         Unknown kinds/names are ignored. Every effect is a pure function of its dict (deterministic).
+
+    ---- SOCIAL BATTERY film additions ----
+        {'kind':'battery', 'xy':(cx,cy), 't':t, 'pct':18, 'scale':1.0, 'prev':None, 'since':None}
+            the floating battery badge; xy = centre of the pill. Pill = dark translucent rounded body, white rim,
+            chunky battery icon (body + nub, 4-cell fill bar proportional to pct) + big digits and a small '%'.
+            Size at scale 1.0 (exact: badge_size(pct, scale) -> (w, h)): 1 digit ~267 x 110, 2 digits
+            ~323 x 110, '100%' ~378 x 110 px (+ ~24 px soft shadow/glow margin). Levels (continuity rule 1, constants BATT_*):
+            50-100 green, 15-49 yellow-orange, 1-14 red: flashes toward white-ish at BATT_RED_HZ (3.6 Hz, 4.5 Hz
+            at <= 3), pulsing red glow, jittery shake (stronger the lower it is); 0: empty red-outline battery
+            with a power glyph, greyed pill, '0%' blinking at 1 Hz.
+            Drop animation: set 'prev' (old value) and 'since' (seconds since the change; < 0 = still showing
+            prev). Digits tick prev -> pct over BATT_DROP_S (0.3 s), the fill drains, squash-pop + white flash
+            (~0.13 s) + jolt; the colour follows the displayed digits (changes when a threshold is crossed).
+            't' drives flashing/shake/blink (pass the shot time); 'scale' 0.35 (crowd) .. 1.6 (hero).
+        {'kind':'drain', 'xy':(x,y), 't':t, 'text':'-3%', 'size':1.0, 'life':0.9}
+            bold red '-3%' (white outline, red down-arrow chip) punches in at xy, floats ~55 px right and
+            ~90 px up (x size) and fades over 'life'. drain_at(badge, t, text) places it at a badge.
+        {'kind':'sms', 'xy':(cx,cy), 't':t, 'name':'Maya', 'text':'Meet me at the bench?', 'icon':'smile',
+         'width':720, 'size':1.0, 'tail':'left'|'right'|None, 'initial':None, 'out':None}
+            original chat-notification card (white/lavender card, round avatar dot: lavender disc with a
+            dark-brown bob + pink hairpin, or a bold letter when 'initial' is given), bold purple name + pink
+            chat glyph, 46 px message text (wraps), drawn smiley after the text (icon None = no smiley).
+            Pops in with a bounce (0.28 s) + buzz wiggle and side buzz marks (0.45 s); at t >= 'out' it slides
+            up and fades in 0.28 s. Kept inside x 60..950 and pushed out of the caption band. Height ~220 px
+            for a 2-line message at width 720.
+        {'kind':'pricetag', 'xy':(cx,cy), 't':t, 'text':'EYE CONTACT', 'cost':'-3%', 'icon':'eye'|'chat'|'cake'|None,
+         'angle':-4, 'size':1.0}
+            chunky price-tag sticker (white tag with punch hole + icon + label, red cost tab). Slaps in
+            (scale 1.45 -> 1 with a wobble, 0.4 s). 112 px tall at size 1; kept in x 60..950, out of the band.
+        fx 'notes'      looping colourful music notes floating up and swaying from xy. size=70 (note height),
+                        n=7, spread=300 (width), rise=340, seed=0.
+        fx 'poweroff'   power-symbol disc pops (0.14 s), shockwave ring + red spark ticks, fades by 0.6 s.
+                        size=90. poweroff_at(badge, t) centres it on a badge's battery icon.
+        fx 'eyecontact' yellow lightning zigzag growing from 'xy' and 'xy2' to meet in the middle (0.16 s),
+                        star spark at the meeting point, gone at 'life' (0.7 s). size=12 (zigzag amplitude).
+
+    Placement helpers (all positions in 1080x1920 reference px, whatever the render size):
+        battery_badge(cam, style, pose, pct, t, prev=None, since=None, anchor=None, scale=None, gap=None,
+                      max_nudge=120, safe=None) -> battery dict | None
+            above the REAL head on screen (head_center/head_top projected with engine.project; "above" =
+            screen-up from the head's projected silhouette top, for any pose: standing, bent, sitting, lying,
+            prone, rolled, carried, floating, scaled). anchor=(x,y,z): use that world point instead (top of the
+            cardboard box); style/pose still give the default size (pass None, None for a nominal head).
+            scale None -> battery_scale_for(projected head height) clamped 0.35..1.6.
+            Whole badge kept in BADGE_SAFE x 40..950, y 715..1560 by nudging <= max_nudge px; returns None
+            (hide) when the head is behind the camera / off screen / would need a bigger nudge.
+            Extra keys (ignored by the drawer): 'head_xy' (projected head-top point), 'depth'.
+        sort_badges(list) -> far-to-near order (Nones dropped) for crowds.
+        badge_size(pct, scale) -> (w, h);  battery_color(pct) -> RGB;  battery_level(pct) -> name
+        drain_at(badge, t, text='-3%') -> drain dict;  poweroff_at(badge, t) -> fx dict
 """
 import math
 import os
@@ -1353,12 +1403,945 @@ def _fx_vignette_gold(o, k, img):
     return img
 
 
+# ----------------------------------------------------------------- SOCIAL BATTERY badge
+# Level colours (continuity rule 1). Reuse these for anything that must match the badge.
+BATT_GREEN = (62, 224, 98)          # 50..100
+BATT_YELLOW = (255, 178, 26)        # 15..49  (yellow-orange)
+BATT_RED = (255, 48, 64)            # 1..14   (flashes toward BATT_FLASH)
+BATT_FLASH = (255, 240, 236)        # the white-ish half of the red flash
+BATT_EMPTY = (232, 58, 70)          # 0: empty red outline (blinks, slightly greyed)
+BATT_PILL = (22, 18, 40)            # badge pill body (drawn ~88 % opaque)
+BADGE_W, BADGE_H = 300, 110         # nominal badge size at scale 1.0 (2-digit value), reference px
+BADGE_SAFE = (40, 715, 950, 1560)   # x0, y0, x1, y1 the whole badge is kept inside by battery_badge()
+BATT_RED_HZ = 3.6                   # red flash rate
+BATT_EMPTY_HZ = 1.0                 # 0 % blink rate
+BATT_DROP_S = 0.3                   # digits tick from prev to pct over this many seconds
+
+
+def battery_level(pct):
+    """'green' (50-100) | 'yellow' (15-49) | 'red' (1-14) | 'empty' (0)."""
+    p = int(round(float(pct)))
+    if p <= 0:
+        return 'empty'
+    if p < 15:
+        return 'red'
+    if p < 50:
+        return 'yellow'
+    return 'green'
+
+
+def battery_color(pct):
+    """RGB of the level colour for pct (0 -> the empty-outline red)."""
+    return {'green': BATT_GREEN, 'yellow': BATT_YELLOW, 'red': BATT_RED, 'empty': BATT_EMPTY}[battery_level(pct)]
+
+
+def _mix(a, b, u):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * u)) for i in range(3))
+
+
+def _lighter(c, u):
+    return _mix(c, (255, 255, 255), u)
+
+
+def _darker(c, u):
+    return _mix(c, (0, 0, 0), u)
+
+
+_BL = {'H': 110.0, 'edge': 3.5, 'rim': 6.5, 'pad_l': 22.0, 'body_w': 92.0, 'body_h': 58.0, 'nub_w': 11.0,
+       'nub_h': 26.0, 'gap': 14.0, 'fs': 80.0, 'pfs': 46.0, 'pad_r': 24.0}
+
+
+def _badge_text_w(ndig):
+    """width (ref px at scale 1) of the number slot for ndig digits + '%'."""
+    def calc():
+        f = _font(200, 900)
+        fp = _font(200 * _BL['pfs'] / _BL['fs'], 900)
+        dw = max(f.getlength(c) for c in '0123456789')
+        return (ndig * dw + 0.03 * 200 + fp.getlength('%')) * _BL['fs'] / 200.0
+    return _cache_get(('btw', ndig), calc)
+
+
+def badge_size(pct, scale=1.0):
+    """(w, h) of the badge pill in reference px for this value at this scale (no shake/pop margins)."""
+    nd = len(str(max(0, min(100, int(round(float(pct)))))))
+    b = _BL
+    w = b['pad_l'] + b['body_w'] + b['nub_w'] + b['gap'] + _badge_text_w(nd) + b['pad_r']
+    return w * scale, b['H'] * scale
+
+
+def _power_glyph(d, cx, cy, r, col, w):
+    """power symbol: open ring (gap at the top) + vertical bar."""
+    d.arc([cx - r, cy - r, cx + r, cy + r], -55, 235, fill=col, width=max(1, int(w)))
+    d.line([(cx, cy - r * 1.18), (cx, cy - r * 0.12)], fill=col, width=max(1, int(w)))
+    rr = w / 2.0
+    for (px, py) in ((cx, cy - r * 1.18), (cx, cy - r * 0.12)):
+        d.ellipse([px - rr, py - rr, px + rr, py + rr], fill=col)
+
+
+def _badge_sprite(ks, disp, fill, state, q, blink, flash, ndig):
+    """RGBA badge at output scale ks (= k*scale). Returns (sprite, (cx, cy) pill centre in sprite px)."""
+    def calc():
+        SS = 3
+        b = _BL
+        s = ks * SS
+        W = b['pad_l'] + b['body_w'] + b['nub_w'] + b['gap'] + _badge_text_w(ndig) + b['pad_r']
+        H = b['H']
+        m = 24.0
+        cw, ch = int(math.ceil((W + 2 * m) * s)), int(math.ceil((H + 2 * m) * s))
+        cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+        X = lambda v: (m + v) * s
+        x0, y0, x1, y1 = X(0), X(0), X(W), X(H)
+        R = H / 2 * s
+        # level colours for this frame
+        if state == 'green':
+            col = BATT_GREEN
+        elif state == 'yellow':
+            col = BATT_YELLOW
+        elif state == 'red':
+            col = _mix(BATT_RED, BATT_FLASH, q)
+        else:
+            col = _mix((150, 96, 104), BATT_EMPTY, blink)
+        # drop shadow
+        sh = Image.new('L', (cw, ch), 0)
+        ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + 7 * s, x1, y1 + 7 * s], R, fill=120)
+        sh = sh.filter(ImageFilter.GaussianBlur(7 * s))
+        cv.paste((8, 4, 24, 255), (0, 0), sh)
+        # alarm glow (red only), pulsing with the flash
+        if state == 'red':
+            gl = Image.new('L', (cw, ch), 0)
+            e = 12 * s
+            ImageDraw.Draw(gl).rounded_rectangle([x0 - e, y0 - e, x1 + e, y1 + e], R + e, fill=255)
+            gl = gl.filter(ImageFilter.GaussianBlur(8 * s)).point(lambda v: min(255, int(v * 1.5 * (0.45 + 0.55 * (1 - q)))))
+            cv.paste(BATT_RED + (255,), (0, 0), gl)
+        d = ImageDraw.Draw(cv)
+        # pill: dark edge, white rim, tinted translucent body
+        d.rounded_rectangle([x0, y0, x1, y1], R, fill=INK + (255,))
+        e1 = b['edge'] * s
+        rimc = (255, 255, 255) if state != 'empty' else (226, 226, 232)
+        d.rounded_rectangle([x0 + e1, y0 + e1, x1 - e1, y1 - e1], R - e1, fill=rimc + (255,))
+        e2 = e1 + b['rim'] * s
+        if state == 'empty':
+            body = (44, 42, 52)
+        else:
+            body = _mix(BATT_PILL, col if state != 'red' else BATT_RED, 0.12 if state == 'yellow' else 0.16)
+        d.rounded_rectangle([x0 + e2, y0 + e2, x1 - e2, y1 - e2], R - e2, fill=body + (226,))
+        # ---- battery icon
+        bx0 = X(b['pad_l'])
+        bx1 = bx0 + b['body_w'] * s
+        by0 = X(H / 2 - b['body_h'] / 2)
+        by1 = by0 + b['body_h'] * s
+        ow = 7.0 * s                                     # icon outline thickness
+        oc = (255, 255, 255) if state != 'empty' else col
+        nub = [bx1 - 2 * s, X(H / 2 - b['nub_h'] / 2), bx1 + b['nub_w'] * s, X(H / 2 + b['nub_h'] / 2)]
+        d.rounded_rectangle([nub[0] - 2.5 * s, nub[1] - 2.5 * s, nub[2] + 2.5 * s, nub[3] + 2.5 * s], 6 * s,
+                            fill=INK + (255,))
+        d.rounded_rectangle(nub, 4.5 * s, fill=oc + (255,))
+        d.rounded_rectangle([bx0 - 2.5 * s, by0 - 2.5 * s, bx1 + 2.5 * s, by1 + 2.5 * s], 15 * s, fill=INK + (255,))
+        d.rounded_rectangle([bx0, by0, bx1, by1], 12.5 * s, fill=oc + (255,))
+        ix0, iy0, ix1, iy1 = bx0 + ow, by0 + ow, bx1 - ow, by1 - ow
+        d.rounded_rectangle([ix0, iy0, ix1, iy1], 6 * s, fill=(10, 8, 20, 255))
+        if state == 'empty':
+            r = (iy1 - iy0) * 0.30
+            _power_glyph(d, (ix0 + ix1) / 2, (iy0 + iy1) / 2 + r * 0.12, r, col + (255,), 4.2 * s)
+        elif fill > 0:
+            gp = 4.0 * s
+            fx0, fy0, fx1, fy1 = ix0 + gp, iy0 + gp, ix1 - gp, iy1 - gp
+            fw = max(0.11, min(1.0, fill)) * (fx1 - fx0)
+            fm = Image.new('L', (cw, ch), 0)
+            ImageDraw.Draw(fm).rounded_rectangle([fx0, fy0, fx0 + fw, fy1], 3.5 * s, fill=255)
+            g = _vgrad((cw, ch), [(0, _lighter(col, 0.45)), (0.42, col), (1, _darker(col, 0.22))], fy0, fy1)
+            cv.paste(g, (0, 0), fm)
+            # segment dividers (4 cells) + gloss
+            for j in (1, 2, 3):
+                sx = fx0 + (fx1 - fx0) * j / 4.0
+                if sx < fx0 + fw - 2 * s:
+                    d.rectangle([sx - 1.6 * s, fy0, sx + 1.6 * s, fy1], fill=(10, 8, 20, 255))
+            if fw > 8 * s:
+                d.rounded_rectangle([fx0 + 3 * s, fy0 + 3 * s, fx0 + fw - 3 * s, fy0 + 7 * s], 2 * s,
+                                    fill=(255, 255, 255, 120))
+        # ---- number
+        f = _font(b['fs'] * s, 900)
+        fp = _font(b['pfs'] * s, 900)
+        num = str(disp)
+        tw = f.getlength(num) + 0.03 * b['fs'] * s + fp.getlength('%')
+        slot0 = X(b['pad_l'] + b['body_w'] + b['nub_w'] + b['gap'])
+        slot_w = _badge_text_w(ndig) * s
+        tx = slot0 + (slot_w - tw) / 2.0
+        cap = -f.getbbox('8', anchor='ls')[1]
+        base = X(H / 2) + cap / 2.0
+        sw = max(1, int(round(0.10 * f.size)))
+        swp = max(1, int(round(0.12 * fp.size)))
+        fmask = Image.new('L', (cw, ch), 0)
+        omask = Image.new('L', (cw, ch), 0)
+        fd, od = ImageDraw.Draw(fmask), ImageDraw.Draw(omask)
+        xp = tx + f.getlength(num) + 0.03 * b['fs'] * s
+        for dd, sww in ((od, True), (fd, False)):
+            dd.text((tx, base), num, font=f, fill=255, anchor='ls', stroke_width=sw if sww else 0, stroke_fill=255)
+            dd.text((xp, base), '%', font=fp, fill=255, anchor='ls', stroke_width=swp if sww else 0, stroke_fill=255)
+        sh2 = Image.new('L', (cw, ch), 0)
+        sh2.paste(omask, (0, int(4 * s)))
+        cv.paste((0, 0, 0, 255), (0, 0), sh2.point(lambda v: int(v * 0.6)))
+        cv.paste(INK + (255,), (0, 0), omask)
+        top = base - cap
+        if state == 'empty':
+            tg = [(0, _lighter(col, 0.2)), (1, _darker(col, 0.15))]
+        else:
+            tg = [(0, _lighter(col, 0.55)), (0.45, col), (1, _darker(col, 0.18))]
+        cv.paste(_vgrad((cw, ch), tg, top, base), (0, 0), fmask)
+        # ---- white pop flash over the whole pill
+        if flash > 0:
+            pm = Image.new('L', (cw, ch), 0)
+            ImageDraw.Draw(pm).rounded_rectangle([x0, y0, x1, y1], R, fill=int(235 * flash))
+            cv.paste((255, 255, 255, 255), (0, 0), pm)
+        out = cv.reduce(SS)
+        return out, (m * ks + W * ks / 2.0, m * ks + H * ks / 2.0)
+    return _cache_get(('badge', round(ks, 3), disp, round(fill, 3), state, q, blink, flash, ndig), calc)
+
+
+def _badge_state(o):
+    """-> dict with the displayed number, fill, colour state and animation values for a battery dict."""
+    t = float(o.get('t', 0.0))
+    pct = max(0, min(100, int(round(float(o.get('pct', 100))))))
+    prev = o.get('prev')
+    since = o.get('since')
+    disp, fill, tt = pct, pct / 100.0, None
+    if prev is not None and since is not None:
+        prev = max(0, min(100, int(round(float(prev)))))
+        since = float(since)
+        if since < 0:
+            disp, fill = prev, prev / 100.0
+        elif prev != pct:
+            u = _clamp(since / BATT_DROP_S)
+            disp = prev + int(math.trunc((pct - prev) * u))
+            fill = (prev + (pct - prev) * _out3(u)) / 100.0
+            tt = since
+    state = battery_level(disp)
+    q = 0.0
+    if state == 'red':
+        rate = BATT_RED_HZ * (1.25 if disp <= 3 else 1.0)
+        q = max(0.0, math.sin(2 * math.pi * rate * t)) ** 2      # mostly red, short white-ish flashes
+        q = round(q * 10) / 10.0
+    blink = 1.0
+    if state == 'empty':
+        blink = 0.5 + 0.5 * math.cos(2 * math.pi * BATT_EMPTY_HZ * t)
+        blink = round((0.25 + 0.75 * blink) * 10) / 10.0
+    nd = len(str(max(disp, pct, prev if prev is not None else 0)))
+    return {'t': t, 'pct': pct, 'disp': disp, 'fill': fill, 'state': state, 'q': q, 'blink': blink,
+            'tt': tt, 'ndig': nd}
+
+
+def _draw_battery(img, o, k):
+    st = _badge_state(o)
+    t = st['t']
+    sc = float(o.get('scale', 1.0))
+    if sc <= 0.05:
+        return img
+    cx, cy = o.get('xy', (540, 1000))
+    sx = sy = 1.0
+    flash = 0.0
+    dx = dy = rot = 0.0
+    tt = st['tt']
+    if tt is not None and tt < 0.6:
+        dmp = math.exp(-8.0 * tt) * math.cos(2 * math.pi * 3.0 * tt)
+        sx, sy = 1.0 + 0.17 * dmp, 1.0 - 0.17 * dmp
+        bump = 0.10 * math.sin(math.pi * _clamp(tt / 0.22)) if tt < 0.22 else 0.0
+        sx += bump
+        sy += bump
+        flash = round(0.75 * _clamp(1.0 - tt / 0.13) * 10) / 10.0
+        jit = 7.0 * math.exp(-7.0 * tt)
+        dx += jit * math.sin(2 * math.pi * 21 * tt)
+        dy += 0.6 * jit * math.sin(2 * math.pi * 17 * tt + 1.0)
+    if st['state'] == 'red':
+        inten = 0.55 + 0.45 * (14 - st['disp']) / 13.0
+        A = 3.2 * inten
+        dx += A * (0.7 * math.sin(2 * math.pi * 19 * t) + 0.45 * math.sin(2 * math.pi * 31 * t + 1.3))
+        dy += A * 0.6 * math.sin(2 * math.pi * 23 * t + 0.7)
+        rot += 2.2 * inten * math.sin(2 * math.pi * 11 * t + 0.4)
+    ks = k * sc
+    spr, (ax, ay) = _badge_sprite(ks, st['disp'], st['fill'], st['state'], st['q'], st['blink'], flash, st['ndig'])
+    if abs(sx - 1) > 0.004 or abs(sy - 1) > 0.004:
+        ow_, oh_ = spr.size
+        nw, nh = max(1, int(round(ow_ * sx))), max(1, int(round(oh_ * sy)))
+        spr = spr.resize((nw, nh), Image.BICUBIC)
+        ax, ay = ax * nw / float(ow_), ay * nh / float(oh_)
+    rot = round(rot, 1)
+    if abs(rot) > 0.05:
+        spr, (ax, ay) = _transform(spr, (ax, ay), 1.0, rot)
+    a = o.get('alpha', 1.0)
+    return _blit(img, spr, (cx + dx * sc) * k - ax, (cy + dy * sc) * k - ay, o.get('clip_band', True), a)
+
+
+def _head_screen(cam, style, pose, anchor=None):
+    """Project the head (or an anchor point) -> dict(x, top, cx, cy, head_px, depth) in 1080x1920 ref px,
+    or None when behind the camera."""
+    from engine import project
+    if anchor is not None:
+        ax_, ay_, d = project(cam, anchor, REF_W, REF_H)
+        if not (d > 0.05) or ax_ != ax_:
+            return None
+        if style is not None and pose is not None:
+            import avatar
+            hc = np.array(avatar.head_center(style, pose), float)
+            ht = np.array(avatar.head_top(style, pose), float)
+            L = float(np.linalg.norm(ht - hc))
+        else:
+            L = 0.95
+        fov = float(cam.get('fov', 40))
+        fpx = (REF_H / 2.0) / math.tan(math.radians(fov) / 2.0)
+        hsz = _head_world_size(style, pose) if (style is not None and pose is not None) else 1.3
+        return {'x': ax_, 'top': ay_, 'cx': ax_, 'cy': ay_, 'head_px': hsz * fpx / d, 'depth': d}
+    import avatar
+    hc = np.array(avatar.head_center(style, pose), float)
+    ht = np.array(avatar.head_top(style, pose), float)
+    u = ht - hc
+    L = float(np.linalg.norm(u))
+    if L < 1e-6:
+        return None
+    un = u / L
+    a = np.array((1.0, 0, 0)) if abs(un[0]) < 0.9 else np.array((0, 0, 1.0))
+    v1 = np.cross(un, a)
+    v1 /= np.linalg.norm(v1)
+    v2 = np.cross(un, v1)
+    pts = [hc + un * L]
+    rad = 0.74 * L
+    for hgt in (0.62 * L, 0.0, -0.62 * L):
+        for i in range(8):
+            ang = 2 * math.pi * i / 8
+            pts.append(hc + un * hgt + rad * (math.cos(ang) * v1 + math.sin(ang) * v2))
+    pr = [project(cam, tuple(p), REF_W, REF_H) for p in pts]
+    if any(not (p[2] > 0.05) for p in pr):
+        return None
+    cx, cy, d = project(cam, tuple(hc), REF_W, REF_H)
+    top = min(p[1] for p in pr)
+    fov = float(cam.get('fov', 40))
+    fpx = (REF_H / 2.0) / math.tan(math.radians(fov) / 2.0)
+    return {'x': cx, 'top': top, 'cx': cx, 'cy': cy, 'head_px': _head_world_size(style, pose) * fpx / d,
+            'depth': d}
+
+
+def _head_world_size(style, pose):
+    """approximate visible head height in world units (head 1.2 + a little hair) x all scales."""
+    try:
+        import avatar
+        st = avatar._style(style)
+        sc = float(st.get('scale', 1.0)) * float(st.get('head_scale', 1.0)) * float((pose or {}).get('scale', 1.0))
+    except Exception:
+        sc = 1.0
+    return 1.3 * sc
+
+
+def battery_scale_for(head_px):
+    """default badge scale for a head that is head_px tall on screen (1080x1920 ref px)."""
+    return _clamp((max(1.0, head_px) / 260.0) ** 0.8, 0.35, 1.6)
+
+
+def battery_badge(cam, style, pose, pct, t, prev=None, since=None, anchor=None, scale=None, gap=None,
+                  max_nudge=120.0, safe=None):
+    """Battery overlay dict placed just above the character's head on screen, or None (hidden) when the head
+    is behind the camera / off screen / the badge would need to move more than max_nudge px to stay in the
+    safe box. anchor=(x,y,z) replaces the head (e.g. top of the cardboard box). scale None = from the
+    projected head size (0.35..1.6). gap = screen px between the head's top and the badge's bottom
+    (default 6*scale; head_top already has ~0.12 world units of air). The dict also carries 'head_xy' (projected head-top point) for debugging."""
+    hs = _head_screen(cam, style, pose, anchor)
+    if hs is None:
+        return None
+    if not (-40 <= hs['cx'] <= REF_W + 40 and -40 <= hs['cy'] <= REF_H + 40):
+        return None
+    sc = battery_scale_for(hs['head_px']) if scale is None else float(scale)
+    g = (6.0 * sc) if gap is None else float(gap)
+    ref = max(int(round(float(pct))), int(round(float(prev))) if prev is not None else 0)
+    bw, bh = badge_size(ref, sc)
+    cx = hs['x']
+    cy = hs['top'] - g - bh / 2.0
+    x0, y0, x1, y1 = safe or BADGE_SAFE
+    nx = min(max(cx, x0 + bw / 2.0), x1 - bw / 2.0)
+    ny = min(max(cy, y0 + bh / 2.0), y1 - bh / 2.0)
+    if math.hypot(nx - cx, ny - cy) > max_nudge:
+        return None
+    return {'kind': 'battery', 'xy': (nx, ny), 'pct': int(round(float(pct))), 't': t, 'scale': sc,
+            'prev': prev, 'since': since, 'head_xy': (hs['x'], hs['top']), 'depth': float(hs['depth'])}
+
+
+def sort_badges(overlays):
+    """Far-to-near order for a list of battery dicts (None entries dropped) so nearer badges draw on top."""
+    return sorted([o for o in overlays if o], key=lambda o: -float(o.get('depth', 0.0)))
+
+
+def poweroff_at(badge, t):
+    """'poweroff' fx dict centred on the battery icon of a battery dict (from battery_badge); None -> None."""
+    if not badge:
+        return None
+    sc = float(badge.get('scale', 1.0))
+    bw, bh = badge_size(badge.get('pct', 0), sc)
+    x, y = badge['xy']
+    ix = x - bw / 2 + (_BL['pad_l'] + _BL['body_w'] / 2) * sc
+    return {'kind': 'fx', 'name': 'poweroff', 'xy': (ix, y), 't': t, 'size': 80 * sc}
+
+
+def drain_at(badge, t, text='-3%', size=None):
+    """'drain' popup dict starting at the right end of a battery dict (from battery_badge); None -> None."""
+    if not badge:
+        return None
+    sc = float(badge.get('scale', 1.0))
+    bw, bh = badge_size(badge.get('pct', 18), sc)
+    x, y = badge['xy']
+    return {'kind': 'drain', 'xy': (x + bw * 0.42, y - bh * 0.30), 't': t, 'text': text,
+            'size': max(0.6, min(1.3, sc)) if size is None else size}
+
+
+# ----------------------------------------------------------------- drain popup ("-3%")
+def _drain_sprite(text, ks):
+    def calc():
+        SS = 3
+        s = ks * SS
+        fs = 84
+        f = _font(fs * s, 900)
+        sw = max(1, int(round(0.15 * f.size)))           # white outline
+        ew = max(1, int(round(0.05 * f.size)))           # dark outer edge
+        tw = f.getlength(text)
+        cap = -f.getbbox('8', anchor='ls')[1]
+        chip = 0.62 * fs * s                              # down-arrow chip diameter
+        pad = sw + ew + 12 * s
+        cw = int(tw + chip + 10 * s + 2 * pad + 4)
+        ch = int(max(cap, chip) + 2 * pad + 10 * s)
+        cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+        base = ch / 2.0 + cap / 2.0
+        tx = pad
+        m_ol = Image.new('L', (cw, ch), 0)
+        m_ed = Image.new('L', (cw, ch), 0)
+        m_f = Image.new('L', (cw, ch), 0)
+        ImageDraw.Draw(m_ed).text((tx, base), text, font=f, fill=255, anchor='ls', stroke_width=sw + ew,
+                                  stroke_fill=255)
+        ImageDraw.Draw(m_ol).text((tx, base), text, font=f, fill=255, anchor='ls', stroke_width=sw, stroke_fill=255)
+        ImageDraw.Draw(m_f).text((tx, base), text, font=f, fill=255, anchor='ls')
+        # chip: red disc, white ring, white down arrow
+        ccx, ccy = tx + tw + 10 * s + chip / 2.0, ch / 2.0 + 2 * s
+        r = chip / 2.0
+        ImageDraw.Draw(m_ed).ellipse([ccx - r - sw - ew, ccy - r - sw - ew, ccx + r + sw + ew, ccy + r + sw + ew],
+                                     fill=255)
+        ImageDraw.Draw(m_ol).ellipse([ccx - r - sw * 0.7, ccy - r - sw * 0.7, ccx + r + sw * 0.7, ccy + r + sw * 0.7],
+                                     fill=255)
+        ImageDraw.Draw(m_f).ellipse([ccx - r, ccy - r, ccx + r, ccy + r], fill=255)
+        sh = m_ed.filter(ImageFilter.GaussianBlur(4 * s)).point(lambda v: int(v * 0.45))
+        cv.paste((20, 0, 10, 255), (0, int(5 * s)), sh)
+        cv.paste(INK + (255,), (0, 0), m_ed)
+        cv.paste((255, 255, 255, 255), (0, 0), m_ol)
+        g = _vgrad((cw, ch), [(0, (255, 120, 120)), (0.45, (240, 36, 52)), (1, (176, 14, 34))], base - cap, base)
+        cv.paste(g, (0, 0), m_f)
+        d = ImageDraw.Draw(cv)
+        aw = r * 0.34
+        d.rectangle([ccx - aw * 0.5, ccy - r * 0.55, ccx + aw * 0.5, ccy + r * 0.05], fill=(255, 255, 255, 255))
+        d.polygon([(ccx - r * 0.5, ccy - r * 0.02), (ccx + r * 0.5, ccy - r * 0.02), (ccx, ccy + r * 0.58)],
+                  fill=(255, 255, 255, 255))
+        out = cv.reduce(SS)
+        return out, (out.width / 2.0, out.height / 2.0)
+    return _cache_get(('drain', text, round(ks, 3)), calc)
+
+
+def _draw_drain(img, o, k):
+    t = float(o.get('t', 0.0))
+    life = float(o.get('life', 0.9))
+    if t < 0 or t > life:
+        return img
+    x, y = o.get('xy', (700, 900))
+    size = float(o.get('size', 1.0))
+    text = str(o.get('text', '-3%'))
+    u = t / life
+    sc = _back(t / 0.13, 3.2) if t < 0.13 else 1.0
+    sc = round(max(0.02, sc) * (1.0 + 0.25 * max(0.0, 1 - t / 0.06)), 3)
+    dist = 90.0 * size * _out3(u * 1.05)
+    px, py = x + 0.62 * dist, y - dist
+    rot = round(-8.0 * math.exp(-6 * t) * math.sin(2 * math.pi * 4 * t) - 4.0, 1)
+    spr, anc = _drain_sprite(text, k * size)
+    spr, (ax, ay) = _cache_get(('draintr', text, round(k * size, 3), sc, rot), lambda: _transform(spr, anc, sc, rot))
+    a = o.get('alpha', 1.0) * (1.0 if u < 0.6 else max(0.0, 1 - (u - 0.6) / 0.4))
+    return _blit(img, spr, px * k - ax, py * k - ay, o.get('clip_band', True), a)
+
+
+# ----------------------------------------------------------------- chat-notification bubble
+SMS_LAVENDER = (196, 168, 255)
+SMS_PINK = (255, 112, 176)
+
+
+def _smiley(d, cx, cy, r, s):
+    d.ellipse([cx - r - 3.5 * s, cy - r - 3.5 * s, cx + r + 3.5 * s, cy + r + 3.5 * s], fill=INK + (255,))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 214, 48, 255))
+    d.ellipse([cx - r * 0.62, cy - r * 0.72, cx + r * 0.1, cy - r * 0.2], fill=(255, 240, 150, 255))
+    for ex in (-0.34, 0.34):
+        d.ellipse([cx + ex * r - 0.11 * r, cy - 0.38 * r, cx + ex * r + 0.11 * r, cy - 0.02 * r],
+                  fill=INK + (255,))
+    d.arc([cx - 0.55 * r, cy - 0.45 * r, cx + 0.55 * r, cy + 0.58 * r], 22, 158, fill=INK + (255,),
+          width=max(1, int(0.13 * r)))
+    for bx in (-0.62, 0.62):
+        d.ellipse([cx + bx * r - 0.14 * r, cy + 0.12 * r, cx + bx * r + 0.14 * r, cy + 0.30 * r],
+                  fill=(255, 150, 120, 200))
+
+
+def _avatar_dot(d, cx, cy, r, s, initial=None):
+    """round avatar: lavender disc, dark-brown bob + face, pink hairpin (or a bold initial)."""
+    d.ellipse([cx - r - 4 * s, cy - r - 4 * s, cx + r + 4 * s, cy + r + 4 * s], fill=INK + (255,))
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=SMS_LAVENDER + (255,))
+    if initial:
+        f = _font(r * 1.15, 900)
+        d.text((cx, cy), initial[:1].upper(), font=f, fill=(255, 255, 255, 255), anchor='mm',
+               stroke_width=max(1, int(0.08 * f.size)), stroke_fill=(110, 70, 190, 255))
+        return
+    hair = (92, 52, 34, 255)
+    # bob (behind), face, fringe
+    d.rounded_rectangle([cx - 0.62 * r, cy - 0.62 * r, cx + 0.62 * r, cy + 0.50 * r], 0.30 * r, fill=hair)
+    d.rounded_rectangle([cx - 0.44 * r, cy - 0.38 * r, cx + 0.44 * r, cy + 0.42 * r], 0.18 * r,
+                        fill=(250, 222, 190, 255))
+    d.polygon([(cx - 0.62 * r, cy - 0.30 * r), (cx - 0.62 * r, cy - 0.62 * r), (cx + 0.62 * r, cy - 0.62 * r),
+               (cx + 0.62 * r, cy - 0.22 * r), (cx + 0.1 * r, cy - 0.30 * r), (cx - 0.2 * r, cy - 0.18 * r)],
+              fill=hair)
+    for ex in (-0.2, 0.2):
+        d.ellipse([cx + ex * r - 0.06 * r, cy + 0.0 * r, cx + ex * r + 0.06 * r, cy + 0.14 * r], fill=INK + (255,))
+    d.arc([cx - 0.14 * r, cy + 0.10 * r, cx + 0.14 * r, cy + 0.30 * r], 20, 160, fill=INK + (255,),
+          width=max(1, int(0.05 * r)))
+    # pink hairpin
+    d.rounded_rectangle([cx + 0.18 * r, cy - 0.56 * r, cx + 0.52 * r, cy - 0.42 * r], 0.06 * r, fill=INK + (255,))
+    d.rounded_rectangle([cx + 0.2 * r, cy - 0.54 * r, cx + 0.5 * r, cy - 0.44 * r], 0.05 * r, fill=SMS_PINK + (255,))
+    # body/shoulders (lavender cardigan, white collar)
+    d.chord([cx - 0.8 * r, cy + 0.50 * r, cx + 0.8 * r, cy + 1.5 * r], 180, 360, fill=(160, 126, 236, 255))
+
+
+def _wrap(text, f, maxw):
+    words, lines, cur = text.split(), [], ''
+    for w in words:
+        c = (cur + ' ' + w).strip()
+        if f.getlength(c) <= maxw or not cur:
+            cur = c
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _sms_sprite(name, text, icon, width, ks, tail, initial):
+    def calc():
+        SS = 2
+        s = ks * SS
+        W = float(width)
+        pad = 30.0
+        av_r = 58.0
+        col_x = pad + 2 * av_r + 26.0
+        fn = _font(46 * s, 900)
+        fm = _font(46 * s, 700)
+        icon_w = 64.0 if icon else 0.0
+        maxw = (W - col_x - pad) * s
+        lines = _wrap(text, fm, maxw)
+        if icon and lines and fm.getlength(lines[-1]) + (icon_w + 6) * s > maxw:
+            lines.append('')
+        name_h = 50.0
+        lh = 58.0
+        H = max(2 * av_r + 2 * pad, pad + name_h + 10 + lh * len(lines) + pad - 4)
+        m = 30.0
+        tail_h = 34.0 if tail else 0.0
+        cw, ch = int((W + 2 * m) * s), int((H + 2 * m + tail_h) * s)
+        cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+        P = lambda v: (m + v) * s
+        x0, y0, x1, y1 = P(0), P(0), P(W), P(H)
+        R = 44 * s
+        tx = {'left': 0.18, 'right': 0.82}.get(tail, 0.18) * W
+        tail_pts = [(P(tx - 26), y1 - 4 * s), (P(tx + 22), y1 - 4 * s), (P(tx - 34), y1 + tail_h * s)] \
+            if tail else None
+        # shadow
+        sh = Image.new('L', (cw, ch), 0)
+        sd = ImageDraw.Draw(sh)
+        sd.rounded_rectangle([x0, y0 + 10 * s, x1, y1 + 10 * s], R, fill=130)
+        sh = sh.filter(ImageFilter.GaussianBlur(10 * s))
+        cv.paste((10, 6, 30, 255), (0, 0), sh)
+        d = ImageDraw.Draw(cv)
+        e = 5 * s
+        d.rounded_rectangle([x0 - e, y0 - e, x1 + e, y1 + e], R + e, fill=INK + (255,))
+        if tail_pts:
+            tp = tail_pts
+            d.polygon([(tp[0][0] - e * 1.2, tp[0][1]), (tp[1][0] + e * 1.4, tp[1][1]),
+                       (tp[2][0] - e * 0.6, tp[2][1] + e * 1.6)], fill=INK + (255,))
+        cardm = Image.new('L', (cw, ch), 0)
+        cd = ImageDraw.Draw(cardm)
+        cd.rounded_rectangle([x0, y0, x1, y1], R, fill=255)
+        if tail_pts:
+            cd.polygon(tail_pts, fill=255)
+        cv.paste(_vgrad((cw, ch), [(0, (255, 255, 255)), (1, (240, 234, 255))], y0, y1), (0, 0), cardm)
+        # lavender accent strip on the left edge
+        acc = Image.new('L', (cw, ch), 0)
+        ImageDraw.Draw(acc).rectangle([x0, y0, x0 + 14 * s, y1], fill=255)
+        cv.paste(SMS_LAVENDER + (255,), (0, 0), ImageChops.multiply(acc, cardm))
+        # avatar
+        _avatar_dot(d, P(pad + 10 + av_r), P(min(H / 2.0, pad + av_r + 6)), av_r * s, s, initial)
+        # small chat glyph + name
+        ny = P(pad + 40)
+        d.text((P(col_x), ny), name, font=fn, fill=(112, 64, 206, 255), anchor='ls')
+        gx = P(col_x) + fn.getlength(name) + 18 * s
+        gy = ny - 18 * s
+        d.rounded_rectangle([gx, gy - 14 * s, gx + 40 * s, gy + 14 * s], 12 * s, fill=SMS_PINK + (255,))
+        d.polygon([(gx + 8 * s, gy + 10 * s), (gx + 20 * s, gy + 10 * s), (gx + 6 * s, gy + 22 * s)],
+                  fill=SMS_PINK + (255,))
+        for j in range(3):
+            dx_ = gx + (11 + 9 * j) * s
+            d.ellipse([dx_ - 3 * s, gy - 3 * s, dx_ + 3 * s, gy + 3 * s], fill=(255, 255, 255, 255))
+        yb = P(pad + name_h + 10 + 44)
+        lx = 0.0
+        for i, ln in enumerate(lines):
+            d.text((P(col_x), yb + i * lh * s), ln, font=fm, fill=(36, 30, 58, 255), anchor='ls')
+            lx = fm.getlength(ln)
+        if icon:
+            r = 27 * s
+            _smiley(d, P(col_x) + lx + (10 + 27) * s if lines[-1] else P(col_x) + r,
+                    yb + (len(lines) - 1) * lh * s - 16 * s, r, s)
+        out = cv.reduce(SS)
+        return out, ((m + W / 2) * ks, (m + H / 2) * ks), H
+    return _cache_get(('sms', name, text, icon, width, round(ks, 3), tail, initial), calc)
+
+
+def _draw_sms(img, o, k):
+    t = float(o.get('t', 0.0))
+    if t < 0:
+        return img
+    cx, cy = o.get('xy', (CAP_CX, 1000))
+    width = min(860.0, float(o.get('width', 720)))
+    size = float(o.get('size', 1.0))
+    spr, anc, H = _sms_sprite(str(o.get('name', 'Maya')), str(o.get('text', 'Meet me at the bench?')),
+                              o.get('icon', 'smile'), width, k * size, o.get('tail', 'left'), o.get('initial'))
+    Hs = H * size
+    # keep out of the caption band and inside x 60..950
+    if o.get('clip_band', True):
+        top, bot = cy - Hs / 2 - 8, cy + Hs / 2 + 40 * size
+        if top < CAP_Y1 + 6 and bot > CAP_Y0 - 6:
+            cy = cy + (CAP_Y1 + 6 - top) if cy >= CAP_CY else cy - (bot - (CAP_Y0 - 6))
+    cx = min(max(cx, 60 + width * size / 2), 950 - width * size / 2)
+    sc = _back(t / 0.28, 2.4) if t < 0.28 else 1.0
+    rot = 3.5 * math.exp(-5.0 * t) * math.sin(2 * math.pi * 13 * t) if t < 0.7 else 0.0
+    dx = 6.0 * size * math.exp(-6.0 * t) * math.sin(2 * math.pi * 17 * t) if t < 0.6 else 0.0
+    a = o.get('alpha', 1.0) * _clamp(t / 0.05)
+    dy = 0.0
+    out = o.get('out')
+    if out is not None and t > float(out):
+        u = _clamp((t - float(out)) / 0.28)
+        dy = -160.0 * u * u
+        sc *= 1.0 - 0.15 * u
+        a *= 1.0 - u
+        if u >= 1:
+            return img
+    sc, rot = round(max(0.02, sc), 3), round(rot, 1)
+    if abs(sc - 1) > 1e-3 or abs(rot) > 0.05:
+        spr, (ax, ay) = _transform(spr, anc, sc, rot)
+    else:
+        ax, ay = anc
+    img = _blit(img, spr, (cx + dx) * k - ax, (cy + dy) * k - ay, o.get('clip_band', True), a)
+    # buzz marks on both sides for the first 0.45 s
+    if t < 0.45 and out is None or (out is not None and t < min(0.45, float(out))):
+        ph = int(t / 0.06) % 2
+        cv = _Canvas(k, cx - width * size / 2 - 70, cy - 60, cx + width * size / 2 + 70, cy + 60, ss=2)
+        for side in (-1, 1):
+            bx = cx + side * (width * size * sc / 2 + 22)
+            for j in range(2):
+                off = 22 * (j + 0.5 * ph)
+                p0 = cv.p(bx + side * off, cy - 30 + 6 * j)
+                p1 = cv.p(bx + side * (off + 10), cy + 30 - 6 * j)
+                cv.d.line([p0, p1], fill=INK + (230,), width=max(1, int(cv.s(9))))
+                cv.d.line([p0, p1], fill=(255, 255, 255, 255), width=max(1, int(cv.s(5))))
+        img = _blit(img, cv.result(), cv.ox, cv.oy, o.get('clip_band', True), o.get('alpha', 1.0) * (1 - t / 0.45))
+    return img
+
+
+# ----------------------------------------------------------------- price-tag sticker ("EYE CONTACT -3%")
+def _icon_eye(d, cx, cy, r, s):
+    d.ellipse([cx - r * 1.25, cy - r * 0.78, cx + r * 1.25, cy + r * 0.78], fill=INK + (255,))
+    d.ellipse([cx - r * 1.08, cy - r * 0.62, cx + r * 1.08, cy + r * 0.62], fill=(255, 255, 255, 255))
+    d.ellipse([cx - r * 0.5, cy - r * 0.5, cx + r * 0.5, cy + r * 0.5], fill=(60, 140, 230, 255))
+    d.ellipse([cx - r * 0.24, cy - r * 0.24, cx + r * 0.24, cy + r * 0.24], fill=INK + (255,))
+    d.ellipse([cx - r * 0.34, cy - r * 0.36, cx - r * 0.1, cy - r * 0.12], fill=(255, 255, 255, 255))
+
+
+def _icon_chat(d, cx, cy, r, s):
+    for col, e in ((INK + (255,), 4 * s), ((120, 200, 255, 255), 0)):
+        d.rounded_rectangle([cx - r * 1.1 - e, cy - r * 0.8 - e, cx + r * 1.1 + e, cy + r * 0.55 + e], r * 0.45 + e,
+                            fill=col)
+        d.polygon([(cx - r * 0.5 - e, cy + r * 0.4), (cx + 0.05 * r + e, cy + r * 0.4),
+                   (cx - r * 0.75 - e, cy + r * 1.05 + e)], fill=col)
+    for j in (-1, 0, 1):
+        x = cx + j * r * 0.48
+        d.ellipse([x - r * 0.14, cy - r * 0.27, x + r * 0.14, cy + 0.01 * r], fill=INK + (255,))
+
+
+def _icon_cake(d, cx, cy, r, s):
+    d.rounded_rectangle([cx - r - 4 * s, cy - 0.2 * r - 4 * s, cx + r + 4 * s, cy + 0.8 * r + 4 * s], 0.2 * r,
+                        fill=INK + (255,))
+    d.rounded_rectangle([cx - r, cy - 0.2 * r, cx + r, cy + 0.8 * r], 0.18 * r, fill=(255, 170, 210, 255))
+    d.rectangle([cx - r, cy + 0.15 * r, cx + r, cy + 0.32 * r], fill=(255, 255, 255, 255))
+    d.rectangle([cx - 0.09 * r - 3 * s, cy - 0.75 * r, cx + 0.09 * r + 3 * s, cy - 0.2 * r], fill=INK + (255,))
+    d.rectangle([cx - 0.09 * r, cy - 0.72 * r, cx + 0.09 * r, cy - 0.2 * r], fill=(120, 200, 255, 255))
+    d.ellipse([cx - 0.16 * r, cy - 1.12 * r, cx + 0.16 * r, cy - 0.72 * r], fill=(255, 190, 40, 255))
+
+
+_ICONS = {'eye': _icon_eye, 'chat': _icon_chat, 'cake': _icon_cake}
+
+
+def _tag_sprite(text, cost, icon, ks):
+    def calc():
+        SS = 2
+        s = ks * SS
+        ft = _font(50 * s, 900)
+        fc = _font(66 * s, 900)
+        H = 112.0
+        hole = 46.0                                   # pointed left end with the punch hole
+        ic = 76.0 if icon in _ICONS else 0.0
+        tw = ft.getlength(text) / s
+        cwid = fc.getlength(cost) / s
+        tab = cwid + 44.0
+        W = hole + ic + 14 + tw + 26 + tab
+        m = 28.0
+        cw, ch = int((W + 2 * m) * s), int((H + 2 * m) * s)
+        cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+        P = lambda v: (m + v) * s
+        x0, y0, x1, y1 = P(0), P(0), P(W), P(H)
+        r = 18 * s
+        shape = [(x0, (y0 + y1) / 2), (x0 + hole * 0.7 * s, y0), (x1 - r, y0), (x1, y0 + r), (x1, y1 - r),
+                 (x1 - r, y1), (x0 + hole * 0.7 * s, y1)]
+
+        def poly_mask(grow):
+            mk = Image.new('L', (cw, ch), 0)
+            dd = ImageDraw.Draw(mk)
+            dd.polygon(shape, fill=255)
+            if grow > 0:
+                dd.line(shape + [shape[0]], fill=255, width=int(2 * grow), joint='curve')
+            return mk
+        sh = poly_mask(6 * s)
+        sh2 = Image.new('L', (cw, ch), 0)
+        sh2.paste(sh, (int(6 * s), int(10 * s)))
+        cv.paste((10, 6, 30, 255), (0, 0), sh2.filter(ImageFilter.GaussianBlur(8 * s)).point(lambda v: int(v * 0.5)))
+        cv.paste(INK + (255,), (0, 0), poly_mask(6 * s))
+        inner = poly_mask(0)
+        cv.paste(_vgrad((cw, ch), [(0, (255, 255, 255)), (1, (236, 236, 246))], y0, y1), (0, 0), inner)
+        d = ImageDraw.Draw(cv)
+        # red cost tab on the right
+        tx0 = x1 - tab * s
+        tabm = Image.new('L', (cw, ch), 0)
+        ImageDraw.Draw(tabm).rectangle([tx0, y0, x1, y1], fill=255)
+        tabm = ImageChops.multiply(tabm, inner)
+        cv.paste(_vgrad((cw, ch), [(0, (255, 96, 104)), (0.5, (236, 34, 52)), (1, (186, 16, 36))], y0, y1), (0, 0),
+                 tabm)
+        d.line([(tx0, y0), (tx0, y1)], fill=INK + (255,), width=int(5 * s))
+        # punch hole + string
+        hx, hy = x0 + hole * 0.55 * s, (y0 + y1) / 2
+        d.ellipse([hx - 11 * s, hy - 11 * s, hx + 11 * s, hy + 11 * s], fill=INK + (255,))
+        d.ellipse([hx - 6 * s, hy - 6 * s, hx + 6 * s, hy + 6 * s], fill=(180, 170, 200, 255))
+        if ic:
+            _ICONS[icon](d, P(hole + ic / 2 + 4), (y0 + y1) / 2, 26 * s, s)
+        cap = -ft.getbbox('H', anchor='ls')[1]
+        d.text((P(hole + ic + 14), (y0 + y1) / 2 + cap / 2), text, font=ft, fill=INK + (255,), anchor='ls')
+        capc = -fc.getbbox('8', anchor='ls')[1]
+        d.text(((tx0 + x1) / 2, (y0 + y1) / 2 + capc / 2), cost, font=fc, fill=(255, 255, 255, 255), anchor='ms',
+               stroke_width=max(1, int(0.1 * fc.size)), stroke_fill=(110, 6, 20, 255))
+        out = cv.reduce(SS)
+        return out, ((m + W / 2) * ks, (m + H / 2) * ks), W
+    return _cache_get(('tag', text, cost, icon, round(ks, 3)), calc)
+
+
+def _draw_pricetag(img, o, k):
+    t = float(o.get('t', 0.0))
+    if t < 0:
+        return img
+    size = float(o.get('size', 1.0))
+    spr, anc, W = _tag_sprite(str(o.get('text', 'EYE CONTACT')), str(o.get('cost', '-3%')), o.get('icon'), k * size)
+    Ws, Hs = W * size, 112.0 * size
+    cx, cy = o.get('xy', (CAP_CX, 1000))
+    if o.get('clip_band', True):
+        top, bot = cy - Hs / 2 - 14, cy + Hs / 2 + 14
+        if top < CAP_Y1 + 6 and bot > CAP_Y0 - 6:
+            cy = cy + (CAP_Y1 + 6 - top) if cy >= CAP_CY else cy - (bot - (CAP_Y0 - 6))
+    cx = min(max(cx, 60 + Ws / 2 + 10), 950 - Ws / 2 - 10)
+    ang = float(o.get('angle', -4.0))
+    sc = 1.0 + 0.45 * (1 - _clamp(t / 0.10)) ** 2 if t < 0.10 else \
+        1.0 - 0.06 * math.exp(-9 * (t - 0.10)) * math.cos(2 * math.pi * 3.5 * (t - 0.10))
+    rot = ang + (10.0 * math.exp(-8 * t) * math.cos(2 * math.pi * 3.0 * t))
+    sc, rot = round(sc, 3), round(rot, 1)
+    s2, (ax, ay) = _cache_get(('tagtr', str(o.get('text')), str(o.get('cost')), o.get('icon'), round(k * size, 3), sc,
+                               rot), lambda: _transform(spr, anc, sc, rot))
+    a = o.get('alpha', 1.0) * _clamp(t / 0.04)
+    return _blit(img, s2, cx * k - ax, cy * k - ay, o.get('clip_band', True), a)
+
+
+# ----------------------------------------------------------------- new FX: notes, poweroff, eyecontact
+_NOTE_COLS = [(255, 84, 168), (40, 196, 255), (255, 210, 40), (156, 100, 255), (70, 214, 110), (255, 136, 40)]
+
+
+def _note_glyph(cv, x, y, h, kind, col, rot):
+    """music note with its head at (x, y) (ref px), total height h. kind 0 eighth, 1 beamed pair, 2 quarter."""
+    ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+
+    def R(px, py):            # local (px right, py down) -> canvas
+        return cv.p(x + px * ca - py * sa, y + px * sa + py * ca)
+    hr = 0.2 * h
+    sw = 0.085 * h
+    heads = [(0.0, 0.0)] if kind != 1 else [(-0.30 * h, 0.06 * h), (0.30 * h, 0.0)]
+    for layer in (0, 1):
+        c = INK + (255,) if layer == 0 else col + (255,)
+        e = 0.055 * h if layer == 0 else 0.0
+        for (hx, hy) in heads:
+            # tilted ellipse head as polygon
+            pts = []
+            for i in range(20):
+                a = 2 * math.pi * i / 20
+                ex, ey = (hr * 1.25 + e) * math.cos(a), (hr * 0.9 + e) * math.sin(a)
+                pts.append(R(hx + ex * 0.93 - ey * 0.37, hy + ex * 0.37 + ey * 0.93))
+            cv.d.polygon(pts, fill=c)
+            sx = hx + hr * 1.05
+            cv.d.line([R(sx, hy - 0.02 * h), R(sx, hy - 0.78 * h)], fill=c, width=max(1, int(cv.s(sw + 2 * e))))
+        if kind == 1:
+            x0_, x1_ = heads[0][0] + hr * 1.05, heads[1][0] + hr * 1.05
+            bw = 0.15 * h + 2 * e
+            cv.d.polygon([R(x0_ - e - sw / 2, heads[0][1] - 0.78 * h - bw / 2 + 0.03 * h),
+                          R(x1_ + e + sw / 2, heads[1][1] - 0.78 * h - bw / 2 - 0.03 * h),
+                          R(x1_ + e + sw / 2, heads[1][1] - 0.78 * h + bw / 2 - 0.03 * h),
+                          R(x0_ - e - sw / 2, heads[0][1] - 0.78 * h + bw / 2 + 0.03 * h)], fill=c)
+        elif kind == 0:
+            sx = hr * 1.05
+            fl = [R(sx - sw / 2 - e, -0.80 * h - e), R(sx + 0.30 * h + e, -0.48 * h), R(sx + 0.22 * h + e, -0.28 * h + e),
+                  R(sx + 0.16 * h, -0.42 * h), R(sx - sw / 2, -0.50 * h + e)]
+            cv.d.polygon(fl, fill=c)
+    for (hx, hy) in heads:
+        p = R(hx - 0.32 * hr, hy - 0.3 * hr)
+        rr = cv.s(0.22 * hr)
+        cv.d.ellipse([p[0] - rr, p[1] - rr, p[0] + rr, p[1] + rr], fill=(255, 255, 255, 220))
+
+
+def _fx_notes(o, k, img):
+    t = float(o['t'])
+    if t < 0:
+        return img
+    x, y = o.get('xy', (540, 1000))
+    size = float(o.get('size', 70))
+    n = int(o.get('n', 7))
+    spread = float(o.get('spread', 300))
+    rise = float(o.get('rise', 340))
+    seed = o.get('seed', 0)
+    cv = _Canvas(k, x - spread / 2 - size * 1.6, y - rise - size * 1.6, x + spread / 2 + size * 1.6, y + size * 1.2,
+                 ss=2)
+    notes = []
+    for i in range(n):
+        rng = _rng('notes', seed, i)
+        x0 = rng.uniform(-0.5, 0.5) * spread
+        period = rng.uniform(1.5, 2.3)
+        ph0 = rng.uniform(0, 1)
+        kind = int(rng.integers(0, 3))
+        ci = int(rng.integers(0, len(_NOTE_COLS)))
+        amp = rng.uniform(14, 30)
+        fq = rng.uniform(0.7, 1.3)
+        r0 = rng.uniform(-14, 14)
+        sm = rng.uniform(0.8, 1.15)
+        ph = (t / period + ph0) % 1.0
+        env = _clamp(ph / 0.12) * _clamp((1 - ph) / 0.3)
+        if env <= 0.02:
+            continue
+        px = x + x0 + amp * math.sin(2 * math.pi * fq * (t + ph0 * 3))
+        py = y - rise * ph
+        h = size * sm * (0.55 + 0.45 * _back(min(1.0, ph / 0.12), 2.0))
+        rot = r0 + 14 * math.sin(2 * math.pi * fq * t + i)
+        notes.append((env, px, py, h, kind, _NOTE_COLS[ci], rot))
+    for env, px, py, h, kind, col, rot in notes:
+        _note_glyph(cv, px, py, h * min(1.0, 0.4 + env), kind, col, rot)
+    a = o.get('alpha', 1.0) * min(1.0, t / 0.15 + 0.2)
+    return _blit(img, cv.result(), cv.ox, cv.oy, o.get('clip_band', True), a)
+
+
+def _fx_poweroff(o, k, img):
+    t = float(o['t'])
+    life = 0.6
+    if t < 0 or t > life:
+        return img
+    x, y = o.get('xy', (540, 1000))
+    R = float(o.get('size', 90))
+    u = t / life
+    cv = _Canvas(k, x - R * 2.4, y - R * 2.4, x + R * 2.4, y + R * 2.4, ss=2)
+    p = cv.p(x, y)
+    # shockwave ring
+    rr = R * (0.7 + 1.5 * _out3(u * 1.15))
+    th = R * 0.22 * (1 - u) + 1.5
+    for col, ex in ((INK + (140,), 4.0), (WHITE + (255,), 0.0)):
+        r_ = cv.s(rr)
+        cv.d.ellipse([p[0] - r_, p[1] - r_, p[0] + r_, p[1] + r_], outline=col, width=max(1, int(cv.s(th + ex))))
+    # spark ticks
+    for i in range(10):
+        a = 2 * math.pi * i / 10 + 0.2
+        r0, r1 = R * (1.0 + 0.9 * _out3(u)), R * (1.25 + 1.1 * _out3(u))
+        w = R * 0.09 * (1 - u)
+        if w < 0.5:
+            continue
+        q0 = cv.p(x + r0 * math.cos(a), y + r0 * math.sin(a))
+        q1 = cv.p(x + r1 * math.cos(a), y + r1 * math.sin(a))
+        cv.d.line([q0, q1], fill=BATT_EMPTY + (255,), width=max(1, int(cv.s(w))))
+    # power glyph: pop 0 -> 1.25 -> 1, then shrink and fade
+    gs = _back(t / 0.14, 3.0) if t < 0.14 else 1.0 - 0.25 * _clamp((t - 0.3) / 0.3)
+    gr = R * 0.5 * gs
+    if gr > 1:
+        dsk = cv.s(gr * 1.5)
+        cv.d.ellipse([p[0] - dsk - cv.s(5), p[1] - dsk - cv.s(5), p[0] + dsk + cv.s(5), p[1] + dsk + cv.s(5)],
+                     fill=INK + (255,))
+        cv.d.ellipse([p[0] - dsk, p[1] - dsk, p[0] + dsk, p[1] + dsk], fill=BATT_EMPTY + (255,))
+        _power_glyph(cv.d, p[0], p[1] + cv.s(gr * 0.12), cv.s(gr), (255, 255, 255, 255), cv.s(gr * 0.28))
+    a = o.get('alpha', 1.0) * (1.0 if u < 0.55 else (1 - (u - 0.55) / 0.45))
+    return _blit(img, cv.result(), cv.ox, cv.oy, o.get('clip_band', True), a)
+
+
+def _fx_eyecontact(o, k, img):
+    t = float(o['t'])
+    life = float(o.get('life', 0.7))
+    if t < 0 or t > life:
+        return img
+    x0, y0 = o.get('xy', (400, 1000))
+    x1, y1 = o.get('xy2', (700, 1000))
+    u = t / life
+    L = math.hypot(x1 - x0, y1 - y0)
+    if L < 4:
+        return img
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    nx, ny = -uy, ux
+    m = 60
+    cv = _Canvas(k, min(x0, x1) - m, min(y0, y1) - m, max(x0, x1) + m, max(y0, y1) + m, ss=2)
+    grow = _out3(t / 0.16)
+    amp = float(o.get('size', 12))
+    nseg = max(6, int(L / 34))
+    pts = []
+    for i in range(nseg + 1):
+        f = i / nseg
+        z = (amp if i % 2 else -amp) * (0 if i in (0, nseg) else 1)
+        pts.append((x0 + ux * L * f + nx * z, y0 + uy * L * f + ny * z, f))
+    # each half grows from its eye toward the middle: continuous lightning zigzag, dark edge + yellow + white core
+    reach = 0.5 * grow
+    segs = []
+    for i in range(nseg):
+        fa, fb = pts[i][2], pts[i + 1][2]
+        if fb <= reach + 1e-6 or fa >= 1 - reach - 1e-6:
+            segs.append((cv.p(*pts[i][:2]), cv.p(*pts[i + 1][:2])))
+    for col, wd in ((INK + (230,), 14), (YELLOW + (255,), 8), ((255, 255, 240, 255), 3)):
+        for a_, b_ in segs:
+            cv.d.line([a_, b_], fill=col, width=max(1, int(cv.s(wd))))
+            r_ = cv.s(wd) / 2
+            for q in (a_, b_):
+                cv.d.ellipse([q[0] - r_, q[1] - r_, q[0] + r_, q[1] + r_], fill=col)
+    img = _blit(img, cv.result(), cv.ox, cv.oy, o.get('clip_band', True),
+                o.get('alpha', 1.0) * (1.0 if u < 0.6 else 1 - (u - 0.6) / 0.4))
+    # spark where they meet
+    if t > 0.13:
+        ts = t - 0.13
+        sc = float(o.get('spark', 1.0))
+        img = _fx_stars({'t': ts, 'xy': ((x0 + x1) / 2, (y0 + y1) / 2), 'size': 70 * sc,
+                         'alpha': o.get('alpha', 1.0), 'clip_band': o.get('clip_band', True)}, k, img)
+    return img
+
+
 _FX = {
     'stars': _fx_stars, 'pop': _fx_pop, 'snap': _fx_snap, 'sparkle': _fx_sparkle, 'dust': _fx_dust,
     'lift': lambda o, k, img: _fx_flow(o, k, img, True),
     'gravity': lambda o, k, img: _fx_flow(o, k, img, False),
     'speed': _fx_speed, 'flash': _fx_flash, 'shock': _fx_shock, 'sweatdrops': _fx_sweat,
     'sweat': _fx_sweat, 'vignette_gold': _fx_vignette_gold,
+    'notes': _fx_notes, 'poweroff': _fx_poweroff, 'eyecontact': _fx_eyecontact,
 }
 
 
@@ -1380,6 +2363,14 @@ def draw_overlays(img, overlays, g=0.0):
                 img = _draw_label(img, o, k)
             elif kind == 'endcard':
                 img = _draw_endcard(img, o, k)
+            elif kind == 'battery':
+                img = _draw_battery(img, o, k)
+            elif kind == 'drain':
+                img = _draw_drain(img, o, k)
+            elif kind == 'sms':
+                img = _draw_sms(img, o, k)
+            elif kind == 'pricetag':
+                img = _draw_pricetag(img, o, k)
             elif kind == 'fx':
                 fn = _FX.get(o.get('name'))
                 if fn is not None:

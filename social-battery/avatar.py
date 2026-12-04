@@ -42,6 +42,17 @@ pose: dict, see DEFAULT_POSE. Angles in degrees. Any key may be omitted.
     ground (True: auto-lift so the lowest body point rests on pos y; used by lie_back/belly_flop/sit_ground).
 'r' = the +X side of the body (screen-right when the character faces the camera).
 
+SOCIAL-BATTERY ADDITIONS
+    pose keys: desat 0..1 (frozen grey plastic look, whole avatar incl. face; held props untouched),
+               flush 0..1 (overheated red head, auto-blush >= 0.35),
+               pivot (x,y,z) body-frame point that pos/yaw/pitch/roll act about (default None = feet).
+    faces: 'off' (power-off grey dots, honours mouth), 'squint', 'hopeful', 'tired_laugh', 'sing', 'pinpoint',
+           'soft_smile' (Maya default), 'sly_grin' (Kevin default). Style keys 'lashes' (bool), 'cheeks' (rgb).
+    head_peak(style, pose, gap) -> world point straight above the head centre at the highest head/hair point
+           (badge anchor that also works for lying / carried / tipped bodies).
+    helpers: freeze, frozen_wave, plank, walk, carry_plank, crawl, crouch, sit, tip_over, hide_face, cup_shout,
+             point_at, clap, sneak, skid, hold_phone, back_to_wall  (see each docstring, end of file).
+
 Body frame (before root pose): feet at y=0, legs 1x2x1 each, torso 2x2x1, arms 1x2x1,
 head rounded cylinder r=0.62 h=1.2 centred at y=4.6. Hips at y=2, shoulders at y=4.
 """
@@ -70,12 +81,14 @@ DEFAULT_POSE = {
     'prop_r': None, 'prop_l': None, 'scale': 1.0, 'wet': False,
     'look': (0.0, 0.0), 'blink': 0.0, 'mouth': None,
     'squash': 1.0, 'glow': 0.0, 'pack_sag': 0.0, 'ground': False,
+    'desat': 0.0, 'flush': 0.0, 'pivot': None,
 }
 
 EXPRESSIONS = ('neutral', 'happy', 'smile_big', 'panic', 'shy_xo', 'zen', 'deadpan', 'evil_grin',
                'shocked', 'nervous_smile', 'horrified', 'stunned', 'relieved', 'raised_brow',
                'talk', 'smug', 'stern', 'bored', 'dizzy', 'determined', 'laugh', 'scream', 'strain',
-               'yell', 'eyes_shut', 'wave_smile')
+               'yell', 'eyes_shut', 'wave_smile',
+               'off', 'squint', 'hopeful', 'tired_laugh', 'sing', 'pinpoint', 'soft_smile', 'sly_grin')
 
 # expression -> (eye kind, mouth kind, brow kind)
 _EXPR = {
@@ -105,6 +118,15 @@ _EXPR = {
     'yell': ('yell', 'yell', 'up_high'),
     'eyes_shut': ('squeeze', 'small', 'scrunch'),
     'wave_smile': ('happy_open', 'wave_smile', 'up'),
+    # social-battery film
+    'off': ('off', 'off', None),                 # frozen at 0 %: grey power-off dots, honours 'mouth'
+    'squint': ('squint', 'flat_small', 'stern'),  # narrowed spy eyes
+    'hopeful': ('sparkle', 'hope', 'worried_soft'),
+    'tired_laugh': ('crinkle', 'soft_open', 'worried_soft'),
+    'sing': ('laugh', 'sing', 'up'),
+    'pinpoint': ('pin', 'tiny_o', 'up_high'),     # tiny pupils, shock
+    'soft_smile': ('oval', 'small_smile', 'soft_up'),
+    'sly_grin': ('smug', 'grin', 'smug'),
 }
 # back-compat tables (old code read these)
 _EYES = {k: v[0] for k, v in _EXPR.items()}
@@ -186,8 +208,12 @@ def _root(p):
     s = p.get('_s', float(p['scale']))
     q = float(p.get('squash', 1.0) or 1.0)
     w = 1.0 / math.sqrt(max(q, 0.2))
-    return (mat_trs((px, py + p['lift'] + p.get('_shift', 0.0), pz), (p['yaw'], p['pitch'], p['roll']), (s, s, s))
-            @ scale_m(w, q, w))
+    M = (mat_trs((px, py + p['lift'] + p.get('_shift', 0.0), pz), (p['yaw'], p['pitch'], p['roll']), (s, s, s))
+         @ scale_m(w, q, w))
+    pv = p.get('pivot')
+    if pv is not None:          # pos/yaw/pitch/roll act about this body-frame point instead of the feet
+        M = M @ trans(-float(pv[0]), -float(pv[1]), -float(pv[2]))
+    return M
 
 
 def _upper(p):
@@ -370,8 +396,13 @@ _SCLERA = {
     'bored': (25, 29, 15, 18, 0.56, 0, 0.0),
     'narrow': (26, 27, 14, 16, 0.42, 14, 0.24),
     'determined': (24, 29, 15, 19, 0.30, 18, 0.0),
+    'squint': (27, 27, 12, 15, 0.50, 12, 0.36),
+    'sparkle': (27, 33, 19, 23, 0.0, 0, 0.0),
+    'pin': (31, 37, 3.2, 3.2, 0.0, 0, 0.0),
 }
 _PUPIL_DROP = {'bored': 4, 'deadpan': 3}
+OFF_DOT = (120, 124, 134, 255)     # 'off' eyes: flat grey power-off dots
+OFF_RIM = (84, 88, 98, 255)
 
 
 def _sclera_eye(canvas, kind, cx, cy, side, look, blink, skin):
@@ -387,7 +418,14 @@ def _sclera_eye(canvas, kind, cx, cy, side, look, blink, skin):
         px = cx + lx * mx
         py = cy - ly * my + _PUPIL_DROP.get(kind, 0)
         d.ellipse(_bx(px, py, prx, pry), fill=INK)
-        if prx >= 8:
+        if kind == 'sparkle':      # big glossy pupil, two round highlights and a 4-point star glint
+            d.ellipse(_bx(px - prx * 0.36, py - pry * 0.42, prx * 0.40, prx * 0.40), fill=WHITE)
+            d.ellipse(_bx(px + prx * 0.42, py + pry * 0.38, prx * 0.20, prx * 0.20), fill=WHITE)
+            sx, sy, r = px + prx * 0.42, py - pry * 0.40, prx * 0.42
+            d.polygon(_pts([(sx, sy - r), (sx + r * 0.22, sy - r * 0.22), (sx + r, sy), (sx + r * 0.22, sy + r * 0.22),
+                            (sx, sy + r), (sx - r * 0.22, sy + r * 0.22), (sx - r, sy), (sx - r * 0.22, sy - r * 0.22)]),
+                      fill=WHITE)
+        elif prx >= 8:
             d.ellipse(_bx(px - prx * 0.38, py - pry * 0.42, prx * 0.36, prx * 0.36), fill=WHITE)
             d.ellipse(_bx(px + prx * 0.40, py + pry * 0.40, prx * 0.16, prx * 0.16), fill=WHITE)
         else:
@@ -460,6 +498,14 @@ def _eye(canvas, kind, cx, cy, side, look=(0, 0), blink=0.0, skin=SKIN):
     elif kind == 'soft':
         d.ellipse(_bx(cx, cy, 16, 18), fill=INK)
         d.ellipse(_bx(cx - 5, cy - 7, 5, 5), fill=WHITE)
+    elif kind == 'off':          # power-off dot: flat grey disc, no pupil, no highlight
+        d.ellipse(_bx(cx, cy + 2, 19, 19), fill=OFF_RIM)
+        d.ellipse(_bx(cx, cy + 2, 14.5, 14.5), fill=OFF_DOT)
+    elif kind == 'crinkle':      # tired happy: soft closed arc + two crow's-feet ticks at the outer corner
+        d.arc(_bx(cx, cy + 12, 22, 18), 200, 340, fill=INK, width=10 * K)
+        o = -s
+        _thick(d, [(cx + o * 25, cy + 4), (cx + o * 33, cy + 1)], 5)
+        _thick(d, [(cx + o * 24, cy + 12), (cx + o * 32, cy + 15)], 5)
     else:
         raise ValueError(kind)
 
@@ -509,6 +555,26 @@ def _brow(d, kind, cx, cy, side, top):
     else:
         raise ValueError(kind)
     _thick(d, pts, w)
+
+
+def _lashes(canvas, kind, cx, cy, side, blink=0.0):
+    """Two short lash flicks at the outer upper corner of an eye (outer = away from the face centre)."""
+    d = ImageDraw.Draw(canvas)
+    o = -1 if side == 'l' else 1          # outer direction in image x
+    if kind in _SCLERA:
+        rx, ry, _a, _b, lid, _t, _bl = _SCLERA[kind]
+        top = max(lid, blink)
+        if top >= 0.97:
+            ex, ey = cx + o * rx * 0.95, cy + 2
+        else:
+            ang = math.radians(-35 - 40 * top)
+            ex, ey = cx + o * (rx + 1) * math.cos(ang), cy + (ry + 1) * math.sin(ang) + 2 * ry * top * 0.5
+    elif kind == 'off':
+        ex, ey = cx + o * 15, cy - 8
+    else:
+        ex, ey = cx + o * 22, cy - 2
+    _thick(d, [(ex, ey), (ex + o * 11, ey - 9)], 6)
+    _thick(d, [(ex - o * 4, ey - 6), (ex + o * 4, ey - 17)], 5)
 
 
 def _eye_top(kind):
@@ -620,6 +686,27 @@ def _mouth(canvas, kind, amount=0.6):
         top = [(92 + i * 4, cy - 6 + 4 * math.sin(i * 1.3)) for i in range(19)]
         poly = top + [(164, cy + 22), (92, cy + 22)]
         _open_mouth(canvas, poly, teeth_bot=0.25)
+    elif kind == 'off':          # frozen: tiny neutral line, or open mid-word (amount > 0) - no tongue motion
+        a = max(0.0, min(1.0, amount))
+        if a <= 0.06:
+            _thick(d, [(116, cy + 2), (140, cy + 2)], 7)
+        else:
+            rx, ry = 13 + 9 * a, 4 + 17 * a
+            _open_mouth(canvas, _ell_pts(cx, cy + 2, rx, ry, 32)[:-1],
+                        tongue=(cx, cy + 2 + ry * 0.7, rx * 0.55, ry * 0.4) if a > 0.3 else None)
+    elif kind == 'hope':         # small open smile
+        poly = [(106, cy - 8), (128, cy - 6), (150, cy - 8)] + [(cx + 22 * math.cos(a), cy - 8 + 20 * math.sin(a))
+                                                                for a in np.linspace(0.05, math.pi - 0.05, 18)]
+        _open_mouth(canvas, poly, tongue=(cx, cy + 8, 12, 7))
+    elif kind == 'soft_open':    # wide soft laughing smile, a little tired
+        poly = [(90, cy - 10), (128, cy - 4), (166, cy - 10)] + [(cx + 38 * math.cos(a), cy - 9 + 24 * math.sin(a))
+                                                                 for a in np.linspace(0.05, math.pi - 0.05, 22)]
+        _open_mouth(canvas, poly, teeth_top=0.16, tongue=(cx, cy + 10, 18, 8))
+    elif kind == 'sing':         # big round open singing mouth
+        poly = _ell_pts(cx, cy + 6, 27, 34, 40)[:-1]
+        _open_mouth(canvas, poly, teeth_top=0.12, tongue=(cx, cy + 30, 18, 11))
+    elif kind == 'tiny_o':
+        _open_mouth(canvas, _ell_pts(cx, cy + 2, 9, 12, 28)[:-1])
     else:
         raise ValueError(kind)
 
@@ -681,8 +768,10 @@ def _q(v, n):
 
 
 def face_image(expr='neutral', blush=False, sweat=0, skin=SKIN, look=(0, 0), blink=0.0, mouth=None,
-               shades=False, glasses=None, moustache=None):
-    """256x256 RGBA face decal (transparent background, drawn at 4x and downsampled). Cached."""
+               shades=False, glasses=None, moustache=None, lashes=False, cheeks=None):
+    """256x256 RGBA face decal (transparent background, drawn at 4x and downsampled). Cached.
+    lashes: two little lash flicks at each eye's outer corner. cheeks: (r,g,b) soft permanent cheek tint.
+    'off' (frozen): mouth None/0 = tiny flat line, mouth > 0 = open frozen mid-word."""
     if expr not in _EXPR:
         raise ValueError('unknown expression %r' % expr)
     look = (_q(look[0], 4), _q(look[1], 4))
@@ -690,18 +779,25 @@ def face_image(expr='neutral', blush=False, sweat=0, skin=SKIN, look=(0, 0), bli
     mouth = None if mouth is None else _q(mouth, 8)
     skin = tuple(int(c) for c in skin[:3])
     key = (expr, bool(blush), int(sweat), skin, look, blink, mouth, bool(shades), glasses,
-           tuple(moustache) if moustache else None)
+           tuple(moustache) if moustache else None, bool(lashes), tuple(cheeks) if cheeks else None)
     if key in _FACE_CACHE:
         return _FACE_CACHE[key]
     eyes, mk, brow = _EXPR[expr]
+    if eyes == 'off':
+        blink = 0.0      # a switched-off face never blinks
     canvas = _layer()
     d = ImageDraw.Draw(canvas)
+    if cheeks and not (blush or expr in ('strain',)):
+        for cx in (52, 204):
+            d.ellipse(_bx(cx, 146, 20, 11), fill=tuple(cheeks[:3]) + (96,))
     if blush or expr in ('strain',):
         for cx in (48, 208):
             d.ellipse(_bx(cx, 148, 22, 12), fill=(255, 100, 120, 150))
     for side, cx in (('l', EYE_X[0]), ('r', EYE_X[1])):
         if not shades:
             _eye(canvas, eyes, cx, EYE_Y, side, look, blink, skin)
+            if lashes:
+                _lashes(canvas, eyes, cx, EYE_Y, side, blink)
     if glasses == 'round':
         _glasses_round(canvas)
     if shades:
@@ -711,7 +807,7 @@ def face_image(expr='neutral', blush=False, sweat=0, skin=SKIN, look=(0, 0), bli
         top = _eye_top(eyes) if not shades else EYE_Y - 26
         top = min(top, EYE_Y - 22)
         _brow(d, brow, cx, EYE_Y, side, top)
-    _mouth(canvas, mk, 0.6 if mouth is None else mouth)
+    _mouth(canvas, mk, (0.0 if mk == 'off' else 0.6) if mouth is None else mouth)
     if moustache:
         _moustache(canvas, moustache)
     d = ImageDraw.Draw(canvas)
@@ -963,6 +1059,12 @@ def _limb_feature(d, w, h, feat, face, part, st):
     elif kind == 'band' and face not in ('top', 'bottom'):
         y0, hh = feat[2], feat[3]
         d.rectangle((0, h - (y0 + hh) * PX, w, h - y0 * PX), fill=_c4(feat[1]))
+    elif kind == 'pleats' and face not in ('top', 'bottom'):     # ('pleats', colour, spacing_units)
+        sp = feat[2] * PX
+        x = sp * 0.5
+        while x < w:
+            d.line((x, h * 0.18, x, h), fill=_c4(feat[1]), width=5)
+            x += sp
 
 
 def _texture(st, part, size, feats, hand=False):
@@ -1267,6 +1369,65 @@ def avatar_items(style, pose=None):
     return _build(st, p)
 
 
+# ----------------------------------------------------------------- frozen (desat) / overheated (flush)
+DESAT_AMT = 0.62               # saturation removed at desat=1 (62 %)
+DESAT_GREY = (214, 216, 222)   # ... and blended this far toward a light plastic grey
+DESAT_LIFT = 0.16
+FLUSH_COL = (255, 92, 78)
+_DESAT_CACHE = {}
+
+
+def _desat_c(c, k):
+    r, g, b = (float(v) for v in c[:3])
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    a, w = DESAT_AMT * k, DESAT_LIFT * k
+    out = []
+    for v, gr in zip((r, g, b), DESAT_GREY):
+        v = v + (lum - v) * a
+        out.append(int(round(max(0.0, min(255.0, v + (gr - v) * w)))))
+    return tuple(out)
+
+
+def _desat_img(img, k):
+    a = np.asarray(img.convert('RGBA')).astype(np.float32)
+    rgb = a[..., :3]
+    lum = (rgb @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
+    rgb = rgb + (lum - rgb) * (DESAT_AMT * k)
+    rgb = rgb + (np.array(DESAT_GREY, np.float32) - rgb) * (DESAT_LIFT * k)
+    a[..., :3] = np.clip(rgb, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def _desat_item(it, k):
+    """Greyed copy of an avatar item (colour, box textures, quad image; texture keys extended)."""
+    it = dict(it)
+    if 'color' in it:
+        it['color'] = _desat_c(it['color'], k)
+    if it.get('tex') is not None and it.get('tex_key') is not None:
+        key = ('desat', k, it['tex_key'])
+        hit = _DESAT_CACHE.get(key)
+        if hit is None:
+            hit = {f: _desat_img(im, k) for f, im in it['tex'].items()}
+            _DESAT_CACHE[key] = hit
+        it['tex'], it['tex_key'] = hit, key
+    if it.get('kind') == 'quad' and it.get('img') is not None and it.get('tex_key') is not None:
+        key = ('desat', k, it['tex_key'])
+        hit = _DESAT_CACHE.get(key)
+        if hit is None:
+            hit = _desat_img(it['img'], k)
+            _DESAT_CACHE[key] = hit
+        it['img'], it['tex_key'] = hit, key
+    return it
+
+
+def _flush_skin(skin, f):
+    f = max(0.0, min(1.0, float(f or 0.0)))
+    if f <= 0:
+        return tuple(int(v) for v in skin[:3])
+    k = 0.72 * f
+    return tuple(int(round(s + (c - s) * k)) for s, c in zip(skin[:3], FLUSH_COL))
+
+
 def _build(st, p):
     R = _root(p)
     U = R @ _upper(p)
@@ -1274,6 +1435,7 @@ def _build(st, p):
     glow = float(p.get('glow', 0.0) or 0.0)
     emit = 0.3 * glow
     items = []
+    prop_ids = set()
 
     # legs (not affected by bend)
     pants_len = float(st.get('pants_len', 2.0))
@@ -1331,7 +1493,9 @@ def _build(st, p):
             items.append(_box(ab @ trans(0, -0.12, 0), (1.08, 0.24, 1.08), st['shoulder_pad']))
         prop = p.get('prop_' + side)
         if prop:
-            items.extend(_held_prop(prop, hand_matrix(st, p, side)))
+            pit = _held_prop(prop, hand_matrix(st, p, side))
+            prop_ids.update(id(x) for x in pit)
+            items.extend(pit)
 
     # backpack (+ straps)
     if p['backpack']:
@@ -1351,16 +1515,22 @@ def _build(st, p):
     # head + face + hair
     hm = U @ _head_local(p)
     wet = bool(p['wet'])
-    head_col = st.get('skin', SKIN)
+    flush = _q(max(0.0, min(1.0, float(p.get('flush', 0.0) or 0.0))), 16)
+    head_col = _flush_skin(st.get('skin', SKIN), flush)
     items.append({'kind': 'rcyl', 'radius': HEAD_R, 'height': HEAD_H, 'round': HEAD_ROUND, 'segments': 24,
                   'color': head_col, 'm': hm})
     shades = p['shades']
-    fimg = face_image(p['face'], p['blush'], p['sweat'], head_col, p.get('look', (0, 0)), p.get('blink', 0.0),
-                      p.get('mouth'), shades, st.get('glasses'), st.get('moustache'))
-    fkey = (p['face'], bool(p['blush']), int(p['sweat']), tuple(head_col),
+    blush = bool(p['blush']) or flush >= 0.35
+    lashes = bool(st.get('lashes'))
+    cheeks = tuple(st['cheeks']) if st.get('cheeks') else None
+    fimg = face_image(p['face'], blush, p['sweat'], head_col, p.get('look', (0, 0)), p.get('blink', 0.0),
+                      p.get('mouth'), shades, st.get('glasses'), st.get('moustache'), lashes=lashes, cheeks=cheeks)
+    fkey = (p['face'], blush, int(p['sweat']), tuple(head_col),
             (_q(p['look'][0], 4), _q(p['look'][1], 4)), _q(p.get('blink', 0) or 0, 8),
             None if p.get('mouth') is None else _q(p['mouth'], 8), shades, st.get('glasses'),
             tuple(st['moustache']) if st.get('moustache') else None)
+    if lashes or cheeks:
+        fkey = fkey + (lashes, cheeks)
     items.extend(_face_items(fimg, fkey, hm, skin=head_col))
     hair = st.get('hair', {})
     hcol = tuple(int(v * 0.6) for v in hair.get('color', (90, 60, 40))) if wet else hair.get('color', (90, 60, 40))
@@ -1384,6 +1554,9 @@ def _build(st, p):
         items.append({'kind': 'quad', 'size': (size, size), 'img': _glow_img(), 'tex_key': ('avatar_glow',),
                       'm': trans(*c) @ rot_y(p['yaw']), 'billboard': True, 'blend': 'add', 'unlit': True,
                       'alpha': min(1.0, 0.85 * glow), 'cast': False, 'emit': 1.0})
+    ds = _q(max(0.0, min(1.0, float(p.get('desat', 0.0) or 0.0))), 16)
+    if ds > 0:
+        items = [it if (id(it) in prop_ids or it.get('blend') == 'add') else _desat_item(it, ds) for it in items]
     return items
 
 
@@ -1595,3 +1768,256 @@ def hug_front(pose=None):
 def hoist_overhead(pose=None):
     """Both arms straight up, slightly outward, to hold an object above the head (overhead_point)."""
     return _with(pose, arm_l=(172, 12), arm_r=(172, 12), head_pitch=-12)
+
+
+# ================================================================= social-battery film: landmarks + pose helpers
+PLANK_C = 2.7      # body-frame height of the body's middle (pivot used by plank/carry: pos = body centre)
+SEAT_Y = HIP_Y - 0.5   # body-frame height of the thigh underside when the legs are swung forward (sit)
+
+
+def head_peak(style, pose=None, gap=HEAD_TOP_GAP):
+    """World xyz straight ABOVE the head centre at the height of the highest head/hair point (+gap).
+    Same as head_top for an upright head; for lying / tipped / carried bodies it is the natural badge
+    anchor (head_top follows the head's own up axis, which is horizontal there)."""
+    st, p = _resolve(style, pose)
+    hm = _root(p) @ _upper(p) @ _head_local(p)
+    pts = _box_corners(hm, (2 * HEAD_R, HEAD_H, 2 * HEAD_R))
+    for b in _hair_blocks(st, bool(p['wet'])):
+        if b.get('k', 'box') == 'sphere':
+            c = hm @ np.array(list(b['p']) + [1.0])
+            pts.append(c + np.array([0, b['r'] * p['_s'] * p['_hs'], 0, 0]))
+        else:
+            pts += _box_corners(hm @ trans(*b['p']) @ mat_trs((0, 0, 0), b.get('r', (0, 0, 0))), b['s'])
+    top = max(float(v[1]) for v in pts)
+    c = _pt(hm, 0, 0, 0)
+    return c[0], top + gap * p['_s'], c[2]
+
+
+def _arm_aim(side, target):
+    """(fwd, side) angles that point the arm of `side` from its shoulder toward target (upper-body frame,
+    unscaled body units: x 'r'+, y up, z forward). The arm is rigid: the fist ends 1.8 from the shoulder."""
+    sign = -1.0 if side == 'l' else 1.0
+    d = np.array(target, float) - np.array((1.5 * sign, NECK_Y, 0.0))
+    d /= (np.linalg.norm(d) + 1e-12)
+    sd = math.degrees(math.asin(max(-1.0, min(1.0, sign * d[0]))))
+    f = math.degrees(math.atan2(d[2], -d[1]))
+    return (f, sd)
+
+
+def _keep(pose, **kw):
+    """Like _with, but keys already present in pose win (used for faces / props a helper only suggests)."""
+    p = dict(kw)
+    p.update(pose or {})
+    return p
+
+
+def freeze(pose=None, k=1.0, mouth=None):
+    """0 % FROZEN look on top of any pose: face 'off' (grey power-off dots), desat k. The body pose is untouched
+    (freeze whatever pose the character had). mouth > 0 keeps the mouth open mid-word."""
+    kw = dict(face='off', desat=float(k))
+    if mouth is not None:
+        kw['mouth'] = mouth
+    return _with(pose, **kw)
+
+
+def frozen_wave(pose=None, side='r', frozen=True, mouth=0.45):
+    """Mid-wave arm stuck half-raised (fwd 128, out 24), other arm hanging, leaning slightly forward, head
+    tipped a touch: the 'Hey Maya, sorry I'm-' statue. frozen=True also applies freeze() (face 'off',
+    desat 1, mouth open mid-word)."""
+    o = 'l' if side == 'r' else 'r'
+    p = _with(pose, pitch=float((pose or {}).get('pitch', 0.0)) + 5.0, bend=4,
+              head_pitch=-4, head_yaw=0, leg_l=(0, 2), leg_r=(0, 2),
+              **{'arm_' + side: (128, 24), 'arm_' + o: (6, 6)})
+    return freeze(p, 1.0, mouth) if frozen else p
+
+
+def plank(pose=None, pitch=90, roll=0, y=None, center=None):
+    """Rigid straight body: arms flat at the sides, legs straight together, no bend, head straight.
+    pitch +90 = horizontal FACE DOWN (head toward the yaw direction), -90 = FACE UP (head toward -yaw dir),
+    0 = standing statue. roll tips it sideways about its own long axis.
+      center=(x,y,z): pivot at the body's middle (PLANK_C) and pos = that world point (use for carrying).
+      y=h:            pivot at the body's middle, pos x/z = body centre, lowest point rests on height h.
+      neither:        rotates about the feet at pos (a statue toppling over as one rigid piece)."""
+    kw = dict(pitch=float(pitch), roll=float(roll), bend=0.0, head_pitch=0.0, head_yaw=0.0,
+              arm_l=(0.0, 3.0), arm_r=(0.0, 3.0), leg_l=(0.0, 0.0), leg_r=(0.0, 0.0), squash=1.0)
+    if center is not None:
+        kw.update(pivot=(0.0, PLANK_C, 0.0), pos=tuple(float(v) for v in center), ground=False)
+    elif y is not None:
+        px, _py, pz = (pose or {}).get('pos', (0.0, 0.0, 0.0))
+        kw.update(pivot=(0.0, PLANK_C, 0.0), pos=(float(px), float(y), float(pz)), ground=True)
+    return _with(pose, **kw)
+
+
+def walk(pose=None, t=0.0, speed=1.1, amp=1.0):
+    """Relaxed walk cycle: legs +-28, arms opposite +-22, small bounce (speed = strides per second)."""
+    a = 2 * math.pi * speed * t
+    base = dict(pose or {})
+    return _with(base, leg_l=(28 * amp * math.sin(a), 0), leg_r=(-28 * amp * math.sin(a), 0),
+                 arm_l=(-22 * amp * math.sin(a), 5), arm_r=(22 * amp * math.sin(a), 5),
+                 lift=float(base.get('lift', 0.0)) + 0.07 * amp * abs(math.sin(a)))
+
+
+def carry_plank(pos, yaw=0.0, t=0.0, style_a='carry1', style_b='carry2', plank_style='blondie',
+                face_up=True, head_first=True, walk_speed=1.1, walking=True, plank_pose=None):
+    """Two movers carrying a rigid frozen kid like a plank / a couch.
+    pos = floor point under the middle of the carried body; both carriers face yaw (the walk direction)
+    and walk in step (opposite phase). a = carrier at the HEAD end, b = carrier at the FEET end.
+    head_first=True: the head end leads (carrier a in front, arms swung back; b behind, arms forward).
+    The plank rests on the carriers' fists (about waist / underarm height, body centre ~3.3 above the floor),
+    face up (face_up=True) and stiff. Returns (pose_a, pose_b, pose_plank) - render with
+    avatar_items(style_a, pose_a), avatar_items(style_b, pose_b), avatar_items(plank_style, pose_plank).
+    plank_pose: extra keys for the carried kid (default: freeze()). Move pos along (sin yaw, 0, cos yaw)
+    at about 1.25 * walk_speed units/s for matching footfalls."""
+    d = np.array([math.sin(math.radians(yaw)), 0.0, math.cos(math.radians(yaw))])
+    x0 = np.array([float(pos[0]), float(pos[1]), float(pos[2])])
+    a_ph = 2 * math.pi * walk_speed * t
+    sgn = 1.0 if head_first else -1.0
+    lead = dict(arm_l=(-38, -16), arm_r=(-38, -16))      # arms swung back, slightly inward
+    trail = dict(arm_l=(44, -16), arm_r=(44, -16))       # arms forward, slightly inward
+    REACH = 3.75                                          # carrier root distance from the body centre
+
+    def mover(sty, sgn_pos, arms, phase):
+        q = dict(pos=tuple(x0 + d * sgn_pos * REACH), yaw=float(yaw), face='smile_big')
+        if walking:
+            q = walk(q, t + phase, walk_speed, 0.85)
+        q.update(arms)
+        return q
+    pa = mover(style_a, sgn, lead if head_first else trail, 0.0)
+    pb = mover(style_b, -sgn, trail if head_first else lead, 0.5 / max(walk_speed, 1e-6))
+    fists = [np.array(hand_matrix(s, q, sd)[:3, 3]) for s, q in ((style_a, pa), (style_b, pb)) for sd in 'lr']
+    fy = float(np.mean([f[1] for f in fists]))
+    c = x0.copy()
+    c[1] = fy + 0.78          # fist half-depth (~0.3) + torso half-depth (0.5), sunk a hair into the grip
+    head_dir = d * sgn       # where the head points
+    pyaw = math.degrees(math.atan2(head_dir[0], head_dir[2]))
+    if face_up:
+        pk = plank(None, pitch=-90, center=tuple(c))
+        pk['yaw'] = pyaw + 180.0
+    else:
+        pk = plank(None, pitch=90, center=tuple(c))
+        pk['yaw'] = pyaw
+    pk = freeze(pk, 1.0) if plank_pose is None else _with(pk, **plank_pose)
+    return pa, pb, pk
+
+
+def crawl(pose=None, t=0.0, speed=1.1):
+    """Prone army crawl: belly on the floor (auto-grounded at pos y), head lifted so the face looks ahead,
+    arms reaching forward in alternation, legs frog-kicking in alternation. Travels head-first along the
+    yaw direction (sin yaw, 0, cos yaw); move pos ~0.9 * speed units/s. The face is readable from a low
+    camera in front (e.g. eye height 0.6-1.2, a few units ahead of the head)."""
+    a = 2 * math.pi * speed * t
+    s, c = math.sin(a), math.cos(a)
+    return _with(pose, pitch=90.0, roll=5.0 * s, bend=0.0, head_pitch=-64.0, head_yaw=6.0 * s,
+                 arm_l=(170 + 8 * s, 16 + 22 * max(0.0, -s)), arm_r=(170 - 8 * s, 16 + 22 * max(0.0, s)),
+                 leg_l=(-4 - 6 * max(0.0, -c), 10 + 16 * max(0.0, s)), leg_r=(-4 - 6 * max(0.0, c), 10 + 16 * max(0.0, -s)),
+                 ground=True)
+
+
+def crouch(pose=None, k=1.0):
+    """Low sneaky huddle: legs split front/back (rigid R6 lunge) so the hips drop, upper body hunched forward,
+    head up, arms tucked in front. k 0..1 blends from standing. Auto-grounded (feet on pos y)."""
+    k = float(k)
+    return _with(pose, leg_l=(46 * k, 8 * k), leg_r=(-40 * k, 8 * k), bend=34 * k, head_pitch=-26 * k,
+                 arm_l=(42 * k, -22 * k), arm_r=(36 * k, -18 * k), ground=True)
+
+
+def sit(pose=None, seat_y=1.6):
+    """Seated on a bench / ledge whose top is at world height seat_y: thighs on the seat, legs straight
+    forward (R6 sit), hands resting beside the thighs, upright. pos x/z = the point on the seat under the
+    middle of the hips (the bottom spans +-0.5 around it, legs reach ~2.6 forward along yaw). Exact and
+    stable (no auto-ground), honours style scale. Combine freely with arms/head/face keys afterwards."""
+    px, _py, pz = (pose or {}).get('pos', (0.0, 0.0, 0.0))
+    return _with(pose, leg_l=(90, 3), leg_r=(90, 3), arm_l=(22, 4), arm_r=(22, 4), bend=0.0,
+                 pitch=0.0, roll=0.0, pivot=(0.0, SEAT_Y, 0.0), pos=(float(px), float(seat_y) + 0.02, float(pz)),
+                 ground=False)
+
+
+def tip_over(pose=None, k=0.0, seat_y=1.6, side='r'):
+    """A seated person goes rigid and tips sideways (toward `side`, 'r' = +X side) onto the bench seat.
+    k=0 is exactly sit(pose, seat_y); k=1 lies on the side along the bench, legs still sticking straight
+    out forward over the front edge (a toppled action figure). Rotation = 90*k about the outer-bottom edge of
+    the thigh, then auto-grounded on seat_y (the body ends resting on its shoulder/arm). Ease k yourself
+    (k = u*u for a falling feel, a small overshoot/bounce on landing reads well). The bench must extend
+    ~4.6 units to that side of the seat point."""
+    k = max(0.0, min(1.0, float(k)))
+    s = 1.0 if side == 'r' else -1.0
+    base = sit(pose, seat_y)
+    px, py, pz = base['pos']
+    yaw = math.radians(float(base.get('yaw', 0.0)))
+    off = (s * 1.0 * math.cos(yaw), -s * 1.0 * math.sin(yaw))       # body +X in world (yaw about Y)
+    return _with(base, roll=-s * 90.0 * k, pivot=(s * 1.0, SEAT_Y, 0.0),
+                 pos=(px + off[0], float(seat_y), pz + off[1]), ground=True)
+
+
+def hide_face(pose=None):
+    """Both fists clamped over the face (eyes covered), head ducked a little, shoulders hunched."""
+    return _with(pose, arm_l=_arm_aim('l', (-0.34, 4.66, 1.6)), arm_r=_arm_aim('r', (0.34, 4.66, 1.6)),
+                 head_pitch=8, bend=8)
+
+
+def cup_shout(pose=None, side='r'):
+    """One fist cupped beside the mouth, the other arm flung out a little, leaning back to yell.
+    Suggests face 'yell' (an explicit pose['face'] wins)."""
+    s = 1.0 if side == 'r' else -1.0
+    o = 'l' if side == 'r' else 'r'
+    return _keep(_with(pose, bend=-8, head_pitch=-10, **{'arm_' + side: _arm_aim(side, (s * 1.12, 4.36, 1.6)),
+                                                         'arm_' + o: (24, 26)}), face='yell')
+
+
+def point_at(pose=None, side='r', yaw=0.0, pitch=0.0):
+    """Stiff arm pointing. yaw = direction relative to the body (+ toward the 'r' side, 0 = straight ahead),
+    pitch + = up. The head turns part-way toward the point."""
+    s = 1.0 if side == 'r' else -1.0
+    yr, pr = math.radians(yaw), math.radians(pitch)
+    dvec = np.array([math.sin(yr) * math.cos(pr), math.sin(pr), math.cos(yr) * math.cos(pr)])
+    tgt = np.array((1.5 * s, NECK_Y, 0.0)) + dvec * 3.0
+    return _with(pose, head_yaw=0.55 * float(yaw), head_pitch=-0.35 * float(pitch),
+                 **{'arm_' + side: _arm_aim(side, tgt)})
+
+
+def clap(pose=None, t=0.0, rate=2.2, sway=1.0):
+    """Clapping loop (rate claps per second): stiff arms forward, fists slap together in front of the chest
+    (contact when |sin(pi*rate*t)| = 0), small happy body sway. Pair with face 'sing' / 'laugh' / 'smile_big'."""
+    o = abs(math.sin(math.pi * rate * t)) ** 0.7
+    sw = math.sin(math.pi * rate * t * 0.5)
+    base = dict(pose or {})
+    return _with(base, arm_l=(74 + 8 * o, -34 + 30 * o), arm_r=(74 + 8 * o, -34 + 30 * o),
+                 roll=float(base.get('roll', 0.0)) + 2.5 * sway * sw, head_pitch=-4,
+                 lift=float(base.get('lift', 0.0)) + 0.05 * (1 - o))
+
+
+def sneak(pose=None, t=0.0, speed=0.8):
+    """Exaggerated cartoon tiptoe: one stiff leg lifts high forward while the other stands, hunched forward,
+    both arms raised in front like paws, head scanning left/right. Move pos ~0.9 * speed units/s."""
+    a = 2 * math.pi * speed * t
+    s = math.sin(a)
+    base = dict(pose or {})
+    return _with(base, leg_l=(40 * max(0.0, s), 4), leg_r=(40 * max(0.0, -s), 4), bend=18,
+                 arm_l=(96 + 10 * s, -14), arm_r=(96 - 10 * s, -14), head_pitch=-10,
+                 head_yaw=24 * math.sin(a * 0.5), lift=float(base.get('lift', 0.0)) + 0.1 * abs(s))
+
+
+def skid(pose=None, k=1.0):
+    """Braking skid: leaning back hard, front ('r') leg braced forward, arms thrown forward/out for balance.
+    k 0..1 blends from standing. Auto-grounded."""
+    k = float(k)
+    return _with(pose, pitch=-18 * k, leg_r=(38 * k, 4 * k), leg_l=(-6 * k, 4 * k), bend=-6 * k,
+                 arm_l=(104 * k, 36 * k), arm_r=(96 * k, 30 * k), head_pitch=6 * k, ground=True)
+
+
+def hold_phone(pose=None, side='r', prop=True):
+    """Arm raised so the fist holds a phone up in front of the face, head tipped down to read it.
+    prop=True adds {'name':'phone'} in that hand unless pose already has prop_<side>."""
+    s = 1.0 if side == 'r' else -1.0
+    p = _with(pose, head_pitch=26, **{'arm_' + side: _arm_aim(side, (s * 0.35, 2.9, 2.7))})
+    if prop and not (pose or {}).get('prop_' + side):
+        p['prop_' + side] = {'name': 'phone', 'rot': (0, 90, 0), 'offset': (0, 0, 0.0)}
+    return p
+
+
+def back_to_wall(pose=None, side='r'):
+    """Flattened against a wall behind the character (-Z): arms spread out flat against it, heels together,
+    chin up, head turned sideways to peek toward `side` ('r' = +X). Put pos 0.55 in front of the wall."""
+    hy = 72.0 if side == 'r' else -72.0
+    return _with(pose, arm_l=(-6, 40), arm_r=(-6, 40), leg_l=(0, 3), leg_r=(0, 3), pitch=-2, bend=-3,
+                 head_yaw=hy, head_pitch=-6)
