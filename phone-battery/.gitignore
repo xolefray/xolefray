@@ -1,0 +1,9 @@
+__pycache__/
+audio/*.wav
+audio/build/*.wav
+audio/build/tmp/
+out/seg/
+out/*.mp4
+!out/phone_battery_final.mp4
+tests/**/*.png
+tests/**/*.wav
