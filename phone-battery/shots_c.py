@@ -191,7 +191,7 @@ def _s09_town(t, g):
         tn = g - gb
         ov.append({'kind': 'eyes', 't': tn, 'pairs': pairs})
         ov.append({'kind': 'timelapse', 'xy': (735, 300), 't': tn, 'hours': 8,
-                   'k': smooth((g - gb - 0.25) / (gm - gb - 0.45))})
+                   'k': smooth((g - gb - 0.15) / (gm - gb - 0.4))})
     else:
         s_it, d, box = sun(cam, 100, g, at=(540, 290), px=430, state='charging', prev=0, since=g - gm)
         look = SP.phone_look(100, g, 'charge', center=(0, 0, 6), sun_dir=d)
@@ -204,18 +204,24 @@ def _s09_town(t, g):
 def _s09_cord(t, g):
     ca, cb = SP.CORD['cams']['cord_reveal_a'], SP.CORD['cams']['cord_reveal_b']
     g0, gc = CUE['s09_b3'], CUE['s09_cord']
-    k = lerp(0.3, 1.0, smooth((g - CUT['S09'][0] - (g0 - CUT['S09'][0])) / (gc - 0.25 - g0)))
+    k = lerp(0.58, 1.0, smooth((g - CUT['S09'][0] - (g0 - CUT['S09'][0])) / (gc - 0.25 - g0)))
     cam = {'pos': cb['pos'], 'target': lerp(ca['target'], cb['target'], k), 'fov': lerp(ca['fov'], cb['fov'], k)}
     cam = bump(cam, g - gc, amp=0.55, dur=0.35, freq=11.0)
     # plug: lifted, then pushes home over 0.2 s ending ON the cue (ease-in = accelerating into the clunk)
     pk = ease_in((g - (gc - 0.2)) / 0.2)
     d = SP.CORD['sun_dir']
     items = list(T.town_items()) + list(world.town_sky(mansion=False, layers=(1, 2))) + SP.cord_items(g, plugged=pk)
-    size = 400 / max(1.0, SP.sun_px(cb, d, 1.0, 100)[2])
+    size = 375 / max(1.0, SP.sun_px(cb, d, 1.0, 100)[2])
     items += SP.battery_sun(cam, 100, g, dir=d, size=size, state='charging')
     box = tuple(round(v) for v in SP.sun_px(cam, d, size, 100))
     measure('S09B', cam, items, sun=box, k=round(k, 3), plug=round(pk, 3))
-    return {'cam': cam, 'items': items, **SP.phone_look(100, g, 'charge', center=(0, 0, 0), radius=60, sun_dir=d)}
+    ov = []
+    if g >= gc:          # the CLUNK: ground shock ring + dust puffs at the plug's foot, on the cue
+        px, py = project(cam, (SP.CORD['plug'][0], SP.CORD['hill'][1], SP.CORD['plug'][2]))[:2]
+        ov = [{'kind': 'fx', 'name': 'shock', 'xy': (round(px), round(py)), 't': g - gc, 'size': 260, 'flat': 0.35},
+              {'kind': 'fx', 'name': 'dust', 'xy': (round(px), round(py)), 't': g - gc, 'size': 220}]
+    return {'cam': cam, 'items': items, **SP.phone_look(100, g, 'charge', center=(0, 0, 0), radius=60, sun_dir=d),
+            'overlay': ov}
 
 
 def s09(t, g):
@@ -230,12 +236,12 @@ def _s10_near(t, g):
     g0 = CUT['S10'][0]
     cam['pos'] = add(cam['pos'], (-1.2 * (g - g0), 0, 0))       # tiny lateral drift
     nx, ny, nz = SP.CORD['near']
-    yaw = SP.CORD['near_yaw'] - 110
+    yaw = SP.CORD['near_yaw'] + 70
     hd = (math.sin(math.radians(yaw)), 0, math.cos(math.radians(yaw)))
     tw = g - g0
-    pos = (nx - hd[0] * 4.0 + hd[0] * 1.6 * tw, ny, nz - hd[2] * 4.0 + hd[2] * 1.6 * tw)
+    pos = (nx + hd[0] * 1.0 + hd[0] * 1.5 * tw, ny, nz + hd[2] * 1.0 + hd[2] * 1.5 * tw)
     st = 'cit3'
-    pz = A.walk({'pos': pos, 'yaw': yaw, 'face': 'sing', 'head_yaw': -30, 'mouth': 0.5, 'scale': 1.0,
+    pz = A.walk({'pos': pos, 'yaw': yaw, 'face': 'sing', 'head_yaw': 30, 'mouth': 0.5, 'scale': 1.0,
                  'blink': blink_at(g, 2.6)}, t=tw, speed=1.6)
     items = list(T.town_items()) + list(world.town_sky(mansion=False, layers=(1, 2))) + SP.cord_items(g, plugged=1.0)
     items += A.avatar_items(st, pz)
@@ -261,7 +267,7 @@ def _s10_party(t, g):
     k = (g - CUE['s10_b2']) / (CUE['s10_b3'] - CUE['s10_b2'])
     cam['pos'] = lerp(S10_CAM['pos'], add(S10_CAM['pos'], (0, 0, -1.6)), smooth(k))
     if g >= gt:      # small punch-in on the drop
-        cam['fov'] = S10_CAM['fov'] * (1 - 0.1 * overshoot((g - gt) / 0.25))
+        cam['fov'] = S10_CAM['fov'] * (1 - 0.045 * overshoot((g - gt) / 0.25))
     after = g >= gt
     dk = smooth((g - gt) / 0.3)
     tx, _, tz = S10_TABLE
@@ -426,11 +432,10 @@ def _s11_eye(t, g):
     side = (TEL_FWD[2], 0.0, -TEL_FWD[0])
     cam = {'pos': add(hc, tuple(7.0 * f + 3.0 * s_ for f, s_ in zip(TEL_FWD, side))), 'target': add(hc, (0.0, 0.6, 0.0)), 'fov': 46}
     cam['pos'] = add(cam['pos'], (0, 5.0, 0))
-    cam['fov'] = 40 * (1 - 0.1 * overshoot(te / 0.18))
+    cam['fov'] = 46 * (1 - 0.1 * overshoot(te / 0.18) - 0.06 * smooth(te / 0.6))
     items = town() + tel + A.avatar_items('milo', mp)
     measure('S11E', cam, items, face=face_px(cam, 'milo', mp))
-    return {'cam': cam, 'items': items, **SP.phone_look(12, g, 'dusk', center=S10_TEL),
-            'overlay': [{'kind': 'fx', 'name': 'shock', 'xy': (540, 1150), 't': te, 'size': 420}]}
+    return {'cam': cam, 'items': items, **SP.phone_look(12, g, 'dusk', center=S10_TEL)}
 
 
 def s11(t, g):
@@ -438,7 +443,7 @@ def s11(t, g):
         return _s11_eye(t, g)
     y, p, fov = _path(g)
     cam = _scope_cam(y, p, fov)
-    items = list(world.town_sky(mansion=False))
+    items = []           # no cloud layers: their big puffs swallow the glyphs at fov 12 (veils only)
     ds = dir_ang(*SUN_YP)
     items += SP.battery_sun(cam, 12, g, dir=ds, size=1.0)
     dc, dw, dg = dir_ang(*CLOCK_YP), dir_ang(*WIFI_YP), dir_ang(*SIG_YP)
