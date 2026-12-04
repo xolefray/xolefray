@@ -600,8 +600,8 @@ def ground_items(out):
 
 
 # ---------------------------------------------------------------- landscape
-HIDE_CLUMP = (7.3, 6.5, 3.9)
-BENCH_TREE = (13.0, -6.5)
+HIDE_CLUMP = (7.3, 6.45, 3.15)
+BENCH_TREE = (14.5, -7.5)
 
 
 def landscape_items(out):
@@ -622,12 +622,12 @@ def landscape_items(out):
     _box(out, Mh, (1.8, 1.3, 1.8), (0.9, 0.2, 1.4), LEAF[3], rot=(10, 4, 0))
     # trees along the facade + sides
     specs = [(-16.0, -24.5, 1.0), (13.0, -24.0, 0.95), (-24.0, -6.0, 1.15), (20.0, -14.0, 1.1),
-             (-10.0, 6.0, 0.9), (26.0, 10.0, 1.0)]
+             (-10.0, 6.0, 0.9), (30.0, 12.0, 1.0)]
     for i, (x, z, s) in enumerate(specs):
         blocky_tree(out, x, z, s=s, seed=7, idx=10 + i)
     # far field behind the right fence + behind the cameras
     far = [(32.0, -20.0, 1.3), (36.0, -2.0, 1.2), (34.0, 14.0, 1.4), (44.0, -30.0, 1.5), (48.0, 6.0, 1.3),
-           (-6.0, 26.0, 1.2), (12.0, 28.0, 1.3), (-20.0, 22.0, 1.2), (30.0, 30.0, 1.3)]
+           (-6.0, 30.0, 1.2), (-16.0, 36.0, 1.3), (-20.0, 22.0, 1.2), (38.0, 34.0, 1.3)]
     for i, (x, z, s) in enumerate(far):
         blocky_tree(out, x, z, s=s, seed=7, idx=30 + i, cheap=True)
     # hedges
@@ -719,7 +719,7 @@ CAMS = {
     # S11 b1: doors centred, Milo bursts out of them toward camera (camera on the path, low-ish)
     'door_burst': {'pos': (0.6, 4.2, -11.0), 'target': (0.0, 5.6, -30.0), 'fov': 50},
     # S11 b2: wide from the front-right: doors in the background, bench + seated Maya in the left foreground
-    'sprint_wide': {'pos': (13.0, 5.2, 19.0), 'target': (3.5, 5.6, -12.0), 'fov': 54},
+    'sprint_wide': {'pos': (19.0, 7.0, 16.0), 'target': (1.5, 5.0, -12.0), 'fov': 56},
     # S12: medium two-shot (front-right): standing Milo frame-left, seated Maya frame-right
     'bench_two_shot': {'pos': (13.5, 4.4, 16.0), 'target': (4.0, 6.0, 0.6), 'fov': 42},
     # S13: medium close-up of seated Maya from the front, a touch left (Milo's side) and low: clean sky above her
