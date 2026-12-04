@@ -117,7 +117,7 @@ def drain_below(b, t, text='-3%'):
     if not b:
         return None
     bw, bh = O.badge_size(b['pct'], b['scale'])
-    return {'kind': 'drain', 'xy': (b['xy'][0] + 0.12 * bw, b['xy'][1] + 0.95 * bh), 't': t, 'text': text,
+    return {'kind': 'drain', 'xy': (b['xy'][0] + 0.30 * bw, b['xy'][1] + 1.75 * bh), 't': t, 'text': text,
             'size': 1.1}
 
 

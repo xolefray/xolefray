@@ -460,9 +460,14 @@ def maya_s14(g):
 def s14(t, g):
     c = dict(C_14)
     t0 = CUT['S14'][0]
-    c['fov'] = lerp(46.0, 44.5, smooth((g - t0) / (C14_THUMP - t0))) * punch(g - C14_THUMP, amt=0.12)
-    if g >= C14_THUMP:
-        c['target'] = lerp(C_14['target'], (5.8, 5.35, 0.0), ease_out((g - C14_THUMP) / (4 * F)))
+    c['fov'] = lerp(54.0, 52.5, smooth((g - t0) / (C14_THUMP - t0)))
+    tb = g - C14_THUMP
+    if tb >= 0:
+        # snappy punch-in on the thump (3 frames), then it relaxes back out to the wide aftermath hold (fov 52)
+        kin = clamp((tb + F) / (3 * F))
+        kout = smooth((tb - 4 * F) / 0.35)
+        c['fov'] = lerp(52.5, 52.5 * 0.88, kin * kin) * (1 - kout) + 52.0 * kout
+        c['target'] = lerp(C_14['target'], (5.6, 5.35, 0.0), ease_out(tb / (4 * F)))
     c = cam(c['pos'], c['target'], c['fov'])
     mp = milo_statue()
     my = maya_s14(g)
@@ -491,7 +496,7 @@ def s14(t, g):
 
 
 # =================================================================== S15
-C_15 = cam((15.0, 7.0, 30.0), (6.0, 6.6, 0.0), 40)
+C_15 = cam((15.0, 7.0, 30.0), (5.33, 6.2, 0.0), 40.5)
 C15_BIRD = CUE['s15_bird']
 C15_FLUT = CUE['sfx_s15_flutter']
 C15_CHIRP = CUE['sfx_s15_chirp']
@@ -509,7 +514,7 @@ def _bird_path(u, a, b):
 def s15(t, g):
     t0 = CUT['S15'][0]
     c = dict(C_15)
-    c['fov'] = lerp(38.8, 40.0, smooth((g - t0) / (C15_BIRD - t0)))          # very slow zoom-out
+    c["fov"] = lerp(39.6, 40.5, smooth((g - t0) / (C15_BIRD - t0)))          # very slow zoom-out
     mp = milo_statue()
     my = A.freeze(dict(END_LIE), 1.0, mouth=0.25)
     perch = np.array(P.arm_perch(A.hand_matrix('milo', mp, 'r'), 0.55))
@@ -523,7 +528,7 @@ def s15(t, g):
             nxt = _bird_path(min(1.0, uu + 0.02), YD['bird_from'], perch)
             d = nxt - pos
             hd = math.degrees(math.atan2(d[0], d[2]))
-            items += P.prop('bird', pos=tuple(pos), rot=(hd, 8, 0), flap=g * 6, scale=1.5)
+            items += P.prop('bird', pos=tuple(pos), rot=(hd, 8, 0), flap=g * 6, scale=2.0)
         else:
             tb = g - C15_BIRD
             hop = 0.0
@@ -533,7 +538,7 @@ def s15(t, g):
             tilt = 22.0 * smooth(tc / 0.08) if tc >= 0 else 0.0
             lk = -25.0 * smooth((tc - 0.15) / 0.1) if tc >= 0 else 0.0
             items += P.prop('bird', pos=tuple(perch), rot=(110, 0, 0), perched=True, hop=hop, tilt=tilt, look=lk,
-                            scale=1.5)
+                            scale=2.0)
     # twin empty badges blinking out of phase; both forced into the visible phase at the freeze frame
     tm = g - C_FZ + 3.0
     ty = g - C_FZ + 0.5 if g < C_FZ - 1e-6 else 0.0

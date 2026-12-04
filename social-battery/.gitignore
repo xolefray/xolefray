@@ -5,3 +5,6 @@ tests/**/*.png
 *.tmp.mp4
 audio/work/
 audio/*.wav
+out/final.mp4
+out/qa/
+out/*.log
