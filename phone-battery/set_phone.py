@@ -1068,12 +1068,12 @@ def _look_off(sd, center, radius):
 
 
 def _look_charge(sd, center, radius):
-    sky = {'top': (50, 126, 238), 'horizon': (255, 218, 156), 'bottom': (255, 226, 176), 'stars': 0.0,
-           'glow': _glow(sd, (255, 238, 170), 14.0, 0.6)}
+    sky = {'top': (44, 118, 236), 'horizon': (255, 204, 138), 'bottom': (255, 214, 160), 'stars': 0.0,
+           'glow': _glow(sd, (255, 238, 170), 12.0, 0.5)}
     light = {'dir': (-0.45, -0.9, -0.55), 'ambient': 0.64, 'key': 0.52,
              'color': (255, 226, 166), 'ambient_color': (255, 238, 222)}
     post = {'bloom': 0.24, 'vignette': 0.10, 'grade': (255, 250, 236), 'saturation': 1.14}
-    fog = {'color': sky['horizon'], 'start': 120.0, 'end': 600.0, 'max': 0.45}
+    fog = {'color': sky['horizon'], 'start': 120.0, 'end': 700.0, 'max': 0.3}
     return {'sky': sky, 'light': light, 'post': post, 'fog': fog, 'shadows': _shadows(0.40, center, radius)}
 
 
@@ -1124,7 +1124,7 @@ def look_mix(a, b, k):
 
 
 # ================================================================ the colossal charging cord
-CORD_WHITE = (248, 249, 252)
+CORD_WHITE = (246, 248, 255)
 CORD_GREY = (214, 218, 228)
 HILL_C = (108, 200, 86)
 HILL_D = (92, 184, 78)
@@ -1200,10 +1200,10 @@ def _cord_static():
     n = 30
     pts = [_bez(p0, p1, p2, p3, (i / n) ** 1.25) for i in range(n + 1)]
     for i in range(n):
-        out.append(_seg(pts[i], pts[i + 1], _CORD_R, CORD_WHITE, emit=0.12))
+        out.append(_seg(pts[i], pts[i + 1], _CORD_R, CORD_WHITE, emit=0.34))
         out[-1]['cast'] = False
         if i:
-            out.append({'kind': 'sphere', 'radius': _CORD_R, 'm': mat_trs(pts[i]), 'color': CORD_WHITE, 'emit': 0.12,
+            out.append({'kind': 'sphere', 'radius': _CORD_R, 'm': mat_trs(pts[i]), 'color': CORD_WHITE, 'emit': 0.34,
                         'cast': False})
     # glossy highlight line along the camera-facing (+Z / +X) side of the lower cable
     for i in range(10):
@@ -1230,11 +1230,11 @@ def cord_items(t=0.0, plugged=1.0):
     # plug body: stadium cross-section (box + two round ends), white, flat shoulders, grey collar + grip ridges
     bw, bd, bh = _PLUG_W, _PLUG_D, _PLUG_H
     yc = y0 + bh / 2
-    out.append({'kind': 'box', 'size': (bw, bh, bd), 'm': mat_trs((hx, yc, hz)), 'color': CORD_WHITE, 'emit': 0.1,
+    out.append({'kind': 'box', 'size': (bw, bh, bd), 'm': mat_trs((hx, yc, hz)), 'color': CORD_WHITE, 'emit': 0.3,
                 'cast': False})
     for sx in (-1, 1):
         out.append({'kind': 'cyl', 'radius': bd / 2, 'height': bh, 'segments': 24,
-                    'm': mat_trs((hx + sx * bw / 2, yc, hz)), 'color': CORD_WHITE, 'emit': 0.1, 'cast': False})
+                    'm': mat_trs((hx + sx * bw / 2, yc, hz)), 'color': CORD_WHITE, 'emit': 0.3, 'cast': False})
     # top shoulder plate (slightly inset, grey) and bottom lip
     out.append({'kind': 'box', 'size': (bw + bd * 0.6, 2.4, bd * 0.8), 'm': mat_trs((hx, y0 + bh + 1.2, hz)),
                 'color': CORD_GREY, 'cast': False})
@@ -1259,10 +1259,10 @@ def cord_items(t=0.0, plugged=1.0):
     pul = 0.75 + 0.25 * math.sin(2 * math.pi * 1.0 * t) if on else 0.0
     lc = (60, 255, 110) if on else (70, 90, 80)
     lp = (hx + bw * 0.22, y0 + bh * 0.30, hz + bd / 2 + 0.25)
-    out.append({'kind': 'sphere', 'radius': 1.7, 'm': mat_trs(lp) @ scale_m(1.0, 1.0, 0.4), 'color': lc,
+    out.append({'kind': 'sphere', 'radius': 2.4, 'm': mat_trs(lp) @ scale_m(1.0, 1.0, 0.4), 'color': lc,
                 'emit': 1.0 if on else 0.0, 'cast': False})
     if on:
-        out.append(_bb((lp[0], lp[1], lp[2] + 0.6), 14.0, 14.0, _tinted('halo', _halo_img(), (90, 255, 130)),
+        out.append(_bb((lp[0], lp[1], lp[2] + 0.6), 24.0, 24.0, _tinted('halo', _halo_img(), (90, 255, 130)),
                        ('halo', (90, 255, 130)), 0.85 * pul, add=True, color=(90, 255, 130)))
     return out
 
@@ -1275,10 +1275,10 @@ def _cord_cams():
         'cord_wide': {'pos': (24.0, 40.0, 70.0), 'target': (-8.0, 96.0, -200.0), 'fov': 50},
         # S09 b3 zoom-out reveal: interpolate a -> b (same position; target + fov).  a = tight on the battery sun with
         # the cable just entering frame left; b = wide: town roofs, hill, plug at ~ (330, 1145), cable, sun top-right.
-        'cord_reveal_a': {'pos': (8.0, 26.0, 38.0), 'target': (0.0, 120.0, -200.0), 'fov': 24},
+        'cord_reveal_a': {'pos': (8.0, 26.0, 38.0), 'target': (-6.0, 151.0, -200.0), 'fov': 26},
         'cord_reveal_b': {'pos': (8.0, 26.0, 38.0), 'target': (-12.0, 88.0, -200.0), 'fov': 60},
         # S10 b1: a citizen standing at CORD['near'] (on the hill plateau), dwarfed by the plug: low, looking up
-        'cord_near': {'pos': (hx + 30.0, _HILL_TOP + 3.0, hz + 62.0), 'target': (hx + 4.0, _HILL_TOP + 22.0, hz),
+        'cord_near': {'pos': (hx + 30.0, _HILL_TOP + 3.0, hz + 62.0), 'target': (hx + 12.0, _HILL_TOP + 22.0, hz),
                       'fov': 56},
     }
 
@@ -1295,7 +1295,10 @@ CORD = {
 }
 CORD['cams'] = _cord_cams()
 # where to put the battery sun in each cord camera (reference px): dir = aim_dir(cam, *CORD['sun_px'][name])
-CORD['sun_px'] = {'cord_wide': (720, 300), 'cord_reveal_a': (540, 820), 'cord_reveal_b': (720, 300), 'cord_near': (790, 280)}
+# reveal: aim ONCE from cord_reveal_b at (660, 300); the same world direction lands at ~(740, 340) in cord_reveal_a
+CORD['sun_px'] = {'cord_wide': (720, 300), 'cord_reveal_a': (740, 340), 'cord_reveal_b': (660, 300), 'cord_near': (800, 300)}
+CORD['sun_dir'] = None   # filled below: the fixed world sun direction for the reveal pair
+CORD['sun_dir'] = aim_dir(CORD['cams']['cord_reveal_b'], 660, 300)
 CAMS = {
     # the hook: low-angle sunny street toward the hero row; battery sun aimed at (540, 320) is ~420 px (size 1.25)
     'hook': {'pos': (3.0, 2.2, 23.0), 'target': (1.0, 7.4, -6.0), 'fov': 50},

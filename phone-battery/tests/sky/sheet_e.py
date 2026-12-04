@@ -1,6 +1,9 @@
 from common import *
 import numpy as np
-base = street(cast=(('milo', (3.4, 0.08, 2.0), -10, None), ('grandma', (-1.2, 0.08, 1.6), 18, None)))
+import world as W
+base0 = street(cast=(('milo', (3.4, 0.08, 2.0), -10, None), ('grandma', (-1.2, 0.08, 1.6), 18, None)))
+import set_town as TT
+base = list(TT.town_items()) + list(W.town_sky(mansion=False, layers=(1, 2))) + A.avatar_items('milo', {'pos': (3.4, 0.08, 2.0), 'yaw': -10}) + A.avatar_items('grandma', {'pos': (-1.2, 0.08, 1.6), 'yaw': 18})
 ims = []
 cams = PH.CORD['cams']
 def frame(cam, t, plugged, mode='charge', extra=(), sunpx=(540, 300), sunsize=None, st='charging', pct=100):
