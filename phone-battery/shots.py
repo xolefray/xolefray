@@ -5,7 +5,7 @@ SHOTS = {}
 for mod in ('shots_a', 'shots_b', 'shots_c', 'shots_d', 'shots_e'):
     try:
         m = importlib.import_module(mod)
-        SHOTS.update(m.SHOTS)
+        SHOTS.update(getattr(m, 'SHOTS', {}))      # an act file being written may not define SHOTS yet
     except ModuleNotFoundError as e:
         if e.name != mod:
             raise
