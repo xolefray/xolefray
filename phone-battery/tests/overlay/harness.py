@@ -8,7 +8,7 @@ sys.path.insert(0, '/home/user/xolefray/phone-battery/tests/overlay')
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
-MODE = sys.argv[1] if len(sys.argv) > 1 else 'dev'
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'live'
 if MODE == 'dev':
     import ovnew as N
     import overlay as OV

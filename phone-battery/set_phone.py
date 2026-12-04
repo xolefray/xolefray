@@ -946,15 +946,17 @@ def _wisp_img(seed):
         m = Image.new('L', (W, H), 0)
         d = ImageDraw.Draw(m)
         for i in range(9):
-            cx = float(rng.uniform(80, W - 80))
-            cy = float(rng.uniform(55, H - 55))
-            rx = float(rng.uniform(60, 150))
-            ry = float(rng.uniform(16, 34))
+            cx = float(rng.uniform(150, W - 150))
+            cy = float(rng.uniform(65, H - 65))
+            rx = float(rng.uniform(50, 110))
+            ry = float(rng.uniform(12, 26))
             d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=int(rng.uniform(120, 220)))
         m = m.filter(ImageFilter.GaussianBlur(14))
         arr = np.zeros((H, W, 4), np.uint8)
         arr[..., 0], arr[..., 1], arr[..., 2] = 248, 250, 255
-        arr[..., 3] = np.asarray(m)
+        yy, xx = np.mgrid[0:H, 0:W].astype(float)
+        win = (np.clip(np.minimum(xx, W - 1 - xx) / 70.0, 0, 1) * np.clip(np.minimum(yy, H - 1 - yy) / 40.0, 0, 1)) ** 1.5
+        arr[..., 3] = (np.asarray(m) * win).astype(np.uint8)
         _IMG[k] = Image.fromarray(arr, 'RGBA')
     return _IMG[k]
 
@@ -1126,7 +1128,8 @@ CORD_WHITE = (248, 249, 252)
 CORD_GREY = (214, 218, 228)
 HILL_C = (108, 200, 86)
 HILL_D = (92, 184, 78)
-_HILL = (-34.0, 0.0, -236.0)          # hill base centre
+_HILL = (-50.0, 0.0, -236.0)          # hill base centre
+_PLUG_W, _PLUG_D, _PLUG_H = 28.0, 16.0, 30.0
 _HILL_TOP = 34.0                      # plateau top height
 _CORD_R = 8.0                         # cable radius (16 thick: skyscraper scale)
 _PLUG_TRAVEL = 7.0                    # plug lifted this much at plugged = 0
@@ -1152,7 +1155,7 @@ def _seg(a, b, r, color, emit=0.0, seg=20):
 
 
 def _plug_top():
-    return (_HILL[0], _HILL_TOP + 2.0 + 30.0, _HILL[2])
+    return (_HILL[0], _HILL_TOP + 2.0 + _PLUG_H, _HILL[2])
 
 
 def _cord_static():
@@ -1190,7 +1193,7 @@ def _cord_static():
                 'cast': False})
     # the cable: bezier from the plug boot top up into the sky (toward -Z and screen-left, fading in the fog)
     p0 = _plug_top()
-    p0 = (p0[0], p0[1] + 18.0, p0[2])
+    p0 = (p0[0], p0[1] + 20.0, p0[2])
     p1 = (p0[0], p0[1] + 150.0, p0[2])
     p2 = (p0[0] - 30.0, p0[1] + 330.0, p0[2] - 150.0)
     p3 = (p0[0] - 80.0, p0[1] + 720.0, p0[2] - 520.0)
@@ -1224,25 +1227,29 @@ def cord_items(t=0.0, plugged=1.0):
     # metal connector (mostly hidden in the socket when home)
     out.append({'kind': 'box', 'size': (16.0, 9.0, 5.6), 'm': mat_trs((hx, y0 - 3.0, hz)), 'color': (196, 202, 214),
                 'cast': False})
-    # plug body: stadium cross-section (box + two round ends), white, 30 tall
-    bw, bd, bh = 24.0, 15.0, 30.0
+    # plug body: stadium cross-section (box + two round ends), white, flat shoulders, grey collar + grip ridges
+    bw, bd, bh = _PLUG_W, _PLUG_D, _PLUG_H
     yc = y0 + bh / 2
     out.append({'kind': 'box', 'size': (bw, bh, bd), 'm': mat_trs((hx, yc, hz)), 'color': CORD_WHITE, 'emit': 0.1,
                 'cast': False})
     for sx in (-1, 1):
         out.append({'kind': 'cyl', 'radius': bd / 2, 'height': bh, 'segments': 24,
                     'm': mat_trs((hx + sx * bw / 2, yc, hz)), 'color': CORD_WHITE, 'emit': 0.1, 'cast': False})
-    # rounded top cap + bottom lip
-    out.append({'kind': 'rcyl', 'radius': bd / 2 + 0.2, 'height': bd * 0.9, 'round': 3.0, 'segments': 24,
-                'm': mat_trs((hx, y0 + bh, hz), (0, 0, 90)) @ scale_m(1.0, (bw + bd) / (bd * 0.9) * 0.98, 1.0),
-                'color': CORD_WHITE, 'emit': 0.1, 'cast': False})
-    out.append({'kind': 'box', 'size': (bw + bd - 2.0, 2.2, bd - 1.0), 'm': mat_trs((hx, y0 + 1.1, hz)),
+    # top shoulder plate (slightly inset, grey) and bottom lip
+    out.append({'kind': 'box', 'size': (bw + bd * 0.6, 2.4, bd * 0.8), 'm': mat_trs((hx, y0 + bh + 1.2, hz)),
                 'color': CORD_GREY, 'cast': False})
+    out.append({'kind': 'box', 'size': (bw + bd - 1.0, 2.2, bd - 1.0), 'm': mat_trs((hx, y0 + 1.1, hz)),
+                'color': CORD_GREY, 'cast': False})
+    # grip ridges on the front face
+    for j in range(3):
+        out.append({'kind': 'box', 'size': (bw * 0.62, 1.1, 0.6),
+                    'm': mat_trs((hx - bw * 0.08, y0 + bh * (0.56 + 0.12 * j), hz + bd / 2 + 0.2)),
+                    'color': CORD_GREY, 'cast': False})
     # strain-relief boot: tapered stack from the body into the cable
     for i in range(4):
-        r = (bd / 2 + 0.5) - i * ((bd / 2 + 0.5 - _CORD_R) / 4.0)
-        out.append({'kind': 'rcyl', 'radius': r + 1.6, 'height': 4.4, 'round': 1.4, 'segments': 24,
-                    'm': mat_trs((hx, y0 + bh + 3.0 + i * 4.2, hz)), 'color': CORD_WHITE if i % 2 == 0 else CORD_GREY,
+        r = (bd / 2 + 1.0) - i * ((bd / 2 + 1.0 - _CORD_R) / 4.0)
+        out.append({'kind': 'rcyl', 'radius': r + 1.2, 'height': 4.4, 'round': 1.4, 'segments': 24,
+                    'm': mat_trs((hx, y0 + bh + 4.4 + i * 4.2, hz)), 'color': CORD_WHITE if i % 2 == 0 else CORD_GREY,
                     'emit': 0.08, 'cast': False})
     # gloss strip on the plug body
     out.append({'kind': 'box', 'size': (2.0, bh * 0.8, 0.3), 'm': mat_trs((hx - bw * 0.30, yc + 1.0, hz + bd / 2 + 0.05)),
@@ -1262,18 +1269,17 @@ def cord_items(t=0.0, plugged=1.0):
 
 def _cord_cams():
     hx, _, hz = _HILL
-    top = _plug_top()
     return {
-        # elevated wide over the hero row: rooftops in the foreground, the hill + plug on the horizon, the cable
-        # rising out of frame; the battery sun at aim_dir(cam, 540, 300) sits right of the cable in the sky strip
-        'cord_wide': {'pos': (12.0, 34.0, 40.0), 'target': (-10.0, 40.0, -120.0), 'fov': 52},
-        # S09 b3 zoom-out reveal: a (tight on the battery sun, cable edge just entering) -> b (wide: town + cord).
-        # Same position, interpolate fov + target.
-        'cord_reveal_a': {'pos': (6.0, 9.0, 26.0), 'target': (-6.0, 46.0, -110.0), 'fov': 26},
-        'cord_reveal_b': {'pos': (6.0, 9.0, 26.0), 'target': (-14.0, 30.0, -110.0), 'fov': 62},
-        # S10 b1: a citizen standing at CORD['near'], dwarfed by the plug (low wide, looking up)
-        'cord_near': {'pos': (hx + 26.0, _HILL_TOP + 3.0, hz + 52.0), 'target': (hx + 2.0, _HILL_TOP + 24.0, hz),
-                      'fov': 58},
+        # elevated wide over the far row / street toward the hero row: rooftops in the foreground, the hill + plug
+        # on the horizon (screen-left, ~ (290, 1210)), the cable rising out of the top; sun at CORD['sun_px'][name]
+        'cord_wide': {'pos': (24.0, 40.0, 70.0), 'target': (-8.0, 96.0, -200.0), 'fov': 50},
+        # S09 b3 zoom-out reveal: interpolate a -> b (same position; target + fov).  a = tight on the battery sun with
+        # the cable just entering frame left; b = wide: town roofs, hill, plug at ~ (330, 1145), cable, sun top-right.
+        'cord_reveal_a': {'pos': (8.0, 26.0, 38.0), 'target': (0.0, 120.0, -200.0), 'fov': 24},
+        'cord_reveal_b': {'pos': (8.0, 26.0, 38.0), 'target': (-12.0, 88.0, -200.0), 'fov': 60},
+        # S10 b1: a citizen standing at CORD['near'] (on the hill plateau), dwarfed by the plug: low, looking up
+        'cord_near': {'pos': (hx + 30.0, _HILL_TOP + 3.0, hz + 62.0), 'target': (hx + 4.0, _HILL_TOP + 22.0, hz),
+                      'fov': 56},
     }
 
 
@@ -1281,13 +1287,15 @@ CORD = {
     'hill': (_HILL[0], _HILL_TOP, _HILL[2]),             # centre of the plateau top (walkable, y = 34)
     'plug': (_HILL[0], _HILL_TOP + 2.0, _HILL[2]),       # bottom centre of the plug body when plugged in
     'plug_top': _plug_top(),                              # top of the plug body (the boot starts here)
-    'light': (_HILL[0] + 24.0 * 0.22, _HILL_TOP + 2.0 + 9.0, _HILL[2] + 7.75),   # green charging light
+    'light': (_HILL[0] + _PLUG_W * 0.22, _HILL_TOP + 2.0 + _PLUG_H * 0.30, _HILL[2] + _PLUG_D / 2 + 0.25),   # green charging light
     'near': (_HILL[0] + 13.0, _HILL_TOP, _HILL[2] + 26.0),   # a person stands here (feet), plug at their left-back
     'near_yaw': 20.0,
     'radius': _CORD_R,
     'travel': _PLUG_TRAVEL,
 }
 CORD['cams'] = _cord_cams()
+# where to put the battery sun in each cord camera (reference px): dir = aim_dir(cam, *CORD['sun_px'][name])
+CORD['sun_px'] = {'cord_wide': (720, 300), 'cord_reveal_a': (540, 820), 'cord_reveal_b': (720, 300), 'cord_near': (790, 280)}
 CAMS = {
     # the hook: low-angle sunny street toward the hero row; battery sun aimed at (540, 320) is ~420 px (size 1.25)
     'hook': {'pos': (3.0, 2.2, 23.0), 'target': (1.0, 7.4, -6.0), 'fov': 50},

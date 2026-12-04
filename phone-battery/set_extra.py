@@ -33,20 +33,20 @@ CONTRACT
 ======================================================================================================== S05
 LAYOUT (Y up, ground y=0, 1 unit ~ 1 stud, yaw 0 faces +Z = toward the street / both cameras)
     Street along X: road z 3..11 (centre z 7), kerbs z 2.7..3.0 / 11.0..11.3 (top 0.22), sidewalk z 0.5..2.7 (top
-    0.08). The neighbour's LOT is x -9.5..9.5: front lawn z -8..0.5 with a path from the door to the sidewalk, a
+    0.08). The neighbour's LOT is x -8.7..8.7: front lawn z -7..0.5 with a path from the door to the sidewalk, a
     kerbside mailbox at x 6.4. The FOUNDATION SLAB (pale concrete, top y = FLASH['slab_y'] = 0.6) covers x -8..8,
     z -19..-7 with faint darker strips where the walls used to be (a floor plan of the missing house), pipe stubs,
     a little staircase that climbs 6 steps up to nothing (back-left), the TOILET (back-right, on a bath mat), an
     ARMCHAIR + side table + rug (left), and the LONELY DOOR FRAME + closed door at the front edge (x -4.6, z -7.1)
     with a WELCOME MAT in front of it and two steps down to the lawn path.
-    Neighbours' normal houses: x -19 (sky-blue 2-storey, red roof) and x +19 (pink 2-storey, blue roof), fronts at
-    z -7, warm lit windows (they still have walls AND power). Low hedges at x +-9.6, picket fences, trees, a back
-    board fence at z -30 and simple roofs further back.
+    Neighbours' normal houses: x -17 (sky-blue 2-storey, red roof) and x +17 (pink 2-storey, blue roof), fronts at
+    z -7, warm lit windows (they still have walls AND power). Picket fences at x +-8.7 and along the front, trees,
+    a back board fence at z -30, open sky behind the lot (nothing fills the gap where his house was).
     FLASHLIGHTS (~400, every one a chunky toy torch: coloured body + wider head + glowing lens):
-        two TOWERS (3 wide x 12 high log piles, lenses to +Z) at x -3.5 and +3.9, z -13.6, ~8.8 tall, flanking him
-        a back wall of lens PYRAMIDS behind him (z -16.5), two side pyramids (lenses facing outwards to +-X/+Z)
+        two TOWERS (3 wide x 12 high log piles, lenses to +Z) at x -3.5 and +3.9, z -13.6, ~9.8 tall, flanking him
+        two narrower back towers (x -1.9 / 2.6, z -16), lens PYRAMIDS behind him (z -16.6), two side pyramids (lenses facing outwards to +-X/+Z)
         random PILES (front-left, front-right, back-right), a low pile in front of him (the medium's foreground)
-        a RING of 14 upright torches around him tilted outward (beams fan up), 4 wooden POSTS with torches taped
+        a RING of upright torches around his sides tilted outward (beams fan up), 4 wooden POSTS with torches taped
         on (silver tape bands), 2 kitchen CHAIRS with torches taped to them, torches on the armchair, the
         toilet lid and the door frame. ~60 of them throw soft additive beams up / out into the sky, fanning to
         the SIDES so the sky strip in the wide stays mostly open.
@@ -58,60 +58,78 @@ LANDMARKS (FLASH; all stand points carry their surface height)
     'milo_sidewalk' (-3.0, 0.08, 1.6) yaw 180 (a kid looking at the lot from the sidewalk, back to camera);
     'slab' (0, 0.6, -13) centre; 'slab_rect' (x0, z0, x1, z1) = (-8, -19, 8, -7); 'slab_y' 0.6; 'sun_px' (540, 320)
 CAMERAS (FLASH_CAMS, tuned for 1080x1920 with the neighbour at 'neighbor_stand')
-    'medium'   b1: neighbour waist-up centred (face ~250 px, face centre y ~950), the two towers framing him,
+    'medium'   b1: neighbour waist-up centred (face ~270 px, face centre (540, 1000)), the two towers framing him,
                the lens wall behind him, the low pile in the foreground. Caption band 480-700 = tower tops/beams.
     'wide'     b2: the reveal from the street: the whole slab + door frame + both normal neighbour houses at the
-               frame edges, the neighbour small but clear in the middle (y ~1180). Sky strip 170-470 open sky
+               frame edges, the neighbour small but clear in the middle (face ~(555, 980)). Sky strip 170-470 open sky
                (aim the battery sun at pixel (540, 320) with set_phone.aim_dir(cam, 540, 320)).
     'low_hero' extra: low heroic angle on him with beams over his head.
     'door_gag' extra: the lonely door frame + mat in front, him and the fortress behind.
 POSE RECIPES (cast 'neighbor'; pos y = slab top 0.6)
     proud, "hands on hips" (rigid blocky arms bent out and back so the fists sit at the hips):
-        {'pos': FLASH['neighbor_stand'], 'yaw': 0, 'face': 'smug', 'arm_l': (-12, 26), 'arm_r': (-12, 26),
+        {'pos': FLASH['neighbor_stand'], 'yaw': 0, 'face': 'smug', 'arm_l': (-20, 14), 'arm_r': (-20, 14),
          'head_pitch': -6}
     beat b2 dead-still deadpan: same pose with 'face': 'smug' kept (or 'deadpan') - do not move.
     holding a flashlight up like a torch: {'pos': ..., 'arm_r': (165, 6), 'prop_r': 'flashlight' (props2)}
     sitting in the armchair: avatar.sit({'pos': (-6.2, 0, -11.2), 'yaw': 35}, seat_y=2.25)
-ITEMS: static ~620 + dynamic ~960 (on=1) = ~1580; on=0 ~ 1460 (no beams / halos). Render times: see report /
-    `python3 set_extra.py`.
+ITEMS: 419 torches. static 322 + dynamic = 1597 at on=1, 1403 at on=0 (+ ~15 for the neighbour). Warm 1080x1920
+    render ~0.4-0.55 s (4 shared cores, beams + halos ~0.1 s of that).
 
 ======================================================================================================== S06
-LAYOUT (floor y=0; the room is x -14..14 (28 wide), z -12..12 (24 deep), ceiling y 12.5)
-    BACK WALL z=-12: cup SHELVES (x -13..-8.4), big WINDOW (opening x -7..3, y 3.6..10.8, white frame, mullions,
-    no glass, blue sky + a garden / houses outside), MENU BOARD (x 4.2..10, y 6.8..10.6, chalk squiggles + cup
-    icons, no text), the WALL CLOCK (CAFE['clock'] = (11.6, 8.6, -11.55), face radius 1.25, faces +Z), lower
-    shelves under the menu with jars + cups, a back counter (x 4..13.6, top y 3.2) with a grinder.
-    COUNTER along X: x -8..8, z -3.6..-1.4 (front face z = -1.4), top (white marble) y = CAFE['counter_top'] = 3.2.
-    On it: ESPRESSO MACHINE (x 4.6, red + chrome, two group heads, gauge, cups on top, steam wisp), CAKE STAND
-    with a dome (x -4.6), a tip jar, napkin box, sugar jar. Pendant lamps hang over the counter (y ~9).
-    The suit man stands BEHIND the counter facing +Z; the walker passes behind him (z -8.4) in front of the window.
-    Two small round tables with two chairs each at (-8.2, 0, 4.6) and (7.8, 0, 6.2); a plant, a coat stand, the
-    entry door on the right wall (x 14), patterned floor (two-tone tiles + border), wood wainscot, warm walls.
+LAYOUT (floor y=0; the room is x -14..14 (28 wide), z -12..14 (26 deep), ceiling y 12.5; keep cameras at
+    |x| < 13.5, z -11.5..13.5, y 0.5..12: outside that the camera is inside a wall = one flat colour)
+    BACK WALL z=-12: cup SHELVES (x -13..-8.4), big WINDOW (opening x -7.2..3.2, y 3.4..11.6, white frame, one
+    mullion at x -0.75 + a low rail, no glass, red/white awning edge outside, blue sky + lawn, hedge, trees and two
+    houses outside), MENU BOARD (x 4.3..10.1, y 6.9..10.7, chalk squiggles + cup icons, no text), the WALL CLOCK
+    (CAFE['clock'] = (11.4, 9.0, -11.55), face radius 1.25, faces +Z), a jar shelf under the menu, a back counter
+    (x 4..13.6, top y 3.0) with a grinder + cup stack.
+    COUNTER along X: x -8..8, z -3.6..-1.4 (front face z = -1.4), white marble top at y = CAFE['counter_top'] = 2.8.
+    On it: ESPRESSO MACHINE (x -4.9, red + chrome, group heads, gauge, cups on top, steam wisp), CAKE STAND with a
+    glass dome (x 6.3), tip jar, napkin box, sugar jar, a little card. Teal pendant lamps hang in front of the
+    counter (bulb y ~8.65) and over table A. The suit man stands BEHIND the counter facing +Z; the walker passes
+    behind him (z -8.4) in front of the window. Two round tables: A (-8.6, 0, 4.4) with chairs (-8.6, 2.4) facing +Z
+    and (-8.6, 6.4); B (7.8, 0, 6.2) with chairs at x 5.8 / 9.8. Plants, coat stand, entry door (right wall z 6),
+    a framed picture (left wall), two-tone diamond tile floor, teal wainscot with wood rail, warm peach walls.
 LANDMARKS (CAFE)
-    'pour_stand'  (0.0, 0.0, -5.4) yaw 0      the suit man's feet behind the counter (faces the cameras)
-    'counter_top' 3.2 (number);  'counter_front' z -1.4
-    'mug'         (-1.75, 3.2, -2.2)          bottom centre of the mug on the counter (mug ~1.05 tall)
-    'mug_rim'     (-1.75, 4.25, -2.2)         its rim centre
-    'spout'       (-1.75, 5.45, -2.2)         where the POT SPOUT TIP must be (1.2 above the rim: the frozen gap)
-    'pot_hold'    world fist centre of the pouring pose below (the coffee pot's handle grip goes here)
-    'walk_a' (-12.0, 0, -8.4) -> 'walk_b' (12.0, 0, -8.4), yaw 90: brisk citizen behind him (in front of window)
-    'walk_front_a' (12.0, 0, 1.2) -> 'walk_front_b' (-12.0, 0, 1.2), yaw -90 (alt path in front of the counter)
-    'customer_a'  (-8.2, 0, 6.5) yaw 160 seat top y 2.1 (sitting at table A, facing the counter / cameras 3/4)
-    'customer_b'  (-6.6, 0, 0.2) yaw 200 standing at the counter's left end, waiting (3/4 to camera)
-    'fly'         (-3.5, 7.8, 1.5)            where the fly enters; 'nose' = the suit man's nose tip in the pour pose
-    'clock'       (11.6, 8.6, -11.55);  'window_center' (-2.0, 7.2, -12.0)
-    'window_dir'  unit world direction from the pour cameras toward the middle of the window (up and to -Z):
-                  battery_sun(cam, 34, t, dir=CAFE['window_dir'], size=0.55, state='lowpower') shows through the
-                  upper window. Better: dir = set_phone.aim_dir(cam, *CAFE['sun_px'][cam_name]) -> pixel spots that
-                  land inside the window for each camera.
+    'pour_stand'  (0.0, 0.0, -4.3) yaw 0       the suit man's feet behind the counter (faces the cameras)
+    'counter_top' 2.8;  'counter_front' -1.4;  'counter_rect' (x0, z0, x1, z1)
+    'mug'         (3.73, 2.8, -2.81)           bottom centre of the mug (props2 'mug', 0.9 tall, handle +X)
+    'mug_rim'     (3.73, 3.7, -2.81)
+    'spout'       (3.727, 4.924, -2.806)       props2 coffee_pot spout tip in the pour pose: gap to the rim 1.22
+    'pot_hold'    (2.345, 4.978, -3.048)       right fist in the pour pose = the pot's grip (props2 origin)
+    'pot_rot'     (30, 0, -40)                 pot rotation (yaw, pitch, roll) that puts its spout on 'spout'
+    'walk_a' (-12, 0, -8.4) -> 'walk_b' (12, 0, -8.4), yaw 90: brisk citizen BEHIND him (in front of the window)
+    'walk_front_a' (12, 0, 1.2) -> 'walk_front_b' (-12, 0, 1.2), yaw -90 (alt path in front of the counter)
+    'customer_a'  (-8.6, 0, 2.4) yaw 0, seat top CAFE['seat_y'] = 2.1 (table A in front of her, faces cameras)
+    'customer_b'  (-6.4, 0, 0.2) yaw 200, standing at the counter's left end waiting (3/4 to camera)
+    'fly'         (-3.5, 7.8, 1.5) where the fly enters;  'nose' (0.29, 4.4, -3.59) his nose tip in the pour pose
+    'clock' (11.4, 9.0, -11.55), 'clock_r' 1.25;  'window_center' (-2.0, 7.5, -12.0); 'window_rect' (x0,y0,x1,y1)
+    'espresso' (-4.9, 2.8, -2.7); 'cake' (6.3, 2.8, -2.6); 'room' (x0, z0, x1, z1, ceiling)
+    'window_dir'  unit world direction that puts the battery sun inside the window for CAFE_CAMS['pour_medium']
+                  (pixel (520, 400)): battery_sun(cam, 34, t, dir=CAFE['window_dir'], size=0.5, state='lowpower').
+    'sun_px'      per camera, a pixel inside the window clear of the mullion:  dir = set_phone.aim_dir(cam,
+                  *CAFE['sun_px'][name]) (or set_extra.pixel_dir, same maths). size 0.45-0.55 fits the panes.
+CAMERAS (CAFE_CAMS, 1080x1920, with the pour pose)
+    'pour_medium'  man + pot + mug: face ~265 px at (257, 982), spout (868, 931), mug (868, 1120-1305); window
+                   with the sun upper-left, menu board upper-right (caption band = window / menu: no key action).
+    'stream_close' the 1.22 gap: spout y 874 -> rim y 1472 (~600 px of the subject zone), window sky behind it so
+                   the brown stream reads; the mug body runs off the bottom. His face is out of frame (pot in front).
+    'wide'         room from the front-right: him in the middle (face y ~925), pot + mug, espresso, cake, window,
+                   shelves, pendants; table B corner in the foreground (below y 1540).
+    'clock_close'  the wall clock big in the upper-middle (clock centre ~ (536, 853)) for the whirl.
+    'walk_side'    from the left-front: window behind him, the walker crossing in front of the window.
 POSE RECIPES (any style; e.g. dict(cast.STYLES['town2'], boots=None) until 'suit' exists)
-    pouring (slow-mo): {'pos': CAFE['pour_stand'], 'yaw': 0, 'arm_r': (96, -30), 'arm_l': (8, 4),
-        'head_pitch': 14, 'head_yaw': -12, 'face': 'bored', 'blink': 0.5}
-        -> right fist at CAFE['pot_hold'] ~ (-0.66, 4.98, -3.3), over the counter. Put the coffee pot's handle
-        grip there and rotate it so the pot leans toward -X with its spout tip on CAFE['spout']; the stream runs
-        straight down from CAFE['spout'] to CAFE['mug_rim'] (1.2 gap): props2.stream(CAFE['spout'], CAFE['mug_rim']).
+    pouring (slow-mo) = set_extra.POUR_POSE:
+        {'pos': (0, 0, -4.3), 'yaw': 0, 'arm_r': (128, 28), 'arm_l': (6, 4), 'head_pitch': 12, 'head_yaw': 22,
+         'face': 'bored', 'blink': 0.5}
+        pot:    props2.prop2('coffee_pot', pos=CAFE['pot_hold'], rot=CAFE['pot_rot'], fill=0.5)
+        mug:    props2.prop2('mug', pos=CAFE['mug'], fill=0.3)
+        stream: props2.stream(CAFE['spout'], CAFE['mug_rim'])
+        (pot_hold / spout were computed for style scale 1.0; a style with another 'scale' moves the fist:
+         recompute with avatar.hand_matrix(style, POUR_POSE, 'r') and pot = that matrix's origin.)
     walker: avatar.walk({'pos': lerp(walk_a, walk_b, k), 'yaw': 90}, t, speed=1.8)
-    customer_a seated: avatar.sit({'pos': (-8.2, 0, 6.5), 'yaw': 160}, seat_y=CAFE['seat_y'])
+    customer_a seated: avatar.sit({'pos': CAFE['customer_a'], 'yaw': 0}, seat_y=CAFE['seat_y'])
+ITEMS: static 308 + clock hands 3 + steam 3 = 314 (+ ~40 per avatar, + pot/mug/stream ~30).
 """
 import math
 
@@ -945,7 +963,7 @@ def _window(out):
         _cyl(out, I4, 0.4, 0.7, (px, WIN_Y0 + 0.35, z + 0.25), c, seg=12)
         _sph(out, I4, 0.55, (px, WIN_Y0 + 1.1, z + 0.25), (80, 170, 80))
     # mullions (thin, so the sun still reads through the panes)
-    for mx in (WIN_X0 + (WIN_X1 - WIN_X0) / 3, WIN_X0 + 2 * (WIN_X1 - WIN_X0) / 3):
+    for mx in (WIN_X0 + 0.62 * (WIN_X1 - WIN_X0),):      # one mullion, kept off the sun spots in CAFE['sun_px']
         _box(out, I4, (0.16, WIN_Y1 - WIN_Y0, 0.16), (mx, (WIN_Y0 + WIN_Y1) / 2, z - 0.1), TRIM, bevel=False,
              cast=False)
     _box(out, I4, (WIN_X1 - WIN_X0, 0.16, 0.16), ((WIN_X0 + WIN_X1) / 2, 5.4, z - 0.1), TRIM, bevel=False,
@@ -1216,7 +1234,7 @@ CAFE_CAMS = {
     'walk_side': {'pos': (-6.0, 5.6, 9.5), 'target': (0.0, 4.8, -6.0), 'fov': 48},
 }
 # battery-sun pixel spot per camera that lands inside the window (use set_phone.aim_dir(cam, *px))
-CAFE['sun_px'] = {'pour_medium': (330, 410), 'stream_close': (420, 300), 'wide': (760, 560),
+CAFE['sun_px'] = {'pour_medium': (520, 400), 'stream_close': (420, 300), 'wide': (760, 560),
                   'walk_side': (300, 340)}
 
 

@@ -549,3 +549,380 @@ sfx built: tick, tick_q, tickdrop, powerdown, powerdown2, sparkle, birds, birdca
   return _methods._mean(a, axis=axis, dtype=dtype,
 /usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
   ret = ret.dtype.type(ret / rcount)
+/home/user/xolefray/phone-battery/audio/build/build.py:2619: RuntimeWarning: invalid value encountered in multiply
+  return dict(out=out, vo=voice_st * gain * gl, mus=mus_d * gain * gl, sfx=sfx * gain * gl, act=act, rows=rows,
+
+================ CHECKS ================
+final_mix: integrated -inf LUFS, true peak nan dBTP (4x), samples 5400000 = END 112.5 s -> 5400000 (OK), channels 2, last sample [0. 0.]
+limiter: max GR nan dB, 0.00% samples >1 dB GR, 0.00% >3 dB; voice comp max GR -11.4 dB; music gain nan dB
+voice speech RMS nan dBFS
+/usr/local/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/usr/local/lib/python3.13/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+music under speech: nan dB re voice speech RMS
+word count: 416 spoken words in words.json (script tokens 416), in order: True
+
+shot   start    end     dur   beats (id start dur)
+S01    0.000  10.333 10.33  b1 0.03 3.22 | b2 3.25 1.39 | b3 4.64 1.56 | b4 6.20 4.13
+S02   10.333  13.867  3.53  b1 10.41 2.36 | b2 12.77 1.10
+S03   13.867  18.867  5.00  b1 13.93 2.26 | b2 16.19 2.68
+S04   18.867  26.000  7.13  b1 18.95 2.28 | b2 21.24 2.56 | b3 23.79 2.21
+S05   26.000  29.900  3.90  b1 26.06 1.85 | b2 27.91 1.99
+S06   29.900  34.767  4.87  b1 29.97 1.42 | b2 31.39 1.66 | b3 33.05 1.71
+S07   34.767  40.567  5.80  b1 34.85 1.75 | b2 36.60 1.47 | b3 38.08 2.49
+S08   40.567  48.067  7.50  b1 40.63 1.62 | b2 42.26 3.61 | b3 45.87 2.20
+S09   48.067  56.233  8.17  b1 48.13 3.21 | b2 51.34 1.59 | b3 52.93 3.30
+S10   56.233  63.033  6.80  b1 56.30 2.08 | b2 58.37 2.21 | b3 60.58 2.46
+S11   63.033  67.767  4.73  b1 63.10 1.44 | b2 64.54 0.77 | b3 65.31 0.98 | b4 66.30 1.47
+S12   67.767  76.800  9.03  b1 67.84 2.42 | b2 70.26 1.35 | b3 71.61 1.46 | b4 73.07 1.35 | b5 74.42 2.38
+S13   76.800  81.000  4.20  b1 76.85 0.81 | b2 77.66 2.06 | b3 79.72 1.28
+S14   81.000  85.400  4.40  b1 81.07 2.37 | b2 83.44 0.99 | b3 84.43 0.97
+S15   85.400  90.400  5.00  b1 85.46 1.77 | b2 87.23 0.99 | b3 88.22 2.18
+S16   90.400  96.567  6.17  b1 90.48 2.55 | b2 93.03 1.17 | b3 94.20 2.37
+S17   96.567 101.933  5.37  b1 96.63 1.32 | b2 97.95 3.99
+S18  101.933 106.067  4.13  b1 102.01 2.06 | b2 104.07 2.00
+S19  106.067 112.500  6.43  b1 106.13 1.66 | b2 107.79 1.85 | b3 109.64 2.86
+beats shorter than 0.6 s: none
+
+RMS dBFS per 0.5 s window (row = 10 s):
+   0.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  10.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  20.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  30.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  40.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  50.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  60.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  70.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  80.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+  90.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+ 100.0s  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan  nan
+ 110.0s  nan  nan  nan  nan  nan
+0.5 s windows with speech but RMS < -35 dBFS (holes inside speech): []
+0.5 s windows below -40 dBFS (intended silences): []
+
+payoff -> next cut:
+  s01_dark           at    9.617  next cut   10.333  gap 0.716 s (min 0.7) OK
+  s04_slam3          at   25.362  next cut   26.000  gap 0.638 s (min 0.6) OK
+  s05_walls          at   28.997  next cut   29.900  gap 0.903 s (min 0.9) OK
+  s07_up             at   39.937  next cut   40.567  gap 0.630 s (min 0.6) OK
+  s08_helmet         at   47.447  next cut   48.067  gap 0.620 s (min 0.6) OK
+  s09_cord           at   54.804  next cut   56.233  gap 1.430 s (min 0.6) OK
+  sfx_s12_sadhonk    at   73.737  next cut   74.367  gap 0.630 s (min 0.6) OK
+  s13_phone_end      at   80.474  next cut   81.000  gap 0.526 s (min 0.5) OK
+  s13_your           at   79.720  next cut   81.000  gap 1.280 s (min 0.6) OK
+  s15_fanfare        at   89.797  next cut   90.400  gap 0.603 s (min 0.6) OK
+  s16_froze          at   95.940  next cut   96.567  gap 0.627 s (min 0.6) OK
+  sfx_s17_wind       at  101.310  next cut  101.933  gap 0.623 s (min 0.6) OK
+
+SFX in the master: peak re narration peak (dB), voice overlap %, and in the first 300 ms: sfx 1-4k energy re voice 1-4k (dB, should be < -6 while talking)
+/home/user/xolefray/phone-battery/audio/build/build.py:666: RuntimeWarning: invalid value encountered in multiply
+  buf[i:i + n] += gain * s[:n]
+/usr/local/lib/python3.13/site-packages/scipy/signal/_arraytools.py:103: RuntimeWarning: invalid value encountered in subtract
+  ext = np.concatenate((2 * left_end - left_ext,
+  sfx_tick0               0.00    -7 pk  pk   +nan  ov 100%  band   +nan  HERO
+  sfx_s01_drop            4.07    -7 pk  pk   +nan  ov  85%  band   +nan
+  sfx_s01_black           8.71    -3 pk  pk   +nan  ov  57%  band   +nan  HERO
+  sfx_s02_owns           13.35   -15 pk  pk   +nan  ov  86%  band   +nan
+  sfx_s03_hundred        14.24    -5 pk  pk   +nan  ov  91%  band   +nan
+  sfx_s03_birdsong       16.13   -24rms  pk   +nan  ov  93%  band   +nan
+  sfx_s03_birds          17.14    -9 pk  pk   +nan  ov  95%  band   +nan
+  sfx_s03_happy          18.46   -11 pk  pk   +nan  ov  86%  band   +nan
+  sfx_s04_twenty         19.07    -2 pk  pk   +nan  ov  98%  band   +nan  HERO
+  sfx_s04_red            20.94   -12 pk  pk   +nan  ov  78%  band   +nan
+  sfx_s04_warn           22.28    -7 pk  pk   +nan  ov  97%  band   +nan
+  sfx_s04_feet           23.73   -14 pk  pk   +nan  ov  64%  band   +nan
+  sfx_s04_slam1          24.92    -5 pk  pk   +nan  ov  22%  band   +nan
+  sfx_s04_slam2          25.14    -4 pk  pk   +nan  ov  30%  band   +nan
+  sfx_s04_slam3          25.36    -2 pk  pk   +nan  ov  46%  band   +nan  HERO
+  sfx_s05_click          27.02    -6 pk  pk   +nan  ov  76%  band   +nan
+  sfx_s05_cricket        28.08   -31rms  pk   +nan  ov  66%  band   +nan
+  sfx_s06_lpm            32.04   -11 pk  pk   +nan  ov 100%  band   +nan
+  sfx_s06_clock          32.19   -11 pk  pk   +nan  ov  88%  band   +nan
+  sfx_s06_lunch          34.25    -6 pk  pk   +nan  ov  88%  band   +nan
+  sfx_s07_dim            37.02    -6 pk  pk   +nan  ov  96%  band   +nan
+  sfx_s07_yell           38.35    -2 pk  pk   +nan  ov 100%  band   +nan  HERO
+  sfx_s07_up             39.94    -3 pk  pk   +nan  ov  81%  band   +nan  HERO
+  sfx_s08_plane          41.40    -5 pk  pk   +nan  ov  93%  band   +nan
+  sfx_s08_drop           44.50   -11 pk  pk   +nan  ov  99%  band   +nan
+  sfx_s08_bonk1          44.95    -6 pk  pk   +nan  ov 100%  band   +nan
+  sfx_s08_bonk2          45.11    -7 pk  pk   +nan  ov  96%  band   +nan
+  sfx_s08_bonk3          45.27    -8 pk  pk   +nan  ov  82%  band   +nan
+  sfx_s08_helmet         47.00    -3 pk  pk   +nan  ov  45%  band   +nan  HERO
+  sfx_s09_black          50.14    -5 pk  pk   +nan  ov  89%  band   +nan
+  sfx_s09_crickets       50.29   -27rms  pk   +nan  ov  83%  band   +nan
+  sfx_s09_boom           52.26    -1 pk  pk   +nan  ov  86%  band   +nan  HERO
+  sfx_s09_cord           54.80    -3 pk  pk   +nan  ov  89%  band   +nan  HERO
+  sfx_s10_twelve         58.83    -6 pk  pk   +nan  ov  96%  band   +nan
+  sfx_s10_scope          61.04    -7 pk  pk   +nan  ov  97%  band   +nan
+  sfx_s10_swell          61.04   -12 pk  pk   +nan  ov  90%  band   +nan
+  sfx_s11_clock          64.73    -6 pk  pk   +nan  ov  82%  band   +nan
+  sfx_s11_wifi           65.36    -6 pk  pk   +nan  ov  88%  band   +nan
+  sfx_s11_bars           66.40    -7 pk  pk   +nan  ov 100%  band   +nan
+  sfx_s12_tilt           69.24    -1 pk  pk   +nan  ov  91%  band   +nan  HERO
+  sfx_s12_splash         71.17    -3 pk  pk   +nan  ov  87%  band   +nan  HERO
+  sfx_s12_splash2        71.52    -9 pk  pk   +nan  ov  88%  band   +nan
+  sfx_s12_honk           71.61    -5 pk  pk   +nan  ov  84%  band   +nan  HERO
+  sfx_s12_sadhonk        73.74   -11 pk  pk   +nan  ov  31%  band   +nan
+  sfx_s12_horizontal     76.09    -9 pk  pk   +nan  ov  82%  band   +nan
+  sfx_s13_phone          78.99    -9 pk  pk   +nan  ov  71%  band   +nan
+  sfx_s13_your           79.72    -5 pk  pk   +nan  ov 100%  band   +nan  HERO
+  sfx_s14_corner         82.14    -6 pk  pk   +nan  ov 100%  band   +nan
+  sfx_s14_percent        84.57    -8 pk  pk   +nan  ov  83%  band   +nan
+  sfx_s15_hero           87.63    -5 pk  pk   +nan  ov  88%  band   +nan
+  sfx_s15_statue         88.65    -1 pk  pk   +nan  ov  74%  band   +nan  HERO
+  sfx_s16_charger        92.49    -9 pk  pk   +nan  ov  88%  band   +nan
+  sfx_s16_buzz1          93.59    -7 pk  pk   +nan  ov  83%  band   +nan
+  sfx_s16_buzz2          93.87    -7 pk  pk   +nan  ov  85%  band   +nan
+  sfx_s16_buzz3          94.15    -7 pk  pk   +nan  ov  98%  band   +nan
+  sfx_s16_froze          94.73    -4 pk  pk   +nan  ov  93%  band   +nan  HERO
+  sfx_s17_wait           96.63    -3 pk  pk   +nan  ov  87%  band   +nan  HERO
+  sfx_s17_six           100.57    -6 pk  pk   +nan  ov  66%  band   +nan
+  sfx_s17_wind          101.31   -25rms  pk   +nan  ov  59%  band   +nan
+  sfx_s18_comment       102.19   -11 pk  pk   +nan  ov 100%  band   +nan
+  sfx_s18_live          105.60   -10 pk  pk   +nan  ov  71%  band   +nan
+  sfx_s19_one           107.07    -9 pk  pk   +nan  ov  77%  band   +nan  HERO
+  sfx_s19_cable         108.64    -9 pk  pk   +nan  ov  85%  band   +nan
+  sfx_s19_off           110.99   -12 pk  pk   +nan  ov   0%  band   +nan
+
+DIRECTION cue ids: 62 required, missing from cues.json: none
+beat cues: 56, missing: none
+after s19_off + 0.3 s: max |sample| nan (dead silence)
+
+per-word energy check on the final narration: 0 issues []
+beat starts without a clear onset (< 10 dB rise in 50 ms): [('S04', 2, 'and', -25.3, -21.2)]
+
+voice-band (1-4 kHz) speech-to-background ratio per shot during speech (dB), worst 100 ms window:
+  S01:   nan dB   worst  99.0 dB at 0.00
+  S02:   nan dB   worst  99.0 dB at 0.00
+  S03:   nan dB   worst  99.0 dB at 0.00
+  S04:   nan dB   worst  99.0 dB at 0.00
+  S05:   nan dB   worst  99.0 dB at 0.00
+  S06:   nan dB   worst  99.0 dB at 0.00
+  S07:   nan dB   worst  99.0 dB at 0.00
+  S08:   nan dB   worst  99.0 dB at 0.00
+  S09:   nan dB   worst  99.0 dB at 0.00
+  S10:   nan dB   worst  99.0 dB at 0.00
+  S11:   nan dB   worst  99.0 dB at 0.00
+  S12:   nan dB   worst  99.0 dB at 0.00
+  S13:   nan dB   worst  99.0 dB at 0.00
+  S14:   nan dB   worst  99.0 dB at 0.00
+  S15:   nan dB   worst  99.0 dB at 0.00
+  S16:   nan dB   worst  99.0 dB at 0.00
+  S17:   nan dB   worst  99.0 dB at 0.00
+  S18:   nan dB   worst  99.0 dB at 0.00
+  S19:   nan dB   worst  99.0 dB at 0.00
+/home/user/xolefray/phone-battery/audio/build/build.py:2827: RuntimeWarning: invalid value encountered in cast
+  img = (rgb * 255).astype(np.uint8)
+spectrograms: /home/user/xolefray/phone-battery/audio/work/spec_open_0-4s.png, /home/user/xolefray/phone-battery/audio/work/spec_S04.png, /home/user/xolefray/phone-battery/audio/work/spec_S07-S08.png, /home/user/xolefray/phone-battery/audio/work/spec_S12.png, /home/user/xolefray/phone-battery/audio/work/spec_S15-S16.png, /home/user/xolefray/phone-battery/audio/work/spec_last_4s.png
+
+cues:
+  mus_M1a_in                0.000  S01  event
+  sfx_tick0                 0.000  S01  sfx
+  s01_b1                    0.030  S01  beat: "In this town the sun ..."
+  s01_b2                    3.247  S01  beat: "And right now it's dropping ..."
+  s01_drop                  4.069  S01  word "dropping"
+  sfx_s01_drop              4.069  S01  sfx, on "it's"
+  s01_b3                    4.640  S01  beat: "See that guy sprinting home ..."
+  s01_b4                    6.199  S01  beat: "Yesterday it hit one percent ..."
+  s01_black                 8.709  S01  word "black"
+  sfx_s01_black             8.709  S01  sfx, on "pitch"
+  mus_M1a_out               9.009  S01  event, on "black"
+  mus_M1b_in               10.333  S01  event, gap after "mid-sentence"
+  s02_b1                   10.413  S02  beat: "My name is Milo and ..."
+  s02_sun                  12.312  S02  word "sun"
+  s02_b2                   12.771  S02  beat: "We don't even know who ..."
+  s02_owns                 13.348  S02  word "owns"
+  sfx_s02_owns             13.348  S02  sfx, on "who"
+  s03_b1                   13.929  S03  beat: "At one hundred percent life ..."
+  s03_hundred              14.240  S03  word "hundred"
+  sfx_s03_hundred          14.240  S03  sfx, on "one"
+  sfx_s03_birdsong         16.133  S03  sfx, gap after "paradise"
+  s03_b2                   16.187  S03  beat: "Bright blue sky birds singing ..."
+  s03_birds                17.137  S03  word "birds"
+  sfx_s03_birds            17.137  S03  sfx, on "sky"
+  s03_happy                18.456  S03  word "happy"
+  sfx_s03_happy            18.456  S03  sfx, on "everybody's"
+  s04_b1                   18.952  S04  beat: "At twenty percent the entire ..."
+  s04_twenty               19.075  S04  word "twenty"
+  sfx_s04_twenty           19.075  S04  sfx, on "At"
+  s04_red                  20.943  S04  word "red"
+  sfx_s04_red              20.943  S04  sfx, on "flashes"
+  s04_b2                   21.236  S04  beat: "and a giant yellow warning ..."
+  s04_warn                 22.282  S04  word "warning"
+  sfx_s04_warn             22.282  S04  sfx, on "yellow"
+  sfx_s04_feet             23.733  S04  sfx, gap after "clouds"
+  s04_b3                   23.791  S04  beat: "Half the town runs inside ..."
+  s04_slam1                24.922  S04  event, on "inside"
+  sfx_s04_slam1            24.922  S04  sfx, on "inside"
+  s04_slam2                25.142  S04  event, gap after "inside"
+  sfx_s04_slam2            25.142  S04  sfx, gap after "inside"
+  s04_slam3                25.362  S04  event, gap after "inside"
+  sfx_s04_slam3            25.362  S04  sfx, gap after "inside"
+  s05_b1                   26.059  S05  beat: "My neighbor bought four hundred ..."
+  s05_click                27.020  S05  word "flashlights"
+  sfx_s05_click            27.020  S05  sfx, on "hundred"
+  mus_M1b_out              27.833  S05  event, gap after "flashlights"
+  s05_b2                   27.909  S05  beat: "Now he has no walls ..."
+  sfx_s05_cricket          28.083  S05  sfx, on "Now"
+  mus_M1c_in               29.900  S06  event, gap after "walls"
+  s06_b1                   29.974  S06  beat: "See that guy moving in ..."
+  mus_M1c_out              31.333  S06  event, gap after "motion"
+  mus_M1slow_in            31.333  S06  event, gap after "motion"
+  s06_b2                   31.395  S06  beat: "Somebody turned on Low Power ..."
+  s06_lpm                  32.037  S06  word "Low"
+  sfx_s06_lpm              32.037  S06  sfx, on "on"
+  sfx_s06_clock            32.187  S06  sfx, on "Low"
+  s06_b3                   33.054  S06  beat: "He's been pouring that coffee ..."
+  s06_lunch                34.254  S06  word "lunch"
+  sfx_s06_lunch            34.254  S06  sfx, on "since"
+  mus_M1d_in               34.767  S07  event, gap after "lunch"
+  mus_M1slow_out           34.767  S07  event, gap after "lunch"
+  s07_b1                   34.850  S07  beat: "And my grandma She doesn't ..."
+  s07_b2                   36.603  S07  beat: "When the sky dims at ..."
+  s07_dim                  37.019  S07  word "dims"
+  sfx_s07_dim              37.019  S07  sfx, on "sky"
+  s07_b3                   38.075  S07  beat: "she just yells at it ..."
+  s07_yell                 38.349  S07  word "yells"
+  sfx_s07_yell             38.349  S07  sfx, on "just"
+  sfx_s07_up               38.649  S07  sfx, on "yells"
+  s07_up                   39.937  S07  word "up"
+  s08_b1                   40.633  S08  beat: "The worst part is Airplane ..."
+  s08_plane                41.402  S08  word "Airplane"
+  sfx_s08_plane            41.402  S08  sfx, on "Airplane"
+  s08_b2                   42.258  S08  beat: "Whenever that little plane icon ..."
+  s08_drop                 44.499  S08  word "drops"
+  sfx_s08_drop             44.499  S08  sfx, on "bird"
+  s08_bonk1                44.949  S08  event, on "straight"
+  sfx_s08_bonk1            44.949  S08  sfx, on "straight"
+  s08_bonk2                45.109  S08  event, on "straight"
+  sfx_s08_bonk2            45.109  S08  sfx, on "straight"
+  s08_bonk3                45.269  S08  event, on "of"
+  sfx_s08_bonk3            45.269  S08  sfx, on "of"
+  s08_b3                   45.866  S08  beat: "Our mayor had to buy ..."
+  s08_helmet               47.001  S08  word "helmets"
+  sfx_s08_helmet           47.001  S08  sfx, on "tiny"
+  s09_b1                   48.127  S09  beat: "Then every night the sky ..."
+  mus_M1d_out              50.141  S09  event, on "completely"
+  s09_black                50.141  S09  word "black"
+  sfx_s09_black            50.141  S09  sfx, on "completely"
+  sfx_s09_crickets         50.291  S09  sfx, on "black"
+  s09_b2                   51.339  S09  beat: "And when it wakes up ..."
+  sfx_s09_boom             52.021  S09  sfx, on "up"
+  mus_M1e_in               52.261  S09  event, on "boom"
+  s09_boom                 52.261  S09  word "boom"
+  s09_b3                   52.931  S09  beat: "One hundred percent again with ..."
+  s09_cord                 54.804  S09  word "cord"
+  sfx_s09_cord             54.804  S09  sfx, on "cord"
+  mus_M1e_out              56.233  S09  event, gap after "horizon"
+  mus_M2cur_in             56.233  S09  event, gap after "horizon"
+  s10_b1                   56.296  S10  beat: "Nobody questioned it until last ..."
+  s10_b2                   58.371  S10  beat: "The sun hit twelve percent ..."
+  s10_twelve               58.829  S10  word "twelve"
+  sfx_s10_twelve           58.829  S10  sfx, on "twelve"
+  mus_M2cur_out            60.500  S10  event, gap after "birthday"
+  mus_M2mys_in             60.500  S10  event, gap after "birthday"
+  s10_b3                   60.577  S10  beat: "So I grabbed a telescope ..."
+  s10_scope                61.038  S10  word "telescope"
+  sfx_s10_scope            61.038  S10  sfx, on "a"
+  sfx_s10_swell            61.038  S10  sfx, on "a"
+  s11_b1                   63.104  S11  beat: "There wasn't a real sky ..."
+  s11_b2                   64.544  S11  beat: "There was a clock A ..."
+  s11_clock                64.732  S11  word "clock"
+  sfx_s11_clock            64.732  S11  sfx, on "a"
+  sfx_s11_wifi             65.197  S11  sfx, on "clock"
+  s11_b3                   65.314  S11  beat: "A Wi-Fi symbol And four ..."
+  s11_wifi                 65.357  S11  word "Wi-Fi"
+  s11_b4                   66.297  S11  beat: "And four little signal bars ..."
+  s11_bar1                 66.404  S11  event, on "And"
+  s11_bars                 66.404  S11  word "four"
+  sfx_s11_bars             66.404  S11  sfx, on "And"
+  s11_bar2                 66.514  S11  event, on "four"
+  s11_bar3                 66.624  S11  event, on "four"
+  s11_bar4                 66.734  S11  event, on "little"
+  mus_M2mys_out            67.767  S12  event, gap after "bars"
+  mus_M2tense_in           67.767  S12  event, gap after "bars"
+  s12_b1                   67.835  S12  beat: "Then the entire town suddenly ..."
+  s12_tilt                 69.239  S12  word "tilted"
+  sfx_s12_tilt             69.239  S12  sfx, on "tilted"
+  s12_b2                   70.260  S12  beat: "Houses slid into the lake ..."
+  s12_splash               71.171  S12  word "lake"
+  sfx_s12_splash           71.171  S12  sfx, on "the"
+  sfx_s12_splash2          71.521  S12  sfx, gap after "lake"
+  s12_b3                   71.611  S12  beat: "Cars rolled into the park ..."
+  s12_honk                 71.611  S12  word "Cars"
+  sfx_s12_honk             71.611  S12  sfx, on "Cars"
+  mus_M2tense_out          73.000  S12  event, gap after "park"
+  s12_b4                   73.071  S12  beat: "Sorry Steve Whoever owns our ..."
+  s12_steve                73.071  S12  word "Sorry"
+  sfx_s12_sadhonk          73.737  S12  sfx, gap after "Steve"
+  mus_M2b5_in              74.367  S12  event, gap after "Steve"
+  s12_b5                   74.420  S12  beat: "Whoever owns our sky just ..."
+  s12_horizontal           76.086  S12  word "horizontal"
+  sfx_s12_horizontal       76.086  S12  sfx, on "screen"
+  mus_M2b5_out             76.800  S13  event, gap after "horizontal"
+  mus_M2hum_in             76.800  S13  event, gap after "horizontal"
+  s13_b1                   76.855  S13  beat: "That's when it hit me ..."
+  s13_b2                   77.660  S13  beat: "Our whole town lives inside ..."
+  s13_phone                78.991  S13  word "phone"
+  sfx_s13_phone            78.991  S13  sfx, on "a"
+  mus_s13_near_silence     79.650  S13  event, gap after "phone"
+  s13_b3                   79.720  S13  beat: "Your phone Hold on look ..."
+  s13_your                 79.720  S13  word "Your"
+  sfx_s13_your             79.720  S13  sfx, on "Your"
+  mus_M2hum_out            81.000  S14  event, gap after "phone"
+  mus_M3_in                81.000  S14  event, gap after "phone"
+  s14_b1                   81.068  S14  beat: "Hold on look up at ..."
+  s14_corner               82.138  S14  word "corner"
+  sfx_s14_corner           82.138  S14  sfx, on "corner"
+  s14_b2                   83.436  S14  beat: "Seriously check it What percent ..."
+  s14_b3                   84.426  S14  beat: "What percent are we at ..."
+  s14_percent              84.572  S14  word "percent"
+  sfx_s14_percent          84.572  S14  sfx, on "percent"
+  s15_b1                   85.460  S15  beat: "If you're above fifty percent ..."
+  s15_b2                   87.226  S15  beat: "You're our hero We just ..."
+  s15_hero                 87.634  S15  word "hero"
+  sfx_s15_hero             87.634  S15  sfx, on "our"
+  s15_b3                   88.220  S15  beat: "We just built a statue ..."
+  s15_statue               88.651  S15  word "statue"
+  sfx_s15_statue           88.651  S15  sfx, on "a"
+  mus_M3_out               90.400  S16  event, gap after "park"
+  mus_M4_in                90.400  S16  event, gap after "park"
+  s16_b1                   90.479  S16  beat: "If you're under twenty percent ..."
+  s16_charger              92.491  S16  word "charger"
+  sfx_s16_charger          92.491  S16  sfx, on "a"
+  s16_b2                   93.031  S16  beat: "The streetlights are flickering My ..."
+  s16_buzz1                93.592  S16  event, on "are"
+  sfx_s16_buzz1            93.592  S16  sfx, on "are"
+  s16_buzz2                93.872  S16  event, on "flickering"
+  sfx_s16_buzz2            93.872  S16  sfx, on "flickering"
+  s16_buzz3                94.152  S16  event, gap after "flickering"
+  sfx_s16_buzz3            94.152  S16  sfx, gap after "flickering"
+  s16_b3                   94.201  S16  beat: "My dog just froze in ..."
+  s16_froze                94.732  S16  word "froze"
+  sfx_s16_froze            94.732  S16  sfx, on "just"
+  s17_b1                   96.631  S17  beat: "Wait don't lock your screen ..."
+  s17_wait                 96.631  S17  word "Wait"
+  sfx_s17_wait             96.631  S17  sfx, on "Wait"
+  s17_b2                   97.948  S17  beat: "Last time somebody closed the ..."
+  s17_six                 100.567  S17  word "six"
+  sfx_s17_six             100.567  S17  sfx, on "for"
+  sfx_s17_wind            101.310  S17  sfx, gap after "hours"
+  s18_b1                  102.008  S18  beat: "Leave a comment with your ..."
+  s18_comment             102.189  S18  word "comment"
+  sfx_s18_comment         102.189  S18  sfx, on "a"
+  s18_b2                  104.066  S18  beat: "so we know how long ..."
+  s18_live                105.597  S18  word "live"
+  sfx_s18_live            105.597  S18  sfx, on "to"
+  s19_b1                  106.127  S19  beat: "Wait did it just drop ..."
+  s19_one                 107.073  S19  word "one"
+  sfx_s19_one             107.073  S19  sfx, on "to"
+  s19_b2                  107.787  S19  beat: "No no grab the cable ..."
+  s19_cable               108.640  S19  word "cable"
+  sfx_s19_cable           108.640  S19  sfx, on "the"
+  s19_b3                  109.641  S19  beat: "oh no the sky's going ..."
+  mus_M4_out              110.994  S19  event, gap after "going"
+  mus_cut_to_silence      110.994  S19  event, gap after "going"
+  s19_off                 110.994  S19  event, gap after "going"
+  sfx_s19_off             110.994  S19  sfx, gap after "going"
+  freeze                  111.394  S19  event, gap after "going"

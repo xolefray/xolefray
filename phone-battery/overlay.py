@@ -82,6 +82,60 @@ k = img.width / 1080, so 540x960 previews work unchanged)
         fx 'eyecontact' yellow lightning zigzag growing from 'xy' and 'xy2' to meet in the middle (0.16 s),
                         star spark at the meeting point, gone at 'life' (0.7 s). size=12 (zigzag amplitude).
 
+    ---- PHONE BATTERY film additions ("In This Town, Our Sun Is Your Phone Battery") ----
+        Original generic phone-interface look (no real OS layouts, fonts or logos). Sizes are reference px at
+        scale 1. LOCAL kinds (lowbatt, pill, slider, spinner, timelapse, comment, bigpct) are pushed out of the
+        caption band y 480..700 (like sms/pricetag) and fade at its edges; set 'clip_band': False to opt out.
+        FULL-FRAME kinds (scope, bezel, tint, dim, eyes) are exempt: draw them first, captions go on top.
+        Every kind pops in with a bounce from 't' (seconds since it appeared) and is a pure function of its dict.
+        {'kind':'lowbatt', 'xy':(520,310), 't':t, 'pct':20, 'width':760}
+            system alert card: frosted translucent white card (blurs what is under it), yellow top strip, rounded
+            yellow warning triangle with '!', "Low Battery" (70 px bold), "<pct>% battery remaining" (40 px,
+            red %), one yellow rounded "OK" dismiss button. Card = width x 280 (+ ~16 px shadow below; width
+            clamped 480..860). Recommended xy (520, 310): card spans y 170..450, x 140..900. Pops 0.3 -> 1
+            with overshoot (0.34 s), drops in 36 px, then a small wobble until ~1.2 s.
+        {'kind':'pill', 'xy':(520,300), 't':t, 'text':'LOW POWER MODE', 'icon':'battery', 'color':None, 'scale':1.0}
+            rounded status capsule, 112 px tall (x scale), width = text + icon (LOW POWER MODE ~870 px,
+            AIRPLANE MODE ~780 px at scale 1 -> use scale 0.8-0.85). icon 'battery'|'plane'|'rotate'|'lock'|
+            'bolt'|None in a white disc; text INK on the colour. color None -> by icon: battery PH_YELLOW,
+            plane PH_ORANGE, rotate light blue, lock white-grey, bolt green. Pops 0 -> 1 (0.3 s) + wobble.
+        {'kind':'slider', 'xy':(520,330), 't':t, 'value':0.05, 'width':720, 'shake':0.0}
+            screen-brightness control: dark-navy capsule panel width x 150, small dim sun left, big bright sun
+            right, thick rounded track filling warm white -> yellow up to value (0..1, animate it), big white
+            knob. shake 0..2 = nervous jitter (panel + knob). Pops 0.2 -> 1 (0.3 s).
+        {'kind':'scope', 'xy':(540,960), 'r':430, 't':t}
+            telescope view: everything outside the circle is dark navy (gradient, NOT black); chunky brass ring
+            (40 px, rivets), faint blue rim light, lens vignette inside the edge, soft glass highlight, faint
+            tick marks + centre crosshair. r is rounded to 2 px (animating r re-renders the ring: ~0.5 s each).
+        {'kind':'bezel', 't':t, 'k':1.0}
+            phone frame around the whole picture: 46 px dark bezel, rounded inner corners (r 72), outer corners
+            r 118 with a darker background outside, light rim edge, inner shadow 16 px, camera dot (r 13) at the
+            top centre. k 0..1 zooms it in from outside the frame (scale 1.3 -> 1, slight overshoot). Covers only
+            the outer 62 px: the caption band text and the subject zone stay clear.
+        {'kind':'tint', 'color':(255,40,50), 'alpha':0.25}      full-frame colour wash (in place, ~7 ms)
+        {'kind':'dim', 'k':0.6}       full-frame brightness multiply, clamped to >= 0.12 (in place, ~3 ms).
+            dim_flicker(t, strength=0.5, seed=0, rate=13.0, floor=0.12) -> k : deterministic nervous flicker.
+        {'kind':'spinner', 'xy':(cx,cy), 't':t, 'size':120, 'color':(255,204,40), 'n':10, 'rate':1.25}
+            loading ring of n dots (diameter = size), bright head + fading tail, dark outlines, steps n*rate/s.
+        {'kind':'timelapse', 'xy':(720,330), 't':t, 'hours':6, 'k':None}
+            dark capsule (~426 x 164 for "+6 h"): white clock (r 60) whose minute hand whirls hours turns over k 0..1 (with a
+            blue sweep blur), and a "+N h" counter (80 px) that counts up with a pop per hour. k None -> t/1 s.
+        {'kind':'comment', 'xy':(520,1470), 't':t, 'text':'my battery: __%', 'width':820, 'cps':14, 'delay':0.35}
+            generic comment input: white capsule width x 136, round yellow avatar dot with a blocky head, input
+            groove, violet round send button (grey until text exists, pops when typing is done). text types at
+            cps chars/s after delay with a violet cursor (blinks when done). Font sized once from the FULL text
+            (<= 64 px, cap ~45 px for ~15 chars at width 820).
+        {'kind':'bigpct', 'xy':(520,1180), 't':t, 'pct':1, 'scale':1.0}
+            huge alarm battery 600 x 280 (+ red glow ~70 px around): thick red rim flashing toward white at
+            4.2 Hz, dark inside with a red sliver, giant "1%" (white, dark-red outline), alarm ticks both sides,
+            shake + +-2 deg rattle, heartbeat scale. pct > 20 -> calm green, no flashing.
+        {'kind':'eyes', 't':t, 'pairs':[(x, y, size, seed[, (lx, ly)]), ...], 'clip_band':False}
+            white cartoon eye pairs glowing in the dark. size = eye height (pair ~1.5 x size wide). Each pair:
+            one RNG from its seed -> open delay 0..0.35 s (closed lids before), blink period 2.3..4.3 s (35 %
+            double-blinks), pupils dart between seeded look targets; optional (lx, ly) in -1..1 fixes the look.
+        arrow: optional 'color' (r,g,b) (default red), 'bounce' (default 18 px), 'hz' (default 3).
+        endcard: 'icons':'battery' -> eyes + an empty red battery instead of the toothbrush (True = toothbrush).
+
     Placement helpers (all positions in 1080x1920 reference px, whatever the render size):
         battery_badge(cam, style, pose, pct, t, prev=None, since=None, anchor=None, scale=None, gap=None,
                       max_nudge=120, safe=None) -> battery dict | None

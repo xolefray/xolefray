@@ -1,0 +1,120 @@
+{
+ "fps": 30,
+ "end": 112.5,
+ "shots": [
+  {
+   "id": "S01",
+   "start": 0.0,
+   "end": 10.333333,
+   "line": "In this town, the sun is a giant battery icon in the sky. And right now, it's dropping. See that guy sprinting home with groceries? Yesterday it hit one percent, and the whole town went pitch black mid-sentence."
+  },
+  {
+   "id": "S02",
+   "start": 10.333333,
+   "end": 13.866667,
+   "line": "My name is Milo, and nobody here controls the sun. We don't even know who owns it."
+  },
+  {
+   "id": "S03",
+   "start": 13.866667,
+   "end": 18.866667,
+   "line": "At one hundred percent, life is paradise. Bright blue sky, birds singing, everybody's happy."
+  },
+  {
+   "id": "S04",
+   "start": 18.866667,
+   "end": 26.0,
+   "line": "At twenty percent, the entire sky flashes red and a giant yellow warning pops over the clouds. Half the town runs inside."
+  },
+  {
+   "id": "S05",
+   "start": 26.0,
+   "end": 29.9,
+   "line": "My neighbor bought four hundred flashlights. Now he has no walls."
+  },
+  {
+   "id": "S06",
+   "start": 29.9,
+   "end": 34.766667,
+   "line": "See that guy moving in slow motion? Somebody turned on Low Power Mode. He's been pouring that coffee since lunch."
+  },
+  {
+   "id": "S07",
+   "start": 34.766667,
+   "end": 40.566667,
+   "line": "And my grandma? She doesn't even care. When the sky dims at five percent, she just yells at it until the brightness goes back up."
+  },
+  {
+   "id": "S08",
+   "start": 40.566667,
+   "end": 48.066667,
+   "line": "The worst part is Airplane Mode. Whenever that little plane icon shows up, every bird drops straight out of the sky. Our mayor had to buy them tiny helmets."
+  },
+  {
+   "id": "S09",
+   "start": 48.066667,
+   "end": 56.233333,
+   "line": "Then every night, the sky goes completely black for eight hours. And when it wakes up—boom. One hundred percent again, with a giant white cord plugged into the horizon."
+  },
+  {
+   "id": "S10",
+   "start": 56.233333,
+   "end": 63.033333,
+   "line": "Nobody questioned it—until last Tuesday. The sun hit twelve percent right during my birthday. So I grabbed a telescope and looked past the battery icon."
+  },
+  {
+   "id": "S11",
+   "start": 63.033333,
+   "end": 67.766667,
+   "line": "There wasn't a real sky up there. There was a clock. A Wi-Fi symbol. And four little signal bars."
+  },
+  {
+   "id": "S12",
+   "start": 67.766667,
+   "end": 76.8,
+   "line": "Then the entire town suddenly tilted sideways. Houses slid into the lake. Cars rolled into the park. Sorry, Steve. Whoever owns our sky just turned their screen horizontal."
+  },
+  {
+   "id": "S13",
+   "start": 76.8,
+   "end": 81.0,
+   "line": "That's when it hit me. Our whole town lives inside a phone. Your phone."
+  },
+  {
+   "id": "S14",
+   "start": 81.0,
+   "end": 85.4,
+   "line": "Hold on—look up at the top corner of your screen right now. Seriously, check it. What percent are we at?"
+  },
+  {
+   "id": "S15",
+   "start": 85.4,
+   "end": 90.4,
+   "line": "If you're above fifty percent, thank you. You're our hero. We just built a statue of you in the park."
+  },
+  {
+   "id": "S16",
+   "start": 90.4,
+   "end": 96.566667,
+   "line": "If you're under twenty percent—bro, please find a charger. The streetlights are flickering. My dog just froze in Low Power Mode."
+  },
+  {
+   "id": "S17",
+   "start": 96.566667,
+   "end": 101.933333,
+   "line": "Wait—don't lock your screen! Last time somebody closed the app, my uncle got stuck mid-jump for six hours."
+  },
+  {
+   "id": "S18",
+   "start": 101.933333,
+   "end": 106.066667,
+   "line": "Leave a comment with your battery percentage right now so we know how long our town has left to live."
+  },
+  {
+   "id": "S19",
+   "start": 106.066667,
+   "end": 112.5,
+   "line": "Wait... did it just drop to one percent? No, no, grab the cable—plug it in—oh no, the sky's going—"
+  }
+ ]
+}
