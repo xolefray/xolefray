@@ -64,8 +64,9 @@ bottom 330 / right 130 px. Battery levels per shot: BRIEF.md continuity rule 1.
 
 ### S06 — "See that guy moving in slow motion? Somebody turned on Low Power Mode. He's been pouring that coffee since lunch."
 - **b1** "See that guy moving in slow motion?" — cafe interior: the `suit` man at the counter tilting a coffee pot
-  over a mug, moving absurdly slowly (half-blinked eyes mid-blink); a normal-speed citizen walks briskly past
-  behind him for contrast.
+  over a mug, moving absurdly slowly (half-blinked eyes mid-blink); a citizen behind him is caught mid-stride in
+  the SAME slow motion (Brian's note: a normal-speed walker "for contrast" broke the rule that the whole town
+  slows down; only the fly and the clock run at normal speed).
 - **b2** "Somebody turned on Low Power Mode." — on `s06_lpm` ("Low") a yellow `pill` "LOW POWER MODE" pops in (upper
   frame) and the picture takes a warm yellow tint; through the window the battery sun is yellow.
 - **b3** "He's been pouring that coffee since lunch." — close on the thin coffee stream hanging frozen in mid-air

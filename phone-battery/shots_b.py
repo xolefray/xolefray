@@ -275,12 +275,16 @@ def _s06_window_sun(cam, name, g, base=None):
     return SP.battery_sun(cam, 34, g, dir=d, size=sz, state='lowpower', prev=34, since=tl)
 
 
+WALK_X0 = 1.7
+
+
 def _walker(g):
-    """Brisk normal-speed citizen behind him (in front of the window), left -> right."""
-    x = -4.6 + 6.0 * (g - S06_A)
-    if x > 13.0:
-        return []
-    pz = A.walk({'pos': (x, 0.0, -8.4), 'yaw': 90, 'face': 'happy'}, t=g, speed=2.3)
+    """Citizen behind him (in front of the window), left -> right, in the SAME slow motion as the pourer:
+    Low Power Mode slows the whole town (Brian's note: a normal-speed walker broke the rule).  Caught
+    mid-stride, creeping 0.3 units/s, one stride takes ~9 s, eyes half shut mid-blink."""
+    tw = g - S06_A
+    x = WALK_X0 + 0.3 * tw
+    pz = A.walk({'pos': (x, 0.0, -8.4), 'yaw': 68, 'face': 'happy', 'blink': 0.5}, t=1.9 + tw, speed=0.11)
     return A.avatar_items('cit3', pz)
 
 
@@ -291,7 +295,7 @@ S06_HIGH_CAM = {'pos': (2.4, 11.6, 9.0), 'target': (1.7, 5.6, -3.4), 'fov': 46}
 
 
 def _s06_high(t, g):
-    """b1: high angle so the brisk walker behind him reads ABOVE his head and the raised pot."""
+    """b1: high angle so the slow-motion walker behind him reads ABOVE his head and the raised pot."""
     base = S06_HIGH_CAM
     cam = dict(base)
     k = smooth((g - S06_A) / (CUE['s06_b2'] - S06_A))
@@ -315,7 +319,7 @@ def _s06_pour(t, g):
     lp = _s06_lp(g)
     items = X.cafe_items(t) + A.avatar_items('suit', pp)
     pi, _ = _pot_and_stream(g, pp)
-    items += pi
+    items += pi         # no walker here: from this angle he is a headless orange torso behind the pouring arm
     items += _s06_window_sun(cam, 'pour_medium', g, base)
     return {'cam': cam, 'items': items, **X.cafe_look(lowpower=0.6 * lp, center=X.CAFE['pour_stand']),
             'overlay': _s06_overlay(g), '_dbg': dbg(face=face_px(cam, 'suit', pp))}
