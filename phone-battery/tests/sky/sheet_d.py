@@ -13,7 +13,7 @@ for name, kw in (('clock', {'text': '4:20'}), ('wifi', {'bars': 3}), ('wifi', {'
     im = R().render({'cam': cam, 'items': base + it, **lk})
     ims.append(guides(label(im, '%s %s' % (name, kw))))
 # telescope: fov 12 from the street looking up; thin veils in front
-scope = {'pos': (3.0, 1.6, 9.0), 'target': (0.0, 60.0, -120.0), 'fov': 12}
+scope = {'pos': (3.0, 1.6, 9.0), 'target': (0.0, 110.0, -110.0), 'fov': 12}
 for name, kw in (('clock', {'text': '4:20'}), ('wifi', {'bars': 2.5}), ('signal', {'bars': 3})):
     dd = PH.aim_dir(scope, 540, 900)
     it = PH.status_icon(scope, name, 0.5, at=(540, 900), size=0.3, **kw) + PH.veil_items(scope, dd, 0.5, n=5, seed=3)

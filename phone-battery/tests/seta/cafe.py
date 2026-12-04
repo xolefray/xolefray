@@ -13,18 +13,11 @@ pour = dict(X.POUR_POSE)
 walker = A.walk({'pos': (-3.5, 0, -8.4), 'yaw': 90, 'face': 'talk'}, 0.3, speed=1.8)
 cust_a = A.sit({'pos': X.CAFE['customer_a'], 'yaw': 0, 'face': 'happy'}, X.CAFE['seat_y'])
 cust_b = {'pos': X.CAFE['customer_b'], 'yaw': 200, 'face': 'bored'}
+import props2 as P2
 def pot_items():
-    # scratch stand-in pot: grip at pot_hold, body leaning to -X, spout tip at CAFE['spout']
-    h = np.array(X.CAFE['pot_hold']); s = np.array(X.CAFE['spout'])
-    out = []
-    mid = h + (s - h) * 0.5 + np.array([0, -0.35, 0])
-    out.append({'kind': 'cyl', 'radius': 0.55, 'height': 1.2, 'm': mat_trs(tuple(mid), (0, 0, -50)), 'color': (210, 220, 230), 'alpha': 0.85})
-    out.append({'kind': 'cyl', 'radius': 0.45, 'height': 0.6, 'm': mat_trs(tuple(mid + np.array([0.12, -0.15, 0])), (0, 0, -50)), 'color': (90, 50, 26)})
-    out.append({'kind': 'box', 'size': (0.25, 0.9, 0.25), 'm': mat_trs(tuple(h), (0, 0, 0)), 'color': (30, 30, 36)})
-    out.append({'kind': 'cyl', 'radius': 0.12, 'height': 0.9, 'm': mat_trs(tuple(s + (mid - s) * 0.3), (0, 0, -60)), 'color': (210, 220, 230)})
-    rim = np.array(X.CAFE['mug_rim'])
-    out.append({'kind': 'cyl', 'radius': 0.05, 'height': s[1] - rim[1], 'm': trans(*((s + rim) / 2)), 'color': (110, 62, 30), 'cast': False})
-    out.append({'kind': 'sphere', 'radius': 0.09, 'm': trans(s[0], (s[1] + rim[1]) / 2 - 0.15, s[2]), 'color': (110, 62, 30)})
+    out = P2.prop2('coffee_pot', pos=X.CAFE['pot_hold'], rot=X.CAFE['pot_rot'], fill=0.5)
+    out += P2.prop2('mug', pos=X.CAFE['mug'], fill=0.3)
+    out += P2.stream(X.CAFE['spout'], X.CAFE['mug_rim'])
     return out
 def face_px(cam, st, p):
     a = project(cam, A.head_center(st, p), W, H); b = project(cam, A.head_top(st, p), W, H)
@@ -40,7 +33,7 @@ lps = [float(v) for v in sys.argv[4].split(',')] if len(sys.argv) > 4 else [0.0]
 for lp in lps:
     for name in cams:
         cam = X.CAFE_CAMS[name]
-        items = X.cafe_items(0.5, mug=True) + pot_items() + A.avatar_items(suit, pour) + A.avatar_items('town4', walker) \
+        items = X.cafe_items(0.5) + pot_items() + A.avatar_items(suit, pour) + A.avatar_items('town4', walker) \
             + A.avatar_items('town6', cust_a) + A.avatar_items('town8', dict(cust_b))
         fr = {'cam': cam, 'items': items, **X.cafe_look(lp, center=(0, 0, -4))}
         im = R.render(fr); t0 = time.time(); im = R.render(fr); dt = time.time() - t0

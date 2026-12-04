@@ -2655,7 +2655,9 @@ def _draw_lowbatt(img, o, k):
     cx = min(max(cx, 20 + width / 2), 1060 - width / 2)
     spr, mk, anc = _lowbatt_sprite(pct, width, k)
     sc = _pop(t, 0.34, 2.6, 0.3)
-    rot = -4.0 * math.exp(-6.0 * t) * math.sin(2 * math.pi * 2.6 * t) if t < 0.9 else 0.0
+    tw = t - 0.30                                   # wobble after the pop (pop frames only scale)
+    rot = -3.5 * math.exp(-6.0 * tw) * math.sin(2 * math.pi * 2.6 * tw) if 0 < tw < 0.9 else 0.0
+    rot = round(rot * 2) / 2.0                      # 0.5 deg steps -> few cached transforms
     dy = -36.0 * (1 - _out3(t / 0.22)) if t < 0.22 else 0.0
     a = o.get('alpha', 1.0) * _clamp(t / 0.06)
     if a <= 0.01:
@@ -2796,46 +2798,62 @@ def _slider_base(width, ks):
     return _ncache('slbase', (width, round(ks, 4)), calc, 8)
 
 
+def _slider_fill(width, ks, lvl):
+    """full-length track fill strip (RGBA, output px) for colour level lvl 0..20; cropped per frame."""
+    def calc():
+        W, H, tx0, tx1, th, kr = _slider_geom(width)
+        SS = 2
+        s = ks * SS
+        w, h = int(math.ceil((tx1 - tx0) * s)), int(math.ceil(th * s))
+        v = lvl / 20.0
+        hot = _mix((214, 200, 150), (255, 228, 70), v)
+        cv = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        fm = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(fm).rounded_rectangle([0, 0, w - 1, h - 1], h / 2.0, fill=255)
+        cv.paste(_vgrad((w, h), [(0, (255, 255, 250)), (0.5, _lighter(hot, 0.35)), (1, hot)]), (0, 0), fm)
+        ImageDraw.Draw(cv).rounded_rectangle([12 * s, 6 * s, w - 12 * s, 13 * s], 4 * s, fill=(255, 255, 255, 170))
+        return cv.reduce(SS)
+    return _ncache('slfill', (width, round(ks, 4), lvl), calc, 64)
+
+
+def _slider_knob(ks):
+    def calc():
+        kr = _slider_geom(720)[5]
+        SS = 3
+        s = ks * SS
+        n = int(math.ceil((2 * kr + 40) * s))
+        c = n / 2.0
+        cv = Image.new('RGBA', (n, n), (0, 0, 0, 0))
+        sh = Image.new('L', (n, n), 0)
+        ImageDraw.Draw(sh).ellipse([c - kr * s, c - kr * s + 8 * s, c + kr * s, c + kr * s + 8 * s], fill=150)
+        cv.paste((6, 4, 20, 255), (0, 0), sh.filter(ImageFilter.GaussianBlur(7 * s)))
+        d = ImageDraw.Draw(cv)
+        d.ellipse([c - kr * s - 6 * s, c - kr * s - 6 * s, c + kr * s + 6 * s, c + kr * s + 6 * s], fill=INK + (255,))
+        km = Image.new('L', (n, n), 0)
+        ImageDraw.Draw(km).ellipse([c - kr * s, c - kr * s, c + kr * s, c + kr * s], fill=255)
+        cv.paste(_vgrad((n, n), [(0, (255, 255, 255)), (1, (214, 218, 236))], c - kr * s, c + kr * s), (0, 0), km)
+        d.ellipse([c - kr * 0.55 * s, c - kr * 0.72 * s, c - kr * 0.05 * s, c - kr * 0.3 * s], fill=(255, 255, 255, 255))
+        return cv.reduce(SS)
+    return _ncache('slknob', round(ks, 4), calc, 8)
+
+
 def _slider_sprite(width, ks, value, kdx):
     def calc():
         base, anc, m = _slider_base(width, ks)
         W, H, tx0, tx1, th, kr = _slider_geom(width)
-        SS = 2
-        s = ks * SS
-        cv = Image.new('RGBA', (base.width * SS, base.height * SS), (0, 0, 0, 0))
-        d = ImageDraw.Draw(cv)
-        P = lambda v: (m + v) * s
-        cy = P(H / 2)
         v = _clamp(value)
         kx = tx0 + kr * 0.35 + (tx1 - tx0 - kr * 0.7) * v + kdx
         kx = min(max(kx, tx0 + 6), tx1 - 6)
-        # fill: warm white -> sunny yellow, brighter the higher the value
-        if kx - tx0 > 2:
-            fm = Image.new('L', cv.size, 0)
-            ImageDraw.Draw(fm).rounded_rectangle([P(tx0), cy - th / 2 * s, P(kx), cy + th / 2 * s], th / 2 * s,
-                                                 fill=255)
-            hot = _mix((214, 200, 150), (255, 228, 70), v)
-            cv.paste(_vgrad(cv.size, [(0, (255, 255, 250)), (0.5, _lighter(hot, 0.35)), (1, hot)],
-                            cy - th / 2 * s, cy + th / 2 * s), (0, 0), fm)
-            gm = Image.new('L', cv.size, 0)
-            ImageDraw.Draw(gm).rounded_rectangle([P(tx0) + 12 * s, cy - th / 2 * s + 6 * s, max(P(tx0) + 13 * s,
-                                                  P(kx) - 12 * s), cy - th / 2 * s + 13 * s], 4 * s, fill=170)
-            cv.paste((255, 255, 255, 255), (0, 0), gm)
-        # knob with a soft shadow
-        kxp = P(kx)
-        sh = Image.new('L', cv.size, 0)
-        ImageDraw.Draw(sh).ellipse([kxp - kr * s, cy - kr * s + 8 * s, kxp + kr * s, cy + kr * s + 8 * s], fill=150)
-        sh = sh.filter(ImageFilter.GaussianBlur(7 * s))
-        cv.paste((6, 4, 20, 255), (0, 0), sh)
-        d.ellipse([kxp - kr * s - 6 * s, cy - kr * s - 6 * s, kxp + kr * s + 6 * s, cy + kr * s + 6 * s],
-                  fill=INK + (255,))
-        km = Image.new('L', cv.size, 0)
-        ImageDraw.Draw(km).ellipse([kxp - kr * s, cy - kr * s, kxp + kr * s, cy + kr * s], fill=255)
-        cv.paste(_vgrad(cv.size, [(0, (255, 255, 255)), (1, (214, 218, 236))], cy - kr * s, cy + kr * s), (0, 0), km)
-        d.ellipse([kxp - kr * 0.55 * s, cy - kr * 0.72 * s, kxp - kr * 0.05 * s, cy - kr * 0.3 * s],
-                  fill=(255, 255, 255, 255))
         out = base.copy()
-        out.alpha_composite(cv.reduce(SS))
+        cy = (m + H / 2) * ks
+        fw = int(round((kx - tx0) * ks))
+        if fw > 2:
+            fill = _slider_fill(width, ks, int(round(v * 20)))
+            fw = min(fw, fill.width)
+            strip = fill.crop((0, 0, fw, fill.height))
+            out.alpha_composite(strip, (int(round((m + tx0) * ks)), int(round(cy - fill.height / 2.0))))
+        kn = _slider_knob(ks)
+        out.alpha_composite(kn, (int(round((m + kx) * ks - kn.width / 2.0)), int(round(cy - kn.height / 2.0))))
         return out, anc
     return _ncache('slider', (width, round(ks, 4), round(value, 3), round(kdx, 1)), calc, 40)
 
@@ -3552,6 +3570,9 @@ def _draw_bigpct(img, o, k):
     if low:
         q = max(0.0, math.sin(2 * math.pi * 4.2 * t)) ** 2
         q = round(q * 3) / 3.0
+    if low:
+        for qq in (0.0, 1 / 3.0, 2 / 3.0, 1.0):          # warm all flash states on the first draw
+            _bigpct_sprite(pct, qq, k * scale)
     spr, anc = _bigpct_sprite(pct, q, k * scale)
     dx = dy = rot = 0.0
     if low:
@@ -3562,7 +3583,7 @@ def _draw_bigpct(img, o, k):
     sc = _pop(t, 0.32, 2.8, 0.0) * (1.0 + (0.035 * q if t > 0.32 else 0.0))
     if sc <= 0.03:
         return img
-    s2, (ax, ay) = _tr_cached('bigtr', (pct, q, round(k * scale, 4)), spr, anc, sc, rot, 40) \
+    s2, (ax, ay) = _tr_cached('bigtr', (pct, q, round(k * scale, 4)), spr, anc, sc, rot, 64) \
         if t >= 0.32 else _transform(spr, anc, round(sc, 3), rot)
     return _blit(img, s2, (cx + dx * scale) * k - ax, (cy + dy * scale) * k - ay, clip,
                  o.get('alpha', 1.0) * _clamp(t / 0.04))

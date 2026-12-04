@@ -436,7 +436,7 @@ def _torch_specs():
         add((DOOR_X + lx, y0 + ly, DOOR_Z + 0.35), _dir(dy, dp), 698, k, lod=3, beam=(12.0 if k == 2 else 0.0),
             halo=True)
     # --- loose torches scattered on the slab + lawn (cheap)
-    for k in range(46):
+    for k in range(34):
         r = _rng(700, k)
         x = float(r.uniform(-7.6, 7.6))
         z = float(r.uniform(-18.6, -7.4))
@@ -779,9 +779,9 @@ COUNTER_Y = 2.8                                     # counter top surface
 CNT_X0, CNT_X1, CNT_Z0, CNT_Z1 = -8.0, 8.0, -3.6, -1.4
 WIN_X0, WIN_X1, WIN_Y0, WIN_Y1 = -7.2, 3.2, 3.4, 11.6
 POUR_STAND = (0.0, 0.0, -4.3)
-MUG = (3.6, COUNTER_Y, -2.75)
-MUG_H = 1.05
-SPOUT = (MUG[0], COUNTER_Y + MUG_H + 1.2, MUG[2])
+MUG = (3.73, COUNTER_Y, -2.81)
+MUG_H = 0.9                                         # == props2 'mug' height
+SPOUT = (3.727, 4.924, -2.806)                      # props2 coffee_pot spout tip in the pour pose (gap 1.22)
 CLOCK = (11.4, 9.0, RZ0 + 0.45)
 CLOCK_R = 1.25
 SEAT_Y = 2.1
@@ -1184,7 +1184,8 @@ CAFE = {
     'mug': MUG,
     'mug_rim': (MUG[0], COUNTER_Y + MUG_H, MUG[2]),
     'spout': SPOUT,
-    'pot_hold': (2.35, 4.9, -3.0),
+    'pot_hold': (2.345, 4.978, -3.048),
+    'pot_rot': (30.0, 0.0, -40.0),
     'walk_a': (-12.0, 0.0, -8.4),
     'walk_b': (12.0, 0.0, -8.4),
     'walk_front_a': (12.0, 0.0, 1.2),
@@ -1193,7 +1194,7 @@ CAFE = {
     'customer_b': (-6.4, 0.0, 0.2),
     'seat_y': SEAT_Y,
     'fly': (-3.5, 7.8, 1.5),
-    'nose': (0.0, 4.55, -3.62),
+    'nose': (0.29, 4.4, -3.59),
     'clock': CLOCK,
     'clock_r': CLOCK_R,
     'window_center': ((WIN_X0 + WIN_X1) / 2, (WIN_Y0 + WIN_Y1) / 2, RZ0),
@@ -1204,7 +1205,7 @@ CAFE = {
 }
 CAFE['yaw'] = {'pour_stand': 0.0, 'walk_a': 90.0, 'walk_b': 90.0, 'walk_front_a': -90.0, 'walk_front_b': -90.0,
                'customer_a': 0.0, 'customer_b': 200.0}
-POUR_POSE = {'pos': POUR_STAND, 'yaw': 0.0, 'arm_r': (125, 28), 'arm_l': (6, 4), 'head_pitch': 12,
+POUR_POSE = {'pos': POUR_STAND, 'yaw': 0.0, 'arm_r': (128, 28), 'arm_l': (6, 4), 'head_pitch': 12,
              'head_yaw': 22, 'face': 'bored', 'blink': 0.5}
 
 CAFE_CAMS = {
@@ -1215,7 +1216,7 @@ CAFE_CAMS = {
     'walk_side': {'pos': (-6.0, 5.6, 9.5), 'target': (0.0, 4.8, -6.0), 'fov': 48},
 }
 # battery-sun pixel spot per camera that lands inside the window (use set_phone.aim_dir(cam, *px))
-CAFE['sun_px'] = {'pour_medium': (330, 330), 'stream_close': (420, 300), 'wide': (760, 560),
+CAFE['sun_px'] = {'pour_medium': (330, 410), 'stream_close': (420, 300), 'wide': (760, 560),
                   'walk_side': (300, 340)}
 
 

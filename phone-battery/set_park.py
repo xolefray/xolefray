@@ -49,6 +49,7 @@ STATUE RECIPE (style 'statue' by CAST; any style for tests)
     pose = A.hoist_overhead({'pos': PARK['statue_feet'], 'yaw': 0, 'scale': 1.3, 'face': 'smile_big'})
     pose.update(arm_l=(178, -14), arm_r=(178, -14))    # fists 2.77 apart, at y ~10.67 (feet y 3.2)
     items += A.avatar_items('statue', pose) + trophy_on_fists('statue', pose, pct=100, glow=1.0)
+    (arms (178, -14): fists rest on the hair sides, the 3.3-long trophy spans both fists, top ~12.9.)
     The cloth (unveil 0) is sized for scale 1.3 with arms raised straight up/outward (<= 3.4 either side of
     the centre, top of the battery <= 10.3 above the pedestal top).
 UNVEIL TIMING (unveil u 0..1, map it to ~0.5-0.7 s of screen time): 0-0.12 tug (cloth squashes, leans),
@@ -78,7 +79,8 @@ LAYOUT
     (TILT['houses']). Lawns z -24..0.5 from x -22 to +60 (static: lawns, trees, fences stay put).
     LAKE at the low end on the house side: centre (-44, 0, -12), about 44 (X) x 34 (Z), shore at x ~ -22.
     PARK at the low end on the near side of the road: trees x -86..-56, z 2..34, a bench; 'car_rest' among them.
-    'milo_post': a sturdy lamp post on the near sidewalk at (TILT['milo_post']) (static, planted).
+    'milo_post': a sturdy lamp post (10.6 tall, lantern on top) planted on the near-side verge lawn at
+    TILT['milo_post'] = (-5, 0, 27), close to the hero camera (static: it never moves).
     Near side (z 13.5..30): lawn strip, low hedge, a couple of trees far from the post.
 SLIDE (slide 0..1): each house waits until its own start (staggered, the one nearest the lake first), then
     accelerates along -X as a rigid toy block (small yaw skid wobble, a few degrees of forward tip), reaches the
