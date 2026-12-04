@@ -1011,9 +1011,9 @@ def _look_alert(t, sd, center, radius):
     sky['stars'] = 0.0
     sky['glow'] = _glow(sd, (255, 140, 140), 12.0, 0.35 + 0.25 * p)
     light = {'dir': (-0.4, -1.0, -0.5), 'ambient': 0.62, 'key': 0.42,
-             'color': _mix((255, 236, 226), (255, 160, 150), 0.55 * p),
-             'ambient_color': _mix((240, 236, 246), (255, 214, 214), 0.5 * p)}
-    post = {'bloom': 0.18, 'vignette': 0.14 + 0.10 * p, 'grade': _mix((255, 250, 248), (255, 222, 222), p),
+             'color': _mix((255, 240, 232), (255, 170, 160), 0.35 * p),
+             'ambient_color': _mix((240, 238, 246), (255, 222, 222), 0.3 * p)}
+    post = {'bloom': 0.18, 'vignette': 0.14 + 0.10 * p, 'grade': _mix((255, 252, 250), (255, 232, 232), p),
             'saturation': 1.08}
     fog = {'color': sky['horizon'], 'start': 120.0, 'end': 600.0, 'max': 0.45}
     return {'sky': sky, 'light': light, 'post': post, 'fog': fog, 'shadows': _shadows(0.36, center, radius)}
@@ -1021,9 +1021,9 @@ def _look_alert(t, sd, center, radius):
 
 def _look_dusk(pct, sd, center, radius):
     k = _clamp((14 - pct) / 8.0)          # 0 at 14 .. 1 at 6
-    sky = {'top': _mix((74, 60, 150), (34, 30, 92), k), 'horizon': _mix((255, 146, 96), (170, 90, 110), k),
-           'bottom': _mix((236, 132, 110), (120, 80, 110), k), 'stars': 0.08 + 0.15 * k,
-           'glow': _glow(sd, (255, 150, 120), 14.0, 0.45 - 0.15 * k)}
+    sky = {'top': _mix((58, 58, 150), (30, 30, 90), k), 'horizon': _mix((255, 168, 88), (190, 100, 96), k),
+           'bottom': _mix((240, 150, 100), (130, 84, 100), k), 'stars': 0.10 + 0.18 * k,
+           'glow': _glow(sd, (255, 176, 96), 14.0, 0.40 - 0.15 * k)}
     light = {'dir': (-0.45, -0.8, -0.6), 'ambient': 0.60 - 0.08 * k, 'key': 0.42 - 0.10 * k,
              'color': _mix((255, 186, 130), (230, 170, 170), k), 'ambient_color': _mix((236, 212, 236), (196, 196, 240), k)}
     post = {'bloom': 0.24, 'vignette': 0.18 + 0.12 * k, 'grade': _mix((255, 238, 228), (222, 216, 240), k),
@@ -1037,7 +1037,7 @@ def _look_dim(sd, center, radius):
            'glow': _glow(sd, (255, 110, 110), 10.0, 0.25)}
     light = {'dir': (-0.4, -1.0, -0.55), 'ambient': 0.56, 'key': 0.30,
              'color': (196, 206, 255), 'ambient_color': (176, 190, 238)}
-    post = {'bloom': 0.26, 'vignette': 0.32, 'grade': (206, 212, 240), 'saturation': 0.92}
+    post = {'bloom': 0.26, 'vignette': 0.36, 'grade': (160, 168, 210), 'saturation': 0.88}
     fog = {'color': sky['horizon'], 'start': 120.0, 'end': 600.0, 'max': 0.5}
     return {'sky': sky, 'light': light, 'post': post, 'fog': fog, 'shadows': _shadows(0.26, center, radius)}
 

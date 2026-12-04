@@ -8,8 +8,8 @@ _R = {}
 def R(w=540, h=960):
     if (w, h) not in _R: _R[(w, h)] = Renderer(w, h)
     return _R[(w, h)]
-HOOK = {'pos': (5.0, 2.0, 19.5), 'target': (1.6, 7.6, -6.0), 'fov': 50}
-def street(night=False, cast=(('milo', (3.6, 0, 9.0), -8, None), ('grandma', (-0.6, 0, 7.4), 20, None))):
+HOOK = {'pos': (4.5, 2.2, 20.0), 'target': (1.4, 7.8, -6.0), 'fov': 50}
+def street(night=False, cast=(('milo', (3.4, 0.08, 2.0), -10, None), ('grandma', (-1.2, 0.08, 1.6), 18, None))):
     items = list(T.town_items(time='night' if night else 'day')) + list(world.town_sky(mansion=False))
     for st, pos, yaw, face in cast:
         p = {'pos': pos, 'yaw': yaw}

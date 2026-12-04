@@ -650,8 +650,8 @@ def _park_landscape(out):
     for i, (x, z, s) in enumerate(far):
         blocky_tree(out, x, z, s=s, seed=23, idx=40 + i, cheap=True)
     # flower borders along the paths
-    Y.flower_bed(out, -5.0, 16.0, 6.0, 1.4, seed=29, idx=0, yaw=90, rows=1)
-    Y.flower_bed(out, 5.2, 18.0, 6.0, 1.4, seed=29, idx=1, yaw=90, rows=1)
+    Y.flower_bed(out, -7.5, 24.0, 6.0, 1.4, seed=29, idx=0, yaw=90, rows=1)
+    Y.flower_bed(out, 7.0, 26.0, 6.0, 1.4, seed=29, idx=1, yaw=90, rows=1)
     Y.flower_bed(out, -20.0, -1.2, 6.0, 1.4, seed=29, idx=2, yaw=75, rows=2)
     Y.flower_bed(out, 16.0, -2.0, 5.0, 1.4, seed=29, idx=3, yaw=-55, rows=2)
     # lamp posts (town style) + bunting between the two back ones
@@ -758,8 +758,8 @@ def cloth_items(unveil, t=0.0):
 def _crowd():
     pts, yaws, ycam = [], [], []
     cam = (6.0, 0.0, 44.0)
-    angs = [-112, -96, -80, -64, -50, -36, 36, 50, 64, 80, 96, 112, -128, 128]
-    rad = [12.6, 13.8, 12.4, 13.4, 12.0, 13.2, 13.2, 12.0, 13.4, 12.4, 13.8, 12.6, 15.0, 15.0]
+    angs = [-132, -117, -102, -88, -74, -62, 62, 74, 88, 102, 117, 132, -148, 148]
+    rad = [12.6, 13.8, 12.4, 13.4, 12.2, 13.2, 13.2, 12.2, 13.4, 12.4, 13.8, 12.6, 14.0, 14.0]
     for i, (a, r) in enumerate(zip(angs, rad)):
         rng = _rng(77, i)
         j = rng.uniform(-0.6, 0.6, 2)

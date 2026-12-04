@@ -349,7 +349,7 @@ def _draw_pill(img, o, k):
     cx, cy = o.get('xy', (520, 300))
     clip = o.get('clip_band', True)
     cy = _band_push(cy, PILL_H / 2 * scale + 8, PILL_H / 2 * scale + 26, clip)
-    sc = _pop(t, 0.30, 3.0, 0.0)
+    sc = _pop(t, 0.30, 1.8, 0.0)
     if sc <= 0.03:
         return img
     rot = 5.0 * math.exp(-6.5 * t) * math.sin(2 * math.pi * 3.0 * t) if t < 0.8 else 0.0
@@ -534,7 +534,10 @@ def _scope_ring(r, k):
         ImageDraw.Draw(inside).ellipse(E(r * s), fill=255)
         cv.paste((8, 12, 34, 255), (0, 0), ImageChops.multiply(vg.point(lambda v: int(v * 0.85)), inside))
         # brass ring
-        d.ellipse(E((r + ring + 6) * s), fill=INK + (255,))
+        om = Image.new('L', (n, n), 0)
+        ImageDraw.Draw(om).ellipse(E((r + ring + 6) * s), fill=255)
+        ImageDraw.Draw(om).ellipse(E((r - 3) * s), fill=0)
+        cv.paste(INK + (255,), (0, 0), om)
         am = Image.new('L', (n, n), 0)
         ImageDraw.Draw(am).ellipse(E((r + ring) * s), fill=255)
         ImageDraw.Draw(am).ellipse(E(r * s), fill=0)
@@ -688,7 +691,7 @@ def _bezel_paint(img, kk, k):
     for patch, x, y in ((tl, ox0, oy0), (tr, ox1 - P, oy0), (bl, ox0, oy1 - P), (br, ox1 - P, oy1 - P)):
         if x < W and y < H and x + P > 0 and y + P > 0:
             img.paste(patch, (x, y), patch)
-    rp = max(2, int(round(10 * sk)))
+    rp = max(2, int(round(13 * sk)))
     dot = _camdot(rp)
     img.paste(dot, (int(round(cx - dot.width / 2.0)), int(round(oy0 + th / 2.0 - dot.height / 2.0))), dot)
     return img
@@ -761,18 +764,25 @@ def _spinner_sprite(size, color, step, n, ks):
         rmax = 0.125 * size
         Rr = R - rmax
         ow = max(2.0, 0.042 * size)
-        for i in range(n):
+        # faint dark track ring so the empty slots still read on any background
+        tr = Rr * s
+        d.ellipse([c - tr - rmax * 0.55 * s, c - tr - rmax * 0.55 * s, c + tr + rmax * 0.55 * s,
+                   c + tr + rmax * 0.55 * s], outline=(10, 8, 30, 90), width=max(1, int(rmax * 1.1 * s)))
+        for i in sorted(range(n), key=lambda j: -((step - j) % n)):      # tail first, head on top
             age = (step - i) % n
             u = age / float(n - 1)
             a = 2 * math.pi * i / n - math.pi / 2
             px, py = c + Rr * s * math.cos(a), c + Rr * s * math.sin(a)
-            rr = rmax * (1.0 - 0.5 * u) * s
-            col = _mix(_lighter(color, 0.35), _darker(color, 0.25), u) if age else _lighter(color, 0.55)
-            d.ellipse([px - rr - ow * s, py - rr - ow * s, px + rr + ow * s, py + rr + ow * s], fill=INK + (255,))
-            d.ellipse([px - rr, py - rr, px + rr, py + rr], fill=col + (255,))
-            if rr > 3 * s:
+            rr = rmax * (1.12 - 0.72 * u) * s
+            if age >= int(0.75 * n):
+                continue                                                  # gap behind the tail
+            col = _lighter(color, 0.6) if age == 0 else _mix(color, _darker(color, 0.35), u)
+            al = int(255 * (1.0 - 0.55 * u))
+            d.ellipse([px - rr - ow * s, py - rr - ow * s, px + rr + ow * s, py + rr + ow * s], fill=INK + (al,))
+            d.ellipse([px - rr, py - rr, px + rr, py + rr], fill=col + (al,))
+            if rr > 3 * s and age < 3:
                 d.ellipse([px - rr * 0.55, py - rr * 0.6, px - rr * 0.05, py - rr * 0.15],
-                          fill=(255, 255, 255, 255 if age == 0 else 150))
+                          fill=(255, 255, 255, 255))
         lay = lay.reduce(SS)
         out = Image.new('RGBA', lay.size, (0, 0, 0, 0))
         sh = Image.new('L', lay.size, 0)
@@ -1189,8 +1199,8 @@ def _eye_pair_sprite(px, blink, lx, ly):
             d.ellipse([ex - rx - 0.05 * h, cy - ryo - 0.05 * h, ex + rx + 0.05 * h, cy + ryo + 0.05 * h],
                       fill=(20, 24, 60, 255))
             d.ellipse([ex - rx, cy - ryo, ex + rx, cy + ryo], fill=(244, 247, 255, 255))
-            pr = 0.19 * h
-            ppx = ex + lx * 0.13 * h
+            pr = 0.225 * h
+            ppx = ex + lx * 0.11 * h
             ppy = cy + ly * 0.16 * h * open_ + 0.06 * h
             top, bot = cy - ryo + 0.02 * h, cy + ryo - 0.02 * h
             y0, y1 = max(top, ppy - pr), min(bot, ppy + pr)
