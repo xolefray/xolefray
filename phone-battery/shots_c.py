@@ -131,10 +131,11 @@ def measure(key, cam, items, **kw):
 
 # ====================================================================== S09
 # Town wide (one locked camera for evening / night / morning)
-S09_CAM = {'pos': (2.0, 13.0, 33.0), 'target': (0.0, 6.5, -14.0), 'fov': 50}
+S09_CAM = {'pos': (-20.0, 12.0, 20.5), 'target': (6.0, 8.6, -4.0), 'fov': 50}
 # citizens walking home along the street (x0, z, dir, style idx, speed, seed)
-S09_PEOPLE = [(-9.0, 5.2, 1, 0, 1.25, 0.0), (8.5, 6.6, -1, 2, 1.1, 0.7), (-3.4, 9.4, 1, 4, 1.0, 1.3),
-              (11.0, 9.0, -1, 5, 1.35, 2.1), (-14.0, 7.6, 1, 6, 1.2, 0.4)]
+# (x at s09_black, z, walk dir, citizen idx, speed, phase): they stop where the dark catches them
+S09_PEOPLE = [(-6.6, 3.4, 1, 0, 1.0, 0.0), (-3.0, 4.2, -1, 2, 0.9, 0.7), (1.8, 4.8, 1, 4, 0.8, 1.3),
+              (-5.6, 7.4, -1, 5, 1.1, 2.1), (-0.8, 7.2, 1, 6, 0.9, 0.4)]
 
 
 def _s09_people(g, phase):
@@ -143,7 +144,7 @@ def _s09_people(g, phase):
     tw = min(g, CUE['s09_black']) - CUT['S09'][0]
     for i, (x0, z, sgn, si, v, ph) in enumerate(S09_PEOPLE):
         st = cast.CITIZENS[si]
-        x = x0 + sgn * v * tw
+        x = x0 + sgn * v * (tw - (CUE['s09_black'] - CUT['S09'][0]))
         yaw = 90 * sgn
         if phase == 'day':
             pz = A.walk({'pos': (x, 0.0, z), 'yaw': yaw, 'face': 'bored' if i % 2 else 'neutral',
@@ -168,20 +169,20 @@ def _s09_town(t, g):
     cam = dict(S09_CAM)
     # slow push over the whole setup
     k = (g - CUT['S09'][0]) / (CUE['s09_b3'] - CUT['S09'][0])
-    cam['pos'] = lerp(S09_CAM['pos'], add(S09_CAM['pos'], (-0.6, -0.3, -2.0)), smooth(k))
+    cam['pos'] = lerp(S09_CAM['pos'], add(S09_CAM['pos'], (2.0, -0.6, -1.6)), smooth(k))
     if g >= gm:
         cam = bump(cam, g - gm, amp=0.22, dur=0.3)
     phase = 'day' if g < gb else 'night' if g < gm else 'morning'
     people = _s09_people(g, phase)
-    items = town('night' if phase == 'night' else 'day')
+    items = town('night' if phase == 'night' else 'day', layers=(1, 2))
     for st, pz in people:
         items += A.avatar_items(st, pz)
     ov = []
     if phase == 'day':
-        s_it, d, box = sun(cam, 8, g, at=(540, 320), px=420)
+        s_it, d, box = sun(cam, 8, g, at=(540, 290), px=420)
         look = SP.phone_look(8, g, 'dusk', center=(0, 0, 6), sun_dir=d)
     elif phase == 'night':
-        s_it, d, box = sun(cam, 0, g, at=(330, 320), px=360, state='asleep')
+        s_it, d, box = sun(cam, 0, g, at=(320, 290), px=360, state='asleep')
         look = SP.phone_look(0, g, 'off', center=(0, 0, 6), sun_dir=d)
         pairs = []
         for i, (st, pz) in enumerate(people):
@@ -189,10 +190,10 @@ def _s09_town(t, g):
             pairs.append((x, y, max(26, round(h * 0.5)), 90 + i))
         tn = g - gb
         ov.append({'kind': 'eyes', 't': tn, 'pairs': pairs})
-        ov.append({'kind': 'timelapse', 'xy': (735, 330), 't': tn, 'hours': 8,
+        ov.append({'kind': 'timelapse', 'xy': (735, 300), 't': tn, 'hours': 8,
                    'k': smooth((g - gb - 0.25) / (gm - gb - 0.45))})
     else:
-        s_it, d, box = sun(cam, 100, g, at=(540, 320), px=430, state='charging', prev=0, since=g - gm)
+        s_it, d, box = sun(cam, 100, g, at=(540, 290), px=430, state='charging', prev=0, since=g - gm)
         look = SP.phone_look(100, g, 'charge', center=(0, 0, 6), sun_dir=d)
         ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 960), 't': (g - gm) * 1.6, 'color': 'white'})
     items += s_it
@@ -249,8 +250,8 @@ def _s10_near(t, g):
 
 
 YARD = T.TOWN['milo_yard']
-S10_TABLE = (YARD[0], 0.0, YARD[2] + 1.0)
-S10_CAM = {'pos': (YARD[0] + 0.6, 3.4, 13.5), 'target': (YARD[0], 7.0, YARD[2]), 'fov': 42}
+S10_TABLE = (YARD[0], 0.0, -1.2)
+S10_CAM = {'pos': (YARD[0] + 0.4, 2.4, 15.5), 'target': (YARD[0], 8.0, -8.0), 'fov': 40}
 
 
 def _s10_party(t, g):
@@ -270,7 +271,7 @@ def _s10_party(t, g):
     items += P.prop('party_hat', m=P.on_head('milo', milo), tilt=-8)
     blow = 1.0 - 0.75 * dk if after else 0.75 + 0.25 * math.sin(2 * math.pi * 1.5 * (g - CUE['s10_b2']))
     items += P.prop('party_horn', m=P.at_mouth('milo', milo), blow=blow, scale=1.3)
-    guests = [('cit1', (tx - 4.2, 0.0, tz - 1.2), 28, 0.3), ('cit5', (tx + 4.2, 0.0, tz - 1.0), -28, 1.1),
+    guests = [('cit1', (tx - 3.3, 0.0, tz - 1.3), 22, 0.3), ('cit5', (tx + 3.3, 0.0, tz - 1.1), -22, 1.1),
               ('grandma', (tx - 2.6, 0.0, tz + 2.4), 150, 2.0)]
     faces = {}
     for i, (st, pos, yaw, ph) in enumerate(guests):
@@ -298,41 +299,45 @@ def _s10_party(t, g):
     return {'cam': cam, 'items': items, **look}
 
 
-S10_TEL = (YARD[0] + 5.5, 0.0, YARD[2] + 3.0)
-S10_TEL_PITCH = 40.0
+S10_TEL = (9.0, 0.0, -2.5)           # brass telescope on Milo's lawn, aimed at the sun (toward -Z, 50 deg up)
+S10_TEL_PITCH = 50.0
+TUBE = dir_ang(0.0, S10_TEL_PITCH)      # world direction the telescope looks = where the battery sun sits
+EYE = P2.telescope_eye(pos=S10_TEL, rot=(180, 0, 0), pitch=S10_TEL_PITCH)
+S10_SCOPE_CAM = {'pos': (S10_TEL[0] + 6.5, 2.2, S10_TEL[2] + 8.5), 'target': (S10_TEL[0] - 1.5, 9.0, S10_TEL[2] - 5.0),
+                 'fov': 46}
 
 
-def _s10_scope_set(g, lean):
+def _s10_scope_set(g, lean, face=None):
     tp = S10_TEL
     tel = P2.prop2('telescope', pos=tp, rot=(180, 0, 0), pitch=S10_TEL_PITCH)
     # telescope faces -Z (yaw 180): Milo stands on its +Z side facing -Z
-    stand = {'pos': (tp[0], 0.0, tp[2] + lerp(3.4, 2.7, lean)), 'yaw': 180, 'bend': 26 * lean,
-             'head_pitch': lerp(-10, -28, lean), 'arm_r': (lerp(10, 95, lean), 6), 'arm_l': (lerp(10, 80, lean), -14),
-             'face': 'squint' if lean > 0.5 else 'determined'}
+    stand = {'pos': (tp[0], 0.0, tp[2] + lerp(3.3, 2.7, clamp(lean))), 'yaw': 180, 'bend': 26 * lean,
+             'head_pitch': lerp(-34, -28, lean), 'arm_r': (lerp(60, 95, lean), lerp(-10, 6, lean)),
+             'arm_l': (lerp(8, 80, lean), -14), 'face': face or ('squint' if lean > 0.5 else 'determined'),
+             'blink': blink_at(g, 2.8, 0.9) if lean < 0.5 else 0.0}
     return tel, stand
 
 
 def _s10_scope(t, g):
     gs = CUE['s10_scope']
-    lean = overshoot((g - (gs - 0.12)) / 0.25)
+    lean = overshoot((g - (gs - 0.1)) / 0.28)
     tel, mp = _s10_scope_set(g, lean)
-    eye = P2.telescope_eye(pos=S10_TEL, rot=(180, 0, 0), pitch=S10_TEL_PITCH)
-    tube = dir_ang(0, S10_TEL_PITCH)
-    cam0 = {'pos': (S10_TEL[0] + 7.0, 3.6, S10_TEL[2] + 9.0), 'target': (S10_TEL[0] - 0.5, 8.5, S10_TEL[2] - 6.0),
-            'fov': 46}
-    # push along the tube toward the sky after the click
-    pk = smooth((g - gs - 0.25) / (CUT['S10'][1] - gs - 0.25))
-    end_pos = add(eye, (0.0, 1.0, 1.5))
-    end_tgt = add(eye, tuple(60 * c for c in tube))
-    cam = {'pos': lerp(cam0['pos'], end_pos, ease_in(pk) * 0.85), 'target': lerp(cam0['target'], end_tgt, pk),
-           'fov': lerp(46, 24, ease_in(pk))}
+    cam0 = S10_SCOPE_CAM
+    # after the click: push along the tube toward the sky; ends looking up the tube with the sun on the scope centre
+    pk = smooth((g - gs - 0.3) / (CUT['S10'][1] - gs - 0.3))
+    pe = ease_in(pk)
+    end_pos = add(EYE, (0.9, 1.3, 0.4))
+    end_tgt = add(end_pos, tuple(80 * c for c in dir_ang(0.0, S10_TEL_PITCH + 1.9)))
+    cam = {'pos': lerp(cam0['pos'], end_pos, pe), 'target': lerp(cam0['target'], end_tgt, smooth(pk)),
+           'fov': lerp(46, 20, pe)}
+    if g >= gs:
+        cam = bump(cam, g - gs, amp=0.06, dur=0.15, freq=18)
     items = town() + tel + A.avatar_items('milo', mp)
-    d = unit(tube)
-    s_it = SP.battery_sun(cam, 12, g, dir=d, size=420 / max(1.0, SP.sun_px(cam0, d, 1.0, 12)[2]))
-    items += s_it
-    box = tuple(round(v) for v in SP.sun_px(cam, d, 420 / max(1.0, SP.sun_px(cam0, d, 1.0, 12)[2]), 12))
-    measure('S10C', cam, items, face=face_px(cam, 'milo', mp), sun=box)
-    return {'cam': cam, 'items': items, **SP.phone_look(12, g, 'dusk', center=S10_TEL, sun_dir=d)}
+    size = 400 / max(1.0, SP.sun_px(cam0, TUBE, 1.0, 12)[2])
+    items += SP.battery_sun(cam, 12, g, dir=TUBE, size=size)
+    box = tuple(round(v) for v in SP.sun_px(cam, TUBE, size, 12))
+    measure('S10C', cam, items, face=face_px(cam, 'milo', mp), sun=box, pk=round(pk, 3))
+    return {'cam': cam, 'items': items, **SP.phone_look(12, g, 'dusk', center=S10_TEL, sun_dir=TUBE)}
 
 
 def s10(t, g):
@@ -345,12 +350,16 @@ def s10(t, g):
 
 # ====================================================================== S11
 SCOPE_XY = (540, 1140)
-S11_POS = add(P2.telescope_eye(pos=S10_TEL, rot=(180, 0, 0), pitch=S10_TEL_PITCH), (0, 0.4, 0))
+S11_POS = add(EYE, (0.9, 1.3, 0.4))
 SUN_YP = (0.0, S10_TEL_PITCH)                   # the battery sun (yaw, pitch) = along the telescope
-CLOCK_YP = (1.5, S10_TEL_PITCH + 9.0)
-WIFI_YP = (12.0, S10_TEL_PITCH + 12.0)
-SIG_YP = (-9.0, S10_TEL_PITCH + 15.0)
-OFF_Y = 1.15                                     # scope centre sits 180 px below frame centre at fov 12
+START_YP = (2.4, S10_TEL_PITCH + 2.4)           # first look: over the battery's top-right edge
+VEIL_YP = (1.8, S10_TEL_PITCH + 5.8)
+CLOCK_YP = (1.5, S10_TEL_PITCH + 9.5)
+WIFI_YP = (13.0, S10_TEL_PITCH + 12.5)
+SIG_YP = (-10.0, S10_TEL_PITCH + 15.5)
+OFF_Y = 1.125                                    # the scope centre sits 180 px below frame centre (fov 12)
+GSIZE = 0.3
+FOV_MIN = 11.0                                   # keep glyphs < 380 px (set_phone texture tier; bigger = slow)
 
 
 def _scope_cam(yaw, pitch, fov=12.0):
@@ -360,46 +369,45 @@ def _scope_cam(yaw, pitch, fov=12.0):
 
 def _path(g):
     """-> (yaw, pitch, fov) of the scope centre."""
-    g1, gc, gw, gb = CUE['s11_b1'], CUE['s11_clock'], CUE['s11_wifi'], CUE['s11_bars']
-    a0 = (SUN_YP[0] - 1.0, SUN_YP[1] + 3.2)
+    gc, gw, gb = CUE['s11_clock'], CUE['s11_wifi'], CUE['s11_bars']
     if g < gc:
         k = smooth((g - CUT['S11'][0]) / (gc - CUT['S11'][0]))
-        y, p = lerp(a0, CLOCK_YP, k)
+        y, p = lerp(START_YP, CLOCK_YP, k)
         return y, p, 12.0
     wdur = 4 * F
-    if g < gw - wdur:
-        u = (g - gc) / 0.18
-        fov = 12.0 * (1 - 0.14 * overshoot(u)) if u < 1.6 else 12.0 * 0.86
-        return CLOCK_YP[0], CLOCK_YP[1], fov
-    if g < gw:
+    if g < gw - wdur:       # focus snap: quick punch 12 -> 11 with overshoot, then hold
+        return CLOCK_YP[0], CLOCK_YP[1], 12.0 - 1.0 * min(1.0, overshoot((g - gc) / 0.2))
+    if g < gw:              # whip
         k = smooth((g - (gw - wdur)) / wdur)
         y, p = lerp(CLOCK_YP, WIFI_YP, k)
-        return y, p, lerp(10.3, 12.0, k)
+        return y, p, 11.0 + 1.0 * math.sin(math.pi * k)
     if g < gb - wdur:
-        return WIFI_YP[0], WIFI_YP[1], 12.0 * (1 - 0.06 * smooth((g - gw) / 0.8))
+        return WIFI_YP[0], WIFI_YP[1], 12.0 - 0.8 * smooth((g - gw) / 0.8)
     if g < gb:
         k = smooth((g - (gb - wdur)) / wdur)
         y, p = lerp(WIFI_YP, SIG_YP, k)
-        return y, p, lerp(11.3, 12.0, k)
-    nb = sum(1 for i in range(1, 5) if g >= CUE[f's11_bar{i}'])
-    last = max([CUE[f's11_bar{i}'] for i in range(1, 5) if g >= CUE[f's11_bar{i}']])
-    fov = 12.0 * (1 - 0.03 * nb) * (1 - 0.03 * math.exp(-(g - last) * 14))
-    return SIG_YP[0], SIG_YP[1], fov
+        return y, p, 11.4 + 0.6 * math.sin(math.pi * k)
+    passed = [CUE[f's11_bar{i}'] for i in range(1, 5) if g >= CUE[f's11_bar{i}']]
+    fov = 12.0 - 0.2 * len(passed) - 0.25 * math.exp(-(g - passed[-1]) * 18)
+    return SIG_YP[0], SIG_YP[1], max(FOV_MIN, fov)
 
 
 EYE_CUT = CUT['S11'][1] - 0.6
 
 
 def _s11_eye(t, g):
-    tel, mp = _s10_scope_set(g, 1.0)
+    tel, mp = _s10_scope_set(g, 1.0, face='shocked')
     te = g - EYE_CUT
-    mp = dict(mp, bend=14, head_pitch=-12, face='shocked', look=(0, 0), pos=add(mp['pos'], (0, 0, 0.6)))
+    # he has jerked back from the eyepiece: upright-ish, eyes huge, staring at the lens
+    mp = dict(mp, bend=6, head_pitch=-10, look=(0, 0), pos=add(mp['pos'], (0, 0, 0.9)), blink=0.0, mouth=0.8,
+              arm_l=(30, 10), arm_r=(60, -4))
     hc = A.head_center('milo', mp)
-    cam = {'pos': add(hc, (2.0, 0.8, -3.4)), 'target': add(hc, (0.0, 0.6, 0.0)), 'fov': 40}
-    cam['fov'] = 40 * (1 - 0.08 * overshoot(te / 0.2))
+    cam = {'pos': add(hc, (1.6, -0.2, -5.6)), 'target': add(hc, (0.2, 1.3, 0.0)), 'fov': 40}
+    cam['fov'] = 40 * (1 - 0.1 * overshoot(te / 0.18))
     items = town() + tel + A.avatar_items('milo', mp)
     measure('S11E', cam, items, face=face_px(cam, 'milo', mp))
-    return {'cam': cam, 'items': items, **SP.phone_look(12, g, 'dusk', center=S10_TEL)}
+    return {'cam': cam, 'items': items, **SP.phone_look(12, g, 'dusk', center=S10_TEL),
+            'overlay': [{'kind': 'fx', 'name': 'shock', 'xy': (540, 1150), 't': te, 'size': 420}]}
 
 
 def s11(t, g):
@@ -411,12 +419,13 @@ def s11(t, g):
     ds = dir_ang(*SUN_YP)
     items += SP.battery_sun(cam, 12, g, dir=ds, size=1.0)
     dc, dw, dg = dir_ang(*CLOCK_YP), dir_ang(*WIFI_YP), dir_ang(*SIG_YP)
-    items += SP.status_icon(cam, 'clock', g, dir=dc, size=0.3, text='5:12')
-    wb = sum(clamp((g - CUE['s11_wifi'] - dt) / 0.08) for dt in (0.12, 0.32, 0.52))
-    items += SP.status_icon(cam, 'wifi', g, dir=dw, size=0.3, bars=wb)
-    sb = sum(clamp((g - CUE[f's11_bar{i}']) / (1.5 * F)) for i in range(1, 5))
-    items += SP.status_icon(cam, 'signal', g, dir=dg, size=0.3, bars=sb)
-    for i, dd in enumerate((dc, dw, dg)):
+    items += SP.status_icon(cam, 'clock', g, dir=dc, size=GSIZE, text='5:12')
+    # whole arcs / bars only (each fractional value is a new 4-6 s texture in set_phone)
+    wb = sum(1 for dt in (0.14, 0.34, 0.54) if g >= CUE['s11_wifi'] + dt)
+    items += SP.status_icon(cam, 'wifi', g, dir=dw, size=GSIZE, bars=wb)
+    sb = sum(1 for i in range(1, 5) if g >= CUE[f's11_bar{i}'])
+    items += SP.status_icon(cam, 'signal', g, dir=dg, size=GSIZE, bars=sb)
+    for i, dd in enumerate((dir_ang(*VEIL_YP), dc, dw, dg)):
         items += SP.veil_items(cam, dd, g, n=4, seed=i)
     measure('S11', cam, items, yp=(round(y, 2), round(p, 2), round(fov, 2)), wb=wb, sb=sb)
     look = SP.phone_look(12, g, 'dusk', sun_dir=ds)

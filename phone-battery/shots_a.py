@@ -559,7 +559,7 @@ def _s03_b1(g):
 
 # b2: breezy lateral truck along the street: dog walker, birds on "birds", a too-happy unison wave on "happy".
 S3_X = 24.0
-S3_ROW = [(st, (S3_X - 3.9 + 2.6 * i, 0.08, -6.0 + 0.5 * (i % 2))) for i, st in enumerate(('cit7', 'cit2', 'cit8', 'cit5'))]
+S3_ROW = [(st, (S3_X - 4.05 + 2.7 * i, 0.08, -6.0)) for i, st in enumerate(('cit7', 'cit2', 'cit8', 'cit5'))]
 
 
 def _s03_cam(g):
@@ -567,7 +567,7 @@ def _s03_cam(g):
     u = (g - t0) / (CUT['S03'][1] - t0)
     k = smooth(clamp(u * 1.35))
     x = lerp(-4.0, S3_X, k)
-    return {'pos': (x, 3.4, 12.8), 'target': (x, 6.3, -6.0), 'fov': 56}
+    return {'pos': (x, 3.4, 10.8), 'target': (x, 6.9, -6.0), 'fov': 60}
 
 
 def _s03_b2(g):
@@ -576,7 +576,7 @@ def _s03_b2(g):
     thap = g - CUE['s03_happy']
     cam = _s03_cam(g)
     if thap >= 0:
-        f = 56 - 3.5 * snap(thap, 4 * F, over=0.15)
+        f = 60 - 3.5 * snap(thap, 4 * F, over=0.15)
         cam = dict(cam, fov=f)
     d = SP.aim_dir(cam, 560, 270)     # a pure truck (same orientation): the sun stays put in frame
     size = 420 / max(1.0, SP.sun_px(cam, d, 1.0, 100)[2])
@@ -710,8 +710,12 @@ def _s04_b2(g):
         if tw >= -0.04:    # recoil from the pop: lean back, arms up
             c = snap(tw + 0.04 - i * 0.05, 4 * F, over=0.15)
             p.update(face='scream' if i == 1 else 'horrified', bend=-8 * c, head_pitch=-24 - 6 * c,
-                     arm_l=(6 + 34 * c, 8 + 52 * c), arm_r=(6 + 34 * c, 8 + 52 * c),
                      lift=0.3 * math.exp(-max(0.0, tw) * 8) * (tw > 0))
+            # only the OUTER arm flies up (an inner arm would cross the middle face from this low angle)
+            if i == 0:
+                p['arm_l'] = (6 + 140 * c, 8 + 40 * c)
+            elif i == 2:
+                p['arm_r'] = (6 + 140 * c, 8 + 40 * c)
         else:
             p['head_yaw'] = 3 * math.sin(g * 9 + i)    # trembling
         items += A.avatar_items(st, p)
@@ -724,21 +728,26 @@ def _s04_b2(g):
 
 
 # b3: half the town runs inside.  Doors (house fronts at z -12; door front face z -11.78).
-DOORS = {'milo': (-3.0, T.RED_DOOR), 'neigh': (14.3, (90, 70, 180)), 'pink': (40.0, (40, 170, 160))}
+# All three slams live on the neighbour's house so one vertical frame holds them:
+# front door (slam1), the ground-floor window's shutters (slam2), the garage roll-up door (slam3).
+DOORS = {'neigh': (14.3, (90, 70, 180)), 'win': (19.1, 'win'), 'garage': (25.0, None)}
 DOOR_Z = -11.72
-SLAM = {'milo': 's04_slam1', 'neigh': 's04_slam2', 'pink': 's04_slam3'}
+SLAM = {'neigh': 's04_slam1', 'win': 's04_slam2', 'garage': 's04_slam3'}
+WIN_Y, WIN_W, WIN_H = 3.8, 2.4, 2.6
+POP_Y = {'neigh': 2.4, 'win': WIN_Y, 'garage': 2.6}
 # runners: style, start (x, z), door, speed (u/s). They vanish into the dark doorway before its slam.
 # (style, start (x, z), door, arrival lead before that door's slam in s)
-RUNNERS = [('cit1', (-1.0, 3.0), 'milo', 0.30), ('cit6', (3.5, 5.5), 'milo', 0.10),
-           ('cit2', (10.0, 4.5), 'neigh', 0.32), ('cit5', (19.5, 6.5), 'neigh', 0.12),
-           ('cit3', (35.0, 4.0), 'pink', 0.36), ('cit7', (47.0, 7.5), 'pink', 0.16)]
-SLOW = ('cit8', (44.0, 2.6), 'pink')
+RUNNERS = [('cit2', (12.0, 0.5), 'neigh', 0.42), ('cit1', (16.5, 2.5), 'neigh', 0.26),
+           ('cit6', (19.0, 3.8), 'neigh', 0.08), ('cit5', (22.0, 3.0), 'garage', 0.62),
+           ('cit3', (27.0, 1.0), 'garage', 0.40), ('cit7', (21.5, 4.2), 'garage', 0.18)]
+SLOW = ('cit8', (28.5, 2.6), 'garage')
+SLOW_X = 23.4      # knocks on the left half of the garage door so the door stays readable
 
 
 def _route(start, door):
     dx = DOORS[door][0]
     a = (start[0], start[1])
-    b = (dx, 1.2)
+    b = (dx, min(1.2, start[1] - 0.6))
     c = (dx, -10.9)
     return a, b, c
 
@@ -766,8 +775,28 @@ def _door_items(door, g, t_open):
     from engine import mat_trs
     x, col = DOORS[door]
     ts = g - CUE[SLAM[door]]
+    if col == 'win':     # shutters: flung open (sticking out toward us), slammed flat on the cue
+        if ts >= 2 * F + 0.5:
+            return []
+        if g < t_open:
+            return []
+        ang = 100.0 * smooth((g - t_open) / 0.15) if ts < 0 else 100.0 * max(0.0, 1 - ts / (2 * F))
+        it = []
+        if ang > 2:
+            it.append({'kind': 'box', 'size': (WIN_W, WIN_H, 0.04), 'bevel': False, 'pos': (x, WIN_Y, -11.66),
+                       'rot': (0, 0, 0), 'color': (34, 22, 44)})
+        for sd in (-1, 1):
+            hinge = (x + sd * WIN_W / 2, WIN_Y, -11.62)
+            M = mat_trs(hinge, (sd * ang, 0, 0)) @ mat_trs((-sd * WIN_W / 4, 0, 0.05))
+            it.append({'kind': 'box', 'size': (WIN_W / 2 - 0.04, WIN_H + 0.2, 0.12), 'm': M, 'color': (40, 160, 172)})
+        return it
     if g < t_open or ts >= 2 * F:
         return []
+    if col is None:      # the garage: a dark gap under the roll-up door that slams down on its cue
+        op = smooth((g - t_open) / 0.2) if ts < 0 else 1 - ts / (2 * F)
+        h = 4.6 * op
+        return [{'kind': 'box', 'size': (6.0, h, 0.05), 'bevel': False, 'pos': (x, h / 2 + 0.02, -11.78),
+                 'rot': (0, 0, 0), 'color': (34, 22, 44)}] if h > 0.05 else []
     if ts < 0:
         ang = 105.0 * snap(g - t_open, 4 * F, over=0.05)
     else:
@@ -783,9 +812,11 @@ def _door_items(door, g, t_open):
 def _s04_b3(g):
     t = g - bt('s04_b3')
     dur = CUT['S04'][1] - bt('s04_b3')
-    k = smooth(t / dur) ** 1.4
-    cam = {'pos': lerp((64.0, 6.0, 4.0), (55.0, 4.6, -1.5), k), 'target': lerp((28.0, 3.0, -11.7), (36.5, 3.6, -11.7), k),
-           'fov': 50}
+    # wide on the whole neighbour house for the three slams, then push in on the garage for the knocker hold
+    k0 = 0.12 * smooth(t / (CUE['s04_slam1'] - bt('s04_b3')))
+    k = k0 + (1 - k0) * smooth((g - CUE['s04_slam2'] - 0.02) / (CUE['s04_slam3'] + 0.3 - CUE['s04_slam2']))
+    cam = {'pos': lerp((19.6, 4.0, 12.5), (23.2, 3.8, 4.0), k), 'target': lerp((19.6, 4.2, -12.0), (23.4, 4.2, -12.0), k),
+           'fov': 66 - 8 * k}
     # urgent handheld + a bump on each slam
     cam = handheld(cam, g * 2.2, 0.09, seed=3.0)
     for i, c in enumerate(('s04_slam1', 's04_slam2', 's04_slam3')):
@@ -799,7 +830,7 @@ def _s04_b3(g):
         ts = g - CUE[SLAM[dname]]
         if 0 <= ts < 0.35:
             x = DOORS[dname][0]
-            px = project(cam, (x, 3.4, DOOR_Z + 0.2))
+            px = project(cam, (x, POP_Y[dname], DOOR_Z + 0.2))
             ov.append({'kind': 'fx', 'name': 'pop', 'xy': (round(px[0]), round(px[1])), 't': ts, 'size': 150})
     # runners
     for i, (st, start, door, lead) in enumerate(RUNNERS):
@@ -808,7 +839,7 @@ def _s04_b3(g):
         x, z, yaw, done = _along(pts, v * max(0.0, t))
         if done or (z < -10.4):
             continue
-        y = 0.5 if z < -9.8 else 0.08
+        y = 0.5 if (z < -9.8 and door == 'neigh') else 0.08
         p = A.run({'pos': (x, y, z), 'yaw': yaw, 'face': 'panic', 'sweat': 1}, t=g + i * 0.13, speed=2.3)
         p['arm_l'] = (p['arm_l'][0] + 40, 30)   # arms flung up in panic
         p['arm_r'] = (p['arm_r'][0] + 40, 30)
@@ -816,21 +847,21 @@ def _s04_b3(g):
         items += A.avatar_items(st, p)
     # the slow one: jogs heavily, reaches the neighbour's door just as it slams, then knocks
     st, start, door = SLOW
-    pts = _route(start, door)
+    pts = (start, (SLOW_X, 1.0), (SLOW_X, -10.55))
     L = _route_len(pts)
     t_arr = CUE['s04_slam3'] + 0.12 - bt('s04_b3')
-    v = (L - 0.2) / t_arr
+    v = L / t_arr
     s = v * max(0.0, t)
-    x, z, yaw, done = _along(pts, min(s, L - 0.2))
+    x, z, yaw, done = _along(pts, min(s, L))
     tk = t - t_arr
     if tk < 0:
-        p = A.run({'pos': (x, 0.5 if z < -9.8 else 0.08, z), 'yaw': yaw, 'face': 'panic', 'sweat': 2},
+        p = A.run({'pos': (x, 0.08, z), 'yaw': yaw, 'face': 'panic', 'sweat': 2},
                   t=g, speed=1.5)
     else:
         # knocking: right fist raps the shut door (3 knocks/s), head turns back to us in despair
         kn = abs(math.sin(2 * math.pi * 1.5 * tk))
         turn = smooth((tk - 0.35) / 0.15)
-        p = {'pos': (x, 0.5, -10.7), 'yaw': 180, 'face': 'panic', 'sweat': 2, 'arm_r': (100 + 22 * kn, -8),
+        p = {'pos': (SLOW_X, 0.08, -10.75), 'yaw': 180, 'face': 'panic', 'sweat': 2, 'arm_r': (100 + 22 * kn, -8),
              'arm_l': (20, 14), 'bend': 4 * kn, 'head_yaw': 0 + 0 * turn}
         if tk < 0.1:
             p['lift'] = 0.0

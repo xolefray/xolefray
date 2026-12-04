@@ -167,8 +167,8 @@ def _s05_neighbor(g, still=False):
 
 def _s05_b1(t, g):
     base = X.FLASH_CAMS['medium']
-    d = sun_dir(base, (540, 340))
-    size = sun_size(base, d, 20, 360)
+    d = sun_dir(base, (540, 392))
+    size = sun_size(base, d, 20, 340)
     tb = g - CUE['s05_b1']
     cam = dict(base)
     cam['fov'] = base['fov'] * (1 - 0.05 * smooth((g - CUT['S05'][0]) / (CUE['s05_b2'] - CUT['S05'][0])))
@@ -367,6 +367,7 @@ def _s06_clock(t, g):
     tb = g - S06_CLOCK_CUT
     cam['fov'] = S06_CLOCK_CAM['fov'] * (1 - 0.04 * smooth(tb / 1.0))
     tl = g - CUE['s06_lunch']
+    cam = punch(cam, tl, amt=0.10, dur=0.14)
     w = ease_out(tl / 0.45) if tl > 0 else 0.0
     hours = 12.5 + 6.0 * w
     pp = _pour_pose(g)
@@ -406,7 +407,7 @@ def s06(t, g):
 GS = T.TOWN['grandma_stand']
 S07_B1_CAM = {'pos': (-19.3, 4.6, -22.6), 'target': (-20.0, 5.2, -30.0), 'fov': 50}
 S07_B2_CAM = {'pos': (-17.0, 3.0, -23.0), 'target': (-19.8, 6.0, -30.0), 'fov': 52}
-S07_B3_CAM = dict(T.CAMS['grandma_low'])
+S07_B3_CAM = dict(T.CAMS['grandma_low'], target=(-19.6, 5.0, -30.0))
 
 
 def _s07_look(g, d):
@@ -533,7 +534,7 @@ def s07(t, g):
 #  sky. Our mayor had to buy them tiny helmets."
 BIRD_SCALE = 3.0
 GY = 0.08
-BIRD_COLS = [None, (120, 200, 255), (255, 140, 170), None, (150, 230, 120), (255, 170, 60)]
+BIRD_COLS = [None, (120, 200, 255), (110, 190, 255), (150, 230, 120), (255, 140, 170), (255, 170, 60)]
 
 
 def _fall_h(T_):
@@ -544,7 +545,7 @@ def _fall_h(T_):
 def _flock():
     """6 birds in 3 height tiers (2 per tier); tier k bonks exactly on s08_bonk<k>."""
     out = []
-    xs = [(-2.2, 1.6), (-1.0, 2.4), (0.6, -2.4)]
+    xs = [(-2.5, 1.3), (-0.9, 2.8), (0.3, -3.7)]
     for k in range(3):
         T_ = CUE['s08_bonk%d' % (k + 1)] - CUE['s08_drop']
         h = _fall_h(T_) + GY
@@ -571,7 +572,7 @@ def _bird_items(tr, b, helmet=False, scale=BIRD_SCALE):
 
 
 S08_B1_CAM = {'pos': (1.0, 2.2, 19.0), 'target': (0.3, 11.0, 0.0), 'fov': 52}
-S08_B2_UP = {'pos': (-0.2, 4.5, 17.0), 'target': (-0.2, 8.2, 1.6), 'fov': 52}
+S08_B2_UP = {'pos': (-0.2, 4.5, 17.0), 'target': (-0.2, 9.2, 1.6), 'fov': 52}
 S08_B2_DOWN = {'pos': (-0.2, 3.8, 19.0), 'target': (-0.2, 4.4, 1.6), 'fov': 46}
 
 
@@ -632,9 +633,10 @@ def _s08_b2(t, g):
     k = smooth((tr - 0.12) / 0.75)
     cam = cam_lerp(S08_B2_UP, S08_B2_DOWN, k)
     tb = g - CUE['s08_b2']
-    if tr < 0:
-        cam['pos'] = add(cam['pos'], (0.5 * smooth(tb / 2.2), 0, 0))
-        cam['target'] = add(cam['target'], (0.5 * smooth(tb / 2.2), 0, 0))
+    dr = smooth(tb / 2.2) * (1 - k)          # slow drift + push on the flock, handed over smoothly to the tilt
+    cam['pos'] = add(cam['pos'], (0.5 * dr, 0, 0))
+    cam['target'] = add(cam['target'], (0.5 * dr, 0, 0))
+    cam['fov'] = cam['fov'] * (1 - 0.06 * dr)
     for j in range(3):
         cam = shake(cam, g - CUE['s08_bonk%d' % (j + 1)], amp=0.05, dur=0.15, seed=j)
     d = sun_dir(S08_B2_UP, (330, 370))

@@ -200,14 +200,16 @@ def _slide(g):
     gs = CUE['s12_splash']
     s1 = TL['splash'][0][1]
     rate = (TL['splash'][1][1] - s1) / (CUE['sfx_s12_splash2'] - gs)
-    g0 = B('s12_b2') - 0.15
+    g0 = B('s12_b2') - 0.45
+    g = g + SLIDE_LEAD          # the toy house visibly meets the water ~0.15 s after its slide value says so
     if g >= gs:
         return s1 + rate * (g - gs)
     u = clamp((g - g0) / (gs - g0))
-    return s1 * u ** 1.6
+    return s1 * u ** 1.3
 
 
 SPLASH_SIZES = (1.4, 0.8, 1.0, 0.7, 0.9)
+SLIDE_LEAD = 0.15
 
 
 def _splashes(g):
@@ -282,7 +284,7 @@ def _s12_b4(t, g):
     return fr(cam, items, look)
 
 
-CAM12_POST = {'pos': (-5.8, 8.4, 46.0), 'target': (-6.0, 8.2, 27.0), 'fov': 42.0, 'roll': 90.0}
+CAM12_POST = {'pos': (-5.8, 7.8, 46.0), 'target': (-6.0, 7.6, 27.0), 'fov': 42.0, 'roll': 90.0}
 
 
 def _s12_b5(t, g):
@@ -474,7 +476,7 @@ def _crowd(g, cam, mode='look', k_up=None, skip=(), faces=None):
              'look': (0.0, 0.0), 'arm_l': (8, 6), 'arm_r': (8, 6)}
         if mode == 'panic':
             p = A.flail(p, t=g + 0.21 * i, speed=1.7 + 0.13 * (i % 3))
-            p['face'] = 'panic' if i % 2 else 'scream'
+            p['face'] = (faces or {}).get(st, 'panic' if i % 2 else 'scream')
         ku = k_up(i) if k_up else 0.0
         if ku:
             p['head_pitch'] = -30.0 * ku
@@ -549,10 +551,13 @@ def _s19_b1(t, g):
     tb = g - B('s19_b1')
     t1 = g - CUE['s19_one']
     cam = dict(CAM18B)
-    cam['fov'] = 48.0 * (1 - (0.16 * pop_in(t1, 3 * F, 0.15) if t1 > 0 else 0.0))
+    cam['fov'] = (46.0 - 2.0 * smooth(tb / 0.95)) * (1 - (0.16 * pop_in(t1, 3 * F, 0.15) if t1 > 0 else 0.0))
+    if t1 > 0:          # punch toward Milo's face, not the sky
+        kp = clamp(pop_in(t1, 3 * F, 0.15))
+        cam['target'] = (cam['target'][0], cam['target'][1] - 1.3 * kp, cam['target'][2])
     cam = shake_cam(cam, g, 0.25 * math.exp(-4 * t1) if t1 > 0 else 0.0, seed=19, freq=13)
-    up = smooth((g - CUE['s19_b1'] - 0.3) / 0.25) * (1 if t1 < 0 else 0)
-    mp = _milo_talk(g, W19, pos=MILO18, face='pinpoint' if t1 >= 0 else 'nervous_smile', arm_l=(12, 8), arm_r=(12, 8))
+    up = 1.0 if t1 < 0 else 1.0 - clamp(pop_in(t1, 3 * F, 0.1))     # still staring up from S18, snap to the lens on 'one'
+    mp = _milo_talk(g, W19, pos=MILO18, face='pinpoint' if t1 >= 0 else 'horrified', arm_l=(12, 8), arm_r=(12, 8))
     mp['yaw'] = _yaw_to(MILO18, cam)
     mp['head_pitch'] = -26 * up
     mp['look'] = (0.0, 0.9 * up)
@@ -561,8 +566,8 @@ def _s19_b1(t, g):
         mp.update(arm_l=(12 + 20 * k, 30 * k), arm_r=(12 + 20 * k, 30 * k), sweat=2.0, blink=0.0)
     s_items, d = sun(cam, 1 if t1 >= 0 else 3, g, at=(540, 290), px=400, dist=20.0, prev=3 if t1 >= 0 else None,
                      since=t1 if t1 >= 0 else None)
-    faces = {st: ('horrified' if t1 >= 0 else 'nervous_smile') for st, _, _ in CROWD}
-    c_items, _ = _crowd(g, cam, k_up=lambda i: up * 0.8 if t1 < 0 else 0.0, faces=faces)
+    faces = {st: ('shocked' if t1 >= 0 else 'horrified') for st, _, _ in CROWD}
+    c_items, _ = _crowd(g, cam, k_up=lambda i: up, faces=faces)
     items = town() + A.avatar_items('milo', mp) + c_items + s_items
     ov = []
     if t1 >= 0:
@@ -732,7 +737,8 @@ def _s19_b3(t, g):
         cam['fov'] = 53.0
     mp = _s19_b3_pose(g, cam, off)
     c_items, heads = _crowd(g if not off else CUE['s19_off'], cam, mode='panic',
-                            skip=('neighbor', 'cit5', 'cit2', 'cit3', 'mayor'))
+                            skip=('neighbor', 'cit5', 'cit2', 'cit3', 'mayor', 'grandma', 'cit4', 'cit1'),
+                            faces={'grocer': 'off', 'cit1': 'off'} if off else None)
     if not off:
         s_items, d = sun(cam, 1, g, at=(540, 290), px=400, dist=14.0)
         items = town() + A.avatar_items('milo', mp) + c_items + s_items
@@ -748,7 +754,7 @@ def _s19_b3(t, g):
     te = toff
     for i, (st, p) in enumerate([('milo', mp)] + heads):
         x, y, h = head_px(cam, st, p)
-        if not (-40 < x < 1120 and 0 < y < 1920):
+        if not (40 < x < 1040 and 0 < y < 1920):
             continue
         size = round(h * 0.44)
         seed = 3 + i
