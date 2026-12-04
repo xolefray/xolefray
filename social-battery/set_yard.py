@@ -600,7 +600,7 @@ def ground_items(out):
 
 
 # ---------------------------------------------------------------- landscape
-HIDE_CLUMP = (7.3, 6.45, 3.15)
+HIDE_CLUMP = (7.3, 6.95, 3.15)
 BENCH_TREE = (14.5, -7.5)
 
 
@@ -610,16 +610,20 @@ def landscape_items(out):
     # long low branch from the bench tree reaching forward-left, ending in the HIDING CLUMP of leaf cubes
     tx, tz = BENCH_TREE
     hx, hy, hz = HIDE_CLUMP
-    bx0, by0, bz0 = tx - 0.3, 7.6, tz + 0.3
+    bx0, by0, bz0 = tx - 0.8, 10.4, tz + 1.0
     L = math.hypot(hx - bx0, hz - bz0)
     yaw = math.degrees(math.atan2(hx - bx0, hz - bz0))
     pit = math.degrees(math.atan2(by0 - (hy + 0.4), L))
     _box(out, I4, (0.55, 0.55, L), ((bx0 + hx) / 2, (by0 + hy + 0.4) / 2, (bz0 + hz) / 2), TRUNK,
          rot=(yaw, pit, 0))
     Mh = trans(hx, hy, hz) @ rot_y(yaw)
-    _box(out, Mh, (2.4, 1.4, 2.4), (0.0, 0.1, 0.0), LEAF[1], rot=(18, 0, 0))
-    _box(out, Mh, (1.8, 1.2, 1.8), (-0.9, 0.35, 0.9), LEAF[0], rot=(40, 0, 6))
-    _box(out, Mh, (1.8, 1.3, 1.8), (0.9, 0.2, 1.4), LEAF[3], rot=(10, 4, 0))
+    # leafy clump: a soft cluster of tilted cubes in four greens (bottom ~ hy - 0.75, top ~ hy + 1.3)
+    for (px, py, pz, sz, c, ry, rx) in ((0.0, 0.15, 0.0, 2.0, 1, 18, 4), (-1.1, 0.35, 0.5, 1.5, 0, 40, -6),
+                                        (1.0, 0.25, 0.8, 1.5, 3, 10, 8), (0.3, 0.9, -0.9, 1.6, 2, 30, 0),
+                                        (-0.4, 1.0, 1.0, 1.2, 4, 62, 10), (1.3, 0.8, -0.4, 1.1, 0, 5, -10),
+                                        (-0.9, -0.15, -0.6, 1.0, 3, 25, 12), (0.6, -0.2, 1.4, 0.9, 2, 50, -8)):
+        _box(out, Mh, (sz, sz * 0.8, sz), (px, py, pz), LEAF[c], rot=(ry, rx, 0))
+    _box(out, Mh, (0.3, 1.2, 0.3), (0.0, 1.2, -0.6), TRUNK, rot=(0, -25, 0), bevel=False)    # twig into the branch
     # trees along the facade + sides
     specs = [(-16.0, -24.5, 1.0), (13.0, -24.0, 0.95), (-24.0, -6.0, 1.15), (20.0, -14.0, 1.1),
              (-10.0, 6.0, 0.9), (30.0, 12.0, 1.0)]
@@ -650,7 +654,6 @@ def landscape_items(out):
     bike_rack(out, 6.8, -21.5, n=4)
     bike(out, 7.5, -21.5, 0.0, (60, 140, 230))
     bike(out, 10.3, -21.5, 0.0, (250, 170, 40))
-    lamp_post(out, -4.0, -20.0)
     lamp_post(out, 14.6, -6.0)
     bin_(out, 13.9, 0.2)
     # rolling hills + far tree masses (calm background behind the fence / above the school wing)
@@ -695,7 +698,7 @@ YARD = {
     'bird_from': (22.0, 13.0, 10.0),                     # off-screen high right of the front cameras
     'bird_perch_bench': (10.5, 5.05, BACK_Z - 0.05),     # top of the backrest (alt perch)
     'bird_perch_tree': (2.2, 9.2, -4.4),                 # edge of the bench-tree canopy
-    'lamp': (-4.0, 0.0, -20.0),
+    'lamp': (14.6, 0.0, -6.0),
     'bike_rack': (8.9, 0.0, -21.5),
     'dust': [(1.9, 0.05, -3.2), (2.0, 0.05, -1.6), (2.2, 0.05, -0.2), (2.3, 0.05, 1.0)],   # skid puff points
     # numbers
@@ -717,15 +720,15 @@ YARD['yaw'] = {
 
 CAMS = {
     # S11 b1: doors centred, Milo bursts out of them toward camera (camera on the path, low-ish)
-    'door_burst': {'pos': (0.6, 4.2, -11.0), 'target': (0.0, 5.6, -30.0), 'fov': 50},
+    'door_burst': {'pos': (0.6, 4.2, -11.0), 'target': (0.0, 6.3, -30.0), 'fov': 50},
     # S11 b2: wide from the front-right: doors in the background, bench + seated Maya in the left foreground
     'sprint_wide': {'pos': (19.0, 7.0, 16.0), 'target': (1.5, 5.0, -12.0), 'fov': 56},
     # S12: medium two-shot (front-right): standing Milo frame-left, seated Maya frame-right
-    'bench_two_shot': {'pos': (13.5, 4.4, 16.0), 'target': (4.0, 6.0, 0.6), 'fov': 42},
+    'bench_two_shot': {'pos': (15.0, 4.6, 18.5), 'target': (3.7, 5.6, 0.6), 'fov': 42},
     # S13: medium close-up of seated Maya from the front, a touch left (Milo's side) and low: clean sky above her
     'maya_close': {'pos': (3.0, 3.4, 7.2), 'target': (5.3, 6.1, -0.4), 'fov': 40},
     # S14: medium-wide: Maya lying across the bench + Milo standing
-    'bench_wide': {'pos': (14.0, 4.4, 19.0), 'target': (5.0, 5.8, 0.0), 'fov': 46},
+    'bench_wide': {'pos': (14.0, 4.4, 19.0), 'target': (5.4, 5.8, 0.0), 'fov': 47},
     # S15: wholesome wide pull-back (bench, both, bench tree, school behind). Use with look_final().
     'final_wide': {'pos': (16.0, 6.2, 31.0), 'target': (5.2, 6.9, -2.0), 'fov': 46},
 }
@@ -759,7 +762,7 @@ def look_final(center=None, radius=30):
     b = world.look('gold', center=center or BENCH_C, radius=radius)
     out = world.blend(a, b, 0.25)
     sky = dict(out['sky'])
-    sky['top'] = _mixc(a['sky']['top'], (120, 120, 220), 0.2)    # keep the zenith blue, not lilac
+    sky['top'] = _mixc(a['sky']['top'], (120, 120, 220), 0.1)    # keep the zenith blue, not lilac
     sky['stars'] = 0.0
     out['sky'] = sky
     return out

@@ -30,9 +30,10 @@ LAYOUT (Y up, floor y=0, 1 unit ~ 1 stud, avatar 5.2 tall)
     Pennant strings cross the hall at z -20, -52, -84 (y ~9.4-10.4, high above the badge zone).
 
 STANDING (every landmark is on the floor, y = 0):  pose = {'pos': HALL[name], 'yaw': HALL['yaw'][name]}
-    milo_locker : Milo beside his OPEN locker (right wall, locker centre z=-13.6; the door is hinged on its -Z
-                  edge and swings into the hall, so the +Z side, where Milo and locker_medium look from, stays
-                  clear).  yaw -35 = turned toward the camera, the open cavity on screen right behind him.
+    milo_locker : Milo just +Z of his OPEN locker (right wall, locker centre z=-13.6, a real cavity with shelf,
+                  books, photo, backpack).  The door is hinged on its -Z edge and swings into the hall.  yaw -78 =
+                  facing across the hall toward locker_medium (which looks +X at the wall): Milo screen right, the
+                  open cavity screen left of him, the door at the left edge.  HALL['milo_locker_door'] = opening.
     corner_peek : back flat against the side-corridor lockers (yaw 180 = facing the exit / away from the cam),
                   right next to the corner.  To peek down the hall turn the head toward +X: facing -Z the 'r'
                   side is -X, so use head_yaw NEGATIVE (e.g. -35) or roll/bend toward +X.  For S04 (back to the
@@ -42,17 +43,19 @@ STANDING (every landmark is on the floor, y = 0):  pose = {'pos': HALL[name], 'y
     crawl_a -> crawl_b: Milo's crawl line along the base of the LEFT lockers, x = -5.5 (a prone body ~2 wide
                   fills x -6.5..-4.5, between the locker plinth and the teacher's heels), z -31 -> -45,
                   crawl yaw 180 (head toward the exit).  floor_low looks back at his face from z -52.
-    box_a -> box_b: shuffle path for the cardboard box through the crowd (x ~1.2, z -48 -> -70, yaw 180).
-                  crowd_spots keep a lane x -0.4..2.8 free between z -46 and -72.
+    box_a -> box_b: shuffle path for the cardboard box through the crowd (x 2.4, z -47 -> -72, yaw 180); crowd
+                  pairs lean on the right lockers (x 5.4) and rings stand at x ~ -3, so the 3-wide box fits.
     exit_stand  : 3 units in front of the glass doors (z -101), facing them (yaw 180).
-    ambush      : (0, 0, -95) in the lobby, 9 units before the doors.  Milo faces the camera (yaw 0 = toward
-                  the hall) or the doors.  HALL['kevin_ambush'] stands at his right (screen left in ambush_medium).
+    ambush      : (0, 0, -93.5) in the lobby, 10.5 units before the doors.  yaw 180 = Milo faces the doors and
+                  the ambush_medium camera (which stands just inside the glass looking back up the hall).
+                  HALL['kevin_ambush'] (2.3, 0, -93) yaw -160 stands beside him (screen left in ambush_medium).
     singers     : 20 points (inner row 9 at r=5.0, outer row 11 at r=7.4) in a semicircle on the HALL side of
                   'ambush' (z > -95), open toward the doors / the ambush_medium camera; each yaw faces 'ambush'.
-    crowd_spots : 28 (x, 0, z) points along the hall in chatty little groups; HALL['yaw']['crowd_spots'] is a
+    crowd_spots : 30 (x, 0, z) points along the hall in chatty little groups; HALL['yaw']['crowd_spots'] is a
                   list of the same length (they face each other).
     carry_a -> carry_b: the carried-plank path down the middle toward the camera (x 0, z -40 -> -22, yaw 0).
-                  Two carriers side by side at x = +-2.9 hold the plank kid across X between them.
+                  Two carriers side by side at x = +-2.7 hold the plank kid across X between them.  NOTE the
+                  path crosses the teacher scene (z -36..-40): do not use both in one shot.
     door_center : centre of the closed double door at floor level (0, 0, -104).
 
 SHADOWS / LIGHT: the ceiling, walls, bands, light panels and pennants carry 'cast': False, so the shadow map
@@ -723,7 +726,7 @@ def _lobby(out):
     _Q(out, (1.8, 2.5), (-11.5, 4.6, Z_DOOR + 0.03), (0, 0, 0), _tex_poster(0), ('hall_poster', 0), cast=False)
     _Q(out, (1.8, 2.5), (11.5, 4.6, Z_DOOR + 0.03), (0, 0, 0), _tex_poster(3), ('hall_poster', 3), cast=False)
     # doormat
-    _B(out, (8.6, 0.05, 3.0), (0, 0.025, Z_DOOR + 1.7), (90, 96, 120), bevel=False, cast=False)
+    _B(out, (8.6, 0.05, 3.0), (0, 0.025, Z_DOOR + 1.7), (110, 124, 160), bevel=False, cast=False)
     # warm light spill on the floor + soft light shafts through the glass
     _Q(out, (16.0, 14.0), (0, 0.03, Z_DOOR + 7.0), (0, -90, 0), _tex_soft('spill'), 'hall_spill',
        blend='add', alpha=0.95, cast=False)
@@ -829,7 +832,7 @@ def _semicircle(c, r_in=5.0, r_out=7.4):
 
 
 def _crowd():
-    """28 points in chatty little groups along the hall.  Kept clear: the carry lane (|x| < 4.6, z -20..-42 holds
+    """30 points in chatty little groups along the hall.  Kept clear: the carry lane (|x| < 4.6, z -20..-42 holds
     only wall-side pairs), the box lane (x 0.4..4.4, z -46..-72) and the teacher scene (x < -1.5, z -33..-43)."""
     groups = [  # (x, z, n, kind)   kind 'ring' = facing each other round a centre, 'wall' = pair along the lockers
         (-3.0, -15.5, 2, 'ring'), (2.6, -18.5, 3, 'ring'),
