@@ -2,7 +2,7 @@
 import importlib
 from timing import ORDER, CUT, LINE
 SHOTS = {}
-for mod in ('shots_a', 'shots_b', 'shots_c', 'shots_d'):
+for mod in ('shots_a', 'shots_b', 'shots_c', 'shots_d', 'shots_e'):
     try:
         m = importlib.import_module(mod)
         SHOTS.update(m.SHOTS)

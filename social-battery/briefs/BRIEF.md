@@ -67,7 +67,7 @@ saturated colour, readable silhouettes, grounded shadows, clear staging, snappy 
 | `overlay.py` | OVERLAY agent | captions, battery badge, drain popups, text-message bubble, 2D fx |
 | `audio/*` | AUDIO agent | narration edit, alignment, SFX, music, mix, cuts/cues/words json |
 | `timing.py`, `frame.py`, `shots.py`, `world.py`, `render_film.py`, `tools/*`, `captions_data.py`, `briefs/*` | director | glue, do not edit |
-| `shots_a.py` ... `shots_d.py` | animator agents (phase 2) | one act each |
+| `shots_a.py` ... `shots_e.py` | animator agents (phase 2) | one act each |
 | `creatures.py`, `set_town.py`, `set_bedroom.py`, `set_sky.py` | frozen | older films' assets (usable, not edited) |
 `ref/film6/` holds the previous film's shots, briefs and look-dev script as WORKING EXAMPLES (read-only).
 `ref/sheets/*.jpg` show what already exists (cast, faces, poses, props, overlays). `tests/<agent>/` = your scratch.

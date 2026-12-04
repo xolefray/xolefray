@@ -1,4 +1,4 @@
-# ANIMATOR brief (common to all four animator agents)
+# ANIMATOR brief (common to all five animator agents)
 
 You are staging and animating one act of a ~55 s vertical animated comedy short ("Everyone Can See Your Social
 Battery"). Everything you need already exists and has been approved: renderer, cast, props, sets, overlays, audio

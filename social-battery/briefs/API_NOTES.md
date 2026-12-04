@@ -142,3 +142,11 @@ fr['overlay'] = [o for o in ov if o]
 - CAMS: door_burst, sprint_wide, bench_two_shot, maya_close, bench_wide, final_wide.
   `maya_close`: Milo's frozen arm covers Maya's face from this camera — leave Milo out of the items in that setup
   (or re-angle and check). In sprint_wide Milo passes behind seated Maya near the end of the run: cut before that.
+
+## Shared placements (world.py) — use these so the acts match
+- `world.AMBUSH` (0,0,-97.5) + `AMBUSH_YAW`, `world.KEVIN_SPOT` (2.6,0,-97.0) + `KEVIN_YAW`: the box stops here in
+  S07, Kevin rips it off here in S08, the birthday ambush (S09) and the singing ring (S10) happen here. It is 6.5
+  units in front of the glass doors (z -104). `world.singers()` -> 20 x (pos, yaw) ring centred on AMBUSH, open
+  toward the doors. (Ignore HALL['ambush'], HALL['exit_stand'], HALL['kevin_ambush'] and the raw HALL['singers'].)
+- The hall CAMS 'ambush_medium' / 'ambush_wide' / 'door_low' were aimed at the old spots: shift them by the same
+  offset (z -4) or re-aim.

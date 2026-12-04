@@ -127,3 +127,21 @@ def kid_cloud_items():
 
 
 nocast = _nocast
+
+
+# ---------------------------------------------------------------- Social Battery film: shared placements
+# The box stops (S07), Kevin rips it off (S08), the birthday ambush (S09) and the singing ring (S10) ALL happen
+# at this one spot in the lobby, 6.5 units in front of the glass exit doors (doors at z = -104).
+AMBUSH = (0.0, 0.0, -97.5)       # Milo's feet (faces the doors: yaw 180; turn him toward the camera as needed)
+AMBUSH_YAW = 180.0
+KEVIN_SPOT = (2.6, 0.0, -97.0)   # Kevin beside him (on Milo's left = world +X)
+KEVIN_YAW = -165.0
+
+
+def singers():
+    """-> [(pos, yaw)] x 20: set_school.HALL['singers'] shifted so the ring is centred on AMBUSH (open toward the doors)."""
+    import set_school as H
+    a = H.HALL['ambush']
+    d = (AMBUSH[0] - a[0], 0.0, AMBUSH[2] - a[2])
+    ys = H.HALL['yaw']['singers']
+    return [((p[0] + d[0], p[1], p[2] + d[2]), ys[i]) for i, p in enumerate(H.HALL['singers'])]
