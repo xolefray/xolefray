@@ -1,3 +1,5 @@
+global alignment: 416 / 416 words
+late-onset fixes: [('tiny', 63.209999999999994, 63.245), ('plugged', 74.205, 74.26), ('percent', 80.215, 80.295), ('fifty', 116.675, 116.73), ('to', 143.97, 144.005), ('the', 148.355, 148.47), ('percent', 10.34, 10.395), ('and', 29.96, 30.195), ('pouring', 44.5, 44.56), ('plane', 57.69, 57.75)]
 
 === ALIGNMENT (original-speed times; on = max dB first 80 ms; flags: QUIET word body < -40 dB, LOUDGAP gap > 40 ms with energy > -35 dB, G = disagreement with the global pass) ===
 -- P01 [sphinx] audio 0.06-13.77  first "in" 0.06 (d-0.00)  last "midsentence" 13.77 (d+0.00)
@@ -577,13 +579,13 @@ RMS dBFS per 0.5 s window (row = 10 s):
    0.0s  -16  -18  -18  -18  -18  -19  -20  -19  -19  -17  -17  -17  -18  -17  -19  -17  -18  -14  -18  -27
   10.0s  -22  -17  -16  -17  -18  -17  -14  -21  -16  -18  -21  -20  -20  -17  -17  -19  -17  -22  -16  -17
   20.0s  -17  -18  -18  -18  -15  -18  -18  -21  -17  -17  -10  -15  -16  -17  -20  -21  -17  -18  -48  -33
-  30.0s  -15  -16  -19  -16  -16  -19  -16  -17  -17  -21  -16  -15  -18  -17  -15  -18  -18  -14  -17  -18
+  30.0s  -15  -16  -19  -16  -16  -19  -16  -17  -17  -21  -16  -15  -18  -17  -14  -18  -18  -15  -17  -18
   40.0s  -22  -17  -18  -18  -18  -17  -19  -17  -17  -17  -17  -20  -16  -18  -16  -30  -19  -18  -19  -18
   50.0s  -15  -18  -20  -18  -12  -12  -15  -20  -17  -14  -15  -18  -18  -19  -19  -19  -22  -16  -17  -16
   60.0s  -21  -17  -18  -18  -19  -24  -17  -17  -21  -17  -18  -18  -23  -16  -19  -19  -17  -18  -16  -12
   70.0s  -15  -16  -17  -15  -15  -21  -17  -21  -20  -15  -19  -16  -16  -23  -19  -17  -16  -17  -18  -14
   80.0s  -18  -31  -17  -16  -17  -17  -22  -17  -18  -17  -21  -16  -19  -19  -16  -16  -18  -17  -13  -17
-  90.0s  -19  -18  -17  -18  -17  -20  -17  -16  -15  -15  -16  -17  -31  -16  -17  -16  -17  -16  -18  -17
+  90.0s  -19  -17  -17  -18  -17  -20  -17  -16  -15  -15  -16  -17  -31  -16  -17  -16  -17  -16  -18  -17
  100.0s  -16  -16  -21  -28  -15  -17  -18  -18  -16  -16  -17  -17  -20  -16  -16  -16  -16  -17  -15  -14
  110.0s  -16  -16  -29 -180 -180
 0.5 s windows with speech but RMS < -35 dBFS (holes inside speech): []
@@ -625,7 +627,7 @@ SFX in the master: peak re narration peak (dB), voice overlap %, and in the firs
   sfx_s06_clock          32.19   -11 pk  pk  -10.9  ov  88%  band  -30.6
   sfx_s06_lunch          34.25    -6 pk  pk   -6.2  ov  88%  band  -30.1
   sfx_s07_dim            37.02    -6 pk  pk   -7.9  ov  96%  band  -23.4
-  sfx_s07_yell           38.47    -4 pk  pk   -7.1  ov 100%  band   -7.8  HERO
+  sfx_s07_yell           38.47    -4 pk  pk   -7.4  ov 100%  band   -7.9  HERO
   sfx_s07_up             39.94    -3 pk  pk  -13.3  ov  81%  band   -6.1  HERO
   sfx_s08_plane          41.40    -7 pk  pk  -10.2  ov  93%  band   -7.2
   sfx_s08_drop           44.50   -11 pk  pk  -14.4  ov  99%  band  -12.0
@@ -683,7 +685,7 @@ voice-band (1-4 kHz) speech-to-background ratio per shot during speech (dB), wor
   S04:  15.5 dB   worst  -7.3 dB at 19.57
   S05:  31.7 dB   worst   9.3 dB at 27.00
   S06:  23.4 dB   worst  10.4 dB at 32.10
-  S07:  15.9 dB   worst   4.5 dB at 39.17
+  S07:  16.0 dB   worst   4.6 dB at 39.17
   S08:  14.5 dB   worst  -5.0 dB at 41.97
   S09:  20.6 dB   worst  -3.8 dB at 52.67
   S10:  18.9 dB   worst   0.2 dB at 59.63

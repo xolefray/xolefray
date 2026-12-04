@@ -1439,17 +1439,17 @@ def dim_hum():
 
 def granny_hey():
     """Grandma's gruff 'HEY!': breathy /h/ onset + raspy shouted /eɪ/ through moving formants (older female,
-    f0 ~ 300 -> 230 Hz with jitter and rasp), saturated, outdoor slap. Clearly not the narrator."""
+    f0 ~ 255 -> 200 Hz with jitter and rasp), saturated, outdoor slap. Clearly not the narrator."""
     r = np.random.default_rng(111)
     d = 0.46
     n = nsamp(d)
     t = np.arange(n) / SR
     h = 0.07                                               # /h/ length
     u = np.clip((t - h) / (d - h), 0, 1)
-    f0 = 300 * (1 + 0.12 * np.sin(np.pi * np.clip(u / 0.4, 0, 1))) * (1 - 0.25 * u ** 1.3)
+    f0 = 255 * (1 + 0.12 * np.sin(np.pi * np.clip(u / 0.4, 0, 1))) * (1 - 0.25 * u ** 1.3)
     f0 *= 1 + 0.03 * np.sin(2 * np.pi * 7 * t) + 0.02 * uniform_filter1d(r.standard_normal(n), 200)
     src = naive_saw(f0)
-    src *= 1 + 0.35 * np.sin(osc_phase(f0 / 2))           # sub-harmonic rasp (vocal fry growl)
+    src *= 1 + 0.5 * np.sin(osc_phase(f0 / 2))            # sub-harmonic rasp (vocal fry growl)
     src += 0.35 * r.standard_normal(n)                     # breath
     block = 240
     nb = n // block + 1
