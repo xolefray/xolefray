@@ -66,7 +66,7 @@ shot('s01_hook', fr, 'In this town,')
 
 # 2. S04 b2: battery red 20, 'alert' look (sky pulses red), the lowbatt card over the clouds, citizens looking up.
 #    The alert card COVERS the sky strip (y 170-450): when the card is up, drop the battery sun or shrink it aside.
-cam = dict(T.CAMS['street_crowd']); cam['pos'] = (0.0, 3.2, 19.0); cam['target'] = (0.0, 5.4, 7.0)
+cam = {'pos': (0.0, 3.6, 27.0), 'target': (0.0, 6.6, 7.0), 'fov': 50}     # avatars are 5.85 tall, heads 2.5: mediums need 16-22 units
 items = town()
 for i, x in enumerate((-4.6, -1.6, 1.5, 4.5)):
     pz = {'pos': (x, 0.08, 7.0 + (i % 2) * 1.2), 'yaw': 0 + (i - 1.5) * 8, 'head_pitch': -24, 'face': 'shocked' if i % 2 else 'panic'}
@@ -99,7 +99,7 @@ wk = A.walk({'pos': (-3.0, 0, -8.4), 'yaw': 90}, t=T0, speed=1.3)
 items += A.avatar_items('cit3', wk)
 fr = {'cam': cam, 'items': items, **X.cafe_look(lowpower=0.6, center=X.CAFE['pour_stand']),
       'overlay': [{'kind': 'tint', 'color': (255, 214, 60), 'alpha': 0.12},
-                  {'kind': 'pill', 'xy': (540, 330), 't': 0.6, 'text': 'LOW POWER MODE', 'icon': 'battery',
+                  {'kind': 'pill', 'xy': (540, 240), 't': 0.6, 'text': 'LOW POWER MODE', 'icon': 'battery',
                    'color': (255, 206, 30), 'scale': 0.82}]}
 print('s06 face', face_px(cam, 'suit', pp))
 shot('s06_cafe', fr, '*Low Power Mode.*')
@@ -107,17 +107,17 @@ shot('s06_cafe', fr, '*Low Power Mode.*')
 # 5. S07 b3: Grandma yells at the 5% sun; brightness slider trembling; nervous sweating battery.
 cam = dict(T.CAMS['grandma_low'])
 gpz = {'pos': T.TOWN['grandma_stand'], 'yaw': 40, 'face': 'yell', 'arm_r': (165, 10), 'arm_l': (10, 8), 'head_pitch': -18}
-s_items, d = sun(cam, 5, T0, at=(330, 330), px=330, face='nervous', sweat=1.0)
+s_items, d = sun(cam, 5, T0, at=(250, 320), px=300, face='nervous', sweat=1.0)
 fr = {'cam': cam, 'items': list(T.town_items()) + list(world.town_sky(mansion=False)) + A.avatar_items('grandma', gpz) + s_items,
       **SP.phone_look(5, T0, 'dim', center=T.TOWN['grandma_stand'], sun_dir=d),
-      'overlay': [{'kind': 'slider', 'xy': (560, 420), 't': 0.5, 'value': 0.05, 'width': 560, 'shake': 1.0}]}
+      'overlay': [{'kind': 'slider', 'xy': (700, 320), 't': 0.5, 'value': 0.05, 'width': 470, 'shake': 1.0}]}
 print('s07 face', face_px(cam, 'grandma', gpz))
 shot('s07_yell', fr, 'she just *yells* at it')
 
 # 6. S08 b3: the mayor at the helmet crate, a helmeted bird bouncing in; plane glyph next to the battery.
 cp = (0.0, 0.08, 6.0)
 mp = {'pos': (cp[0] + 2.2, 0.08, cp[2]), 'yaw': -35, 'face': 'nervous_smile', 'arm_r': (70, 8), 'head_pitch': 6}
-cam = {'pos': (0.6, 2.6, 15.5), 'target': (0.9, 3.6, 6.0), 'fov': 44}
+cam = {'pos': (0.4, 3.0, 25.0), 'target': (0.8, 5.6, 6.0), 'fov': 44}
 items = town() + C.helmet_crate(cp, yaw=10) + A.avatar_items('mayor', mp)
 items += C.helmet(m=P.held_m(A.hand_matrix('mayor', mp, 'r'), (0, 0, 0), (0, 0.5, 0)), scale=2.0)
 bd = C.bird_drop(0.62, (-1.8, 6.0, 7.6), helmet=True, scale=2.4)
@@ -141,11 +141,11 @@ shot('s09_cord', fr, 'a giant *white cord*')
 
 # 8. S11 b2: telescope view. fov 12, sky glyph behind thin clouds, round scope mask (r fixed).
 cam = {'pos': (3.6, 4.0, -4.0), 'target': (3.6, 60.0, -120.0), 'fov': 12}
-at = (540, 1010)
+at = (540, 1140)
 items = list(world.town_sky(mansion=False)) + SP.status_icon(cam, 'clock', T0, at=at, size=0.3, text='5:12')
 items += SP.veil_items(cam, SP.aim_dir(cam, *at), T0)
 fr = {'cam': cam, 'items': items, **SP.phone_look(12, T0, 'dusk', sun_dir=SP.aim_dir(cam, *at)),
-      'overlay': [{'kind': 'scope', 'xy': (540, 1010), 'r': 430, 't': 1.0}]}
+      'overlay': [{'kind': 'scope', 'xy': (540, 1140), 'r': 430, 't': 1.0}]}
 shot('s11_scope', fr, 'There was a *clock.*')
 
 # 9. S12 b1: the town tilted (camera roll 90), Milo hanging off the lamp post.
@@ -160,18 +160,17 @@ shot('s12_tilt', fr, '*tilted sideways.*')
 
 # 10. S12 b4: "Sorry, Steve": the car on its roof in the park trees. wave=False, camera pulled back.
 cp, cy = K.TILT['car_rest'], K.TILT['yaw']['car_rest']
-cam = C.car_window_cam(cp, cy, 180, dist=10.5, fov=36)
+cam = C.car_window_cam(cp, cy, 0, dist=15.0, fov=36)      # car UPRIGHT in the world + camera roll 90 = on its side on screen
 cam['roll'] = 90.0
-sp_ = C.car_driver_pose(cp, cy, roll=180, wave=False, t=T0, head_yaw=60, face='deadpan')
-items = K.tilt_items(slide=1.0, t=T0) + C.car_items(cp, cy, roll=180) + A.avatar_items('steve', sp_)
+sp_ = C.car_driver_pose(cp, cy, roll=0, wave=False, t=T0, head_yaw=60, face='deadpan')
+items = K.tilt_items(slide=1.0, t=T0) + C.car_items(cp, cy, roll=0) + A.avatar_items('steve', sp_)
 fr = {'cam': cam, 'items': items, **SP.phone_look(61, T0, center=cp)}
-print('s12 steve face', face_px(cam, 'steve', sp_))
 shot('s12_steve', fr, 'Sorry, *Steve.*')
 
 # 11. S14 b3: Milo to the lens, citizens popping up behind, the red arrow at the viewer's real battery corner.
 mz = (0.0, 0.08, 9.0)
 mp = {'pos': mz, 'yaw': 0, 'face': 'squint', 'arm_r': (150, 30), 'head_pitch': -4}
-cam = {'pos': (0.3, 4.9, 16.6), 'target': (0.0, 5.3, 9.0), 'fov': 40}
+cam = {'pos': (0.3, 4.4, 23.5), 'target': (0.0, 6.3, 9.0), 'fov': 40}
 items = town() + A.avatar_items('milo', mp)
 for i, (x, z) in enumerate(((-3.3, 6.2), (3.2, 6.0), (-5.6, 4.4), (5.6, 4.6))):
     items += A.avatar_items(cast.CITIZENS[i + 2], {'pos': (x, 0.08, z), 'yaw': -x * 3, 'face': 'nervous_smile'})
@@ -184,7 +183,9 @@ shot('s14_arrow', fr, '*check it.*')
 cam = dict(K.PARK_CAMS['statue_hero'])
 sp_ = dict(A.hoist_overhead({'pos': K.PARK['statue_feet'], 'yaw': 0, 'scale': 1.3}), arm_l=(178, -14), arm_r=(178, -14))
 items = K.park_items(unveil=1.0, t=T0) + A.avatar_items('statue', sp_) + K.trophy_on_fists('statue', sp_)
-fr = {'cam': cam, 'items': items, **SP.phone_look(86, T0, center=K.PARK['statue_base'])}
+cam['pos'] = (1.0, 1.2, 20.0)
+s_items, d = sun(cam, 86, T0, at=(250, 320), px=330)
+fr = {'cam': cam, 'items': items + s_items, **SP.phone_look(86, T0, center=K.PARK['statue_base'], sun_dir=d)}
 a = project(cam, A.head_top('statue', sp_)); b = project(cam, K.PARK['statue_feet'])
 print('s15 statue px tall', round(abs(a[1] - b[1])))
 shot('s15_statue', fr, 'a *statue* of you')
@@ -192,7 +193,7 @@ shot('s15_statue', fr, 'a *statue* of you')
 # 13. S16 b3: the dog frozen in Low Power Mode, spinner over its head, dusk 14%.
 dp = C.dog_frozen({'pos': (2.2, 0.08, 6.0), 'yaw': -40})
 mp = {'pos': (-0.9, 0.08, 5.4), 'yaw': 12, 'face': 'deadpan', 'arm_l': (40, 30), 'head_pitch': 0}
-cam = {'pos': (1.4, 2.6, 13.4), 'target': (0.8, 3.2, 6.0), 'fov': 40}
+cam = {'pos': (1.2, 2.4, 21.0), 'target': (0.7, 4.6, 6.0), 'fov': 40}
 s_items, d = sun(cam, 14, T0, px=400)
 hx, hy = project(cam, C.dog_head(dp))[:2]
 fr = {'cam': cam, 'items': town() + C.dog_items(dp) + A.avatar_items('milo', mp) + s_items,
@@ -203,7 +204,7 @@ shot('s16_dog', fr, 'just *froze*')
 
 # 14. S19 THE LAST FRAME: lights out. 'off' look (navy, never black) + night windows + empty red battery outline
 #     + white cartoon eyes where the heads are + the end card.  Draw 'eyes' AFTER any 'dim'.
-cam = {'pos': (0.0, 4.6, 19.0), 'target': (0.0, 5.0, 7.0), 'fov': 46}
+cam = {'pos': (0.0, 4.0, 31.0), 'target': (0.0, 7.4, 8.0), 'fov': 46}
 items = town('night'); pairs = []
 people = [('milo', (0.0, 0.08, 10.5))] + [(cast.CITIZENS[i], (x, 0.08, z)) for i, (x, z) in enumerate(((-3.6, 8.0), (3.6, 8.2), (-6.4, 6.0), (6.4, 6.2), (-1.8, 6.4), (1.9, 6.0)))]
 for i, (st, pos) in enumerate(people):
