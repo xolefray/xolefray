@@ -127,10 +127,10 @@ def do_tilt():
     sheet('tilt_k.png', ims, cols=7)
     ims = []
     for name, cam in SP.TILT_CAMS.items():
-        items = SP.tilt_items(0.0 if name == 'upright_wide' else 1.0) + A.avatar_items('milo', mp if name != 'upright_wide' else {'pos': (SP.TILT['milo_post'][0] + 1.5, 0.08, SP.TILT['milo_post'][2]), 'yaw': 0})
+        items = SP.tilt_items(0.0 if name == 'upright_wide' else 1.0) + A.avatar_items('milo', mp if name != 'upright_wide' else {'pos': SP.TILT['milo_stand'], 'yaw': 0})
         if name == 'steve_close':
             cr = SP.TILT['car_rest']
-            items += [{'kind': 'box', 'size': (4.2, 2.6, 8.0), 'pos': (cr[0], 2.1, cr[2]), 'rot': (SP.TILT['yaw']['car_rest'], 0, 90), 'color': (226, 48, 48)}]
+            items += [{'kind': 'box', 'size': (3.4, 2.4, 6.4), 'pos': (cr[0], 1.7, cr[2]), 'rot': (SP.TILT['yaw']['car_rest'], 0, 90), 'color': (226, 48, 48)}]
         im = rend({'cam': cam, 'items': items, **look('day', center=(0, 0, 0), radius=60)}, name)
         print('  milo face', face_px(cam, 'milo', mp), 'post top', px(cam, SP.TILT['milo_post_top']))
         ims.append(guides(im, name))

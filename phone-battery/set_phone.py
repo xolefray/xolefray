@@ -297,9 +297,9 @@ def _digit_layer(cw, ch, s, g, ox, oy, a_str, b_str, phase, down):
     cap = g['cap'] * s
     x0 = ox + g['digits'][0] * s
     base = oy + g['digits'][1] * s
-    roll_h = cap * 1.45
+    roll_h = cap * 1.12
 
-    def put(txt, x, y, font, sww, clip=None):
+    def put(txt, x, y, font, sww, clip=None, val=255):
         for img, st in ((strk, sww), (fill, 0)):
             if clip is None:
                 ImageDraw.Draw(img).text((x, y), txt, font=font, fill=255, anchor='ls', stroke_width=st,
@@ -311,7 +311,7 @@ def _digit_layer(cw, ch, s, g, ox, oy, a_str, b_str, phase, down):
                 m = Image.new('L', (cw, ch), 0)
                 ImageDraw.Draw(m).rectangle(clip, fill=255)
                 tmp = Image.fromarray(np.minimum(np.asarray(tmp), np.asarray(m)))
-                img.paste(255, (0, 0), tmp)
+                img.paste(255, (0, 0), tmp.point(lambda v: v * val // 255))
 
     def centred(txt):
         # digits right-aligned to a fixed grid so the % never jumps; string centred as a whole
@@ -329,7 +329,7 @@ def _digit_layer(cw, ch, s, g, ox, oy, a_str, b_str, phase, down):
     A, B = a_str.rjust(n), b_str.rjust(n)
     x = centred('0' * n)
     sgn = 1.0 if down else -1.0
-    clip_pad = cap * 0.22
+    clip_pad = cap * 0.07
     for i in range(n):
         cx = x + i * dw * 0.96
         ca, cb = A[i], B[i]
@@ -502,7 +502,8 @@ def _icon_image(spec):
     # ---- white pop flash
     if flash > 0:
         a = np.asarray(cv).astype(np.float32)
-        a[..., :3] = a[..., :3] + (255.0 - a[..., :3]) * flash
+        lum = (a[..., :3].mean(axis=2, keepdims=True) / 255.0) ** 1.5     # brighten lit parts, keep the dark glass
+        a[..., :3] = a[..., :3] + (255.0 - a[..., :3]) * flash * lum
         cv = Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
     out = cv.reduce(SS)
     res_ = (out, (g['W'], g['H']), (g['W'] + 2 * M, g['H'] + 2 * M))
@@ -695,13 +696,14 @@ def battery_sun(cam, pct, t, dir=None, size=1.0, state=None, prev=None, since=No
     sx = sy = 1.0
     flash = 0.0
     if tt is not None and tt < 0.7:
-        dmp = math.exp(-8.0 * tt) * math.cos(2 * math.pi * 3.0 * tt)
-        sx, sy = 1.0 + 0.13 * dmp, 1.0 - 0.13 * dmp
-        if tt < 0.22:
-            bump = 0.09 * math.sin(math.pi * tt / 0.22)
+        dmp = math.exp(-7.0 * tt) * math.sin(2 * math.pi * 3.0 * tt)       # 0 at the tick: frame 0 stays clean
+        sx, sy = 1.0 - 0.12 * dmp, 1.0 + 0.12 * dmp
+        if tt < 0.24:
+            bump = 0.08 * math.sin(math.pi * tt / 0.24)
             sx += bump
             sy += bump
-        flash = round(0.7 * _clamp(1.0 - tt / 0.14) * 5) / 5.0
+        fl = math.sin(math.pi * _clamp(tt / 0.16)) if tt < 0.16 else 0.0
+        flash = round(0.45 * fl * 5) / 5.0
     # empty blink, charging pulse / shine, asleep z phase
     blink = 1.0
     if kind == 'empty':
@@ -879,8 +881,10 @@ def _glyph_image(name, param, col, res):
     # compose: ink edge, dim shapes (translucent), lit shape with gradient
     cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
     allm = Image.fromarray(np.maximum(np.asarray(fm), np.asarray(dm)))
-    edge = allm.filter(ImageFilter.MaxFilter(int(44 * s) | 1))
-    cv.paste((10, 14, 40, 150), (0, 0), edge)
+    soft = allm.filter(ImageFilter.MaxFilter(int(60 * s) | 1)).filter(ImageFilter.GaussianBlur(50 * s))
+    cv.paste((12, 30, 80, 255), (0, 0), soft.point(lambda v: int(v * 0.55)))     # soft blue backing: pops on bright sky
+    edge = allm.filter(ImageFilter.MaxFilter(int(56 * s) | 1))
+    cv.paste((10, 14, 40, 215), (0, 0), edge)
     dimc = _mix(col, (40, 60, 110), 0.55)
     cv.paste(dimc + (150,), (0, 0), dm)
     cv.paste(_vgrad((cw, ch), [(0, _lighter(col, 0.6)), (0.5, col), (1, _darker(col, 0.10))], oy, oy + U * s),

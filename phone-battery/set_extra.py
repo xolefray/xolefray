@@ -771,3 +771,483 @@ def flash_look(center=None, radius=34, t=0.0):
     fog = {'color': (206, 100, 108), 'start': 50, 'end': 150, 'max': 0.8}
     sh = {'strength': 0.34, 'radius': radius, 'center': tuple(center or (0.0, 0.6, -12.0))}
     return {'sky': sky, 'light': light, 'post': post, 'fog': fog, 'shadows': sh}
+
+
+# ================================================================================================ S06 CAFE
+RX, RZ0, RZ1, CEIL = 14.0, -12.0, 14.0, 12.5      # room inner faces: x +-14, z -12..14 (28 x 26), ceiling y 12.5
+COUNTER_Y = 2.8                                     # counter top surface
+CNT_X0, CNT_X1, CNT_Z0, CNT_Z1 = -8.0, 8.0, -3.6, -1.4
+WIN_X0, WIN_X1, WIN_Y0, WIN_Y1 = -7.2, 3.2, 3.4, 11.6
+POUR_STAND = (0.0, 0.0, -4.3)
+MUG = (3.6, COUNTER_Y, -2.75)
+MUG_H = 1.05
+SPOUT = (MUG[0], COUNTER_Y + MUG_H + 1.2, MUG[2])
+CLOCK = (11.4, 9.0, RZ0 + 0.45)
+CLOCK_R = 1.25
+SEAT_Y = 2.1
+
+WALL_UP = (252, 224, 186)
+WAINSCOT = (54, 140, 132)
+TRIM = (250, 246, 236)
+C_WOOD = (186, 122, 70)
+C_WOOD_D = (138, 88, 50)
+C_WOOD_L = (214, 160, 102)
+MARBLE = (246, 244, 240)
+CREAM = (250, 244, 228)
+TEAL_D = (36, 104, 104)
+CHROME = (206, 212, 222)
+ESP_RED = (214, 56, 52)
+CUP_COLS = [(250, 250, 246), (244, 120, 110), (90, 170, 220), (250, 200, 80), (120, 196, 140), (250, 250, 246)]
+
+
+def _tex_floor():
+    if 'floor' not in _TEX:
+        ppu = 24
+        Wu, Du = 2 * RX, RZ1 - RZ0
+        W, H = int(Wu * ppu), int(Du * ppu)
+        im = Image.new('RGBA', (W, H), (236, 214, 178, 255))
+        d = ImageDraw.Draw(im)
+        t = 2.0
+        for i in range(int(Wu / t)):
+            for j in range(int(Du / t)):
+                x0, y0 = i * t * ppu, j * t * ppu
+                c = (240, 226, 196, 255) if (i + j) % 2 == 0 else (206, 112, 84, 255)
+                d.rectangle([x0, y0, x0 + t * ppu - 1, y0 + t * ppu - 1], fill=c)
+                if (i + j) % 2 == 0:          # little teal diamond in every light tile
+                    cx, cy, r = x0 + t * ppu / 2, y0 + t * ppu / 2, t * ppu * 0.16
+                    d.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill=(70, 160, 150, 255))
+        # grout lines
+        for i in range(int(Wu / t) + 1):
+            d.line([(i * t * ppu, 0), (i * t * ppu, H)], fill=(200, 184, 160, 255), width=2)
+        for j in range(int(Du / t) + 1):
+            d.line([(0, j * t * ppu), (W, j * t * ppu)], fill=(200, 184, 160, 255), width=2)
+        _TEX['floor'] = im
+    return _TEX['floor']
+
+
+def _tex_menu():
+    """Chalkboard with squiggle 'text' lines and little cup / cake icons (nothing readable)."""
+    if 'menu' not in _TEX:
+        W, H = 464, 304
+        im = Image.new('RGBA', (W, H), (40, 56, 52, 255))
+        d = ImageDraw.Draw(im)
+        chalk = (240, 240, 226, 255)
+        rng = _rng(811, 0)
+        for col in range(2):
+            x0 = 30 + col * 222
+            # header squiggle
+            pts = [(x0 + k * 9, 34 + 6 * math.sin(k * 1.3)) for k in range(16)]
+            d.line(pts, fill=(250, 210, 90, 255), width=5)
+            for row in range(6):
+                y = 72 + row * 36
+                # icon
+                if row % 2 == 0:
+                    d.rounded_rectangle([x0, y - 9, x0 + 18, y + 9], radius=4, outline=chalk, width=3)
+                    d.arc([x0 + 14, y - 6, x0 + 26, y + 6], -90, 90, fill=chalk, width=3)
+                else:
+                    d.polygon([(x0, y + 9), (x0 + 22, y + 9), (x0 + 11, y - 10)], outline=chalk, fill=None)
+                n = int(rng.integers(8, 14))
+                pts = [(x0 + 36 + k * 7, y + 4 * math.sin(k * 1.9 + row)) for k in range(n)]
+                d.line(pts, fill=chalk, width=3)
+                # price dots
+                for k in range(3):
+                    d.ellipse([x0 + 160 + k * 10, y - 3, x0 + 166 + k * 10, y + 3], fill=(250, 170, 150, 255))
+        _TEX['menu'] = im
+    return _TEX['menu']
+
+
+def _tex_clock():
+    if 'clock' not in _TEX:
+        N = 256
+        im = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.ellipse([4, 4, N - 5, N - 5], fill=(252, 250, 242, 255))
+        c = N / 2
+        for i in range(12):
+            a = math.radians(i * 30)
+            r0, r1 = (N * 0.36, N * 0.46) if i % 3 == 0 else (N * 0.40, N * 0.46)
+            w = 9 if i % 3 == 0 else 5
+            d.line([(c + r0 * math.sin(a), c - r0 * math.cos(a)), (c + r1 * math.sin(a), c - r1 * math.cos(a))],
+                   fill=(50, 50, 60, 255), width=w)
+        _TEX['clock'] = im
+    return _TEX['clock']
+
+
+def clock_items(hours):
+    """The clock's hour + minute hands (and centre cap) at `hours` (float, 12.0 = noon). Hands sweep clockwise
+    as seen from the room (the clock faces +Z)."""
+    out = []
+    h = float(hours)
+    M = trans(*CLOCK) @ trans(0, 0, 0.32)
+    for ang, L, w, z in ((-(h % 12.0) * 30.0, 0.66, 0.16, 0.0), (-(h % 1.0) * 360.0, 1.0, 0.11, 0.05)):
+        Mh = M @ rot_z(ang) @ trans(0, L / 2 - 0.12, z)
+        out.append({'kind': 'box', 'size': (w, L, 0.05), 'm': Mh, 'color': (36, 36, 46), 'bevel': False,
+                    'cast': False})
+    out.append({'kind': 'cyl', 'radius': 0.1, 'height': 0.12, 'segments': 10, 'm': M @ trans(0, 0, 0.08) @ rot_x(90),
+                'color': (220, 50, 50), 'cast': False})
+    return out
+
+
+def _room(out):
+    # floor
+    _tbox(out, (2 * RX, 0.2, RZ1 - RZ0), (0, -0.1, (RZ0 + RZ1) / 2), (236, 214, 178), _tex_floor(), 'sx_floor',
+          cast=False)
+    nc = dict(cast=False)
+    th = 0.5
+    # back wall pieces around the window opening
+    zb = RZ0 - th / 2
+    _box(out, I4, (WIN_X0 + RX + th, CEIL, th), ((-RX - th + WIN_X0) / 2, CEIL / 2, zb), WALL_UP, bevel=False, **nc)
+    _box(out, I4, (RX + th - WIN_X1, CEIL, th), ((RX + th + WIN_X1) / 2, CEIL / 2, zb), WALL_UP, bevel=False, **nc)
+    _box(out, I4, (WIN_X1 - WIN_X0, WIN_Y0, th), ((WIN_X0 + WIN_X1) / 2, WIN_Y0 / 2, zb), WALL_UP, bevel=False,
+         **nc)
+    _box(out, I4, (WIN_X1 - WIN_X0, CEIL - WIN_Y1, th), ((WIN_X0 + WIN_X1) / 2, (CEIL + WIN_Y1) / 2, zb), WALL_UP,
+         bevel=False, **nc)
+    # side + front walls
+    for sx in (-1, 1):
+        _box(out, I4, (th, CEIL, RZ1 - RZ0 + 2 * th), (sx * (RX + th / 2), CEIL / 2, 0), WALL_UP, bevel=False, **nc)
+    _box(out, I4, (2 * RX + 2 * th, CEIL, th), (0, CEIL / 2, RZ1 + th / 2), WALL_UP, bevel=False, **nc)
+    # ceiling + beams
+    _box(out, I4, (2 * RX + 1, 0.4, RZ1 - RZ0 + 1), (0, CEIL + 0.2, 0), CREAM, bevel=False, **nc)
+    for bz in (-8.0, -2.0, 4.0, 10.0):
+        _box(out, I4, (2 * RX, 0.6, 0.8), (0, CEIL - 0.3, bz), C_WOOD_L, **nc)
+    # wainscot (teal panels + wood cap rail + skirting) along back, left, right and front walls
+    wh = 3.2
+    for (x0, x1, z, face) in ((-RX, WIN_X0, RZ0, 1), (WIN_X1, RX, RZ0, 1), (WIN_X0, WIN_X1, RZ0, 1),
+                              (-RX, RX, RZ1, -1)):
+        L = x1 - x0
+        cx = (x0 + x1) / 2
+        _box(out, I4, (L, wh, 0.14), (cx, wh / 2, z + face * 0.07), WAINSCOT, bevel=False, **nc)
+        _box(out, I4, (L, 0.22, 0.3), (cx, wh + 0.11, z + face * 0.15), C_WOOD, **nc)
+        _box(out, I4, (L, 0.36, 0.2), (cx, 0.18, z + face * 0.1), C_WOOD_D, bevel=False, **nc)
+        n = max(1, int(L / 2.2))
+        for i in range(n):
+            px = x0 + (i + 0.5) * L / n
+            _box(out, I4, (L / n - 0.5, wh - 1.0, 0.06), (px, wh / 2 + 0.1, z + face * 0.16),
+                 _shade(WAINSCOT, 1.12), bevel=False, **nc)
+    for (z0, z1, x, face) in ((RZ0, RZ1, -RX, 1), (RZ0, RZ1, RX, -1)):
+        L = z1 - z0
+        cz = (z0 + z1) / 2
+        _box(out, I4, (0.14, wh, L), (x + face * 0.07, wh / 2, cz), WAINSCOT, bevel=False, **nc)
+        _box(out, I4, (0.3, 0.22, L), (x + face * 0.15, wh + 0.11, cz), C_WOOD, **nc)
+        _box(out, I4, (0.2, 0.36, L), (x + face * 0.1, 0.18, cz), C_WOOD_D, bevel=False, **nc)
+
+
+def _window(out):
+    z = RZ0
+    fw = 0.4
+    for (x, y, w, h) in ((WIN_X0 - fw / 2, (WIN_Y0 + WIN_Y1) / 2, fw, WIN_Y1 - WIN_Y0 + 2 * fw),
+                         (WIN_X1 + fw / 2, (WIN_Y0 + WIN_Y1) / 2, fw, WIN_Y1 - WIN_Y0 + 2 * fw),
+                         ((WIN_X0 + WIN_X1) / 2, WIN_Y1 + fw / 2, WIN_X1 - WIN_X0, fw)):
+        _box(out, I4, (w, h, 0.7), (x, y, z), TRIM, cast=False)
+    # deep sill (inside) with two little plants
+    _box(out, I4, (WIN_X1 - WIN_X0 + 1.2, 0.3, 1.2), ((WIN_X0 + WIN_X1) / 2, WIN_Y0 - 0.15, z + 0.2), TRIM)
+    for px, c in ((WIN_X0 + 0.9, (232, 120, 80)), (WIN_X1 - 0.9, (90, 150, 220))):
+        _cyl(out, I4, 0.4, 0.7, (px, WIN_Y0 + 0.35, z + 0.25), c, seg=12)
+        _sph(out, I4, 0.55, (px, WIN_Y0 + 1.1, z + 0.25), (80, 170, 80))
+    # mullions (thin, so the sun still reads through the panes)
+    for mx in (WIN_X0 + (WIN_X1 - WIN_X0) / 3, WIN_X0 + 2 * (WIN_X1 - WIN_X0) / 3):
+        _box(out, I4, (0.16, WIN_Y1 - WIN_Y0, 0.16), (mx, (WIN_Y0 + WIN_Y1) / 2, z - 0.1), TRIM, bevel=False,
+             cast=False)
+    _box(out, I4, (WIN_X1 - WIN_X0, 0.16, 0.16), ((WIN_X0 + WIN_X1) / 2, 5.4, z - 0.1), TRIM, bevel=False,
+         cast=False)
+    # striped awning edge seen at the top of the window (outside)
+    for i in range(10):
+        x = WIN_X0 + (i + 0.5) * (WIN_X1 - WIN_X0) / 10
+        _box(out, I4, ((WIN_X1 - WIN_X0) / 10, 0.7, 0.2), (x, WIN_Y1 - 0.2, z - 0.9),
+             (230, 70, 70) if i % 2 == 0 else (250, 246, 236), bevel=False, cast=False)
+
+
+def _outside(out):
+    """What the window shows: lawn, a sidewalk, a hedge, trees and a couple of house roofs under open sky."""
+    import set_town as T
+    nc = dict(cast=False)
+    _box(out, I4, (400, 0.1, 300), (0, -0.4, -162.6), (120, 200, 90), bevel=False, **nc)
+    _box(out, I4, (120, 0.12, 4), (0, -0.3, -16.0), (226, 222, 212), bevel=False, **nc)
+    _box(out, I4, (120, 0.2, 8), (0, -0.32, -22.0), (96, 102, 118), bevel=False, **nc)
+    T.hedge(out, -30, -13.4, 30, -13.4, h=2.0, w=1.2)
+    tr = []
+    T.tree(tr, -9.0, -30.0, 1.4, v=0)
+    T.tree(tr, 6.0, -34.0, 1.2, v=2)
+    T.tree(tr, -2.0, -48.0, 1.0, v=1, cheap=True)
+    for cx, wall, roof in ((-16.0, (255, 236, 190), (220, 100, 66)), (12.0, (200, 226, 250), (40, 160, 172))):
+        T.simple_house(tr, cx, -40.0, 1, 12, 9, 7.0, wall, roof, k=0.8)
+    out.extend(dict(i, cast=False) for i in tr)
+
+
+def _cup(out, x, y, z, c, yaw=0.0, s=1.0):
+    _cyl(out, I4, 0.3 * s, 0.5 * s, (x, y + 0.25 * s, z), c, seg=12)
+    _box(out, mat_trs((x, y + 0.27 * s, z), (yaw, 0, 0)), (0.1 * s, 0.3 * s, 0.22 * s), (0.34 * s, 0, 0), c,
+         bevel=False)
+
+
+def _shelves(out):
+    for sy in (4.4, 6.2, 8.0):
+        _box(out, I4, (4.4, 0.2, 1.0), (-10.8, sy, RZ0 + 0.5), C_WOOD)
+        for k in range(5):
+            r = _rng(820 + int(sy * 10), k)
+            c = CUP_COLS[int(r.integers(0, len(CUP_COLS)))]
+            x = -12.5 + k * 0.85
+            if k == 4 and sy > 7:
+                _cyl(out, I4, 0.35, 1.0, (x, sy + 0.6, RZ0 + 0.5), (220, 236, 240), seg=12, alpha=0.6)   # jar
+                _cyl(out, I4, 0.3, 0.6, (x, sy + 0.4, RZ0 + 0.5), (120, 76, 44), seg=10)
+            else:
+                _cup(out, x, sy + 0.1, RZ0 + 0.5, c, yaw=-30)
+    for sx in (-12.9, -8.7):
+        _box(out, I4, (0.15, 0.5, 0.15), (sx, 4.15, RZ0 + 0.2), C_WOOD_D, bevel=False)
+
+
+def _menu_clock(out):
+    # menu board (wood frame + chalkboard)
+    _box(out, I4, (6.2, 4.2, 0.2), (7.2, 8.8, RZ0 + 0.1), C_WOOD_D, cast=False)
+    _tbox(out, (5.8, 3.8, 0.12), (7.2, 8.8, RZ0 + 0.2), (40, 56, 52), _tex_menu(), 'sx_menu', faces=('front',),
+          cast=False)
+    # clock: red rim + white face (texture quad) ; hands from clock_items
+    M = trans(*CLOCK)
+    out.append({'kind': 'cyl', 'radius': CLOCK_R + 0.15, 'height': 0.5, 'segments': 28,
+                'm': M @ trans(0, 0, 0.0) @ rot_x(90), 'color': (220, 60, 56), 'cast': False})
+    out.append({'kind': 'quad', 'size': (2 * CLOCK_R, 2 * CLOCK_R), 'img': _tex_clock(), 'tex_key': 'sx_clock',
+                'm': M @ trans(0, 0, 0.27), 'color': (255, 255, 255), 'cast': False})
+    # low back counter under the menu (cabinet + grinder + cup stack)
+    _box(out, I4, (9.6, COUNTER_Y, 1.6), (8.8, COUNTER_Y / 2, RZ0 + 0.8), C_WOOD)
+    _box(out, I4, (9.8, 0.2, 1.8), (8.8, COUNTER_Y + 0.1, RZ0 + 0.85), MARBLE)
+    gx = 6.0
+    _box(out, I4, (0.9, 1.3, 0.9), (gx, COUNTER_Y + 0.85, RZ0 + 0.9), (50, 50, 60))
+    _cyl(out, I4, 0.45, 0.9, (gx, COUNTER_Y + 1.95, RZ0 + 0.9), (120, 80, 50), seg=12, alpha=0.75)
+    _box(out, I4, (0.8, 0.12, 0.6), (gx, COUNTER_Y + 0.3, RZ0 + 1.5), CHROME, bevel=False)
+    for k in range(4):
+        _cup(out, 9.0, COUNTER_Y + 0.2 + 0.48 * k, RZ0 + 0.9, (250, 250, 246), yaw=-20 + 25 * k)
+    for k in range(3):
+        _cup(out, 10.4 + 0.75 * k, COUNTER_Y + 0.2, RZ0 + 0.9, CUP_COLS[k + 1], yaw=-40)
+    # shelf under the menu with jars
+    _box(out, I4, (5.0, 0.2, 0.9), (7.2, 6.0, RZ0 + 0.45), C_WOOD)
+    for k, c in enumerate(((150, 96, 56), (230, 190, 120), (90, 60, 40), (220, 120, 90))):
+        _cyl(out, I4, 0.32, 0.9, (5.4 + k * 1.2, 6.55, RZ0 + 0.45), (226, 238, 242), seg=12, alpha=0.55)
+        _cyl(out, I4, 0.27, 0.55, (5.4 + k * 1.2, 6.4, RZ0 + 0.45), c, seg=10)
+
+
+def _counter(out):
+    cx, cz = (CNT_X0 + CNT_X1) / 2, (CNT_Z0 + CNT_Z1) / 2
+    L, D = CNT_X1 - CNT_X0, CNT_Z1 - CNT_Z0
+    _box(out, I4, (L, COUNTER_Y - 0.2, D), (cx, (COUNTER_Y - 0.2) / 2, cz), C_WOOD)
+    _box(out, I4, (L + 0.4, 0.25, D + 0.4), (cx, COUNTER_Y - 0.125, cz + 0.1), MARBLE)
+    _box(out, I4, (L - 0.2, 0.3, 0.2), (cx, 0.15, CNT_Z1 + 0.05), C_WOOD_D, bevel=False)
+    n = 7
+    for i in range(n):
+        px = CNT_X0 + (i + 0.5) * L / n
+        _box(out, I4, (L / n - 0.45, COUNTER_Y - 1.0, 0.08), (px, (COUNTER_Y - 0.2) / 2 + 0.05, CNT_Z1 + 0.04),
+             C_WOOD_L, bevel=False)
+    # espresso machine
+    ex, ez = -4.9, -2.7
+    y = COUNTER_Y
+    _box(out, I4, (3.0, 1.9, 1.6), (ex, y + 1.15, ez), ESP_RED)
+    _box(out, I4, (3.2, 0.2, 1.7), (ex, y + 2.2, ez), CHROME)
+    _box(out, I4, (2.8, 0.25, 1.0), (ex, y + 0.14, ez + 0.5), CHROME)
+    for gx in (-0.75, 0.75):
+        _cyl(out, I4, 0.3, 0.35, (ex + gx, y + 1.05, ez + 0.9), CHROME, seg=12)
+        _box(out, I4, (0.16, 0.16, 0.9), (ex + gx, y + 0.9, ez + 1.35), (40, 40, 46), bevel=False)
+        _cup(out, ex + gx, y + 0.27, ez + 0.95, (250, 250, 246), s=0.8)
+    _cyl(out, I4, 0.32, 0.12, (ex, y + 1.8, ez + 0.82), (240, 240, 236), rot=(0, 90, 0), seg=16)    # gauge
+    _box(out, I4, (0.05, 0.26, 0.04), (ex, y + 1.86, ez + 0.9), (220, 50, 50), rot=(0, 0, -35), bevel=False)
+    _cyl(out, I4, 0.06, 1.2, (ex + 1.35, y + 1.0, ez + 0.95), CHROME, rot=(0, 0, 12), seg=6)         # steam wand
+    for k in range(3):
+        _cup(out, ex - 0.8 + 0.8 * k, y + 2.3, ez - 0.1, CUP_COLS[k], s=0.8)
+    # cake stand with a glass dome
+    kx, kz = 6.3, -2.6
+    _cyl(out, I4, 0.5, 0.1, (kx, y + 0.05, kz), CHROME, seg=16)
+    _cyl(out, I4, 0.1, 0.8, (kx, y + 0.45, kz), CHROME, seg=8)
+    _cyl(out, I4, 1.0, 0.1, (kx, y + 0.9, kz), (250, 250, 250), seg=20)
+    _cyl(out, I4, 0.75, 0.45, (kx, y + 1.18, kz), (244, 150, 176), seg=18)
+    _cyl(out, I4, 0.77, 0.12, (kx, y + 1.45, kz), (255, 244, 236), seg=18)
+    _cyl(out, I4, 0.72, 0.4, (kx, y + 1.7, kz), (150, 96, 60), seg=18)
+    _cyl(out, I4, 0.74, 0.12, (kx, y + 1.95, kz), (255, 244, 236), seg=18)
+    _sph(out, I4, 0.17, (kx, y + 2.12, kz), (220, 30, 50))
+    _box(out, I4, (0.5, 0.4, 0.5), (kx + 0.4, y + 1.4, kz + 0.6), (255, 244, 236), rot=(40, 0, 0), bevel=False)
+    _sph(out, I4, 1.15, (kx, y + 1.25, kz), (230, 240, 250), sc=(1, 1.15, 1), alpha=0.16, cast=False, unlit=True)
+    # tip jar, napkins, sugar, a little card stand (no text)
+    _cyl(out, I4, 0.35, 0.8, (-2.6, y + 0.4, -1.9), (220, 236, 242), seg=12, alpha=0.5, cast=False)
+    for k in range(3):
+        _cyl(out, I4, 0.14, 0.04, (-2.6 + 0.08 * k, y + 0.1 + 0.04 * k, -1.9), (250, 200, 60), seg=10)
+    _box(out, I4, (0.8, 0.6, 0.5), (-0.7, y + 0.3, -1.9), (250, 250, 246))
+    _box(out, I4, (0.6, 0.12, 0.35), (-0.7, y + 0.66, -1.9), (255, 255, 255), bevel=False)
+    _cyl(out, I4, 0.25, 0.5, (-1.6, y + 0.25, -1.85), (220, 236, 242), seg=12, alpha=0.6, cast=False)
+    _box(out, I4, (0.9, 0.7, 0.08), (-7.3, y + 0.45, -1.8), (250, 200, 80), rot=(15, -10, 0))
+
+
+def _pendants(out):
+    for (px, pz) in ((-5.6, -0.6), (0.0, -0.6), (5.6, -0.6), (-8.6, 4.4)):
+        drop = 9.4 if pz < 0 else 8.6
+        _cyl(out, I4, 0.04, CEIL - drop, (px, (CEIL + drop) / 2, pz), (40, 40, 46), seg=5, cast=False)
+        _cyl(out, I4, 0.85, 0.9, (px, drop - 0.3, pz), TEAL_D, seg=16, cast=False)
+        _cyl(out, I4, 0.86, 0.1, (px, drop - 0.75, pz), (226, 180, 80), seg=16, cast=False)
+        _sph(out, I4, 0.38, (px, drop - 0.75, pz), (255, 240, 200), emit=1.0, unlit=True, cast=False)
+
+
+def _table(out, tx, tz):
+    _cyl(out, I4, 1.45, 0.18, (tx, 3.0, tz), MARBLE, seg=24)
+    _cyl(out, I4, 0.14, 2.8, (tx, 1.5, tz), (50, 50, 58), seg=8)
+    _cyl(out, I4, 0.8, 0.12, (tx, 0.06, tz), (50, 50, 58), seg=16)
+
+
+def _cafe_chair(out, cx, cz, yaw, c=(230, 120, 70)):
+    M = mat_trs((cx, 0, cz), (yaw, 0, 0))
+    _box(out, M, (1.7, 0.22, 1.6), (0, SEAT_Y - 0.11, 0), c)
+    for sx in (-0.7, 0.7):
+        for sz in (-0.65, 0.65):
+            _cyl(out, M, 0.08, SEAT_Y - 0.2, (sx, (SEAT_Y - 0.2) / 2, sz), (50, 50, 58), seg=6)
+    for sx in (-0.7, 0.7):
+        _cyl(out, M, 0.08, 2.2, (sx, SEAT_Y + 1.1, -0.72), (50, 50, 58), seg=6)
+    _box(out, M, (1.7, 0.7, 0.16), (0, SEAT_Y + 1.8, -0.74), c)
+
+
+def _furniture(out):
+    _table(out, -8.6, 4.4)
+    _cafe_chair(out, -8.6, 2.4, 0, (230, 120, 70))       # customer_a sits here facing +Z (the table + cameras)
+    _cafe_chair(out, -8.6, 6.4, 180, (90, 170, 150))
+    _table(out, 7.8, 6.2)
+    _cafe_chair(out, 5.8, 6.2, 90, (90, 170, 150))
+    _cafe_chair(out, 9.8, 6.2, -90, (230, 120, 70))
+    # cups + a plate on the tables
+    _cup(out, -8.0, 3.1, 4.0, (250, 250, 246), yaw=30)
+    _cyl(out, I4, 0.5, 0.06, (-9.2, 3.12, 4.6), (250, 250, 250), seg=16)
+    _cup(out, 7.4, 3.1, 6.0, (90, 170, 220), yaw=-60)
+    _cup(out, 8.4, 3.1, 6.6, (250, 200, 80), yaw=200)
+    # plants (corners), coat stand, the entry door on the right wall
+    for (px, pz, s) in ((-12.6, 10.4, 1.0), (12.6, -9.0, 0.9), (-12.6, -2.6, 0.8)):
+        _cyl(out, I4, 0.7 * s, 1.4 * s, (px, 0.7 * s, pz), (220, 120, 80), seg=14)
+        for k in range(5):
+            a = k * 72
+            _sph(out, I4, 0.7 * s, (px + 0.5 * s * math.cos(math.radians(a)), (1.9 + 0.35 * (k % 2)) * s,
+                                    pz + 0.5 * s * math.sin(math.radians(a))), (70, 160, 80) if k % 2 else (90, 180, 90))
+        _sph(out, I4, 0.8 * s, (px, 2.6 * s, pz), (80, 172, 84))
+    _cyl(out, I4, 0.1, 6.4, (12.8, 3.2, 1.0), C_WOOD_D, seg=8)
+    _cyl(out, I4, 0.6, 0.14, (12.8, 0.07, 1.0), C_WOOD_D, seg=12)
+    _box(out, I4, (0.9, 1.8, 0.6), (12.6, 5.0, 1.0), (60, 80, 140))                  # a hanging coat
+    _box(out, I4, (0.2, 7.0, 3.4), (RX - 0.1, 3.5, 6.0), (120, 70, 44))               # entry door
+    _box(out, I4, (0.24, 3.6, 2.2), (RX - 0.12, 4.6, 6.0), (190, 228, 250), bevel=False, emit=0.35)
+    _box(out, I4, (0.3, 0.2, 1.0), (RX - 0.25, 3.4, 4.8), CHROME, bevel=False)
+    # a framed picture on the left wall (a simple cup icon)
+    _box(out, I4, (0.15, 3.0, 4.0), (-RX + 0.1, 7.6, 3.0), C_WOOD_D, cast=False)
+    _box(out, I4, (0.18, 2.5, 3.5), (-RX + 0.12, 7.6, 3.0), (250, 226, 160), bevel=False, cast=False)
+    _box(out, I4, (0.24, 1.0, 1.0), (-RX + 0.14, 7.4, 3.0), (214, 56, 52), bevel=False, cast=False)
+
+
+def _cafe_static():
+    if 'cafe' not in _CACHE:
+        out = []
+        _room(out)
+        _window(out)
+        _outside(out)
+        _shelves(out)
+        _menu_clock(out)
+        _counter(out)
+        _pendants(out)
+        _furniture(out)
+        _CACHE['cafe'] = out
+    return _CACHE['cafe']
+
+
+def mug_items(pos=MUG, fill=0.6):
+    """Stand-in mug (bottom centre at pos), ~1.05 tall, handle toward +X. Use props2 'mug' when available."""
+    out = []
+    x, y, z = pos
+    _cyl(out, I4, 0.45, MUG_H, (x, y + MUG_H / 2, z), (250, 250, 246), seg=16)
+    _box(out, I4, (0.18, 0.55, 0.22), (x + 0.55, y + 0.55, z), (250, 250, 246))
+    _cyl(out, I4, 0.37, 0.04, (x, y + 0.1 + (MUG_H - 0.2) * fill, z), (110, 66, 36), seg=14, cast=False)
+    return out
+
+
+def _steam(out, t):
+    ex, ez = -4.9 + 1.35, -2.7 + 0.95
+    for k in range(3):
+        ph = (t * 0.35 + k / 3.0) % 1.0
+        p = (ex + 0.25 * math.sin(ph * 5 + k), COUNTER_Y + 0.6 + 2.2 * ph, ez + 0.1)
+        out.append({'kind': 'quad', 'billboard': True, 'pos': p, 'size': 0.5 + 0.9 * ph, 'img': _tex_halo(),
+                    'tex_key': 'sx_halo', 'color': (255, 255, 255), 'unlit': True, 'cast': False,
+                    'alpha': 0.35 * math.sin(math.pi * ph), 'emit': 0.3})
+
+
+def cafe_items(t=0.0, hours=None, mug=False, pot=None):
+    """Cafe interior. hours = clock time (float; default 12.25 + t / 3600). mug=True adds the stand-in mug."""
+    out = list(_cafe_static())
+    out += clock_items(12.25 + float(t) / 3600.0 if hours is None else hours)
+    _steam(out, float(t))
+    if mug:
+        out += mug_items()
+    return out
+
+
+CAFE = {
+    'pour_stand': POUR_STAND,
+    'counter_top': COUNTER_Y,
+    'counter_front': CNT_Z1,
+    'counter_rect': (CNT_X0, CNT_Z0, CNT_X1, CNT_Z1),
+    'mug': MUG,
+    'mug_rim': (MUG[0], COUNTER_Y + MUG_H, MUG[2]),
+    'spout': SPOUT,
+    'pot_hold': (2.35, 4.9, -3.0),
+    'walk_a': (-12.0, 0.0, -8.4),
+    'walk_b': (12.0, 0.0, -8.4),
+    'walk_front_a': (12.0, 0.0, 1.2),
+    'walk_front_b': (-12.0, 0.0, 1.2),
+    'customer_a': (-8.6, 0.0, 2.4),
+    'customer_b': (-6.4, 0.0, 0.2),
+    'seat_y': SEAT_Y,
+    'fly': (-3.5, 7.8, 1.5),
+    'nose': (0.0, 4.55, -3.62),
+    'clock': CLOCK,
+    'clock_r': CLOCK_R,
+    'window_center': ((WIN_X0 + WIN_X1) / 2, (WIN_Y0 + WIN_Y1) / 2, RZ0),
+    'window_rect': (WIN_X0, WIN_Y0, WIN_X1, WIN_Y1),
+    'espresso': (-4.9, COUNTER_Y, -2.7),
+    'cake': (6.3, COUNTER_Y, -2.6),
+    'room': (-RX, RZ0, RX, RZ1, CEIL),
+}
+CAFE['yaw'] = {'pour_stand': 0.0, 'walk_a': 90.0, 'walk_b': 90.0, 'walk_front_a': -90.0, 'walk_front_b': -90.0,
+               'customer_a': 0.0, 'customer_b': 200.0}
+POUR_POSE = {'pos': POUR_STAND, 'yaw': 0.0, 'arm_r': (125, 28), 'arm_l': (6, 4), 'head_pitch': 12,
+             'head_yaw': 22, 'face': 'bored', 'blink': 0.5}
+
+CAFE_CAMS = {
+    'pour_medium': {'pos': (2.4, 5.1, 12.2), 'target': (1.85, 4.75, -3.2), 'fov': 40},
+    'stream_close': {'pos': (5.0, 4.9, 4.4), 'target': (3.6, 4.75, -2.75), 'fov': 30},
+    'wide': {'pos': (10.5, 7.4, 11.0), 'target': (-0.5, 4.0, -5.0), 'fov': 62},
+    'clock_close': {'pos': (8.0, 7.0, 0.0), 'target': (11.4, 8.6, -11.5), 'fov': 32},
+    'walk_side': {'pos': (-6.0, 5.6, 9.5), 'target': (0.0, 4.8, -6.0), 'fov': 48},
+}
+# battery-sun pixel spot per camera that lands inside the window (use set_phone.aim_dir(cam, *px))
+CAFE['sun_px'] = {'pour_medium': (300, 330), 'wide': (420, 560), 'walk_side': (560, 380)}
+
+
+def _window_dir():
+    c = np.array(CAFE['window_center']) + np.array([0.0, 1.6, 0.0])
+    d = _unit(c - np.array(CAFE_CAMS['pour_medium']['pos']))
+    return tuple(float(v) for v in d)
+
+
+CAFE['window_dir'] = _window_dir()
+
+
+def cafe_look(lowpower=0.0, dusk=0.0, center=None, radius=20):
+    """Bright warm cafe interior. lowpower 0..1 -> warm yellow, dimmer (Low Power Mode). dusk 0..1 -> the sky
+    outside the window goes from noon blue to sunset orange."""
+    lp = max(0.0, min(1.0, float(lowpower)))
+    dk = max(0.0, min(1.0, float(dusk)))
+    sky = {'top': _mixc((60, 140, 240), (110, 90, 180), dk), 'horizon': _mixc((186, 226, 255), (255, 168, 100), dk),
+           'bottom': _mixc((200, 232, 255), (255, 190, 140), dk), 'stars': 0.0,
+           'glow': {'dir': CAFE['window_dir'], 'color': _mixc((255, 250, 226), (255, 200, 120), dk), 'size': 10.0,
+                    'strength': 0.3}}
+    light = {'dir': (0.22, -1.0, -0.5), 'ambient': 0.72 - 0.08 * lp, 'key': 0.38 - 0.05 * lp,
+             'color': _mixc((255, 240, 214), (255, 226, 170), lp),
+             'ambient_color': _mixc(_mixc((250, 244, 240), (255, 220, 190), dk), (255, 234, 190), lp)}
+    post = {'bloom': 0.25, 'vignette': 0.12 + 0.1 * lp,
+            'grade': _mixc((255, 250, 242), (252, 234, 186), lp), 'saturation': 1.1 - 0.04 * lp}
+    sh = {'strength': 0.4, 'radius': radius, 'soft': 1.3, 'center': tuple(center or (0.0, 0.0, -3.0))}
+    return {'sky': sky, 'light': light, 'post': post, 'shadows': sh}
+
+
+if __name__ == '__main__':
+    import time
+    t0 = time.time()
+    print('lot items on=1', len(flash_lot_items(0, 1.0)), 'on=0', len(flash_lot_items(0, 0.0)),
+          'static', len(_lot_static()), 'torches', len(_specs()), f'{time.time() - t0:.2f}s build')
+    print('cafe items', len(cafe_items(0.0)), 'static', len(_cafe_static()))

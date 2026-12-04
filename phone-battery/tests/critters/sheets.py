@@ -169,14 +169,15 @@ def bird_sheet():
         sheet('bird_drop_%s.png' % ('helmet' if hm else 'plain'), tiles)
     # crate + avatar holding a helmet
     tiles = []
-    pose = {'pos': (2.4, 0, 0.3), 'yaw': -20, 'arm_r': (70, 8), 'face': 'nervous_smile', 'boots': None}
+    pose = {'pos': (2.2, 0, 0.0), 'yaw': -35, 'arm_r': (70, 8), 'face': 'nervous_smile', 'boots': None}
     H = A.hand_matrix('town2', pose, 'r')
     it = (C.helmet_crate((0, 0, 0), 10) + A.avatar_items('town2', pose)
-          + C.helmet(m=props.held_m(H, (-20, 0, 0), (0, 0.5, 0)), scale=2.0)
-          + C.helmet_bird((1.0, 0, 2.6), (-30, 0, 0), scale=2.0))
-    for nm, cam in (('crate medium', {'pos': (1.0, 3.6, 12), 'target': (1.0, 2.0, 0), 'fov': 38}),
-                    ('crate 3/4', {'pos': (-6.0, 4.0, 9), 'target': (0.8, 1.8, 0), 'fov': 38}),
-                    ('crate close', {'pos': (0.5, 3.4, 6.5), 'target': (0.6, 1.8, 0.3), 'fov': 36})):
+          + C.helmet(m=props.held_m(H, (-35, 0, 0), (0, 0.5, 0)), scale=2.0)
+          + C.helmet_bird((0.6, 0, 2.4), (-30, 0, 0), scale=2.0, tilt=-10)
+          + C.helmet_bird((-1.6, 0, 1.6), (20, 0, 0), scale=2.0, helmet=False, look=30))
+    for nm, cam in (('crate medium', {'pos': (1.6, 4.0, 13), 'target': (1.6, 2.6, 0), 'fov': 42}),
+                    ('crate 3/4', {'pos': (-6.5, 4.4, 10), 'target': (0.6, 2.0, 0), 'fov': 40}),
+                    ('hand close', {'pos': (2.2, 4.2, 9.0), 'target': (2.2, 2.8, 1.0), 'fov': 40})):
         tiles.append(label(render(frame(cam, it)), nm + ' %d' % len(it)))
     it2 = C.helmet_crate((0, 0, 0), 16, seed=2)
     tiles.append(label(render(frame({'pos': (0, 4.2, 8), 'target': (0, 1.2, 0), 'fov': 38}, it2)), 'crate n=16'))
@@ -222,7 +223,7 @@ def finals():
     ImageDraw.Draw(im).ellipse([hx - 45, hy - 150, hx + 45, hy - 60], outline=(255, 204, 40), width=12)
     im.save(os.path.join(OUT, 'final_dog_frozen_1080.png'))
     P = (0, 0, 0)
-    it = C.car_items(P, 0, roll=180) + A.avatar_items('town5', C.car_driver_pose(P, 0, roll=180, t=0.0, head_yaw=55,
+    it = C.car_items(P, 0, roll=180) + A.avatar_items('steve', C.car_driver_pose(P, 0, roll=180, t=0.0, head_yaw=60,
                                                                                      face='deadpan'))
     cam = C.car_window_cam(P, 0, 180)
     Rr.render(frame(cam, it, cam['target'])).save(os.path.join(OUT, 'final_car_closeup_1080.png'))

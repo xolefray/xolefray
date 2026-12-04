@@ -52,6 +52,13 @@ def _soft_shadow(cv, mask, dx, dy, blur, strength, col=(8, 6, 26)):
     cv.paste(col + (255,), (0, 0), sh)
 
 
+def _glow(cv, col, mask):
+    """composite a solid colour through an L mask onto an RGBA canvas (no dark fringe on transparent areas)."""
+    lay = Image.new('RGBA', cv.size, tuple(col[:3]) + (0,))
+    lay.putalpha(mask)
+    cv.alpha_composite(lay)
+
+
 def _round_poly(d, pts, r, fill):
     """polygon grown by r with round joins."""
     d.polygon(pts, fill=fill)
@@ -327,7 +334,7 @@ def _pill_sprite(text, icon, color, ks):
             d.ellipse([icx - ir - 5 * s, icy - ir - 5 * s, icx + ir + 5 * s, icy + ir + 5 * s], fill=INK + (255,))
             d.ellipse([icx - ir, icy - ir, icx + ir, icy + ir], fill=(255, 255, 255, 255))
             acc = color if icon != 'lock' else (255, 255, 255)
-            _GLYPHS[icon](d, icx, icy, 27 * s, INK + (255,), _darker(acc, 0.05) + (255,))
+            _GLYPHS[icon](d, icx, icy, 31 * s, INK + (255,), _darker(acc, 0.05) + (255,))
         tx = P(padl + icw + (18.0 if has else 0.0))
         d.text((tx, P(H / 2) + _cap_of(f) / 2), text, font=f, fill=INK + (255,), anchor='ls')
         out = cv.reduce(SS)
@@ -373,7 +380,7 @@ def _sun_glyph(d, cx, cy, r, s, col, n=8, ray=0.62, rw=0.30):
             for p in (p0, p1):
                 d.ellipse([p[0] - w / 2, p[1] - w / 2, p[0] + w / 2, p[1] + w / 2], fill=c)
         d.ellipse([cx - r - e, cy - r - e, cx + r + e, cy + r + e], fill=c)
-    d.ellipse([cx - r * 0.55, cy - r * 0.62, cx - r * 0.05, cy - r * 0.2], fill=(255, 255, 255, 150))
+    d.ellipse([cx - r * 0.55, cy - r * 0.62, cx - r * 0.05, cy - r * 0.2], fill=_lighter(col, 0.6) + (255,))
 
 
 def _slider_geom(width):
@@ -524,7 +531,7 @@ def _scope_ring(r, k):
         ImageDraw.Draw(hal).ellipse(E((r + ring + 26) * s), fill=90)
         ImageDraw.Draw(hal).ellipse(E((r + ring) * s), fill=0)
         hal = hal.filter(ImageFilter.GaussianBlur(18 * s))
-        cv.paste((70, 96, 170, 255), (0, 0), hal)
+        _glow(cv, (90, 120, 200), hal)
         # lens vignette inside the circle
         vg = Image.new('L', (n, n), 0)
         ImageDraw.Draw(vg).ellipse(E((r + 20) * s), fill=255)
@@ -562,8 +569,8 @@ def _scope_ring(r, k):
         gd = ImageDraw.Draw(gl)
         gd.arc(E(r * 0.84 * s), 198, 246, fill=255, width=max(1, int(24 * s)))
         gd.arc(E(r * 0.84 * s), 254, 262, fill=255, width=max(1, int(24 * s)))
-        gl = gl.filter(ImageFilter.GaussianBlur(9 * s)).point(lambda v: int(v * 0.30))
-        cv.paste((255, 255, 255, 255), (0, 0), gl)
+        gl = gl.filter(ImageFilter.GaussianBlur(5 * s)).point(lambda v: int(v * 0.26))
+        _glow(cv, (255, 255, 255), gl)
         # tick marks: majors at N/E/S/W, minors every 10 deg, faint centre crosshair
         tk = Image.new('L', (n, n), 0)
         td = ImageDraw.Draw(tk)
@@ -580,7 +587,7 @@ def _scope_ring(r, k):
             td.line([(c + r0 * math.cos(ar), c + r0 * math.sin(ar)), (c + r1 * math.cos(ar), c + r1 * math.sin(ar))],
                     fill=95, width=max(1, int(4 * s)))
         td.ellipse([c - 5 * s, c - 5 * s, c + 5 * s, c + 5 * s], fill=95)
-        cv.paste((236, 244, 255, 255), (0, 0), tk)
+        _glow(cv, (236, 244, 255), tk)
         out = cv.reduce(SS)
         return out, out.width / 2.0
     return _ncache('scopering', (round(r, 1), round(k, 4)), calc, 6)
@@ -932,7 +939,13 @@ def _draw_timelapse(img, o, k):
 
 
 # ----------------------------------------------------------------- comment box
-COMMENT_H = 132.0
+COMMENT_H = 136.0
+_CM_AV, _CM_SEND = 40.0, 42.0          # avatar radius, send-button radius (ref px)
+
+
+def _comment_area(width):
+    """text column x0, x1 (ref px, card-local)."""
+    return 16 + 2 * _CM_AV + 20, float(width) - 16 - 2 * _CM_SEND - 16
 
 
 def _comment_base(width, ks):
@@ -952,22 +965,29 @@ def _comment_base(width, ks):
         d = ImageDraw.Draw(cv)
         e = 6 * s
         d.rounded_rectangle([x0 - e, y0 - e, x1 + e, y1 + e], R + e, fill=INK + (255,))
-        cv.paste(_vgrad((cw, ch), [(0, (255, 255, 255)), (1, (236, 238, 248))], y0, y1), (0, 0), mk)
-        # inner field groove
-        d.rounded_rectangle([P(122), P(22), P(W - 124), P(H - 22)], (H / 2 - 22) * s, fill=(240, 242, 250, 255),
-                            outline=(196, 200, 222, 255), width=max(1, int(3 * s)))
-        # avatar dot: yellow disc + tiny blocky head
-        ax, ay, ar = P(18 + 44), P(H / 2), 44 * s
+        cv.paste(_vgrad((cw, ch), [(0, (255, 255, 255)), (1, (234, 236, 248))], y0, y1), (0, 0), mk)
+        # inner input field (soft groove)
+        a0, a1 = _comment_area(W)
+        d.rounded_rectangle([P(a0 - 14), P(18), P(a1 + 10), P(H - 18)], (H / 2 - 18) * s, fill=(242, 243, 251, 255),
+                            outline=(200, 204, 226, 255), width=max(1, int(3 * s)))
+        # avatar dot: sunny disc + tiny blocky head and shoulders
+        ax, ay, ar = P(16 + _CM_AV), P(H / 2), _CM_AV * s
         d.ellipse([ax - ar - 5 * s, ay - ar - 5 * s, ax + ar + 5 * s, ay + ar + 5 * s], fill=INK + (255,))
         d.ellipse([ax - ar, ay - ar, ax + ar, ay + ar], fill=(255, 198, 52, 255))
-        hw = 0.48 * ar
-        d.rounded_rectangle([ax - hw, ay - 0.62 * ar, ax + hw, ay + 0.26 * ar], 0.16 * ar, fill=(255, 255, 255, 255),
-                            outline=INK + (255,), width=max(1, int(3.5 * s)))
-        for ex in (-0.2, 0.2):
-            d.ellipse([ax + ex * ar - 0.07 * ar, ay - 0.30 * ar, ax + ex * ar + 0.07 * ar, ay - 0.12 * ar],
-                      fill=INK + (255,))
-        d.chord([ax - 0.72 * ar, ay + 0.36 * ar, ax + 0.72 * ar, ay + 1.3 * ar], 180, 360, fill=(255, 255, 255, 255),
-                outline=INK + (255,), width=max(1, int(3.5 * s)))
+        am = Image.new('L', (cw, ch), 0)
+        ImageDraw.Draw(am).ellipse([ax - ar, ay - ar, ax + ar, ay + ar], fill=255)
+        hd = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+        hdd = ImageDraw.Draw(hd)
+        hw = 0.46 * ar
+        hdd.chord([ax - 0.78 * ar, ay + 0.34 * ar, ax + 0.78 * ar, ay + 1.4 * ar], 180, 360, fill=(255, 255, 255, 255),
+                  outline=INK + (255,), width=max(1, int(3.5 * s)))
+        hdd.rounded_rectangle([ax - hw, ay - 0.62 * ar, ax + hw, ay + 0.24 * ar], 0.16 * ar, fill=(255, 255, 255, 255),
+                              outline=INK + (255,), width=max(1, int(3.5 * s)))
+        for ex in (-0.19, 0.19):
+            hdd.ellipse([ax + ex * ar - 0.07 * ar, ay - 0.32 * ar, ax + ex * ar + 0.07 * ar, ay - 0.12 * ar],
+                        fill=INK + (255,))
+        hd.putalpha(ImageChops.multiply(hd.getchannel('A'), am))
+        cv.alpha_composite(hd)
         out = cv.reduce(SS)
         return out, ((m + W / 2) * ks, (m + H / 2) * ks), m
     return _ncache('cmbase', (width, round(ks, 4)), calc, 8)
@@ -987,65 +1007,79 @@ def _comment_send(r, ks, active, pop):
         d.ellipse([c - R * s, c - R * s, c + R * s, c + R * s], fill=col + (255,))
         d.chord([c - R * s * 0.8, c - R * s * 0.88, c + R * s * 0.8, c + R * s * 0.5], 190, 350,
                 fill=_lighter(col, 0.3) + (255,))
-        # chunky arrow pointing right
         u = R * s
         pts = [(c - 0.5 * u, c - 0.13 * u), (c + 0.02 * u, c - 0.13 * u), (c + 0.02 * u, c - 0.42 * u),
                (c + 0.52 * u, c), (c + 0.02 * u, c + 0.42 * u), (c + 0.02 * u, c + 0.13 * u), (c - 0.5 * u, c + 0.13 * u)]
         _round_poly(d, pts, 0.05 * u, (255, 255, 255, 255))
-        return cv.reduce(SS), None
+        return cv.reduce(SS)
     return _ncache('cmsend', (r, round(ks, 4), active, round(pop, 2)), calc, 30)
 
 
-def _comment_text(text, ks, maxw, cursor):
+def _comment_font_px(text, width):
+    """font px (ref) chosen from the FULL text so the size never jumps while typing."""
     def calc():
-        f = _fit_font(text if text else 'Add a comment...', 62 * ks, maxw * ks, 800, int(44 * ks))
+        a0, a1 = _comment_area(width)
+        maxw = a1 - a0 - 18
+        px = 64
+        while px > 40 and _font(px * 4, 800).getlength(text or 'Add a comment...') / 4.0 > maxw:
+            px -= 1
+        return px
+    return _ncache('cmfont', (text, width), calc, 100)
+
+
+def _comment_text(text, shown, ks, px, cursor):
+    def calc():
+        SS = 2
+        f = _font(px * ks * SS, 800)
         cap = _cap_of(f)
-        tw = f.getlength(text)
-        n = int(math.ceil(maxw * ks + 30 * ks))
+        full = f.getlength(text or 'Add a comment...')
+        n = int(math.ceil(full + 30 * ks * SS))
         h = int(math.ceil(cap * 2.0))
-        cv = Image.new('RGBA', (n * 2, h * 2), (0, 0, 0, 0))
-        f2 = _fit_font(text if text else 'Add a comment...', 62 * ks * 2, maxw * ks * 2, 800, int(44 * ks * 2))
+        cv = Image.new('RGBA', (n, h), (0, 0, 0, 0))
         d = ImageDraw.Draw(cv)
-        base = h * 2 * 0.5 + _cap_of(f2) / 2
-        if text:
-            d.text((0, base), text, font=f2, fill=(28, 24, 48, 255), anchor='ls')
+        base = h * 0.5 + cap / 2
+        if shown:
+            d.text((0, base), shown, font=f, fill=(28, 24, 48, 255), anchor='ls')
         else:
-            d.text((0, base), 'Add a comment...', font=f2, fill=(150, 152, 176, 255), anchor='ls')
+            d.text((14 * ks * SS, base), 'Add a comment...', font=f, fill=(156, 158, 182, 255), anchor='ls')
         if cursor:
-            x = (f2.getlength(text) + 8 * ks * 2) if text else 0
-            d.rounded_rectangle([x, base - _cap_of(f2) * 1.18, x + 7 * ks * 2, base + _cap_of(f2) * 0.22], 3 * ks * 2,
+            x = (f.getlength(shown) + 7 * ks * SS) if shown else 0
+            d.rounded_rectangle([x, base - cap * 1.2, x + 7 * ks * SS, base + cap * 0.24], 3 * ks * SS,
                                 fill=PH_VIOLET + (255,))
-        return cv.reduce(2), h / 2.0
-    return _ncache('cmtext', (text, round(ks, 4), maxw, cursor), calc, 200)
+        cv = cv.reduce(SS)
+        return cv, cv.height / 2.0
+    return _ncache('cmtext', (text, shown, round(ks, 4), px, cursor), calc, 200)
 
 
 def _draw_comment(img, o, k):
     t = float(o.get('t', 0.0))
     if t < 0:
         return img
-    width = min(860.0, max(520.0, float(o.get('width', 820))))
+    width = min(860.0, max(560.0, float(o.get('width', 820))))
     text = str(o.get('text', 'my battery: __%'))
     cps = float(o.get('cps', 14.0))
     delay = float(o.get('delay', 0.35))
-    cx, cy = o.get('xy', (520, 1460))
+    cx, cy = o.get('xy', (520, 1470))
     clip = o.get('clip_band', True)
     cy = _band_push(cy, COMMENT_H / 2 + 8, COMMENT_H / 2 + 28, clip)
     base, anc, m = _comment_base(width, k)
     spr = base.copy()
     nch = max(0, min(len(text), int(math.floor((t - delay) * cps)))) if t > delay else 0
-    typing = 0 < nch < len(text) or (t > delay and nch == 0)
+    typing = t > delay and nch < len(text)
     done_t = delay + len(text) / cps
     cursor = typing or ((t * 1.9) % 1.0 < 0.55)
-    tsp, th2 = _comment_text(text[:nch], k, width - 122 - 124 - 40, cursor)
-    spr.alpha_composite(tsp, (int(round((m + 148) * k)), int(round((m + COMMENT_H / 2) * k - th2))))
+    px = _comment_font_px(text, width)
+    tsp, th2 = _comment_text(text, text[:nch], k, px, cursor)
+    a0, a1 = _comment_area(width)
+    spr.alpha_composite(tsp, (int(round((m + a0) * k)), int(round((m + COMMENT_H / 2) * k - th2))))
     pop = 1.0
     if t > done_t:
         u = t - done_t
         pop = 1.0 + 0.22 * math.exp(-7 * u) * math.sin(2 * math.pi * 2.2 * u + 0.6) if u < 0.8 else 1.0
-    sp, _ = _comment_send(44.0, k, nch > 0, round(pop, 2))
-    spr.alpha_composite(sp, (int(round((m + width - 18 - 46) * k - sp.width / 2.0)),
+    sp = _comment_send(_CM_SEND, k, nch > 0, round(pop, 2))
+    spr.alpha_composite(sp, (int(round((m + width - 16 - _CM_SEND) * k - sp.width / 2.0)),
                              int(round((m + COMMENT_H / 2) * k - sp.height / 2.0))))
-    sc = _pop(t, 0.30, 2.6, 0.2)
+    sc = _pop(t, 0.30, 2.2, 0.2)
     rot = -3.0 * math.exp(-6 * t) * math.sin(2 * math.pi * 3 * t) if t < 0.7 else 0.0
     if abs(sc - 1) > 1e-3 or abs(rot) > 0.05:
         spr, anc = _transform(spr, anc, round(sc, 3), round(rot, 1))
@@ -1076,7 +1110,7 @@ def _bigpct_sprite(pct, q, ks):
         ImageDraw.Draw(gl).rounded_rectangle([x0 - 26 * s, y0 - 26 * s, P(W) + 22 * s, y1 + 26 * s], R + 26 * s,
                                              fill=int(150 + 100 * (1 - q)))
         gl = gl.filter(ImageFilter.GaussianBlur(26 * s))
-        cv.paste(base + (255,), (0, 0), gl)
+        _glow(cv, base, gl)
         d = ImageDraw.Draw(cv)
         # nub
         ny0, ny1 = P(H / 2 - 62), P(H / 2 + 62)
@@ -1188,7 +1222,7 @@ def _eye_pair_sprite(px, blink, lx, ly):
             gd.ellipse([ex - rx * 1.2, cy - ry * (0.25 + 0.95 * open_), ex + rx * 1.2, cy + ry * (0.25 + 0.95 * open_)],
                        fill=120)
         gl = gl.filter(ImageFilter.GaussianBlur(0.22 * h))
-        cv.paste((150, 180, 255, 255), (0, 0), gl)
+        _glow(cv, (170, 196, 255), gl)
         for ex in (W / 2.0 - gap / 2, W / 2.0 + gap / 2):
             if open_ < 0.12:
                 # closed: a soft white lid line (slight smile curve)

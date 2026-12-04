@@ -52,8 +52,9 @@ STATUE RECIPE (style 'statue' by CAST; any style for tests)
     The cloth (unveil 0) is sized for scale 1.3 with arms raised straight up/outward (<= 3.4 either side of
     the centre, top of the battery <= 10.3 above the pedestal top).
 UNVEIL TIMING (unveil u 0..1, map it to ~0.5-0.7 s of screen time): 0-0.12 tug (cloth squashes, leans),
-    0.12-0.55 the cloth whips up and to screen-right, rolling and crumpling, 0.55-0.95 flies off the top of
-    every park camera, >= 0.95 nothing. Good moment for props.sparkle / props.confetti at PARK['confetti'].
+    0.12-0.5 the cloth lifts and accelerates up and to screen-right, rolling and crumpling (the statue's legs
+    show at ~0.25, the whole statue at ~0.4), ~0.5-0.6 it leaves the frame top-right in whip_b / statue_hero,
+    >= 0.95 no items at all. Good moment for props.sparkle / props.confetti at PARK['confetti'].
 STANDING / POSES (the plaza top is y 0.12: every plaza landmark carries it)
     Milo (S15 b1/b2):   {'pos': PARK['milo'], 'yaw': PARK['yaw']['milo']}  (faces the camera, cheated toward
                         the statue). Beaming, both arms up: arm_l=(165, 20), arm_r=(165, 20), face 'smile_big'.
@@ -507,8 +508,8 @@ def trophy_battery(m=None, pos=None, pct=100, glow=1.0, scale=1.0, rot=(0, 0, 0)
     # terminal nub (+X)
     _rrect(out, M, 0.2, 0.36, 0.42, 0.08, (L / 2 + 0.09, cy, 0), BATT_SHELL, emit=0.18 + 0.2 * g)
     # glass shine streaks on the front + back
-    for zz in (D / 2 + 0.03, -D / 2 - 0.03):
-        _box(out, M, (0.09, H - 2 * t - 0.05, 0.02), (-L * 0.18, cy, zz), (255, 255, 255), rot=(0, 0, -28),
+    for zz in (D / 2 + 0.08, -D / 2 - 0.08):
+        _box(out, M, (0.09, H - 2 * t - 0.12, 0.02), (-L * 0.18, cy, zz), (255, 255, 255), rot=(0, 0, -20),
              bevel=False, cast=False, alpha=0.55, unlit=True)
     if g > 0:
         try:
@@ -738,7 +739,7 @@ def cloth_items(unveil, t=0.0):
     # 0..0.12 tug: squash + lean toward +X (screen-right); then whip up/right, roll, crumple
     tug = _smooth(u / 0.12)
     f = _clamp((u - 0.12) / 0.83)
-    fe = 1 - (1 - f) ** 2.2                    # fast start, keeps flying
+    fe = f ** 1.45                             # yanked: accelerates up and away
     sq = 1.0 - 0.06 * tug * (1 - f)
     dx = 0.5 * tug + 22.0 * fe
     dy = -0.25 * tug * (1 - f) + 26.0 * fe + 6.0 * f * f
@@ -854,7 +855,7 @@ T_HOUSES = [  # (cx, spec)
 T_LAKE_C = (-46.0, -12.0)
 T_LAKE_LOBES = [(0.0, 0.0, 20.0, 13.0, 0.0), (-6.0, -6.0, 16.0, 12.0, 20.0), (6.0, 2.0, 13.0, 9.0, -10.0)]
 T_SHORE_X = -25.5                # where the house row meets the water (houses tip over here)
-T_POST = (6.0, 0.08, 15.6)       # milo_post base (near side lawn strip, just past the near sidewalk)
+T_POST = (-5.0, 0.0, 27.0)       # milo_post base (on the near-side verge lawn, close to the hero camera)
 T_ROAD_X0, T_ROAD_X1 = -58.0, 90.0
 
 
@@ -985,7 +986,6 @@ def _tilt_static(out):
     for i, (x, z, s) in enumerate(park):
         blocky_tree(out, x, z, s=s, seed=41, idx=i)
     bench(out, -68.0, 18.0, 90.0, L=5.0)
-    T.lamp_post(out, -57.0, 13.0)
     # high end: a few trees + far houses so the top of the tilted frame is not empty
     for i, (x, z, s) in enumerate([(64.0, -10.0, 1.1), (70.0, 20.0, 1.2), (78.0, -4.0, 1.3), (60.0, 30.0, 1.0)]):
         blocky_tree(out, x, z, s=s, seed=41, idx=20 + i)
@@ -1103,6 +1103,7 @@ TILT = {
     'milo_post': T_POST,                               # base of Milo's lamp post (pole axis = world Y)
     'milo_post_top': (T_POST[0], T_POST[1] + POST_H, T_POST[2]),
     'milo_hang': (round(_HANG_X, 3), 6.4, T_POST[2] + 0.55),   # avatar 'pos' (feet point) for milo_hang_pose()
+    'milo_stand': (T_POST[0] + 1.4, 0.0, T_POST[2] + 0.6),   # Milo standing by his post before the tilt (yaw 0)
     'houses': [(cx, 0.0, T_HOUSE_Z) for cx, _ in T_HOUSES],     # front-centre of each loose house at slide 0
     'lake_center': (T_LAKE_C[0], 0.06, T_LAKE_C[1]),
     'shore_x': T_SHORE_X,
@@ -1122,7 +1123,7 @@ TILT['yaw'] = {
 }
 TILT['splash'] = _splash_list()
 
-_TC = {'pos': (-12.0, 30.0, 66.0), 'target': (-8.0, 3.0, -4.0), 'fov': 62}
+_TC = {'pos': (-8.0, 15.0, 52.0), 'target': (-8.0, 6.0, -6.0), 'fov': 58}
 
 
 def tilt_cam(k):
@@ -1133,11 +1134,15 @@ def tilt_cam(k):
 
 
 TILT_CAMS = {
-    'upright_wide': {'pos': (2.0, 12.0, 46.0), 'target': (8.0, 6.0, -2.0), 'fov': 46, 'roll': 0.0},
+    # before the tilt: the street, Milo standing by his post (frame-right), houses behind, lake far left
+    'upright_wide': {'pos': (-8.0, 8.0, 52.0), 'target': (-2.5, 6.5, 0.0), 'fov': 46, 'roll': 0.0},
     'tilt_k0': tilt_cam(0.0),
     'tilt_k1': tilt_cam(1.0),
-    'steve_close': {'pos': (-52.0, 3.0, 28.0), 'target': (-61.0, 1.6, 15.0), 'fov': 40, 'roll': 90.0},
-    'milo_post_close': {'pos': (2.0, 8.0, 32.0), 'target': (2.0, 6.5, 15.6), 'fov': 40, 'roll': 90.0},
+    # S12 b4: deadpan close-up at car_rest, world still tilted (roll 90: the fall -X points down the screen)
+    'steve_close': {'pos': (-47.0, 4.5, 34.0), 'target': (-60.6, 2.4, 14.2), 'fov': 36, 'roll': 90.0},
+    # S12 b5: Milo hanging off the post (post = horizontal bar near the top of frame), open sky screen-left
+    'milo_post_close': {'pos': (T_POST[0] - 2.0, 6.0, T_POST[2] + 19.0), 'target': (T_POST[0] - 1.9, 7.6, T_POST[2]),
+                        'fov': 40, 'roll': 90.0},
 }
 
 

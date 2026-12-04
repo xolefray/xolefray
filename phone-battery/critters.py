@@ -13,15 +13,17 @@ CONTRACT (names fixed by briefs/BRIEF.md)
     car_rest_y(roll=0.0, pitch=0.0) -> height of the car's pivot above the ground for that roll/pitch
     car_matrix(pos, yaw=0, roll=0.0, pitch=0.0) -> 4x4 car local -> world (ground contact solved)
     car_point(pos, yaw, roll, pitch, local_xyz) -> world xyz of a car-local point (e.g. CAR['window'])
+    car_window_cam(pos, yaw=0, roll=0, pitch=0, dist=7.5, ahead=2.6, up=0.3, fov=36) -> cam looking in through
+                                          the open driver window at any roll (the deadpan close-up)
     CAR                                   sizes / local landmarks (see below)
 
     helmet_bird(pos, rot=(0,0,0), t=0.0, flap=None, helmet=True, scale=1.0, squash=1.0, dizzy=0.0, **kw)
-                                          props 'bird' + tiny white bike helmet. ~24 items (+3 with dizzy)
+                                          props 'bird' + tiny white bike helmet. 25 items (+3 with dizzy)
     bird_drop(t, start, ground_y=0.08, seed=0, helmet=False, yaw=0.0, vel=(0,0,0), g=G_DROP, scale=1.0)
                                           -> dict(pos, rot, flap, squash, dizzy, landed, phase, kw)
     bird_drop_time(start, ground_y=0.08, g=G_DROP) -> seconds after t=0 when it first hits the ground
     drop_items(t, start, ground_y=0.08, seed=0, helmet=False, scale=1.0, **kw) -> [items]   (convenience)
-    helmet(m=None, pos=None, rot=(0,0,0), scale=1.0, accent=None, straps=True) -> [items]   ~6 items
+    helmet(m=None, pos=None, rot=(0,0,0), scale=1.0, accent=None, straps=True) -> [items]   8 items
     helmet_crate(pos, yaw=0, n=12, hscale=2.0, seed=0) -> [items]
 
 UNITS: Y up, 1 unit ~ 1 stud, avatar 5.2 tall, yaw 0 faces +Z. Everything is a pure function of its inputs.
@@ -75,8 +77,10 @@ DRIVER: car_driver_pose(...) -> pose dict for avatar.avatar_items(style, pose); 
     Extra kwargs (face, blink, look, mouth...) are merged into the pose.
     RECIPE: items = car_items(P, Y, roll=R) + A.avatar_items('steve', car_driver_pose(P, Y, roll=R, t=t,
             head_yaw=60, face='deadpan'))
-    DEADPAN CLOSE-UP on its roof (roll 180): target = car_point(P, Y, 180, 0, CAR['window']); camera on the
-    +X side ~7-8 units away, at about the same height, fov 34-40 (see tests/critters/car_closeup*.png).
+    DEADPAN CLOSE-UP on its roof (roll 180): cam = car_window_cam(P, Y, 180) with head_yaw ~60 -> the upside-down
+    face sits mid-frame ~250 px tall at 1080x1920, the waving arm sticks out behind it (final_car_closeup_1080.png).
+    The wave arm goes out of the window BACKWARD (toward the rear) on purpose: any forward/upward wave covers the
+    face from a front-3/4 window camera.
 
 =================================================================== HELMET BIRDS
 helmet_bird: pos = the bird's feet (props 'bird' origin), rot = (yaw, pitch, roll), beak toward +Z.
@@ -96,13 +100,13 @@ bird_drop(t, start, ...) is the S08 gag as a pure function of t (seconds relativ
     kw (extra bird kwargs: tilt, look)). Feed it to helmet_bird(..., helmet=<same flag as the drop>), or call
     drop_items(). Sound sync: bonk time = cue + bird_drop_time(start, ground_y) (bounce lands ~0.2-0.45 s later,
     see bird_bounce_time()).
-helmet: origin = centre of the helmet's bottom rim, +Z = front (visor), +Y up. 0.32 wide x 0.2 tall at scale 1
+helmet: origin = centre of the helmet's bottom rim, +Z = front (visor), +Y up. 0.33 wide x 0.4 long x 0.19 tall at scale 1
     (sized for the scale-1 bird). HELD by an avatar (mayor handing one out):
         H = A.hand_matrix(st, pose, 'r');   pose arm_r = (70, 8)  (arm reaching forward, slightly out)
         helmet(m=props.held_m(H, (yaw, 0, 0), (0, 0.5, 0.0)), scale=2.0)   # sits on top of the fist
     (offset (0, 0.5, 0) = the fist's top face when the arm points forward; use the bird's scale for `scale`).
-helmet_crate: origin = ground under the crate centre, front (+Z) carries the stencil "BIRD HELMETS". 2.6 wide x
-    1.5 tall x 1.8 deep (top of the helmet heap ~2.4), helmets at hscale (default 2.0 = matches birds at scale 2).
+helmet_crate: origin = ground under the crate centre, front (+Z) carries the stencil "BIRD HELMETS". 2.1 wide x
+    1.25 tall x 1.5 deep (top of the helmet heap ~2.1), helmets at hscale (default 2.0 = matches birds at scale 2).
     Stand the mayor at crate pos + rot(yaw) * (2.4, 0, 0.3) facing the camera; his hand height ~2.3 is above the
     heap. One RNG per helmet seeded from (seed, i): the first k helmets never move when n grows.
 """
@@ -603,18 +607,21 @@ HELMET_SHADE = (214, 220, 232)
 HELMET_STRAP = (52, 54, 66)
 HELMET_ACCENTS = ((236, 52, 64), (40, 140, 240), (255, 196, 30), (60, 190, 90), (250, 120, 30), (170, 90, 230))
 G_DROP = 70.0
-HELMET_ON_HEAD = 0.18      # helmet rim height in the bird's head frame (head box top = 0.215)
+HELMET_ON_HEAD = 0.16      # helmet rim height in the bird's head frame (head box top = 0.215)
 STALL = 0.07
 
 
 def _helmet_local(M, accent=(236, 52, 64), straps=True, chin=True, inner=False):
     """Helmet in a frame whose origin = centre of the bottom rim, +Y up, +Z front. Sized for a scale-1 bird."""
     acc = tuple(accent)
-    it = [_rcyl(M @ trans(0, 0.075, -0.01) @ scale_m(1.0, 1.0, 1.16), 0.168, 0.15, 0.072, HELMET_WHITE, seg=18),
-          # accent ridge down the middle (reads as the vents / racing stripe)
-          _box(M @ trans(0, 0.152, -0.02), (0.08, 0.03, 0.3), acc, bevel=False),
-          # little visor peak at the front
-          _box(M @ trans(0, 0.045, 0.19) @ rot_x(14), (0.22, 0.026, 0.08), acc, bevel=False)]
+    vent = (64, 68, 86)
+    it = [_rcyl(M @ trans(0, 0.09, -0.01) @ scale_m(1.0, 1.0, 1.2), 0.165, 0.18, 0.09, HELMET_WHITE, seg=20),
+          # accent stripe over the crown, flanked by two dark vent slots
+          _box(M @ trans(0, 0.172, -0.02), (0.06, 0.03, 0.3), acc, bevel=False),
+          _box(M @ trans(0.072, 0.168, -0.03) @ rot_z(-24), (0.03, 0.03, 0.2), vent, bevel=False),
+          _box(M @ trans(-0.072, 0.168, -0.03) @ rot_z(24), (0.03, 0.03, 0.2), vent, bevel=False),
+          # little visor peak at the front, tucked into the shell
+          _box(M @ trans(0, 0.06, 0.17) @ rot_x(18), (0.2, 0.024, 0.09), acc, bevel=False)]
     if inner:
         it.append(_cyl(M @ trans(0, -0.002, -0.01) @ scale_m(1.0, 1.0, 1.16), 0.14, 0.01, (60, 62, 76), seg=16,
                        cast=False))
@@ -682,7 +689,7 @@ def helmet_bird(pos, rot=(0, 0, 0), t=0.0, flap=None, helmet=True, scale=1.0, sq
     if helmet:
         # the strap covers the blush cheeks: drop them (keeps the count down)
         items = [i for i in items if not (i['kind'] == 'sphere' and tuple(i['color']) == (255, 140, 120))]
-        items += _helmet_local(Hd @ trans(0, HELMET_ON_HEAD, -0.01), accent)
+        items += _helmet_local(Hd @ trans(0, HELMET_ON_HEAD, 0.02), accent)
     dz = _clamp(dizzy)
     if dz > 0.02:
         img = _star_img()
@@ -789,7 +796,7 @@ KRAFT = (204, 150, 94)
 KRAFT_HI = (226, 178, 120)
 KRAFT_LO = (164, 112, 64)
 KRAFT_IN = (72, 48, 30)
-CRATE = {'w': 2.6, 'h': 1.5, 'd': 1.8}
+CRATE = {'w': 2.1, 'h': 1.25, 'd': 1.5}
 
 
 def _font(size):
@@ -852,11 +859,11 @@ def helmet_crate(pos, yaw=0.0, n=12, hscale=2.0, seed=0):
     it.append(_box(G @ trans(0, Hh - 0.25, 0), (W - 2 * T, 0.04, D - 2 * T), KRAFT_IN, bevel=False))
     # flaps folded outward and drooping
     for sz in (-1, 1):
-        it.append(_box(G @ trans(0, Hh, sz * D / 2) @ rot_x(sz * 118) @ trans(0, 0, -sz * 0.4),
-                       (W - 0.04, 0.06, 0.8), KRAFT_HI, bevel=False))
+        it.append(_box(G @ trans(0, Hh, sz * D / 2) @ rot_x(sz * 38) @ trans(0, 0, sz * 0.34),
+                       (W - 0.04, 0.06, 0.68), KRAFT_HI, bevel=False))
     for sx in (-1, 1):
-        it.append(_box(G @ trans(sx * W / 2, Hh, 0) @ rot_z(-sx * 112) @ trans(-sx * 0.3, 0, 0),
-                       (0.6, 0.06, D - 0.1), KRAFT_HI, bevel=False))
+        it.append(_box(G @ trans(sx * W / 2, Hh, 0) @ rot_z(-sx * 42) @ trans(sx * 0.28, 0, 0),
+                       (0.56, 0.06, D - 0.1), KRAFT_HI, bevel=False))
     # helmets: a mound on top, plus spill-over on the ground when n > 12
     hs = float(hscale)
     for i in range(int(n)):
@@ -864,25 +871,23 @@ def helmet_crate(pos, yaw=0.0, n=12, hscale=2.0, seed=0):
         u, v, a_yaw, a_tilt, a_roll, cidx, dy = (rnd.random(), rnd.random(), rnd.uniform(-180, 180),
                                                  rnd.uniform(-25, 25), rnd.uniform(-30, 30),
                                                  rnd.randrange(len(HELMET_ACCENTS)), rnd.uniform(-0.04, 0.06))
-        if i < 7:            # first layer at the rim
-            gx = (i % 4 - 1.5) * 0.6 if i < 4 else ((i - 4) - 1.0) * 0.7
-            gz = -0.42 if i < 4 else 0.38
-            x, y, z = gx + (u - 0.5) * 0.12, Hh - 0.12 + dy, gz + (v - 0.5) * 0.12
-        elif i < 11:         # second layer
-            j = i - 7
-            x, y, z = (j - 1.5) * 0.55 + (u - 0.5) * 0.1, Hh + 0.14 + dy, (0.15 if j % 2 else -0.15) + (v - 0.5) * 0.1
-        elif i == 11:        # crown of the heap
-            x, y, z = 0.05, Hh + 0.42, 0.0
-            a_tilt, a_roll = 8.0, -6.0
+        if i < 6:            # first layer, just over the rim
+            gx, gz = ((i % 3) - 1.0) * 0.62, (-0.33 if i < 3 else 0.33)
+            x, y, z = gx + (u - 0.5) * 0.1, Hh - 0.08 + dy, gz + (v - 0.5) * 0.1
+        elif i < 10:         # second layer
+            j = i - 6
+            x, y, z = ((j % 2) - 0.5) * 0.6 + (u - 0.5) * 0.1, Hh + 0.22 + dy, (-0.18 if j < 2 else 0.2) + (v - 0.5) * 0.1
+        elif i < 12:         # crown of the heap
+            x, y, z = (i - 10.5) * 0.5, Hh + 0.5, 0.05 * (i - 10)
+            a_tilt, a_roll = 10.0 * (i - 10.5), -12.0 * (i - 10.5)
         else:                # spilled on the ground in front / beside
             j = i - 12
             ang = -0.9 + 0.55 * j + (u - 0.5) * 0.3
-            r = 1.75 + 0.35 * v
-            x, y, z = r * math.sin(ang), 0.0, r * math.cos(ang) * 0.7 + 0.4
+            r = 1.45 + 0.35 * v
+            x, y, z = r * math.sin(ang), 0.0, r * math.cos(ang) * 0.7 + 0.35
             a_tilt, a_roll = rnd.uniform(-8, 8), rnd.uniform(-8, 8)
-            y += 0.215 * hs * 0.0 + 0.0
         Mh = G @ trans(x, y, z) @ mat_trs((0, 0, 0), (a_yaw, a_tilt, a_roll)) @ scale_m(hs)
         if i >= 12:
             Mh = Mh @ trans(0, 0.02, 0)
-        it += _helmet_local(Mh, HELMET_ACCENTS[cidx], straps=(i % 3 == 0), chin=False)
+        it += _helmet_local(Mh, HELMET_ACCENTS[cidx], straps=(i % 4 == 0), chin=False)
     return it
