@@ -37,9 +37,11 @@ def look(name, center=None, radius=30, strength=None, **override):
             sh['radius'] = radius
         d['shadows'] = sh
     elif name in ('yard', 'yard_late'):
-        d = look('day', center=center, radius=radius, strength=strength)
         if name == 'yard_late':
-            d = blend(d, look('gold', center=center, radius=radius, strength=strength), 0.22)
+            import set_yard as Y
+            d = Y.look_final(center=center, radius=radius)
+        else:
+            d = look('day', center=center, radius=radius, strength=strength)
     elif name == 'room':
         import set_bedroom as B
         d = {'sky': (150, 200, 245), 'light': dict(B.ROOM_LIGHT), 'post': dict(S.POST_DAY),

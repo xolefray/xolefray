@@ -22,21 +22,25 @@ LAYOUT (Y up, ground y=0, 1 unit ~ 1 stud, avatar 5.2 tall; yaw 0 faces +Z)
     slats, x 3.75..12.25 (8.5 long), z -1.1..+1.1 (2.2 deep), top y 2.0. Backrest slats behind the seat
     (z ~ -1.45), lowest slat at y 3.15 so a body lying on its back with arms out fits under it. Low chunky
     end caps (top y 2.5) at both ends, NOTHING taller on the seat ends. Dark-green cast legs.
-    TREES (blocky cube canopies): hero BENCH TREE behind-left of the bench (trunk (0.5, 0, -6.5)), the
-    HIDING TREE front-right (trunk (15.5, 0, 6.5)) whose long low branch ends in a leafy clump hanging at
-    ~(6.9, 7.1, 1.9) in front of / above the seated-Maya spot (see HIDING below), more trees along the
-    facade, the right fence and the far field. Hedges, flower beds, a bike rack with two bikes, a lamp post,
-    a bin, a low white picket fence along x = +24, rolling green hills + clouds far away.
-ITEMS: ~ see __main__ (static ~760 + 16 door items).
+    TREES (blocky cube canopies): hero BENCH TREE behind-right of the bench (trunk (14.5, 0, -7.5), canopy
+    bottom ~y 8.5). Its long branch reaches forward-left (from y ~10.4) and ends in the HIDING CLUMP of leaf
+    cubes hanging at YARD['hide_clump'] = (7.3, 6.95, 3.15) (see HIDING below). More trees along the facade,
+    the left hedge, the right fence and the far field. Hedges, flower beds, a bike rack with two bikes, a lamp
+    post, a bin, a low white picket fence along x = +24.4, rolling green hills + 7 clouds far away.
+ITEMS: 570 static + 18 door-leaf items = 588 (+ ~45 for two avatars). Warm render 1080x1920 with two avatars
+    ~0.22-0.29 s (llvmpipe, 4 shared cores).
 
 HIDING MAYA'S BADGE (S11-S12)
-    The hiding clump (YARD['hide_clump'], a 3.2 x 1.5 x 2.4 slab of leaf cubes, bottom y ~6.3) hangs ~2.6 units
-    in front-right of the air above the seated-Maya spot, on the sight line of the FRONT-RIGHT cameras
-    sprint_wide and bench_two_shot: there the leaves sit exactly over the space where her badge would be
-    (just above her hair, not on her face) => do not draw Maya's badge in those cams (it is "behind the leaves").
-    maya_close looks from the FRONT-LEFT (Milo's side, low), so the clump falls outside the frame on the right
-    and the air above her head is clean sky => reveal the badge there (S13). bench_wide / final_wide: the clump
-    is high in the frame, clear of both heads (check with your exact pose).
+    The hiding clump (8 tilted leaf cubes, ~3.3 wide, bottom y ~6.2, top ~8.3) hangs ~4.5 units in FRONT
+    (+Z) and 2 units right of the seated-Maya spot, exactly on the sight lines of the two FRONT-RIGHT cameras
+    sprint_wide and bench_two_shot through the point 1 unit above her hair (where her badge would sit).
+    Through those two cameras the leaves cover the air directly above her head (not her face) => do not draw
+    Maya's badge there (it is "behind the leaves"). The clump position was solved numerically against both
+    cameras: if you move sprint_wide / bench_two_shot more than ~1 unit or change Maya's sit spot, re-check.
+    maya_close looks from the front, slightly left (Milo's side) and low: the clump is ~400 px outside the
+    frame on the right and the air above her head is clean blue sky => reveal the badge there (S13).
+    bench_wide / final_wide (front-right): the clump sits high between Milo's badge (frame-left) and lying
+    Maya's badge (frame-right, her head is at the +X end), ~200 px from each badge centre.
 
 STAGING / POSE RECIPES (cast keys 'maya' / 'milo'; seat surface y = YARD['seat_y'] = 2.0)
     Seated Maya (legs forward, thighs resting on the seat, knees over the front edge):
@@ -49,7 +53,7 @@ STAGING / POSE RECIPES (cast keys 'maya' / 'milo'; seat surface y = YARD['seat_y
         {'pos': YARD['lie_feet'], 'yaw': 0, 'roll': -90, 'arm_l': (0, 0), 'arm_r': (0, 0), 'leg_l': 0,
          'leg_r': 0, 'ground': True}                       lie_feet = (3.9, 2.0, -0.35); head top ends x ~9.4
         (roll -90 tips the top toward +X; ground=True rests the lowest point on y 2.0). On her back instead:
-        {'pos': (3.9, 2.0, -0.2), 'yaw': 90, 'pitch': -90, 'ground': True, arms (0,0)} - the arms overhang the
+        {'pos': (3.9, 2.0, -0.2), 'yaw': -90, 'pitch': -90, 'ground': True, arms (0,0)} (feet -X, head +X) - the arms overhang the
         front/back edge, the back one slips under the raised backrest (lowest slat y 3.15). With the CAST
         plank(): plank(pose, pitch=90, roll=..., y=YARD['seat_y']).
         Tip pivot: she tips to +X about the seat's +X-side of her hips; hips end ~0.6 right of where she sat.
@@ -59,8 +63,10 @@ STAGING / POSE RECIPES (cast keys 'maya' / 'milo'; seat surface y = YARD['seat_y
     Door burst: Milo at YARD['door_out'] (on the landing, y 0.45) running +Z toward CAMS['door_burst'].
     Sprint: door_out -> run_a -> run_b (path bend) -> run_c (gravel) -> skid_stop -> milo_stand (yaw ramps
         0 -> 21 -> 75). Dust puffs at YARD['dust'] points (gravel surface, y 0.05).
-    Bird (S15): bird_from (off-screen high right) -> a perch on Milo's raised arm (use avatar.hand_matrix);
-        bird_perch_bench = a spot on the backrest top rail if needed.
+    Bird (S15): bird_from (off-screen high right of final_wide) -> a perch on Milo's raised arm (use
+        avatar.hand_matrix); YARD['bird_perch_bench'] = a spot on the backrest top rail if needed.
+    Late-afternoon S15 look: look_final(center=None, radius=30) = world.blend(look('day'), look('gold'), 0.25)
+        with the zenith kept blue.
 """
 import math
 
@@ -579,8 +585,8 @@ PATH_PTS = [(DOOR_X, FACADE_Z + 4.4), (DOOR_X, -10.0), (2.6, -2.6)]
 def ground_items(out):
     out.append({'kind': 'box', 'size': (3000, 0.1, 3000), 'pos': (0, -0.09, 0), 'color': GROUND, 'bevel': False,
                 'cast': False})
-    # courtyard lawn with soft mowing stripes (x -28..24, z -30..18)
-    _tbox(out, (52.0, 0.1, 48.0), (-2.0, -0.05, -6.0), GRASS, _tex_lawn(52, 48), ('yard_lawn',), cast=False)
+    # courtyard lawn with soft mowing stripes (x -28..24, z -30..40)
+    _tbox(out, (52.0, 0.1, 70.0), (-2.0, -0.05, 5.0), GRASS, _tex_lawn(52, 70), ('yard_lawn',), cast=False)
     # path segments (pavers)
     for (a, b) in zip(PATH_PTS[:-1], PATH_PTS[1:]):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -654,7 +660,7 @@ def landscape_items(out):
     bike_rack(out, 6.8, -21.5, n=4)
     bike(out, 7.5, -21.5, 0.0, (60, 140, 230))
     bike(out, 10.3, -21.5, 0.0, (250, 170, 40))
-    lamp_post(out, 14.6, -6.0)
+    lamp_post(out, 17.5, -2.0)
     bin_(out, 13.9, 0.2)
     # rolling hills + far tree masses (calm background behind the fence / above the school wing)
     for i, (x, z, r, sy) in enumerate([(90.0, -60.0, 40.0, 0.35), (70.0, 40.0, 36.0, 0.3),
@@ -697,8 +703,7 @@ YARD = {
     'bench_tree': (BENCH_TREE[0], 0.0, BENCH_TREE[1]),
     'bird_from': (22.0, 13.0, 10.0),                     # off-screen high right of the front cameras
     'bird_perch_bench': (10.5, 5.05, BACK_Z - 0.05),     # top of the backrest (alt perch)
-    'bird_perch_tree': (2.2, 9.2, -4.4),                 # edge of the bench-tree canopy
-    'lamp': (14.6, 0.0, -6.0),
+    'lamp': (17.5, 0.0, -2.0),
     'bike_rack': (8.9, 0.0, -21.5),
     'dust': [(1.9, 0.05, -3.2), (2.0, 0.05, -1.6), (2.2, 0.05, -0.2), (2.3, 0.05, 1.0)],   # skid puff points
     # numbers
