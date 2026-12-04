@@ -4,3 +4,4 @@ out/video.mp4
 tests/**/*.png
 *.tmp.mp4
 audio/work/
+audio/*.wav

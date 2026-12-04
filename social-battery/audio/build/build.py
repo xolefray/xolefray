@@ -1834,7 +1834,7 @@ def build_music(T):
     guitar_strum(gt, T['freeze'], C3, 0.95, dur=2.2, seed=40, spread=0.022)
     rev_ir = room_ir(1.5, None, 5000, 0.02, True, 9)
     out = np.zeros((n, 2))
-    GAIN = {'M1': 1.0, 'lift': 1.0, 'choir': 0.3, 'chase': 0.9, 'guitar': 1.0}
+    GAIN = {'M1': 1.0, 'lift': 1.0, 'choir': 0.15, 'chase': 0.9, 'guitar': 0.65}
     stems = {}
     for name, tr in tracks.items():
         wet = np.zeros_like(tr.wet)
