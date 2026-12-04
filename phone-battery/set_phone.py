@@ -35,8 +35,16 @@ CONTRACT (exact signatures)
     veil_items(cam, dir=None, t=0.0, n=5, seed=0, dist=None, spread=1.0, alpha=0.55) -> [items]   (n items)
         thin wispy camera-facing cloud streaks IN FRONT of a sky glyph / the sun (at 0.6 x its distance), drifting
         with t: "behind thin clouds" for the telescope shots.
-    cord_items(t=0.0, plugged=1.0) -> [items]  (~95 items, cached except the plug + light)
-    CORD                             landmarks + cams (see CORD below)
+    cord_items(t=0.0, plugged=1.0) -> [items]  (105 items: 83 cached static + plug/light)
+    CORD = {'hill' (plateau top centre, y 34), 'plug' (plug bottom centre), 'plug_top', 'light', 'near' (feet of a
+            person dwarfed beside the plug, on the plateau), 'near_yaw', 'radius' 8, 'travel' 7,
+            'cams': {'cord_wide', 'cord_reveal_a', 'cord_reveal_b', 'cord_near'} (also in CAMS),
+            'sun_px': {cam name: (px, py)} where the battery sun should go in each cord cam,
+            'sun_dir': the one world direction for the reveal pair (aimed from cord_reveal_b at (660, 300))}
+        The hill is at (-50, 0, -236) behind the town (toward -Z, left of the default SUN_DIR).  From street level
+        the hero-row roofs hide the plug; only the cable rising above the roofs shows - use the elevated cord cams
+        for the reveal.  Use world.town_sky(mansion=False, layers=(1, 2)) in cord shots: the 32-high layer sits
+        right in front of the plug from these cameras.
     demo_frame(pct=42, t=0.0, mode=None, state=None, prev=None, since=None, cam=None, cast=('milo','grandma'))
         -> a complete street frame dict (town + clouds + 2 avatars + battery sun aimed at (540,320) + look).
 
@@ -44,9 +52,10 @@ RECIPES
     Standard exterior (the hook):
         import set_town as T, world, avatar as A, set_phone as PH
         cam = PH.CAMS['hook']                                   # or your own
-        look = PH.phone_look(42, t)                             # the world's light follows the battery
+        d = PH.aim_dir(cam, 540, 320)
+        look = PH.phone_look(42, t, sun_dir=d)                  # ALWAYS pass the same dir: the sky glow sits on it
         items = list(T.town_items()) + list(world.town_sky(mansion=False)) + A.avatar_items('milo', pose)
-        items += PH.battery_sun(cam, 42, t, dir=PH.aim_dir(cam, 540, 320), prev=42, since=t)  # (tick 42 -> 41: pct=41)
+        items += PH.battery_sun(cam, 41, t, dir=d, size=1.22, prev=42, since=t)   # S01 tick 42 -> 41 at t=0
         frame = {'cam': cam, 'items': items, **look}
     Keep the sun in the sky strip (y 170-470): ALWAYS aim it per camera: dir = aim_dir(cam, 540, 320).  For a
         moving camera aim it ONCE from the first camera of the beat (the sun then stays put in the world while
@@ -84,7 +93,10 @@ GOTCHAS
       state costs 20-60 ms, later frames ~0.2 ms.  Use tex_key-stable inputs (ints) - pct is rounded.
     * The key light does NOT come from the sun (the sun is behind the houses; a true backlight muddies faces).
       phone_look keeps the key front-lit like world.look('day').
-COSTS:  battery_sun 4 items, status_icon 2 items, veil n items, cord_items ~95 items, phone_look 0 items.
+COSTS:  battery_sun 4 items, status_icon 2 items, veil n items, cord_items 105 items, phone_look 0 items.
+        Measured (1080x1920, hook frame, 1424 items): 0.50 s with sun + phone_look vs 0.445 s town + world.look
+        (+0.05 s GPU).  Python: 0.2 ms per frame warm; a NEW texture state (first frame of each tick phase, flash
+        step, ...) costs 30-120 ms once, so the first 0.3 s of a tick costs ~1 s total the first time only.
 """
 import math
 
@@ -1207,10 +1219,10 @@ def _cord_static():
     n = 30
     pts = [_bez(p0, p1, p2, p3, (i / n) ** 1.25) for i in range(n + 1)]
     for i in range(n):
-        out.append(_seg(pts[i], pts[i + 1], _CORD_R, CORD_WHITE, emit=0.34))
+        out.append(_seg(pts[i], pts[i + 1], _CORD_R, CORD_WHITE, emit=0.3))
         out[-1]['cast'] = False
         if i:
-            out.append({'kind': 'sphere', 'radius': _CORD_R, 'm': mat_trs(pts[i]), 'color': CORD_WHITE, 'emit': 0.34,
+            out.append({'kind': 'sphere', 'radius': _CORD_R, 'm': mat_trs(pts[i]), 'color': CORD_WHITE, 'emit': 0.3,
                         'cast': False})
     # glossy highlight line along the camera-facing (+Z / +X) side of the lower cable
     for i in range(10):
@@ -1307,8 +1319,9 @@ CORD['sun_px'] = {'cord_wide': (720, 300), 'cord_reveal_a': (740, 340), 'cord_re
 CORD['sun_dir'] = None   # filled below: the fixed world sun direction for the reveal pair
 CORD['sun_dir'] = aim_dir(CORD['cams']['cord_reveal_b'], 660, 300)
 CAMS = {
-    # the hook: low-angle sunny street toward the hero row; battery sun aimed at (540, 320) is ~420 px (size 1.25)
-    'hook': {'pos': (3.0, 2.2, 23.0), 'target': (1.0, 7.4, -6.0), 'fov': 50},
+    # the hook: low-angle sunny street toward Milo's house; battery sun aimed at (540, 320) is 420 px at size 1.22
+    # (Milo on the sidewalk at (3.4, 0.08, 2.0), Grandma at (-1.2, 0.08, 1.6): faces ~ y 1080, ~150 px)
+    'hook': {'pos': (4.5, 2.2, 20.0), 'target': (1.4, 7.8, -6.0), 'fov': 50},
 }
 CAMS.update(CORD['cams'])
 
@@ -1327,11 +1340,11 @@ def demo_frame(pct=42, t=0.0, mode=None, state=None, prev=None, since=None, cam=
         size = ICON_PX / max(1.0, sun_px(cam, d, 1.0, pct, layout)[2])
     night = (mode == 'off') or (mode is None and int(round(pct)) <= 0) or state in ('off', 'asleep')
     items = list(T.town_items(time='night' if night else 'day')) + list(world.town_sky(mansion=False))
-    spots = [((1.2, 0.0, 9.0), -10.0, 'smile'), ((-2.6, 0.0, 6.6), 18.0, None), ((5.0, 0.0, 5.0), -25.0, None)]
+    spots = [((3.4, 0.08, 2.0), -10.0), ((-1.2, 0.08, 1.6), 18.0), ((7.4, 0.08, 1.4), -25.0)]
     for i, st in enumerate(cast or ()):
-        pos, yaw, face = spots[i % 3]
+        pos, yaw = spots[i % 3]
         pose = {'pos': pos, 'yaw': yaw}
         items += A.avatar_items(st, pose)
     items += battery_sun(cam, pct, t, dir=d, size=size, state=state, prev=prev, since=since, layout=layout)
-    lk = phone_look(pct, t, mode, center=(0.0, 0.0, 7.0), radius=30)
+    lk = phone_look(pct, t, mode, center=(0.0, 0.0, 2.0), radius=30, sun_dir=d)
     return {'cam': cam, 'items': items, **lk}

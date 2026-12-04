@@ -281,15 +281,35 @@ def align_all(force=False):
             while j < int(nxt * 200) - 2 and db5[j] > -45:
                 j += 1
             res[i][1] = j / 200
-    # a word whose first >= 50 ms is near-silent (< -40 dB) before its first loud frame (> -30 dB) was given a
+    # a word whose first >= 50 ms is near-silent (< -35/-40 dB) before its first loud frame (> -30 dB) was given a
     # pause by the aligner (P19 "the" after "oh no"): start it 15 ms before the loud part
     moved = []
     for i in range(NWORD):
         f0, f1 = int(round(res[i][0] * 200)), int(round(res[i][1] * 200))
         loud = [j for j in range(f0, f1) if db5[j] > -30]
-        if loud and loud[0] - f0 >= 10 and db5[f0:loud[0] - 3].max() < -40:
+        # (words that start with a fricative may legitimately begin quietly: stricter threshold for them)
+        th = -40 if re.match(r'(f|s|h|th|v|z|sh|ch|c|j|wh)', NW[i]) else -35
+        if loud and loud[0] - f0 >= 10 and db5[f0:loud[0] - 3].max() < th:
             moved.append((NW[i], res[i][0], (loud[0] - 3) / 200))
             res[i][0] = (loud[0] - 3) / 200
+    # the previous word's release, then a near-silent dip (< -55 dB), then breath, then the real onset
+    # (P04 "red | and"; also long stop closures): start the word after the last dip in its first 80 % and let
+    # the previous word end where the quiet begins
+    for i in range(NWORD):
+        f0, f1 = int(round(res[i][0] * 200)), int(round(res[i][1] * 200))
+        lim = f0 + int(0.8 * (f1 - f0))
+        dips = [j for j in range(f0, lim) if db5[j] < -55]
+        if dips and dips[-1] > f0 + 10 and db5[f0 + 10:dips[-1]].max(initial=-200) < -35:
+            j = dips[-1]
+            while j < f1 and db5[j] < -45:
+                j += 1
+            moved.append((NW[i], res[i][0], (j - 1) / 200))
+            res[i][0] = (j - 1) / 200
+            if i > 0:
+                q = f0
+                while q < j and db5[q] >= -45:
+                    q += 1
+                res[i - 1][1] = max(res[i - 1][1], q / 200)
     log(f'late-onset fixes: {moved}')
     out = {'bnd': bnd, 'method': method, 'hyps': hyps,
            'words': [{'w': NW[i], 's': res[i][0], 'e': res[i][1]} for i in range(NWORD)], 'global': g}
@@ -2589,7 +2609,7 @@ def mix_all(T, S, MUS, P):
     duck = 10 ** (-6 * duck_ctl / 20)
     mus_d = mus * duck[:, None]
     # reference: wherever music plays under speech it sits MUS_REL dB under the voice (speech RMS)
-    mrms = np.sqrt(uniform_filter1d((mus_d ** 2).mean(1), nsamp(0.5)))
+    mrms = np.sqrt(np.maximum(0, uniform_filter1d((mus_d ** 2).mean(1), nsamp(0.5))))
     sp = (act > 0.5) & (mrms > 1e-4 * mrms.max())
     sp[nsamp(T['N']['s13_your'] - 0.07):nsamp(T['starts'][13])] = False       # the intended near-silence
     m_rms = np.sqrt(np.mean((mus_d[sp] ** 2).mean(1)))
@@ -2678,9 +2698,10 @@ def lands_on(T, c):
         return f'word "{WORDS[i][0]}"'
     t = c['t']
     fs, fe = T['fs'], T['fe']
-    for i in range(NWORD):
-        if fs[i] - 0.02 <= t <= fe[i] + 0.02:
-            return f'{c["kind"]}, on "{WORDS[i][0]}"'
+    for tol in (0.0, 0.02):
+        for i in range(NWORD):
+            if fs[i] - tol <= t < fe[i] + tol:
+                return f'{c["kind"]}, on "{WORDS[i][0]}"'
     prev = [i for i in range(NWORD) if fe[i] < t]
     return f'{c["kind"]}, gap after "{WORDS[prev[-1]][0]}"' if prev else c['kind']
 
@@ -2702,7 +2723,7 @@ def run_checks(T, C, MX, P, S):
     # music under speech (after duck) re voice
     act = MX['act'] > 0.5
     mm = MX['mus'].mean(1)
-    on = act & (np.sqrt(uniform_filter1d(mm ** 2, nsamp(0.5))) > 1e-5)
+    on = act & (np.sqrt(np.maximum(0, uniform_filter1d(mm ** 2, nsamp(0.5)))) > 1e-5)
     log(f'music under speech: {20 * np.log10(np.sqrt(np.mean(mm[on] ** 2)) / vrms):.1f} dB re voice speech RMS')
     log(f'word count: {NWORD} spoken words in words.json (script tokens {sum(len(t) for t in TOK)}), in order: '
         f'{all(T["fs"][i] < T["fs"][i + 1] for i in range(NWORD - 1))}')

@@ -10,7 +10,7 @@ def frame(cam, t, plugged, mode='charge', extra=(), sunpx=(540, 300), sunsize=No
     d = PH.aim_dir(cam, *sunpx)
     sz = sunsize or sized(cam, d, pct)
     it = base + PH.cord_items(t, plugged) + PH.battery_sun(cam, pct, t, dir=d, size=sz, state=st) + list(extra)
-    lk = PH.phone_look(pct, t, mode, center=(0, 0, 2))
+    lk = PH.phone_look(pct, t, mode, center=(0, 0, 2), sun_dir=d)
     print('cam', [round(v) for v in cam['pos']], 'sun box', [round(v) for v in PH.sun_px(cam, d, sz, pct)], 'items', len(it))
     return R().render({'cam': cam, 'items': it, **lk})
 SP=PH.CORD['sun_px']

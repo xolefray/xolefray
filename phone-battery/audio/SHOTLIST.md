@@ -41,7 +41,7 @@ Beats: b1 0.030 (3.22 s) · b2 3.247 (1.39 s) · b3 4.640 (1.56 s) · b4 6.199 (
 | s01_b4 | 6.199 | +6.199 | 185 | beat: "Yesterday it hit one percent ..." |
 | s01_black | 8.709 | +8.709 | 261 | word "black" |
 | sfx_s01_black | 8.709 | +8.709 | 261 | sfx, on "pitch" |
-| mus_M1a_out | 9.009 | +9.009 | 270 | event, on "black" |
+| mus_M1a_out | 9.009 | +9.009 | 270 | event, on "mid-sentence" |
 | mus_M1b_in | 10.333 | +10.333 | 309 | event, gap after "mid-sentence" |
 
 ## S02  10.333 -> 13.867  (3.533 s, frames 310-415)
@@ -55,7 +55,7 @@ Beats: b1 10.413 (2.36 s) · b2 12.771 (1.10 s)
 | s02_sun | 12.312 | +1.979 | 369 | word "sun" |
 | s02_b2 | 12.771 | +2.438 | 383 | beat: "We don't even know who ..." |
 | s02_owns | 13.348 | +3.015 | 400 | word "owns" |
-| sfx_s02_owns | 13.348 | +3.015 | 400 | sfx, on "who" |
+| sfx_s02_owns | 13.348 | +3.015 | 400 | sfx, on "owns" |
 
 ## S03  13.867 -> 18.867  (5.000 s, frames 416-565)
 > At one hundred percent, life is paradise. Bright blue sky, birds singing, everybody's happy.
@@ -72,7 +72,7 @@ Beats: b1 13.929 (2.26 s) · b2 16.187 (2.68 s)
 | s03_birds | 17.137 | +3.270 | 514 | word "birds" |
 | sfx_s03_birds | 17.137 | +3.270 | 514 | sfx, on "sky" |
 | s03_happy | 18.456 | +4.589 | 553 | word "happy" |
-| sfx_s03_happy | 18.456 | +4.589 | 553 | sfx, on "everybody's" |
+| sfx_s03_happy | 18.456 | +4.589 | 553 | sfx, on "happy" |
 
 ## S04  18.867 -> 26.000  (7.133 s, frames 566-779)
 > At twenty percent, the entire sky flashes red and a giant yellow warning pops over the clouds. Half the town runs inside.
@@ -83,12 +83,12 @@ Beats: b1 18.952 (2.28 s) · b2 21.236 (2.56 s) · b3 23.791 (2.21 s)
 |---|---|---|---|---|
 | s04_b1 | 18.952 | +0.085 | 568 | beat: "At twenty percent the entire ..." |
 | s04_twenty | 19.075 | +0.208 | 572 | word "twenty" |
-| sfx_s04_twenty | 19.075 | +0.208 | 572 | sfx, on "At" |
+| sfx_s04_twenty | 19.075 | +0.208 | 572 | sfx, on "twenty" |
 | s04_red | 20.943 | +2.076 | 628 | word "red" |
 | sfx_s04_red | 20.943 | +2.076 | 628 | sfx, on "flashes" |
 | s04_b2 | 21.236 | +2.369 | 637 | beat: "and a giant yellow warning ..." |
 | s04_warn | 22.282 | +3.415 | 668 | word "warning" |
-| sfx_s04_warn | 22.282 | +3.415 | 668 | sfx, on "yellow" |
+| sfx_s04_warn | 22.282 | +3.415 | 668 | sfx, on "warning" |
 | sfx_s04_feet | 23.733 | +4.866 | 711 | sfx, gap after "clouds" |
 | s04_b3 | 23.791 | +4.924 | 713 | beat: "Half the town runs inside ..." |
 | s04_slam1 | 24.922 | +6.055 | 747 | event, on "inside" |
@@ -129,7 +129,7 @@ Beats: b1 29.974 (1.42 s) · b2 31.395 (1.66 s) · b3 33.054 (1.71 s)
 | sfx_s06_clock | 32.187 | +2.287 | 965 | sfx, on "Low" |
 | s06_b3 | 33.054 | +3.154 | 991 | beat: "He's been pouring that coffee ..." |
 | s06_lunch | 34.254 | +4.354 | 1027 | word "lunch" |
-| sfx_s06_lunch | 34.254 | +4.354 | 1027 | sfx, on "since" |
+| sfx_s06_lunch | 34.254 | +4.354 | 1027 | sfx, on "lunch" |
 
 ## S07  34.767 -> 40.567  (5.800 s, frames 1043-1216)
 > And my grandma? She doesn't even care. When the sky dims at five percent, she just yells at it until the brightness goes back up.
@@ -143,10 +143,10 @@ Beats: b1 34.850 (1.75 s) · b2 36.603 (1.47 s) · b3 38.075 (2.49 s)
 | s07_b1 | 34.850 | +0.083 | 1045 | beat: "And my grandma She doesn't ..." |
 | s07_b2 | 36.603 | +1.836 | 1098 | beat: "When the sky dims at ..." |
 | s07_dim | 37.019 | +2.252 | 1110 | word "dims" |
-| sfx_s07_dim | 37.019 | +2.252 | 1110 | sfx, on "sky" |
+| sfx_s07_dim | 37.019 | +2.252 | 1110 | sfx, on "dims" |
 | s07_b3 | 38.075 | +3.308 | 1142 | beat: "she just yells at it ..." |
 | s07_yell | 38.349 | +3.582 | 1150 | word "yells" |
-| sfx_s07_yell | 38.349 | +3.582 | 1150 | sfx, on "just" |
+| sfx_s07_yell | 38.349 | +3.582 | 1150 | sfx, on "yells" |
 | sfx_s07_up | 38.649 | +3.882 | 1159 | sfx, on "yells" |
 | s07_up | 39.937 | +5.170 | 1198 | word "up" |
 
@@ -165,13 +165,13 @@ Beats: b1 40.633 (1.62 s) · b2 42.258 (3.61 s) · b3 45.866 (2.20 s)
 | sfx_s08_drop | 44.499 | +3.932 | 1334 | sfx, on "bird" |
 | s08_bonk1 | 44.949 | +4.382 | 1348 | event, on "straight" |
 | sfx_s08_bonk1 | 44.949 | +4.382 | 1348 | sfx, on "straight" |
-| s08_bonk2 | 45.109 | +4.542 | 1353 | event, on "straight" |
-| sfx_s08_bonk2 | 45.109 | +4.542 | 1353 | sfx, on "straight" |
-| s08_bonk3 | 45.269 | +4.702 | 1358 | event, on "of" |
-| sfx_s08_bonk3 | 45.269 | +4.702 | 1358 | sfx, on "of" |
+| s08_bonk2 | 45.109 | +4.542 | 1353 | event, on "out" |
+| sfx_s08_bonk2 | 45.109 | +4.542 | 1353 | sfx, on "out" |
+| s08_bonk3 | 45.269 | +4.702 | 1358 | event, on "the" |
+| sfx_s08_bonk3 | 45.269 | +4.702 | 1358 | sfx, on "the" |
 | s08_b3 | 45.866 | +5.299 | 1375 | beat: "Our mayor had to buy ..." |
 | s08_helmet | 47.001 | +6.434 | 1410 | word "helmets" |
-| sfx_s08_helmet | 47.001 | +6.434 | 1410 | sfx, on "tiny" |
+| sfx_s08_helmet | 47.001 | +6.434 | 1410 | sfx, on "helmets" |
 
 ## S09  48.067 -> 56.233  (8.167 s, frames 1442-1686)
 > Then every night, the sky goes completely black for eight hours. And when it wakes up—boom. One hundred percent again, with a giant white cord plugged into the horizon.
@@ -261,7 +261,7 @@ Beats: b1 67.835 (2.42 s) · b2 70.260 (1.35 s) · b3 71.611 (1.46 s) · b4 73.0
 | mus_M2b5_in | 74.367 | +6.600 | 2231 | event, gap after "Steve" |
 | s12_b5 | 74.420 | +6.653 | 2232 | beat: "Whoever owns our sky just ..." |
 | s12_horizontal | 76.086 | +8.319 | 2282 | word "horizontal" |
-| sfx_s12_horizontal | 76.086 | +8.319 | 2282 | sfx, on "screen" |
+| sfx_s12_horizontal | 76.086 | +8.319 | 2282 | sfx, on "horizontal" |
 
 ## S13  76.800 -> 81.000  (4.200 s, frames 2304-2429)
 > That's when it hit me. Our whole town lives inside a phone. Your phone.
@@ -275,7 +275,7 @@ Beats: b1 76.855 (0.81 s) · b2 77.660 (2.06 s) · b3 79.720 (1.28 s)
 | s13_b1 | 76.855 | +0.055 | 2305 | beat: "That's when it hit me ..." |
 | s13_b2 | 77.660 | +0.860 | 2329 | beat: "Our whole town lives inside ..." |
 | s13_phone | 78.991 | +2.191 | 2369 | word "phone" |
-| sfx_s13_phone | 78.991 | +2.191 | 2369 | sfx, on "a" |
+| sfx_s13_phone | 78.991 | +2.191 | 2369 | sfx, on "phone" |
 | mus_s13_near_silence | 79.650 | +2.850 | 2389 | event, gap after "phone" |
 | s13_b3 | 79.720 | +2.920 | 2391 | beat: "Your phone Hold on look ..." |
 | s13_your | 79.720 | +2.920 | 2391 | word "Your" |
@@ -308,10 +308,10 @@ Beats: b1 85.460 (1.77 s) · b2 87.226 (0.99 s) · b3 88.220 (2.18 s)
 | s15_b1 | 85.460 | +0.060 | 2563 | beat: "If you're above fifty percent ..." |
 | s15_b2 | 87.226 | +1.826 | 2616 | beat: "You're our hero We just ..." |
 | s15_hero | 87.634 | +2.234 | 2629 | word "hero" |
-| sfx_s15_hero | 87.634 | +2.234 | 2629 | sfx, on "our" |
+| sfx_s15_hero | 87.634 | +2.234 | 2629 | sfx, on "hero" |
 | s15_b3 | 88.220 | +2.820 | 2646 | beat: "We just built a statue ..." |
 | s15_statue | 88.651 | +3.251 | 2659 | word "statue" |
-| sfx_s15_statue | 88.651 | +3.251 | 2659 | sfx, on "a" |
+| sfx_s15_statue | 88.651 | +3.251 | 2659 | sfx, on "statue" |
 
 ## S16  90.400 -> 96.567  (6.167 s, frames 2712-2896)
 > If you're under twenty percent—bro, please find a charger. The streetlights are flickering. My dog just froze in Low Power Mode.
@@ -324,7 +324,7 @@ Beats: b1 90.479 (2.55 s) · b2 93.031 (1.17 s) · b3 94.201 (2.37 s)
 | mus_M4_in | 90.400 | +0.000 | 2712 | event, gap after "park" |
 | s16_b1 | 90.479 | +0.079 | 2714 | beat: "If you're under twenty percent ..." |
 | s16_charger | 92.491 | +2.091 | 2774 | word "charger" |
-| sfx_s16_charger | 92.491 | +2.091 | 2774 | sfx, on "a" |
+| sfx_s16_charger | 92.491 | +2.091 | 2774 | sfx, on "charger" |
 | s16_b2 | 93.031 | +2.631 | 2790 | beat: "The streetlights are flickering My ..." |
 | s16_buzz1 | 93.592 | +3.192 | 2807 | event, on "are" |
 | sfx_s16_buzz1 | 93.592 | +3.192 | 2807 | sfx, on "are" |
@@ -348,7 +348,7 @@ Beats: b1 96.631 (1.32 s) · b2 97.948 (3.99 s)
 | sfx_s17_wait | 96.631 | +0.064 | 2898 | sfx, on "Wait" |
 | s17_b2 | 97.948 | +1.381 | 2938 | beat: "Last time somebody closed the ..." |
 | s17_six | 100.567 | +4.000 | 3017 | word "six" |
-| sfx_s17_six | 100.567 | +4.000 | 3017 | sfx, on "for" |
+| sfx_s17_six | 100.567 | +4.000 | 3017 | sfx, on "six" |
 | sfx_s17_wind | 101.310 | +4.743 | 3039 | sfx, gap after "hours" |
 
 ## S18  101.933 -> 106.067  (4.133 s, frames 3058-3181)
@@ -360,10 +360,10 @@ Beats: b1 102.008 (2.06 s) · b2 104.066 (2.00 s)
 |---|---|---|---|---|
 | s18_b1 | 102.008 | +0.075 | 3060 | beat: "Leave a comment with your ..." |
 | s18_comment | 102.189 | +0.256 | 3065 | word "comment" |
-| sfx_s18_comment | 102.189 | +0.256 | 3065 | sfx, on "a" |
+| sfx_s18_comment | 102.189 | +0.256 | 3065 | sfx, on "comment" |
 | s18_b2 | 104.066 | +2.133 | 3121 | beat: "so we know how long ..." |
 | s18_live | 105.597 | +3.664 | 3167 | word "live" |
-| sfx_s18_live | 105.597 | +3.664 | 3167 | sfx, on "to" |
+| sfx_s18_live | 105.597 | +3.664 | 3167 | sfx, on "live" |
 
 ## S19  106.067 -> 112.500  (6.433 s, frames 3182-3374)
 > Wait... did it just drop to one percent? No, no, grab the cable—plug it in—oh no, the sky's going—
@@ -377,7 +377,7 @@ Beats: b1 106.127 (1.66 s) · b2 107.787 (1.85 s) · b3 109.641 (2.86 s)
 | sfx_s19_one | 107.073 | +1.006 | 3212 | sfx, on "to" |
 | s19_b2 | 107.787 | +1.720 | 3233 | beat: "No no grab the cable ..." |
 | s19_cable | 108.640 | +2.573 | 3259 | word "cable" |
-| sfx_s19_cable | 108.640 | +2.573 | 3259 | sfx, on "the" |
+| sfx_s19_cable | 108.640 | +2.573 | 3259 | sfx, on "cable" |
 | s19_b3 | 109.641 | +3.574 | 3289 | beat: "oh no the sky's going ..." |
 | mus_M4_out | 110.994 | +4.927 | 3329 | event, gap after "going" |
 | mus_cut_to_silence | 110.994 | +4.927 | 3329 | event, gap after "going" |
