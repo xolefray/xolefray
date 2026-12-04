@@ -91,7 +91,7 @@ MILO_LOCKER_Z = -13.6
 FLOOR_A = (248, 234, 204)
 FLOOR_B = (228, 160, 104)
 CEIL_C = (246, 246, 240)
-WALL_C = (255, 245, 216)          # cream
+WALL_C = (255, 248, 224)          # cream
 BAND_C = (104, 186, 178)          # calm mid-tone teal band above the lockers (behind badges)
 STRIPE_C = (255, 146, 58)
 STRIPE2_C = (255, 208, 70)
@@ -186,7 +186,7 @@ def _tex_ceiling():
     if 'ceil' not in _TEX:
         N, px = 8, 64
         W = N * px
-        im = Image.new('RGBA', (W, W), (234, 236, 240, 255))
+        im = Image.new('RGBA', (W, W), (236, 236, 236, 255))
         d = ImageDraw.Draw(im)
         for k in range(N + 1):
             d.rectangle([k * px - 2, 0, k * px + 1, W], fill=(204, 208, 216, 255))
@@ -364,7 +364,7 @@ def _floor_ceiling(out):
 def _wall_x(out, x, z0, z1, side, color=WALL_C, band=True, top=CEIL):
     """A wall slab in the plane x (inner face) from z0 to z1 (z0 > z1). side = +1 if the room is at +X."""
     zc, dz = (z0 + z1) / 2, abs(z0 - z1)
-    _B(out, (WT, top, dz), (x - side * WT / 2, top / 2, zc), color, bevel=False, cast=False, emit=0.18)
+    _B(out, (WT, top, dz), (x - side * WT / 2, top / 2, zc), color, bevel=False, cast=False, emit=0.5)
     if band:
         _bands_x(out, x, z0, z1, side)
 
@@ -379,7 +379,7 @@ def _bands_x(out, x, z0, z1, side):
 def _wall_z(out, z, x0, x1, side, color=WALL_C, band=True, top=CEIL):
     """Wall in the plane z (inner face) from x0 to x1. side = +1 if the room is at +Z."""
     xc, dx = (x0 + x1) / 2, abs(x1 - x0)
-    _B(out, (dx, top, WT), (xc, top / 2, z - side * WT / 2), color, bevel=False, cast=False, emit=0.18)
+    _B(out, (dx, top, WT), (xc, top / 2, z - side * WT / 2), color, bevel=False, cast=False, emit=0.5)
     if band:
         _bands_z(out, z, x0, x1, side)
 
@@ -726,7 +726,7 @@ def _lobby(out):
     _B(out, (8.6, 0.05, 3.0), (0, 0.025, Z_DOOR + 1.7), (90, 96, 120), bevel=False, cast=False)
     # warm light spill on the floor + soft light shafts through the glass
     _Q(out, (16.0, 14.0), (0, 0.03, Z_DOOR + 7.0), (0, -90, 0), _tex_soft('spill'), 'hall_spill',
-       blend='add', alpha=0.55, cast=False)
+       blend='add', alpha=0.95, cast=False)
     for (x, w) in ((-5.5, 2.6), (-1.9, 3.4), (1.9, 3.4), (5.5, 2.6)):
         _Q(out, (w, 11.0), (x, 4.6, Z_DOOR + 3.2), (0, -38, 0), _tex_soft('beam'), 'hall_beam',
            blend='add', alpha=0.10, cast=False)
