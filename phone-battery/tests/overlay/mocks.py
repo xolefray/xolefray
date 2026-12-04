@@ -48,6 +48,6 @@ cells = []
 for name, b, ovs, cap in mocks:
     img = H.frame(b, ovs, cap=cap, w=W, h=Hh)
     if W >= 1080:
-        img.save(H.OUT + 'mock_%s.png' % name.split()[0] + ('_' + name.split()[1] if len(name.split()) > 1 else ''))
+        img.save(H.OUT + 'mock_%s.png' % name.replace(' ', '_').replace('%', 'pct'))
     cells.append(H.label(img, name))
 H.sheet(cells, 7, 'mocks.png' if W < 1080 else 'mocks_full.png', 270, 480)
