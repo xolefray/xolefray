@@ -1215,13 +1215,23 @@ CAFE_CAMS = {
     'walk_side': {'pos': (-6.0, 5.6, 9.5), 'target': (0.0, 4.8, -6.0), 'fov': 48},
 }
 # battery-sun pixel spot per camera that lands inside the window (use set_phone.aim_dir(cam, *px))
-CAFE['sun_px'] = {'pour_medium': (300, 330), 'wide': (420, 560), 'walk_side': (560, 380)}
+CAFE['sun_px'] = {'pour_medium': (330, 330), 'stream_close': (420, 300), 'wide': (760, 560),
+                  'walk_side': (300, 340)}
+
+
+def pixel_dir(cam, px, py, w=1080, h=1920):
+    """Unit world direction from cam['pos'] through pixel (px, py) (same idea as set_phone.aim_dir)."""
+    from engine import look_at
+    V = look_at(cam['pos'], cam['target'], roll=cam.get('roll', 0.0))
+    t = math.tan(math.radians(cam.get('fov', 40.0)) / 2)
+    x = (2 * px / w - 1) * t * w / h
+    y = (1 - 2 * py / h) * t
+    d = V[:3, :3].T @ np.array([x, y, -1.0])
+    return tuple(float(v) for v in _unit(d))
 
 
 def _window_dir():
-    c = np.array(CAFE['window_center']) + np.array([0.0, 1.6, 0.0])
-    d = _unit(c - np.array(CAFE_CAMS['pour_medium']['pos']))
-    return tuple(float(v) for v in d)
+    return pixel_dir(CAFE_CAMS['pour_medium'], *CAFE['sun_px']['pour_medium'])
 
 
 CAFE['window_dir'] = _window_dir()

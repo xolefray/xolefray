@@ -1071,13 +1071,17 @@ def splash_items(pos, t, size=1.0, up=(0.0, 1.0, 0.0)):
                     'bevel': True, 'cast': False, 'emit': 0.2,
                     'm': M @ trans(rad * math.cos(a), bh / 2, rad * math.sin(a)) @ rot_y(-math.degrees(a)) @ rot_z(
                         -14 * (1 if i % 2 else 0.6))})
-    # central column (shoots up, collapses)
-    ch = 7.0 * math.sin(math.pi * _clamp(t / 0.8)) ** 0.8
-    if ch > 0.2:
-        out.append({'kind': 'cyl', 'radius': 0.9 * (1 - 0.4 * _clamp(t / 0.8)), 'height': ch, 'segments': 14,
-                    'color': (220, 242, 255), 'm': M @ trans(0, ch / 2, 0), 'cast': False, 'emit': 0.25})
-        out.append({'kind': 'sphere', 'radius': 1.0, 'color': (250, 252, 255), 'cast': False, 'emit': 0.25,
-                    'm': M @ trans(0, ch, 0) @ scale_m(1.1 * (1 - 0.3 * _clamp(t / 0.8)))})
+    # central burst: a stubby tapered plume of tumbling foam cubes (shoots up, collapses)
+    ch = 5.0 * math.sin(math.pi * _clamp(t / 0.8)) ** 0.8
+    if ch > 0.3:
+        shrink = 1 - 0.45 * _clamp(t / 0.8)
+        for j in range(5):
+            u = (j + 0.5) / 5
+            sz = (1.9 - 1.1 * u) * shrink
+            ang = 37.0 * j + 160.0 * t
+            out.append({'kind': 'box', 'size': (sz, sz, sz), 'bevel': True, 'cast': False, 'emit': 0.25,
+                        'color': (250, 252, 255) if j % 2 else (200, 236, 255),
+                        'm': M @ trans(0.35 * math.sin(j * 2.4), ch * u, 0.35 * math.cos(j * 1.7)) @ rot_y(ang) @ rot_x(ang * 0.6)})
     # droplets
     g = 22.0
     for i in range(14):
