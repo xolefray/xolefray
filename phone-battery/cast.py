@@ -573,6 +573,131 @@ STU12 = {  # blond quiff, glasses, teal plaid shirt, khaki pants
     'shoes': (90, 60, 40), 'face': 'smile_big', 'scale': 1.04,
 }
 
+# =========================================================================== CAST agent additions (new styles only)
+# --------------------------------------------------------------------------- citizens: town1..town8 without iron boots
+CIT1 = dict(TOWN1, name='cit1', boots=None, shoes=(250, 250, 250), sole=(255, 120, 150), shoe_kind='sneaker')
+CIT2 = dict(TOWN2, name='cit2', boots=None, shoes=(80, 50, 34), shoe_kind='plain')
+CIT3 = dict(TOWN3, name='cit3', boots=None, shoes=(250, 250, 250), sole=(230, 60, 70), shoe_kind='sneaker')
+CIT4 = dict(TOWN4, name='cit4', boots=None, shoes=(250, 250, 250), sole=(240, 80, 150), shoe_kind='sneaker')
+CIT5 = dict(TOWN5, name='cit5', boots=None, shoes=(90, 60, 40), shoe_kind='plain')
+CIT6 = dict(TOWN6, name='cit6', boots=None, shoes=(70, 200, 110), sole=(255, 255, 255), shoe_kind='sneaker')
+CIT7 = dict(TOWN7, name='cit7', boots=None, shoes=(40, 40, 50), shoe_kind='plain')
+CIT8 = dict(TOWN8, name='cit8', boots=None, shoes=(60, 60, 70), sole=(255, 255, 255), shoe_kind='sneaker')
+CITIZENS = ['cit1', 'cit2', 'cit3', 'cit4', 'cit5', 'cit6', 'cit7', 'cit8']
+
+# --------------------------------------------------------------------------- grocer (panicked, sprinting home)
+GROCER = {
+    'name': 'grocer', 'skin': SKIN_TAN,
+    'hair': {'color': (110, 70, 40), 'blocks': [                            # short brown hair, thin cap + tufts
+        B((1.34, 0.2, 1.34), (0, 0.62, -0.02)),
+        B((1.28, 0.7, 0.36), (0, 0.2, -0.52)),
+        B((0.24, 0.5, 0.92), (-0.61, 0.3, -0.1)), B((0.24, 0.5, 0.92), (0.61, 0.3, -0.1)),
+        B((1.0, 0.16, 0.3), (0.1, 0.66, 0.5), (0, -14, 8)),
+        B((0.34, 0.3, 0.34), (0.4, 0.8, 0.1), (30, 0, -30)),
+    ]},
+    'shirt': (60, 200, 90), 'sleeve': (60, 200, 90),
+    'torso_pat': [('collar', (255, 255, 255)), ('band', (255, 255, 255), 0.0, 0.1)],
+    'arm_pat': [('cuff', (255, 255, 255))],
+    'pants': (196, 160, 104), 'pants_len': 2.0, 'lower': (196, 160, 104),
+    'shoes': (250, 250, 250), 'sole': (200, 200, 210), 'shoe_kind': 'sneaker', 'face': 'panic',
+}
+
+# --------------------------------------------------------------------------- suit (tired office man)
+SUIT_CLOTH = (62, 66, 78)
+SUIT = {
+    'name': 'suit', 'skin': SKIN_PEACH,
+    'hair': {'color': (38, 30, 30), 'blocks': [                             # neat side-parted dark hair
+        B((1.36, 0.32, 1.36), (0, 0.6, -0.02)),
+        B((1.28, 0.7, 0.36), (0, 0.2, -0.52)),
+        B((0.24, 0.5, 0.92), (-0.61, 0.3, -0.1)), B((0.24, 0.5, 0.92), (0.61, 0.3, -0.1)),
+        B((1.2, 0.2, 0.34), (-0.08, 0.66, 0.5), (0, -8, -6)),
+        B((0.5, 0.14, 0.34), (0.42, 0.68, 0.46), (0, -8, 14)),
+    ]},
+    'shirt': (250, 250, 250), 'sleeve': SUIT_CLOTH,
+    # ('vest', cloth, diamonds, tie): the cloth front with a white shirt V and a red tie in the V;
+    # the diamonds share the cloth colour so they vanish. ('collar', white) gives the shirt points.
+    'torso_pat': [('vest', SUIT_CLOTH, SUIT_CLOTH, (200, 40, 50)), ('collar', (250, 250, 250))],
+    'arm_pat': [('cuff', (250, 250, 250))],
+    'pants': (34, 36, 46), 'pants_len': 2.0, 'lower': (34, 36, 46),
+    'shoes': (20, 20, 24), 'shoe_kind': 'plain', 'face': 'bored',
+}
+
+# --------------------------------------------------------------------------- mayor (stressed small-town mayor)
+MAYOR_BLACK = (26, 26, 32)
+MAYOR_GREY = (150, 150, 158)
+MAYOR = {
+    'name': 'mayor', 'skin': SKIN, 'scale': 1.04, 'moustache': MAYOR_GREY,
+    'hair': {'color': MAYOR_GREY, 'blocks': [                               # short grey hair under the hat
+        B((0.2, 0.4, 0.8), (-0.6, 0.16, -0.1)), B((0.2, 0.4, 0.8), (0.6, 0.16, -0.1)),
+        B((1.28, 0.5, 0.3), (0, 0.22, -0.54)),
+        B((1.8, 0.1, 1.8), (0, 0.62, 0), (0, 0, 0), MAYOR_BLACK),           # top hat: flat brim on the head top
+        B((1.0, 0.94, 1.0), (0, 1.1, 0), (0, 0, 0), MAYOR_BLACK),           # tall crown
+        B((1.02, 0.16, 1.02), (0, 0.74, 0), (0, 0, 0), (220, 40, 50)),      # red hat band
+    ]},
+    'shirt': MAYOR_BLACK, 'sleeve': MAYOR_BLACK,
+    'torso_pat': [('jacket', (48, 48, 58), (250, 250, 250)),                # black jacket over a white shirt
+                  ('band', (255, 200, 50), 1.0, 0.16)],                     # gold-yellow sash across the chest
+    'arm_pat': [('cuff', (250, 250, 250))],
+    'pants': (44, 44, 54), 'pants_len': 2.0, 'lower': (44, 44, 54),
+    'shoes': (20, 20, 24), 'shoe_kind': 'plain', 'face': 'nervous_smile',
+}
+
+# --------------------------------------------------------------------------- steve (friendly driver)
+STEVE = {
+    'name': 'steve', 'skin': SKIN_TAN,
+    'hair': {'color': (100, 64, 40), 'blocks': [                            # orange cap over brown hair
+        B((1.38, 0.36, 1.38), (0, 0.62, 0), (0, 0, 0), (255, 140, 30)),     # cap dome
+        B((1.0, 0.1, 0.62), (0, 0.5, 0.9), (0, 0, 0), (255, 140, 30)),      # peak pointing forward (+Z)
+        B((0.26, 0.4, 0.86), (-0.6, 0.24, -0.06)), B((0.26, 0.4, 0.86), (0.6, 0.24, -0.06)),
+        B((1.28, 0.5, 0.3), (0, 0.24, -0.54)),
+    ]},
+    'shirt': (120, 200, 250), 'sleeve': (120, 200, 250),
+    'torso_pat': [('logo', 'star', (255, 220, 60))],
+    'pants': (60, 96, 180), 'pants_len': 2.0, 'lower': (60, 96, 180), 'leg_pat': [('seam', (100, 140, 220))],
+    'shoes': (250, 250, 250), 'sole': (120, 120, 130), 'shoe_kind': 'sneaker', 'face': 'happy',
+}
+
+# --------------------------------------------------------------------------- uncle (Milo's goofy uncle)
+UNCLE = {
+    'name': 'uncle', 'skin': SKIN, 'moustache': (120, 70, 40),
+    'hair': {'color': CARAMEL, 'blocks': [                                  # Milo's mop, thinner on top
+        B((1.34, 0.24, 1.34), (0, 0.6, -0.02)),
+        B((1.3, 0.9, 0.4), (0, 0.16, -0.5)),
+        B((0.28, 0.66, 1.08), (-0.6, 0.2, -0.08), (0, 0, 6)),
+        B((0.28, 0.66, 1.08), (0.6, 0.2, -0.08), (0, 0, -6)),
+        B((0.5, 0.3, 0.32), (-0.4, 0.58, 0.48), (10, -12, 26)),
+        B((0.46, 0.3, 0.32), (0.36, 0.58, 0.5), (-10, -12, 4), CARAMEL_HI),
+        B((0.34, 0.3, 0.36), (0.5, 0.7, 0.2), (40, 0, -34)),
+        B((0.36, 0.28, 0.36), (-0.52, 0.66, -0.12), (0, 0, 30), CARAMEL_HI),
+    ]},
+    # loud turquoise Hawaiian shirt with pink flowers; short sleeves: skin arms, shirt-coloured sleeve top
+    'shirt': (40, 200, 200), 'sleeve': SKIN,
+    'torso_pat': [('flowers', (255, 70, 130), (255, 230, 60), 0.1, 0.5)],
+    'arm_pat': [('band', (40, 200, 200), 1.55, 0.45)],
+    'pants': (196, 168, 112), 'pants_len': 1.0, 'lower': SKIN,               # khaki shorts, bare legs
+    'feet': 'bare', 'face': 'shocked',
+}
+
+# --------------------------------------------------------------------------- statue (solid gold)
+GOLD = (255, 200, 50)
+GOLD_DK = (236, 170, 30)
+GOLD_LT = (255, 226, 110)
+STATUE = {
+    'name': 'statue', 'skin': (255, 214, 90),
+    'hair': {'color': (250, 190, 40), 'blocks': [                           # short gold hair, thin cap + tufts
+        B((1.34, 0.2, 1.34), (0, 0.62, -0.02)),
+        B((1.28, 0.7, 0.36), (0, 0.2, -0.52)),
+        B((0.24, 0.5, 0.92), (-0.61, 0.3, -0.1)), B((0.24, 0.5, 0.92), (0.61, 0.3, -0.1)),
+        B((1.0, 0.16, 0.3), (-0.1, 0.66, 0.5), (0, 14, -8)),
+        B((0.34, 0.3, 0.34), (-0.4, 0.8, 0.1), (-30, 0, 30)),
+    ]},
+    'shirt': GOLD, 'sleeve': GOLD_DK,
+    'torso_pat': [('collar', GOLD_LT), ('band', GOLD_DK, 0.0, 0.1)],
+    'arm_pat': [('cuff', GOLD_LT)],
+    'pants': GOLD_DK, 'pants_len': 2.0, 'lower': GOLD_DK, 'leg_pat': [('seam', GOLD_LT)],
+    'shoes': GOLD_LT, 'sole': GOLD_DK, 'shoe_kind': 'plain', 'face': 'smug',
+}
+
 STYLES = {
     'milo': MILO, 'milo_pack': MILO_PACK, 'vince': VINCE, 'grandma': GRANDMA, 'tbkid': TBKID,
     'neighbor': NEIGHBOR,
@@ -582,5 +707,8 @@ STYLES = {
     'maya': MAYA, 'kevin': KEVIN, 'teacher': TEACHER, 'blondie': BLONDIE, 'carry1': CARRY1, 'carry2': CARRY2,
     'stu1': STU1, 'stu2': STU2, 'stu3': STU3, 'stu4': STU4, 'stu5': STU5, 'stu6': STU6,
     'stu7': STU7, 'stu8': STU8, 'stu9': STU9, 'stu10': STU10, 'stu11': STU11, 'stu12': STU12,
+    # CAST agent additions
+    'cit1': CIT1, 'cit2': CIT2, 'cit3': CIT3, 'cit4': CIT4, 'cit5': CIT5, 'cit6': CIT6, 'cit7': CIT7, 'cit8': CIT8,
+    'grocer': GROCER, 'suit': SUIT, 'mayor': MAYOR, 'steve': STEVE, 'uncle': UNCLE, 'statue': STATUE,
 }
 STUDENTS = ['stu%d' % i for i in range(1, 13)]
