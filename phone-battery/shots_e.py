@@ -608,15 +608,15 @@ def _plug_items(p, sx=-1.0):
            {'kind': 'cyl', 'radius': 0.95, 'height': 0.8, 'segments': 18, 'color': (236, 236, 232),
             'pos': (x - sx * 0.15, y, z), 'rot': (0, 0, 90)}]
     for dz in (-0.45, 0.45):
-        out.append({'kind': 'box', 'size': (1.5, 0.32, 0.22), 'bevel': False, 'color': (205, 208, 216),
-                    'pos': (x + sx * 3.7, y + 0.0, z + dz), 'emit': 0.15})
+        out.append({'kind': 'box', 'size': (2.2, 0.5, 0.34), 'bevel': False, 'color': (150, 158, 176),
+                    'pos': (x + sx * 4.0, y + 0.0, z + dz * 1.25), 'emit': 0.1})
     return out
 
 
 def _haul(g, cam):
     """three citizens running the giant cable end across the street (right -> left, behind Milo's side)."""
     gc = CUE['s19_cable']
-    lead = 1.4 - 3.6 * (g - gc)           # leader x: just right of centre on 'cable'
+    lead = 3.0 - 2.2 * (g - gc)           # leader x: just right of centre on 'cable'
     items, carry = [], []
     for i, st in enumerate(CARRIERS):
         x = lead + 3.2 * i
@@ -643,7 +643,7 @@ def _haul(g, cam):
 
 
 CAM19B = {'pos': (0.4, 5.0, 21.0), 'target': (0.3, 6.4, 6.0), 'fov': 50.0}
-CAM19H = {'pos': (0.0, 3.4, 14.5), 'target': (0.0, 4.6, 0.3), 'fov': 52.0}
+CAM19H = {'pos': (0.0, 3.6, 19.5), 'target': (0.0, 5.4, 0.3), 'fov': 52.0}
 HAUL_CUT = 0.22          # the haul setup starts this long before the 'cable' cue
 
 
