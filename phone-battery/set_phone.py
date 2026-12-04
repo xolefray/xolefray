@@ -256,7 +256,14 @@ def _digit_metrics(cap):
 
 def _content_box(layout, ndig):
     """-> dict of geometry in units: content W,H and the positions of body / nub / digit slot (origin top-left
-    of the content box)."""
+    of the content box).  Cached."""
+    k = ('box', _lay(layout), int(ndig))
+    if k not in _IMG:
+        _IMG[k] = _content_box_calc(layout, ndig)
+    return _IMG[k]
+
+
+def _content_box_calc(layout, ndig):
     L = _LAY[_lay(layout)]
     bw, bh, cap = L['bw'], L['bh'], L['cap']
     nub_w, nub_h = 0.13 * bh, 0.40 * bh

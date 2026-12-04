@@ -32,3 +32,9 @@ print('flashing 3%% + alert per frame %.4f s' % ((time.time() - t0) / 30))
 a = np.asarray(RR.render(fr(0.13))); PH._IMG.clear(); b = np.asarray(RR.render(fr(0.13)))
 print('deterministic (cache cleared between):', bool((a == b).all()))
 print('items: battery_sun', len(PH.battery_sun(cam, 42, 0, dir=d)), 'status_icon', len(PH.status_icon(cam, 'wifi', 0)), 'cord', len(PH.cord_items(0, 1)))
+for rep in range(2):
+    t0 = time.time()
+    for k in range(60):
+        t = k / 30.0
+        PH.battery_sun(cam, 41, t, dir=d, size=sz, prev=42, since=t); PH.phone_look(42, t)
+    print('pass', rep, 'sun+look per frame %.4f s' % ((time.time() - t0) / 60))
