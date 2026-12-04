@@ -411,7 +411,7 @@ def _b4_poses(g, dark):
     gest = math.sin(2 * math.pi * 1.6 * tg)
     talk = {'pos': p1, 'yaw': y1 + 4 * math.sin(tg * 2.0), 'face': 'talk',
             'mouth': 0.85 if dark else 0.15 + 0.7 * abs(math.sin(2 * math.pi * 3.4 * tg + 0.3)),
-            'arm_r': (70 + 26 * gest, 10 + 8 * math.sin(2 * math.pi * 0.8 * tg)), 'arm_l': (8, 6),
+            'arm_r': (42 + 24 * gest, 14 + 8 * math.sin(2 * math.pi * 0.8 * tg)), 'arm_l': (8, 6),
             'head_yaw': 6, 'head_pitch': -2 + 3 * math.sin(tg * 3.3), 'blink': 0 if dark else blink_at(tg, 2.9, 0.4)}
     lis = {'pos': p2, 'yaw': y2, 'face': 'happy', 'arm_l': (10, 4), 'arm_r': (10, 4),
            'head_pitch': 4 * math.sin(2 * math.pi * 1.3 * tg) if not dark else 0.0, 'head_yaw': -4,
@@ -567,7 +567,7 @@ def _s03_cam(g):
     u = (g - t0) / (CUT['S03'][1] - t0)
     k = smooth(clamp(u * 1.35))
     x = lerp(-4.0, S3_X, k)
-    return {'pos': (x, 3.4, 10.8), 'target': (x, 6.9, -6.0), 'fov': 60}
+    return {'pos': (x, 3.0, 10.8), 'target': (x, 7.8, -6.0), 'fov': 60}
 
 
 def _s03_b2(g):
@@ -578,7 +578,7 @@ def _s03_b2(g):
     if thap >= 0:
         f = 60 - 3.5 * snap(thap, 4 * F, over=0.15)
         cam = dict(cam, fov=f)
-    d = SP.aim_dir(cam, 560, 270)     # a pure truck (same orientation): the sun stays put in frame
+    d = SP.aim_dir(cam, 560, 250)     # a pure truck (same orientation): the sun stays put in frame
     size = 420 / max(1.0, SP.sun_px(cam, d, 1.0, 100)[2])
     items = town() + SP.battery_sun(cam, 100, g, dir=d, size=size)
     dbg = {}

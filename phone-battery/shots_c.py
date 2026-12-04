@@ -134,7 +134,7 @@ def measure(key, cam, items, **kw):
 S09_CAM = {'pos': (-20.0, 12.0, 20.5), 'target': (6.0, 8.6, -4.0), 'fov': 50}
 # citizens walking home along the street (x0, z, dir, style idx, speed, seed)
 # (x at s09_black, z, walk dir, citizen idx, speed, phase): they stop where the dark catches them
-S09_PEOPLE = [(-6.6, 3.4, 1, 0, 1.0, 0.0), (-3.0, 4.2, -1, 2, 0.9, 0.7), (1.8, 4.8, 1, 4, 0.8, 1.3),
+S09_PEOPLE = [(-5.6, 3.4, 1, 0, 1.0, 0.0), (-3.0, 4.2, -1, 2, 0.9, 0.7), (1.8, 4.8, 1, 4, 0.8, 1.3),
               (-5.6, 7.4, -1, 5, 1.1, 2.1), (-0.8, 7.2, 1, 6, 0.9, 0.4)]
 
 
@@ -250,8 +250,9 @@ def _s10_near(t, g):
 
 
 YARD = T.TOWN['milo_yard']
-S10_TABLE = (YARD[0], 0.0, -1.2)
-S10_CAM = {'pos': (YARD[0] + 0.4, 2.4, 15.5), 'target': (YARD[0], 8.0, -8.0), 'fov': 40}
+# the family BACKYARD (Grandma's lot: open park sky beyond the back fence, no trees in the way)
+S10_TABLE = (-20.4, 0.0, -33.6)
+S10_CAM = {'pos': (-20.1, 4.6, -22.7), 'target': (-20.4, 7.2, -40.0), 'fov': 50}
 
 
 def _s10_party(t, g):
@@ -264,14 +265,14 @@ def _s10_party(t, g):
     after = g >= gt
     dk = smooth((g - gt) / 0.3)
     tx, _, tz = S10_TABLE
-    items = town() + P2.prop2('picnic_table', pos=S10_TABLE) + P2.prop2('cake', pos=(tx, P2.TABLE_TOP_Y, tz), lit=True)
+    items = town(layers=(1, 2)) + P2.prop2('picnic_table', pos=S10_TABLE) + P2.prop2('cake', pos=(tx, P2.TABLE_TOP_Y, tz), lit=True)
     milo = {'pos': (tx, 0.0, tz - 2.3), 'yaw': 0, 'face': 'deadpan', 'look': (0, 0),
             'blink': blink_at(g, 3.3, 0.4), 'arm_l': (8, 6), 'arm_r': (8, 6)}
     items += A.avatar_items('milo', milo)
     items += P.prop('party_hat', m=P.on_head('milo', milo), tilt=-8)
     blow = 1.0 - 0.75 * dk if after else 0.75 + 0.25 * math.sin(2 * math.pi * 1.5 * (g - CUE['s10_b2']))
     items += P.prop('party_horn', m=P.at_mouth('milo', milo), blow=blow, scale=1.3)
-    guests = [('cit1', (tx - 3.3, 0.0, tz - 1.3), 22, 0.3), ('cit5', (tx + 3.3, 0.0, tz - 1.1), -22, 1.1),
+    guests = [('cit1', (tx - 2.35, 0.0, tz - 1.0), 20, 0.3), ('cit5', (tx + 2.35, 0.0, tz - 0.9), -20, 1.1),
               ('grandma', (tx - 2.6, 0.0, tz + 2.4), 150, 2.0)]
     faces = {}
     for i, (st, pos, yaw, ph) in enumerate(guests):
@@ -299,19 +300,26 @@ def _s10_party(t, g):
     return {'cam': cam, 'items': items, **look}
 
 
-S10_TEL = (9.0, 0.0, -2.5)           # brass telescope on Milo's lawn, aimed at the sun (toward -Z, 50 deg up)
-S10_TEL_PITCH = 50.0
-TUBE = dir_ang(0.0, S10_TEL_PITCH)      # world direction the telescope looks = where the battery sun sits
-EYE = P2.telescope_eye(pos=S10_TEL, rot=(180, 0, 0), pitch=S10_TEL_PITCH)
-S10_SCOPE_CAM = {'pos': (S10_TEL[0] + 6.5, 2.2, S10_TEL[2] + 8.5), 'target': (S10_TEL[0] - 1.5, 9.0, S10_TEL[2] - 5.0),
-                 'fov': 46}
+S10_TEL = (-20.0, 0.0, -37.4)         # brass telescope at the back of the backyard, aimed straight at the sun
+TEL_YAW = 180.0                       # tube looks toward -Z (over the back fence, open park sky)
+S10_TEL_PITCH = 26.0
+TUBE = dir_ang(0.0, S10_TEL_PITCH)    # = the battery sun's direction: parallel lines -> the tube points AT it on screen
+TEL_FWD = (math.sin(math.radians(TEL_YAW)), 0.0, math.cos(math.radians(TEL_YAW)))
+TEL_SIDE = (TEL_FWD[2], 0.0, -TEL_FWD[0])
+# over-the-shoulder: behind Milo's left shoulder, a little above his head, the tube rising to the sun
+_SC_POS = add(S10_TEL, tuple(-7.3 * f - 1.3 * s_ for f, s_ in zip(TEL_FWD, TEL_SIDE)))
+_SC_DIR = dir_ang(4.0, 3.0)
+S10_SCOPE_CAM = {'pos': add(_SC_POS, (0, 5.9, 0)), 'target': add(add(_SC_POS, (0, 5.9, 0)), tuple(20 * c for c in _SC_DIR)),
+                 'fov': 60}
+EYE = P2.telescope_eye(pos=S10_TEL, rot=(TEL_YAW, 0, 0), pitch=S10_TEL_PITCH)
 
 
 def _s10_scope_set(g, lean, face=None):
     tp = S10_TEL
-    tel = P2.prop2('telescope', pos=tp, rot=(180, 0, 0), pitch=S10_TEL_PITCH)
-    # telescope faces -Z (yaw 180): Milo stands on its +Z side facing -Z
-    stand = {'pos': (tp[0], 0.0, tp[2] + lerp(3.3, 2.7, clamp(lean))), 'yaw': 180, 'bend': 26 * lean,
+    tel = P2.prop2('telescope', pos=tp, rot=(TEL_YAW, 0, 0), pitch=S10_TEL_PITCH)
+    # Milo stands behind the eyepiece, facing along the tube
+    back = lerp(3.3, 2.7, clamp(lean))
+    stand = {'pos': (tp[0] - TEL_FWD[0] * back, 0.0, tp[2] - TEL_FWD[2] * back), 'yaw': TEL_YAW, 'bend': 26 * lean,
              'head_pitch': lerp(-34, -28, lean), 'arm_r': (lerp(60, 95, lean), lerp(-10, 6, lean)),
              'arm_l': (lerp(8, 80, lean), -14), 'face': face or ('squint' if lean > 0.5 else 'determined'),
              'blink': blink_at(g, 2.8, 0.9) if lean < 0.5 else 0.0}
@@ -322,17 +330,19 @@ def _s10_scope(t, g):
     gs = CUE['s10_scope']
     lean = overshoot((g - (gs - 0.1)) / 0.28)
     tel, mp = _s10_scope_set(g, lean)
-    cam0 = S10_SCOPE_CAM
+    cam0 = dict(S10_SCOPE_CAM)
+    cam0['pos'] = add(cam0['pos'], (0.0, 0.0, -0.35 * (g - CUE['s10_b3'])))
     # after the click: push along the tube toward the sky; ends looking up the tube with the sun on the scope centre
     pk = smooth((g - gs - 0.3) / (CUT['S10'][1] - gs - 0.3))
     pe = ease_in(pk)
-    end_pos = add(EYE, (0.9, 1.3, 0.4))
-    end_tgt = add(end_pos, tuple(80 * c for c in dir_ang(0.0, S10_TEL_PITCH + 1.9)))
+    end_pos = add(EYE, (TEL_FWD[2] * 1.3, 1.9, -TEL_FWD[0] * 1.3))
+    sy, sp_ = ang_of(TUBE)
+    end_tgt = add(end_pos, tuple(80 * c for c in dir_ang(sy, sp_ + 1.9)))
     cam = {'pos': lerp(cam0['pos'], end_pos, pe), 'target': lerp(cam0['target'], end_tgt, smooth(pk)),
-           'fov': lerp(46, 20, pe)}
+           'fov': lerp(60, 20, pe)}
     if g >= gs:
         cam = bump(cam, g - gs, amp=0.06, dur=0.15, freq=18)
-    items = town() + tel + A.avatar_items('milo', mp)
+    items = town(layers=(1, 2)) + tel + A.avatar_items('milo', mp)
     size = 400 / max(1.0, SP.sun_px(cam0, TUBE, 1.0, 12)[2])
     items += SP.battery_sun(cam, 12, g, dir=TUBE, size=size)
     box = tuple(round(v) for v in SP.sun_px(cam, TUBE, size, 12))
@@ -350,13 +360,19 @@ def s10(t, g):
 
 # ====================================================================== S11
 SCOPE_XY = (540, 1140)
-S11_POS = add(EYE, (0.9, 1.3, 0.4))
-SUN_YP = (0.0, S10_TEL_PITCH)                   # the battery sun (yaw, pitch) = along the telescope
-START_YP = (2.4, S10_TEL_PITCH + 2.4)           # first look: over the battery's top-right edge
-VEIL_YP = (1.8, S10_TEL_PITCH + 5.8)
-CLOCK_YP = (1.5, S10_TEL_PITCH + 9.5)
-WIFI_YP = (13.0, S10_TEL_PITCH + 12.5)
-SIG_YP = (-10.0, S10_TEL_PITCH + 15.5)
+S11_POS = add(EYE, (TEL_FWD[2] * 1.3, 1.9, -TEL_FWD[0] * 1.3))
+SUN_YP = ang_of(TUBE)                            # the battery sun (yaw, pitch) = along the telescope
+
+
+def _rel(dy, dp):
+    return (SUN_YP[0] + dy, SUN_YP[1] + dp)
+
+
+START_YP = _rel(-3.2, 1.6)                       # first look: the battery's top-left corner (red sliver)
+VEIL_YP = _rel(-0.5, 5.8)
+CLOCK_YP = _rel(1.5, 9.5)
+WIFI_YP = _rel(13.0, 12.5)
+SIG_YP = _rel(-10.0, 15.5)
 OFF_Y = 1.125                                    # the scope centre sits 180 px below frame centre (fov 12)
 GSIZE = 0.3
 FOV_MIN = 11.0                                   # keep glyphs < 380 px (set_phone texture tier; bigger = slow)
@@ -399,10 +415,13 @@ def _s11_eye(t, g):
     tel, mp = _s10_scope_set(g, 1.0, face='shocked')
     te = g - EYE_CUT
     # he has jerked back from the eyepiece: upright-ish, eyes huge, staring at the lens
-    mp = dict(mp, bend=6, head_pitch=-10, look=(0, 0), pos=add(mp['pos'], (0, 0, 0.9)), blink=0.0, mouth=0.8,
+    mp = dict(mp, bend=-4, head_pitch=-34, look=(0, 0), pos=add(mp['pos'], tuple(-1.2 * c for c in TEL_FWD)), blink=0.0, mouth=0.8,
               arm_l=(30, 10), arm_r=(60, -4))
     hc = A.head_center('milo', mp)
-    cam = {'pos': add(hc, (1.6, -0.2, -5.6)), 'target': add(hc, (0.2, 1.3, 0.0)), 'fov': 40}
+    bk = tuple(-c for c in TEL_FWD)
+    side = (TEL_FWD[2], 0.0, -TEL_FWD[0])
+    cam = {'pos': add(hc, tuple(7.0 * f + 3.0 * s_ for f, s_ in zip(TEL_FWD, side))), 'target': add(hc, (0.0, 0.6, 0.0)), 'fov': 46}
+    cam['pos'] = add(cam['pos'], (0, 5.0, 0))
     cam['fov'] = 40 * (1 - 0.1 * overshoot(te / 0.18))
     items = town() + tel + A.avatar_items('milo', mp)
     measure('S11E', cam, items, face=face_px(cam, 'milo', mp))

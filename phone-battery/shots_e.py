@@ -256,7 +256,7 @@ def _s12_b3(t, g):
     tt = g - B('s12_b3')
     pos, yaw, pitch = _car_state(g)
     cx = pos[0] + lerp(0.5, 6.0, clamp(tt / 1.45))
-    cam = {'pos': (cx + 1.0, 5.4, 24.0), 'target': (cx, 5.4, 7.0), 'fov': 50.0, 'roll': 90.0}
+    cam = {'pos': (cx + 1.0, 6.6, 24.0), 'target': (cx, 6.6, 7.0), 'fov': 52.0, 'roll': 90.0}
     cam = shake_cam(cam, g, 0.06, seed=5, freq=7.0)
     items = K.tilt_items(slide=1.0, t=g) + C.car_items(pos, yaw, 0.0, pitch, t=g, spin=tt * 3)
     sp = C.car_driver_pose(pos, yaw, 0.0, pitch, wave=None, t=g * 2.2, head_yaw=60, face='panic',
