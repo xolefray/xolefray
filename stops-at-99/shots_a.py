@@ -169,7 +169,7 @@ CAM_S01_C = dict(F.CAMS['cake_gap'])
 CAM_S01_D = cam_of((-8.406, 6.534, -53.541), (-8.738, 6.096, -61.723), 58.0)   # above the arms, cake looming left
 CAM_S01_D_STEP = 0.06                       # dolly toward the head per ALMOST
 # aftermath
-CAM_S01_E = cam_of((-19.941, 6.375, -45.861), (-7.996, 4.76, -62.895), 54.0)   # heap + baker with empty tray
+CAM_S01_E = cam_of((-19.4, 6.6, -46.6), (-8.7, 3.4, -62.0), 47.0)   # heap + baker with empty tray
 
 
 def _bird(g):

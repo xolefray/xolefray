@@ -169,9 +169,10 @@ def _flat_milo():
 
 
 # =================================================================== S07
-CAM_S07_A = {'pos': (2.6, 5.4, 10.4), 'target': (3.5, 3.95, -3.6), 'fov': 42}       # medium-wide from the street
+CAM_S07_A = {'pos': (2.6, 7.4, 10.4), 'target': (3.5, 4.1, -3.6), 'fov': 42}       # medium-wide from the street
 CAM_S07_B = {'pos': (5.4, 8.6, 8.6), 'target': (3.4, 4.7, -3.6), 'fov': 50}       # high front: he falls toward us
 CAM_S07_B2 = {'pos': (5.3, 8.2, 8.9), 'target': (3.4, 1.0, -2.4), 'fov': 50}     # ...the tilt follows him down
+S07_BALL_END = (0.2, BALL_R, -1.9)        # S07 ball stops in frame, screen-left of Milo (S08 cheats it to BALL_REST)
 S07_FALL = 0.30                                                                     # s from tip to impact
 
 
@@ -179,8 +180,8 @@ def _s07_ball(t):
     """S07 ball: bounces out from the rim and rolls to BALL_REST by ~0.9 s (t = s since the cut)."""
     T_END = 0.95
     s = ease_out(t / T_END)
-    x = lerp(BALL_POP[0], BALL_REST[0], s)
-    z = lerp(BALL_POP[2], BALL_REST[2], s)
+    x = lerp(BALL_POP[0], S07_BALL_END[0], s)
+    z = lerp(BALL_POP[2], S07_BALL_END[2], s)
     if t < 0.24:
         u = t / 0.24
         y = BALL_R + (BALL_POP[1] - BALL_R) * (1 - u * u)
@@ -193,7 +194,7 @@ def _s07_ball(t):
     else:
         y = BALL_R
     dist = math.hypot(x - BALL_POP[0], z - BALL_POP[2])
-    yaw = math.degrees(math.atan2(BALL_REST[0] - BALL_POP[0], BALL_REST[2] - BALL_POP[2]))
+    yaw = math.degrees(math.atan2(S07_BALL_END[0] - BALL_POP[0], S07_BALL_END[2] - BALL_POP[2]))
     return (x, y, z), (yaw, dist / BALL_R * 57.3, 0.0)
 
 
@@ -255,8 +256,8 @@ def s07(t, g):
 # =================================================================== S08
 KEVIN_STOP = (BALL_REST[0] - 2.2 * KEVIN_DIR[0], 0.0, BALL_REST[2] - 2.2 * KEVIN_DIR[2])
 KEVIN_SPEED = 0.85                                     # units / s (a plod)
-CAM_S08_A = {'pos': (0.9, 1.0, -3.6), 'target': (3.1, 1.0, 2.6), 'fov': 58}
-CAM_S08_A0 = {'pos': (0.9, 1.0, -3.6), 'target': (3.85, 1.0, 1.9), 'fov': 58}    # opens on Milo's body   # grass level, in front of Kevin
+CAM_S08_A = {'pos': (-0.6, 1.0, -3.6), 'target': (2.7, 1.0, 2.6), 'fov': 58}
+CAM_S08_A0 = {'pos': (-0.6, 1.0, -3.6), 'target': (3.2, 1.0, 2.0), 'fov': 58}    # opens on Milo's body   # grass level, in front of Kevin
 CAM_S08_B = {'pos': (-8.6, 0.6, -3.0), 'target': (1.5, 3.9, -5.6), 'fov': 56}
 CAM_S08_C = {'pos': (0.5, 3.0, 5.2), 'target': (2.6, 2.0, -5.4), 'fov': 48}       # shatter: Kevin + hoop
 KEVIN_SIT_YAW = 18.0
@@ -446,8 +447,8 @@ def s09(t, g):
 VEND = FD.FOOD['vending']
 VEND_YAW = FD.FOOD['yaw']['vending']
 STU = FD.FOOD['vend_guy_side']
-CAM_S10_VEND = {'pos': (0.8, 4.6, 16.5), 'target': (0.8, 4.7, 0.9), 'fov': 44}
-CAM_S10_FLOOD = {'pos': (5.0, 10.0, 19.5), 'target': (-2.0, 7.4, 6.0), 'fov': 50}
+CAM_S10_VEND = {'pos': (0.4, 4.6, 16.5), 'target': (0.4, 4.7, 0.9), 'fov': 44}
+CAM_S10_FLOOD = {'pos': (4.0, 13.0, 24.0), 'target': (-1.5, 7.6, 7.0), 'fov': 46}
 FLOOD_X = FD.FOOD['flood_x']
 S10_FLOOD_CUT = 1.0                     # s after s10_boom
 S10_FLOOD_DUR = 1.25                    # chip_flood k 0 -> 1
@@ -528,19 +529,21 @@ def _s10_vend(g):
 def _s10_flood(g):
     tf = g - (CUE['s10_boom'] + S10_FLOOD_CUT)
     k = ease_out(tf / S10_FLOOD_DUR)
+    # stu5 surfs the wave crest toward the camera, standing, arms thrown up, laughing
+    z = lerp(2.0, 8.5, k)
+    y = FD.flood_height(STU_RIDE_X, z, k, FLOOD_X[0], FLOOD_X[1])
+    bob = 0.15 * math.sin(2 * math.pi * 1.6 * g)
+    sw = math.sin(2 * math.pi * 1.1 * g)
+    pose = {'pos': (STU_RIDE_X, y + 0.4 + bob, z), 'yaw': 20.0 + 8 * sw, 'roll': 6 * sw, 'face': 'laugh',
+            'arm_l': (165 + 10 * math.sin(9 * g), 25), 'arm_r': (165 + 10 * math.sin(9 * g + 1.3), 25),
+            'leg_l': (22, 6), 'leg_r': (-18, 6), 'bend': -6}
     cam = dict(CAM_S10_FLOOD)
+    cam['target'] = (CAM_S10_FLOOD['target'][0], y + 4.6 + 0.6 * bob, CAM_S10_FLOOD['target'][2] + 0.6 * (z - 5))
     cam['fov'] = CAM_S10_FLOOD['fov'] * (1 - 0.06 * smooth(tf / 1.8))
     cam = shake(cam, tf, amp=0.15, dur=1.0, freq=9)
     items = town() + FD.chip_flood(FLOOD_X[0], FLOOD_X[1], k, g)
     for key in ('vending', 'vending2', 'vending3'):
         items += FD.prop('vending', pos=FD.FOOD[key], rot=(0, 0, 0), stuck=False, burst=1.0)
-    # stu5 surfs the wave toward the camera on his back, arms up, laughing
-    z = lerp(1.5, 10.5, k)
-    y = FD.flood_height(STU_RIDE_X, z, k, FLOOD_X[0], FLOOD_X[1])
-    bob = 0.15 * math.sin(2 * math.pi * 1.6 * g)
-    pose = A.lie_back({'pos': (STU_RIDE_X, y + 0.9 + bob, z), 'yaw': 30.0})
-    pose.update(arm_l=(95 + 10 * math.sin(9 * g), 20), arm_r=(95 + 10 * math.sin(9 * g + 1.3), 20), face='laugh',
-                head_pitch=-35, leg_l=(20, 10), leg_r=(35, 10))
     items += A.avatar_items('stu5', pose)
     dbg = {'stu5': face_px(cam, 'stu5', pose)}
     return {'cam': cam, 'items': items, **look('day', center=(STU_RIDE_X, 0, 6), radius=30), '_dbg': dbg}
