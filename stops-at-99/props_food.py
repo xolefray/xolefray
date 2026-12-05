@@ -1,6 +1,98 @@
 """props_food.py - FOOD props for "In This Town, Everything Stops at 99%" (owner: FOOD agent).
 
-(Full reference docstring is filled in at the end of development; see DOC below.)
+CONTRACT (names fixed by briefs/BRIEF.md; same placement convention as props.prop)
+    prop(name, m=None, pos=None, rot=(0,0,0), scale=1.0, t=0.0, **kw) -> [engine items]
+        placement: a 4x4 'm' OR pos + rot (yaw, pitch, roll) [+ uniform or (sx,sy,sz) scale]. +Y up, front +Z.
+    PROP_NAMES = ('cake', 'cake_splat', 'cake_tray', 'picnic_table', 'vending', 'chip_bag', 'cobweb')
+    Importing this module also registers these names in props' builder table (avatar prop_r/prop_l works).
+    Every function is a pure function of its arguments (one numpy RNG per object seeded (seed, index, salt),
+    unconditional draws). Static parts are cached templates; you always get FRESH item dicts, except
+    chip_flood(k=1) which returns a fresh LIST of cached dicts (do not mutate the dicts).
+
+PROPS (sizes in world units; avatar 5.2 tall)
+    cake         TEN-tier white wedding cake, origin = centre of the base (sits on the tray top). Tiers r 1.95 ->
+                 0.645, 0.8 -> 0.69 tall (stack 7.46) + topper (gold-stick pink heart + blocky bride & groom)
+                 -> ~8.8 tall. Each tier: pastel pearl border, pearl swags, a cascade of 25 pastel roses
+                 spiralling down the front. kw wobble=t (s) jelly wobble, tiers out of phase (pure fn of t),
+                 amp=1.0, lean=deg (stack bends toward -X, more at the top), tilt=deg (whole cake tips about its
+                 -X base edge), topper=True, roses=True. ~1130 items (mostly instanced pearls; cheap).
+                 cake_frames(tilt, lean, wobble, amp) -> (10 tier frames, top frame) local 4x4s;
+                 cake_top(m|pos,rot, tilt, lean, wobble) -> world perch point on the top tier (for 'bird').
+    cake_splat   the toppled cake: tiers shingled like fallen dominoes along the table and cascading off its end
+                 onto the grass, icing heaped on each, a gooey frosting mass, broken sponge chunks (yellow sponge
+                 + white icing + pink filling), roses scattered, the topper stuck in the grass, flying droplets
+                 mid-way. kw k=0..1 (0 = the tipped cake at tilt 60 / lean 24, exactly cake_rig's k=0.55 state;
+                 1 = settled), dir=(x,z) fall direction (default (-1,0)), table_end (distance to the table end
+                 along dir), floor (table surface y rel. origin, default -0.44), drop (table surface -> ground,
+                 2.96), table_w (half width). ~1250-1400 items.
+    cake_tray    silver round tray r 2.3 x 0.14, beaded rim, origin = TOP centre (where the cake sits). 43 items.
+    picnic_table wooden picnic table 7.6 x 3.4 (along X), top 2.9 (+0.06 white tablecloth -> 2.96), benches
+                 both sides (seat 1.72), pastel lace hem + pastel bunting pennants round the cloth. Origin = ground
+                 centre. 76 items.
+    vending      glowing RED snack machine 3.4 wide x 6.2 tall x 2.0 deep, origin ground centre of the footprint,
+                 front +Z. "SNACKS" header with bulbs, lit window (5 rows x 4 spirals of dimmer bags/candy bars),
+                 coin panel + keypad + display, dispenser flap. kw stuck=True (ONE big bright yellow bag, 1.3x,
+                 hanging by its top-left corner from row 3 col 1, tilted; stuck_bag_point(pos, yaw, swing) = its
+                 centre), swing=t (bag sways; None = still), shake=t (machine rattles/rocks; None/False = off;
+                 also swings the bag), shake_amp=1.0, burst=k 0..1 (glass + door frame blow out: door swings open
+                 on its left hinge and hangs, 28 glass shards, flash + smoke puffs; a few snacks left).
+                 window_center(pos, yaw) -> chip_burst origin. ~121 items (burst ~150).
+    chip_bag     chunky foil bag 0.72 x 0.9 x 0.26, origin = centre, front (+Z) label: starburst + chip, wavy
+                 band, foil sheen, no text. kw color 0..5 (red, yellow, blue, green, orange, purple), lod 0 (15
+                 items, ribbed crimps) | 1 (3) | 2 (1 textured box, crimps painted), emit.
+    cobweb       grey-white cobweb quad (textured, dark under-stroke so it reads on white): kw kind='corner'
+                 (origin = the corner, fan toward +X/+Y) | 'full' (origin centre), size=1.0.
+
+HELPERS
+    cake_rig(pos, yaw, k, t, style='baker', face=None, bird=False) -> {'items', 'pose', 'style', 'base',
+                 'table_top', 'gap_point', 'tray', 'top', 'm'}
+        THE HOOK. Local frame: table along X, the baker at the +X end facing -X, fists gripping the tray rim;
+        cake centre at local x 1.2; tray bottom 0.3 ABOVE the tablecloth (GAP). items = table + tray + tray
+        shadow + cake/splat (NOT the baker: render A.avatar_items(r['style'], r['pose']) yourself, override
+        face/mouth/sweat as you like). The pose is solved (arm angles + feet) so the fists stay on the tray.
+        k 0..0.3: hanging + wobbling, lean 3 -> 23 deg, wobble amp grows, arms tremble (t); 'top' = bird perch
+        (bird=True adds 3 deg of dip). k 0.3..0.55: the stack tips off the tray toward -X (tilt 0 -> 60), the
+        baker lunges. k 0.55..1: cake_splat (heap across the table end + grass); the tray stays level in his
+        fists (empty). Default face 'panic' (k<0.6) / 'shocked'; sweat 3. If the style is missing, 'town5'.
+        Recipe S01: rig = cake_rig(FOOD['picnic'], FOOD['yaw']['picnic'], k, t); items = rig['items'] +
+        A.avatar_items(rig['style'], dict(rig['pose'], mouth=world.yell(g))) + picnic_dressing();
+        bird: P.prop('bird', pos=rig['top'], rot=(yaw+200,0,0), perched=True, scale=1.4).
+        Splat timing: k 0.25 -> 1 in ~0.35 s; the heap settles by k 1.
+    picnic_dressing(pos=None, yaw=None) -> two white poles with pastel balloon bunches + a sagging pennant
+        string behind the table (~95 items, cached).
+    chip_burst(pos, t, n=60, seed=1, yaw=0, floor=None, spread=1, speed=1) -> bags blasting out of the window
+        toward +Z (rotated by yaw), ballistic g=15, tumbling, land and slide on floor (default pos y - 3.3).
+        3 items per bag (lod 1). pos = window_center(machine pos).
+    chip_flood(x0, x1, k, t, seed=3) -> Main Street (road + both sidewalks, z -0.5..15) between x0 and x1
+        buried: a jittered grid of big bags (scale 1.5-2.3, fronts up/toward the street camera) on a
+        golden "loose chips" core; a wave front sweeps from the hero sidewalk toward +Z (camera side) with a
+        crest; bags near the front roll (t). flood_height(x, z, k, x0, x1) -> surface y (stand stu5 on it).
+        x0..x1 = -34..16: 685 items at k=1 (cached), build < 0.03 s.
+    cobwebbed(style, pose, t=0, spider=True) -> 41 items: corner webs between head side and shoulder (front +
+        back), a web over each shoulder top drooping down the arm, sagging silk strands, a tiny black spider on
+        a thread under the right arm (sways with t). Uses avatar matrices: works for any pose / yaw / bend.
+    sneeze_pose(pos=None, yaw=None, k=0) -> frozen mid-sneeze (k=0: leaning back, head tipped back, right arm
+        half up, 'eyes_shut', flush) .. ACHOO (k=1: snapped forward, 'scream').
+    sneeze_origin(style, pose) -> (pos, dir) in front of the face (dir kept near level).
+    sneeze_gust(pos, dir, t, length=16, spread=22, seed=5) -> cartoon hurricane: translucent wind cone (apex at
+        the nose), 44 white/blue speed streaks, 3 rotating swirl spirals, billowing puffs, droplets, a flash +
+        puff at the nose. Peaks at 0.15 s, holds, fades out by 1.6 s. ~170 items at peak.
+
+LANDMARKS  FOOD[name] world xyz, FOOD['yaw'][name] (checked by render against set_town)
+    picnic (-12, 0, -58) yaw 30: park behind Grandma's fence; pond (-20,-62) and trees (-2,-58), (-8,-66) clear;
+        the heap lands ~(-17, 0, -55). baker ~(-7.56, 0, -60.56) (use rig['pose']).
+    vending (2.5, 0.08, 0.9): Milo's sidewalk, back on the lawn edge (front z 1.9). The brief's (-11, 1.3) sits
+        on the lamp post at x -10.8, so it moved here (mailbox -6.2, path -4..-2, hydrant 11.6 all clear).
+    vend_guy (2.5, 0.08, 2.85) yaw 180 (in front), vend_guy_side (-1.6, 0.08, 0.25) yaw 90 (arms ~(82,-4) grip
+        the left side; keeps the window clear for the camera). sneezer (7.6, 0.08, 1.5) yaw -35.
+    vending2 (-16.5, 0.08, 0.9), vending3 (-27, 0.08, 0.9) (Grandma's sidewalk). flood_x (-34, 16).
+CAMS (dicts {'pos','target','fov'}, verified in tests/food/sheet.py; px at 1080x1920)
+    cake_wide  frame 0: face ~(742,1203), gap ~(520,1406), topper ~y 330 (rises through the caption band).
+    cake_gap   extreme close on the gap (front rim), gap ~ (575, 967).   cake_face  baker face ~(780,1290),
+               ~210 px, the cake towering up-left (top ~y 280).          cake_splat  heap + baker with empty tray.
+    vend, vend_bag (stuck bag ~(748,845)), sneezer (face ~(594,865), ~220 px), sneeze_gust, flood.
+PERF (1080x1920, town included): frame 0 2084 items 0.63 s; splat 0.61 s; flood k=1 1771 items 0.82 s.
+Sheets: python3 tests/food/sheet.py [cake vend flood sneeze] [--big] -> tests/food/sheet_*.png
 """
 import math
 
@@ -1391,7 +1483,7 @@ FOOD = {
     'baker': (-7.56, 0.0, -60.56),            # where cake_rig stands him at k=0 (approx; use rig['pose'])
     'vending': (2.5, SW_Y, 0.9),              # hero machine: Milo's sidewalk, back on the lawn edge, front z 1.9
     'vend_guy': (2.5, SW_Y, 2.85),            # stand point in front of the machine (yaw 180 = facing it)
-    'vend_guy_side': (-1.0, SW_Y, 0.05),      # at its left side, gripping the side panel (yaw 90)
+    'vend_guy_side': (-1.6, SW_Y, 0.25),      # at its left side, gripping the side panel (yaw 90)
     'sneezer': (7.6, SW_Y, 1.5),              # 5.1 units +X along the sidewalk
     'vending2': (-16.5, SW_Y, 0.9),           # Grandma's sidewalk
     'vending3': (-27.0, SW_Y, 0.9),           # Grandma's sidewalk, west end
@@ -1442,7 +1534,7 @@ CAMS = {
     # the splat aftermath: baker with the empty tray + the heap across the table end and the grass
     'cake_splat': {'pos': (-24.0, 7.0, -41.0), 'target': (-12.5, 3.5, -57.5), 'fov': 54},
     # S02 b3: the red machine + a guy shaking it (stand him at FOOD['vend_guy_side'])
-    'vend': {'pos': (2.2, 4.3, 14.8), 'target': (1.6, 3.2, 0.9), 'fov': 42},
+    'vend': {'pos': (1.8, 4.3, 14.8), 'target': (1.0, 3.2, 0.9), 'fov': 42},
     # punch-in on the stuck bag behind the glass
     'vend_bag': {'pos': (1.75, 3.35, 5.2), 'target': (1.9, 3.05, 1.2), 'fov': 40},
     # S02 b4: the frozen sneezer + cobwebs (medium)

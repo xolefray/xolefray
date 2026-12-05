@@ -97,7 +97,7 @@ def sec_cake():
 
 # ------------------------------------------------------------------ 2. vending
 def guy_pose(t):
-    p = {'pos': F.FOOD['vend_guy_side'], 'yaw': F.FOOD['yaw']['vend_guy_side'], 'arm_l': (90, 0), 'arm_r': (90, 0), 'head_yaw': -35,
+    p = {'pos': F.FOOD['vend_guy_side'], 'yaw': F.FOOD['yaw']['vend_guy_side'], 'arm_l': (82, -4), 'arm_r': (82, -4), 'head_yaw': -35,
          'bend': 12 + 6 * math.sin(2 * math.pi * 6.3 * t), 'face': 'angry' if 'angry' in A.EXPRESSIONS else 'strain',
          'sweat': 2, 'leg_l': (14, 0), 'leg_r': (-10, 0)}
     return p
