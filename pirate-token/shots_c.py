@@ -184,9 +184,9 @@ _B2B = 0.5 * (CUE['s06_smash1'] + CUE['s06_smash2']) + 0.13      # setup B (carr
 _B2C = CUE['s06_smash4'] - 0.21   # setup C (stu10, smash4)
 
 # --- b1: the tense row
-S06_CAM1 = {'pos': (30.0, 8.0, 8.5), 'target': (6.0, 4.0, 6.5), 'fov': 32}   # looking WEST: gold sky + houses
+S06_CAM1 = {'pos': (30.0, 8.0, 8.5), 'target': (6.0, 4.0, 6.5), 'fov': 35}   # looking WEST: gold sky + houses
 # staggered row placed in screen space (head centre px) so no body covers another kid's face
-S06_ROW_XY = (('stu6', (175, 900)), ('milo', (390, 955)), ('stu10', (610, 900)), ('carry1', (825, 955)))
+S06_ROW_XY = (('stu6', (205, 900)), ('milo', (400, 955)), ('stu10', (600, 900)), ('carry1', (800, 955)))
 
 
 def _row_spots():
@@ -210,11 +210,12 @@ def _row_pose(i, st, p, g):
          'look': lerp((0.0, 0.8), ((0.3 if i < 2 else -0.3), 0.0), snap),
          'head_pitch': lerp(-14.0, -7.0, snap), 'sweat': 1 if snap > 0.5 else 0,
          'blink': blink_at(g - CUT['S06'][0], 2.7 + 0.4 * i, 0.5 + 0.7 * i)}
+    side = 'l' if st == 'carry1' else 'r'          # carry1's pickaxe goes to the frame edge, off stu10's face
     if snap < 0.5:
-        q = PT.carry_pose(q, side='r')
+        q = PT.carry_pose(q, side=side)
         q['lift'] = breathe
     else:
-        q = PT.swing_pose(q, 0.0, side='r')
+        q = PT.swing_pose(q, 0.0, side=side)
         q['bend'] = q.get('bend', 0.0) + 2 * snap
         q['leg_l'] = (14 * snap, 10 * snap)
         q['leg_r'] = (-10 * snap, 10 * snap)
@@ -240,7 +241,7 @@ def _s06_b1(g):
     # slow push-in, punch on "final"
     k = smooth(t / 1.6)
     cam = dict(S06_CAM1)
-    cam['pos'] = lerp(S06_CAM1['pos'], add(S06_CAM1['pos'], (-0.8, -0.1, 0.0)), k)
+    cam['pos'] = lerp(S06_CAM1['pos'], add(S06_CAM1['pos'], (-0.3, -0.05, 0.0)), k)
     cam['fov'] = S06_CAM1['fov'] * (1.0 - 0.05 * punch(g - h, 3 * F, 1.0))
     cam = shake(cam, g - h, amp=0.12, dur=0.25)
     dbg['milo'] = face_px(cam, 'milo', mq)

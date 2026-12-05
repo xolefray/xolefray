@@ -407,11 +407,11 @@ def s03(t, g):
 
 # ================================================================== S04: Grandma's loading screen
 G_DOOR = TOWN['grandma_door']                    # (-23, 0.5, -10.6); her door: x -24.15..-21.85, y 0.5..6.3
-G_POS = (-22.7, 0.5, -10.2)
-G_CHEST = (-21.0, 0.5, -9.95)
+G_POS = (-23.4, 0.0, -8.3)                        # on the front path, just below the stoop
+G_CHEST = (-21.4, 0.5, -10.2)                     # on the porch, behind her to screen-right (raised 0.5)
 DOOR_HINGE = (-24.15, 0.5, -11.47)
 PIC_SCALE = 1.8
-PIC_LAND = (-24.55, 0.52, -10.35)                # where the tossed picture ends up lying on the porch
+PIC_LAND = (-20.0, 0.03, -8.2)                   # where the tossed picture ends up lying (lawn, right of the stoop)
 PINK = (250, 120, 160)
 
 
@@ -426,6 +426,43 @@ def _door_items(ang):
                 {'kind': 'box', 'size': (1.5, 1.2, 0.08), 'm': M @ trans(1.15, 4.18, 0.2), 'color': (255, 138, 184),
                  'bevel': False},
                 {'kind': 'sphere', 'radius': 0.17, 'm': M @ trans(1.9, 2.61, 0.27), 'color': (250, 200, 70)}]
+    return out
+
+
+WALK_T0 = 0.28                                    # walk starts (s after s04_knees), mid-turn
+WALK_T1 = CUE['s04_slam'] - 0.02 - CUE['s04_knees']   # ... and ends just through the doorway
+WALK_Z1 = -12.6
+DOOR_U = (10.4 - 8.3) / (12.6 - 8.3)              # the door swings open when she is ~1 unit from it
+TOSS_T = 0.55
+TOSS_H = 1.6
+TOSS_P0 = (G_POS[0] + 2.0, 6.0, G_POS[2] + 0.4)
+
+
+def _step_y(z):
+    """Path (0) -> stoop (0.25, z -8.9..-9.8) -> porch (0.5), softened over 0.15 units."""
+    return 0.25 * smooth((-8.85 - z) / 0.15) + 0.25 * smooth((-9.75 - z) / 0.15)
+
+
+def _squeeze_arms(items, pose):
+    """While she passes through the (narrow) doorway, slide her two arm blocks into her torso so nothing pokes
+    through the wall beside the frame (her blocky arms are wider than the door)."""
+    z = pose['pos'][2]
+    k = smooth((-10.6 - z) / 0.7)
+    if k <= 0:
+        return items
+    yaw = math.radians(pose.get('yaw', 0.0))
+    xa = np.array((math.cos(yaw), 0.0, -math.sin(yaw)))
+    fa = np.array((math.sin(yaw), 0.0, math.cos(yaw)))
+    p0 = np.asarray(pose['pos'], float)
+    out = list(items)
+    for i in (6, 7):                               # avatar_items order: legs, boots, skirt, torso, arm_l, arm_r, ...
+        it = out[i]
+        M = np.asarray(it['m'], float)
+        side = 1.0 if (M[:3, 3] - p0) @ xa > 0 else -1.0
+        off = -side * 0.78 * k * xa + 0.06 * k * fa
+        d = dict(it)
+        d['m'] = trans(*off) @ M
+        out[i] = d
     return out
 
 
@@ -456,72 +493,82 @@ def _grandma(g):
     fx = []
     door = 0.0
     if to < -0.4:
-        pose.update(yaw=10, head_pitch=6, look=(0.5, -0.5))
+        pose.update(yaw=6, head_yaw=10, head_pitch=6, look=(0.6, -0.3))
     elif to < 0:
-        # nudge the chest with her foot (toe tap lands on the open cue)
+        # reaches back and TAPS the chest lid with her knuckles (the tap lands on the open cue)
         k = smooth((to + 0.4) / 0.32)
-        pose.update(yaw=10 + 14 * k, leg_r=(lerp(0, 38, k), lerp(0, 14, k)), head_pitch=6 + 8 * k, look=(0.6, -0.6))
+        pose.update(yaw=0, roll=-10 * k, arm_r=(lerp(0, -45, k), lerp(0, 5, k)), head_yaw=30 * k,
+                    head_pitch=6 + 6 * k, look=(0.8 * k, -0.5 * k))
+        if to > -0.08:                            # tiny knock bounce
+            pose['arm_r'] = (-45 + 6 * math.sin(math.pi * (to + 0.08) / 0.08), 5)
     elif tl < 0:
-        # grab: lean in and reach into the chest
+        # grab: lean over and pull the prize out
         k = smooth(to / 0.12)
-        pose.update(yaw=24, bend=22 * k, arm_r=(lerp(0, 62, k), lerp(0, 18, k)), leg_r=(38 * (1 - k), 14 * (1 - k)),
-                    head_pitch=14, look=(0.6, -0.6))
+        pose.update(yaw=0, roll=-10, arm_r=(-45 + 5 * k, 5 + 10 * k), head_yaw=30, head_pitch=12,
+                    look=(0.8, -0.5))
     elif tk < 0:
         # the stiff raised arm, picture toward the camera; she stares at it, unimpressed
         k = snap(tl, 0.12)
-        pose.update(yaw=lerp(24, 0, k), bend=lerp(22, 0, k), arm_r=lerp((62, 18), hold, k),
-                    head_yaw=lerp(0, 16, k), head_pitch=lerp(14, -4, k), look=(lerp(0.6, 0.75, k), lerp(-0.6, 0.25, k)))
+        pose.update(yaw=0, roll=lerp(-10, 0, k), arm_r=lerp((-40, 15), hold, k),
+                    head_yaw=lerp(30, 16, k), head_pitch=lerp(12, -4, k), look=(lerp(0.8, 0.75, k), lerp(-0.5, 0.25, k)))
         if g > CUE['s04_b2'] + 0.12:
             pose['face'] = 'bored'
     else:
-        # toss it over the shoulder, turn, walk in
+        # flick it away over the shoulder, turn, march in (arms tucked to her sides)
         kt = snap(tk, 0.10)
-        tt = clamp((tk - 0.16) / 0.26)            # turn toward the door
-        tw = tk - 0.42                            # walk
-        pose.update(face='bored', arm_r=lerp(hold, (176, -10), kt) if tk < 0.3 else lerp((176, -10), (8, 6),
-                    smooth((tk - 0.3) / 0.15)), head_yaw=16 * (1 - kt), look=(0.4 * (1 - kt), 0))
+        tt = clamp((tk - 0.16) / 0.24)            # turn toward the door
+        pose.update(face='bored', head_yaw=16 * (1 - kt), look=(0.4 * (1 - kt), 0))
+        if tk < 0.16:
+            pose['arm_r'] = lerp(hold, (178, 10), kt)
+        else:
+            ka = smooth((tk - 0.16) / 0.14)
+            pose['arm_r'] = lerp((178, 10), (0, 0), ka)
+            pose['arm_l'] = (0, 0)
         pose['yaw'] = lerp(0, 180, smooth(tt))
+        tw = tk - WALK_T0
         if tw > 0:
-            walk_end = CUE['s04_slam'] - 0.05 - (CUE['s04_knees'] + 0.42)
-            u = clamp(tw / walk_end)
-            z = lerp(G_POS[2], -12.95, u)
-            pose = A.walk(pose, tw, speed=1.5, amp=0.8)
-            pose['pos'] = (lerp(G_POS[0], -23.0, u), 0.5, z)
+            u = clamp(tw / (WALK_T1 - WALK_T0))
+            z = lerp(G_POS[2], WALK_Z1, u)
+            pose = A.walk(pose, tw, speed=2.2, amp=0.7)
+            pose['arm_r'] = (0, 0)
+            pose['arm_l'] = (0, 0)
+            pose['pos'] = (lerp(G_POS[0], -23.0, u), _step_y(z), z)
     # --- the picture
     if tl >= 0 and tk < 0.05:
         H = A.hand_matrix('grandma', pose, 'r')
         pic = PM.prop('loading_pic', m=P.held_m(H, (-8, 0, 0), (0.35, -1.0, 0.62)), scale=PIC_SCALE)
     elif tk >= 0.05:
-        u = (tk - 0.05) / 0.5
-        p0 = (G_POS[0] + 1.8, 5.6, G_POS[2] + 0.3)
+        u = (tk - 0.05) / TOSS_T
+        p0 = TOSS_P0
         if u < 1:
-            x = lerp(p0[0], PIC_LAND[0], u)
+            # up and to the RIGHT, then down onto the lawn beside the stoop, spinning
+            x = lerp(p0[0], PIC_LAND[0], ease_out(u))
             z = lerp(p0[2], PIC_LAND[2], u)
-            y = lerp(p0[1], PIC_LAND[1], u) + 5.4 * math.sin(math.pi * u)
-            rot = (-8 + 380 * u, -90 * u, 520 * u)
+            y = lerp(p0[1], PIC_LAND[1], u) + TOSS_H * math.sin(math.pi * u)
+            rot = (-8 - 200 * u, -90 * u, -470 * u)
             pic = PM.prop('loading_pic', pos=(x, y, z), rot=rot, scale=PIC_SCALE)
         else:
-            tland = tk - 0.55
+            tland = tk - 0.05 - TOSS_T
             hop = 0.22 * abs(math.sin(math.pi * clamp(tland / 0.18))) * (1 - clamp(tland / 0.18))
             tc = g - CUE['sfx_s04_clatter'] + 0.12     # the slam makes it jump; it clatters down
             hop += 0.35 * math.sin(math.pi * clamp(tc / 0.12)) if 0 <= tc < 0.12 else 0.0
             pitch = -90.0 + (6 * math.sin(math.pi * clamp(tc / 0.12)) if 0 <= tc < 0.12 else 0.0)
             pic = PM.prop('loading_pic', pos=(PIC_LAND[0], PIC_LAND[1] + hop, PIC_LAND[2] + 0.95),
-                          rot=(-8 + 380 - 360, pitch, 0), scale=PIC_SCALE)
+                          rot=(-8 - 200 + 180, pitch, 0), scale=PIC_SCALE)
             if tland < 0.5:
-                fx += P.puff((PIC_LAND[0], 0.7, PIC_LAND[2]), 1.6, tland)
+                fx += P.puff((PIC_LAND[0], 0.4, PIC_LAND[2]), 1.6, tland)
     # --- the door: opens as she arrives, SLAMS on the cue
-    t_open = CUE['s04_slam'] - 0.62
+    t_open = CUE['s04_knees'] + WALK_T0 + (WALK_T1 - WALK_T0) * DOOR_U
     if g >= t_open:
-        door = 95 * smooth((g - t_open) / 0.18)
-    t_close = CUE['s04_slam'] - 0.16
+        door = 95 * smooth((g - t_open) / 0.15)
+    t_close = CUE['s04_slam'] - 0.18
     if g >= t_close:
-        u = (g - t_close) / 0.16
+        u = (g - t_close) / 0.18
         door = 95 * (1 - ease_in(u)) if u < 1 else -4 * math.exp(-ts * 10) * math.sin(ts * 40)
     if ts >= 0:
         fx += P.puff((-24.4, 0.9, -11.3), 2.0, ts) + P.puff((-21.6, 0.9, -11.3), 2.0, ts + 0.05)
         fx += P.puff((-23.0, 6.4, -11.4), 1.6, ts + 0.1)
-    if pose['pos'][2] < -12.55 or ts >= -0.02:
+    if pose['pos'][2] < -12.5 or ts >= -0.02:
         pose = None
     return pose, pic, door, fx
 
@@ -537,7 +584,7 @@ def _s04_items(g):
         items.append(P.glow(add(G_CHEST, (0, 1.4, 0)), 2.2 * (1 - to / 0.6), (255, 230, 150), strength=0.9, blend='add'))
         items += P.burst(add(G_CHEST, (0, 1.2, 0)), to, n=14, color=(255, 220, 120), speed=4.0)
     if pose is not None:
-        items += A.avatar_items('grandma', pose)
+        items += _squeeze_arms(A.avatar_items('grandma', pose), pose)
         if pose['pos'][2] < -10.9:
             items += _doorway_mask()
     return items, pose
@@ -547,13 +594,14 @@ def _s04_b1(g):
     items, pose = _s04_items(g)
     tb = g - CUT['S04'][0]
     tl = g - CUE['s04_loading']
-    # low framing (full figure + chest) -> snappy tilt up WITH the picture on "loading"
-    c0 = {'pos': (-18.3, 5.0, 6.8), 'target': (-21.3, 3.6, -10.2), 'fov': 38}
-    c1 = {'pos': (-18.5, 5.0, 6.0), 'target': (-21.3, 3.6, -10.2), 'fov': 38}
+    # medium framing: hair clear of the caption band, chest + lid pop on the porch behind her to the right;
+    # a small tilt up WITH the picture on "loading"
+    c0 = {'pos': (-22.5, 8.5, 8.4), 'target': (-22.0, 4.5, -8.3), 'fov': 38}
+    c1 = {'pos': (-22.5, 8.5, 7.7), 'target': (-22.0, 4.5, -8.3), 'fov': 38}
     cam = lerp_cam(c0, c1, smooth(tb / 1.3))
     if tl > -0.1:
         k = overshoot((tl + 0.1) / 0.2)
-        cam = {'pos': cam['pos'], 'target': lerp(cam['target'], (-21.3, 5.5, -10.2), k), 'fov': cam['fov']}
+        cam = {'pos': cam['pos'], 'target': lerp(cam['target'], (-22.0, 5.0, -8.3), k), 'fov': cam['fov']}
         cam['pos'] = lerp(cam['pos'], add(cam['pos'], (0.1, 0, -0.6)), smooth(tl / 0.8))
     cam = shake(cam, g - CUE['s04_open'], amp=0.04, dur=0.15, freq=20)
     return frame_out(cam, items, G_POS, radius=22, dbg={'style': 'grandma', 'pose': pose, 'cam': cam})
@@ -563,7 +611,7 @@ def _s04_b2(g):
     items, pose = _s04_items(g)
     tb = g - CUE['s04_b2']
     tk = g - CUE['s04_knees']
-    face = add(G_POS, (0.0, 4.8, 0.0))
+    face = add(G_POS, (0.0, 4.3, 0.0))
     c0 = {'pos': add(face, (2.4, 0.9, 9.6)), 'target': add(face, (0.95, 0.75, 0)), 'fov': 38}
     c1 = {'pos': add(face, (2.2, 0.9, 8.6)), 'target': add(face, (0.9, 0.75, 0)), 'fov': 38}
     cam = lerp_cam(c0, c1, smooth(tb / 0.9))

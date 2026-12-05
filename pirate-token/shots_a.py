@@ -746,6 +746,7 @@ B3_SPACE = 1.95                                   # side by side: 9:16 at ~27 un
 B3_DIST = 27.5
 B3_TY = 4.1
 B3_LAT = 0.3
+B3_TWO = False                                    # one-handed chop off the right shoulder keeps faces clear
 B3_ORDER = ('stu6', 'milo', 'carry1', 'stu10')
 
 
@@ -771,9 +772,9 @@ def _s02_b3(g):
         pos = (cc[0] - dep, 0.0, cc[2] - lat)              # camera right = -Z when looking west
         base = {'pos': pos, 'yaw': yaw, 'face': 'bored' if st == MILO else 'deadpan', 'head_pitch': 6,
                 'blink': 0.0 if g < c1 + 0.5 else bump(g - (c1 + 0.55 + 0.07 * i), 0.18)}
-        pose = PT.swing_pose(base, ph)
+        pose = PT.swing_pose(base, ph, two_hands=B3_TWO)
         items += _miner_items(st, pose, lamp=0.65 + 0.35 * max(hit, 0.4 * hold))
-        tp = PT.swing_tip(st, PT.swing_pose(base, 0.5))
+        tp = PT.swing_tip(st, PT.swing_pose(base, 0.5, two_hands=B3_TWO))
         chest = add((tp[0], 0.0, tp[2]), scl(fwd_of(yaw), 0.25))
         hop = 0.0
         for c in (c1, c2):
