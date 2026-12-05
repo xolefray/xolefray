@@ -6,3 +6,5 @@ stops-at-99/out/seg/
 stops-at-99/tests/**/*.png
 stops-at-99/tests/**/*.jpg
 stops-at-99/out/*.log
+stops-at-99/out/final.mp4
+stops-at-99/out/video.mp4
