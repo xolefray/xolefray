@@ -169,10 +169,10 @@ def _flat_milo():
 
 
 # =================================================================== S07
-CAM_S07_A = {'pos': (2.6, 7.4, 10.4), 'target': (3.5, 4.1, -3.6), 'fov': 42}       # medium-wide from the street
+CAM_S07_A = {'pos': (2.6, 5.6, 11.0), 'target': (3.1, 4.0, -3.6), 'fov': 52}       # medium-wide from the street
 CAM_S07_B = {'pos': (5.4, 8.6, 8.6), 'target': (3.4, 4.7, -3.6), 'fov': 50}       # high front: he falls toward us
 CAM_S07_B2 = {'pos': (5.3, 8.2, 8.9), 'target': (3.4, 1.0, -2.4), 'fov': 50}     # ...the tilt follows him down
-S07_BALL_END = (0.2, BALL_R, -1.9)        # S07 ball stops in frame, screen-left of Milo (S08 cheats it to BALL_REST)
+S07_BALL_END = (1.9, BALL_R, -2.4)        # S07 ball stops in frame, screen-left of Milo (S08 cheats it to BALL_REST)
 S07_FALL = 0.30                                                                     # s from tip to impact
 
 
@@ -528,7 +528,7 @@ def _s10_vend(g):
 
 def _s10_flood(g):
     tf = g - (CUE['s10_boom'] + S10_FLOOD_CUT)
-    k = ease_out(tf / S10_FLOOD_DUR)
+    k = 0.3 + 0.7 * ease_out(tf / S10_FLOOD_DUR)      # the street is already filling when we cut in
     # stu5 surfs the wave crest toward the camera, standing, arms thrown up, laughing
     z = lerp(2.0, 8.5, k)
     y = FD.flood_height(STU_RIDE_X, z, k, FLOOD_X[0], FLOOD_X[1])
