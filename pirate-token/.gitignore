@@ -1,0 +1,7 @@
+audio/*.wav
+audio/work/
+out/seg/
+out/*.tmp
+tests/**/*.png
+__pycache__/
+*.pyc
