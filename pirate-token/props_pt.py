@@ -619,7 +619,7 @@ _FIT_STYLES = ('milo', 'carry1', 'stu6', 'stu10', 'blondie', 'stu1', 'stu5', 'st
 def _helmet_fit(style):
     import avatar as A
     ht = _hair_top(style) + A.HEAD_TOP_GAP
-    return (round(ht - HELMET_RIM_Y, 3), 1.0)
+    return (round(float(ht - HELMET_RIM_Y), 3), 1.0)
 
 
 HELMET_FIT = _fit_table(_helmet_fit, _FIT_STYLES)
@@ -683,7 +683,7 @@ def _crown_stack(B, t, kw):
 def _crown_fit(style):
     import avatar as A
     ht = _hair_top(style) + A.HEAD_TOP_GAP
-    return (round(ht - 0.62, 3), 1.0)        # band bottom at head y ~0.62 (over the hair cap)
+    return (round(float(ht - 0.62), 3), 1.0)        # band bottom at head y ~0.62 (over the hair cap)
 
 
 CROWN_FIT = _fit_table(_crown_fit, _FIT_STYLES)
@@ -1123,10 +1123,10 @@ def token_pop(pos, t, cam=None, seed=0, behind=1.0, height=22.0):
         kk = 1.0 + (0.55 - 1.0) * _ease(u)
         k = 1.0
     hum = 1.0 + 0.04 * math.sin(t * 9.0) + 0.03 * math.sin(t * 15.0 + 1.0)
-    width = (1.0 + 0.9 * (1.0 - _ease(_clamp((t - 0.1) / 0.6)))) * k
+    width = (1.0 + 0.6 * (1.0 - _ease(_clamp((t - 0.1) / 0.6)))) * k
     hgt = height * (0.25 + 0.75 * _ease(_clamp(t / 0.12)))
-    out.extend(_col_quads(p, hgt, 2.2 * width, POP_GOLD, 0.55 * kk * hum, cam=cam, behind=behind))
-    out.extend(_col_quads(p, hgt, 1.0 * width, (255, 220, 120), 0.75 * kk * hum, cam=cam, behind=behind))
+    out.extend(_col_quads(p, hgt, 2.0 * width, POP_GOLD, 0.42 * kk * hum, cam=cam, behind=behind))
+    out.extend(_col_quads(p, hgt, 1.0 * width, (255, 220, 120), 0.62 * kk * hum, cam=cam, behind=behind))
     out.extend(_col_quads(p, hgt * 0.9, 0.42 * width, POP_CORE, 0.78 * kk * hum, cam=cam, behind=behind))
     # base glow (behind the token) + early flash
     gb = _cam_back(p + _v((0, 0.9, 0)), cam, behind)
@@ -1134,7 +1134,7 @@ def token_pop(pos, t, cam=None, seed=0, behind=1.0, height=22.0):
     if t < 0.35:
         f = math.sin(math.pi * _clamp(t / 0.35)) ** 0.7
         out.append(P.glow(tuple(_cam_back(p + _v((0, 2.0, 0)), cam, behind + 0.5)), 6.5, (255, 220, 140),
-                          strength=0.6 * f, blend='add'))
+                          strength=0.42 * f, blend='add'))
     # ground ring burst (two rings + a soft disc)
     if t < 0.9:
         u = _clamp(t / 0.9)

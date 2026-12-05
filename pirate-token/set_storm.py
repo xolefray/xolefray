@@ -475,18 +475,18 @@ STORM = {
     'edge_squad': [(27.4, 0.0, 7.7), (28.4, 0.0, 9.6), (27.2, 0.0, 11.5)],
     # S08/S09: far-side sidewalk at the wall's foot (sidewalk top y 0.08)
     'alley': (_ALLEY_X, 0.08, _ALLEY_Z),
-    'alley_trash': (_ALLEY_X - 0.55, 0.08, 11.45),
-    'alley_milo': (_ALLEY_X - 2.9, 0.08, 13.75),
+    'alley_trash': (_ALLEY_X - 0.8, 0.08, 11.45),
+    'alley_milo': (33.4, 0.0, 19.4),
     'alley_kevin_from': (_ALLEY_X - 9.0, 0.08, 12.75),
     'alley_kevin_hit': (_ALLEY_X - 2.8, 0.08, 12.75),
 }
 STORM['jumped_spots'] = [(35.6, 0.0, -0.4), (37.4, 0.0, 0.2), (35.9, 0.0, 1.9)]
 STORM['edge_helmets'] = [(p[0] - 1.2, 0.0, p[2] - 0.2) for p in STORM['edge_squad']]
-STORM['alley_token'] = (_ALLEY_X - 3.9, 3.7, 12.0)
+STORM['alley_token'] = (29.7, 3.9, 13.6)
 STORM['yaw'] = {
     'guy': 15.0, 'guy_chest': 38.0, 'jumped': 30.0, 'jumped_spots': [20.0, 60.0, 0.0],
     'edge_street': -96.0, 'edge_squad': [-84.0, -96.0, -108.0],
-    'alley': -131.0, 'alley_trash': 0.0, 'alley_milo': 195.0, 'alley_milo_reverse': -146.0,
+    'alley': -131.0, 'alley_trash': 0.0, 'alley_milo': -154.0, 'alley_milo_reverse': -146.0,
     'alley_kevin_from': 90.0, 'alley_kevin_hit': 90.0,
 }
 
@@ -499,13 +499,13 @@ CAMS = {
     'edge_medium': {'pos': (2.0, 4.4, 8.0), 'target': (28.0, 4.6, 8.0), 'fov': 42},
     # S08: kerb-level low angle: Kevin waddles in from screen-right along the far sidewalk to the rusty chest
     # (half-hidden by the trash can) at the wall's foot; Milo's legs behind him (face above frame)
-    'alley_low': {'pos': (24.0, 1.0, 5.0), 'target': (31.6, 1.2, 12.4), 'fov': 42},
+    'alley_low': {'pos': (22.3, 1.0, 2.6), 'target': (28.86, 2.35, 10.15), 'fov': 42},
     # S08 push-in / S09 b1 pop: tight on Kevin + the chest, a little higher, room above for the light column
-    'alley_pop': {'pos': (27.4, 1.5, 8.0), 'target': (32.0, 2.1, 12.9), 'fov': 44},
+    'alley_pop': {'pos': (25.6, 1.6, 6.4), 'target': (31.6, 2.3, 12.9), 'fov': 44},
     # S09 b2 reverse: medium on Milo (pose yaw STORM['yaw']['alley_milo_reverse']), token floating between
-    'alley_reverse': {'pos': (25.6, 3.9, 6.6), 'target': (30.0, 3.9, 13.4), 'fov': 42},
+    'alley_reverse': {'pos': (26.6, 3.8, 8.9), 'target': (33.4, 4.3, 19.2), 'fov': 42},
     # S03 b2: the neighbour's lawn with the wall looming behind (looks +X / -Z across the lawn)
-    'lawn_backdrop': {'pos': (6.0, 4.2, 3.4), 'target': (30.0, 8.0, -8.0), 'fov': 44},
+    'lawn_backdrop': {'pos': (14.5, 4.0, 5.5), 'target': (27.0, 7.2, -8.0), 'fov': 44},
 }
 STORM['lawn'] = (23.6, 0.0, -4.6)          # S03 b2 neighbour stand point for CAMS['lawn_backdrop']
 STORM['yaw']['lawn'] = -70.0
@@ -532,7 +532,7 @@ TOWER = {
     'pos': (-72.0, 0.0, -9.0),          # base centre (ground)
     'size': (TW, N_ST * ST_H, TD),
     'height': N_ST * ST_H + 4.5,       # incl. rooftop tank / antenna
-    'street_spot': (-42.3, 0.0, 9.1),  # Vince stands here (road), 3/4 toward CAMS['tower']
+    'street_spot': (-42.72, 0.0, 9.66),  # Vince stands here (road), 3/4 toward CAMS['tower']
     'yaw': 0.0,                         # the tower front (balconies) faces +Z (the street)
 }
 TOWER['street_yaw'] = 48.0

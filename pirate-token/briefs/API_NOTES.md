@@ -81,3 +81,32 @@ loading_pic, trash_can (kw lid 0..1), bandage, spoon.
 - `{'kind':'banner','xy':(540,1250),'t':t,'title':'PIRATE TOKEN','sub':'1 IN 137,500'}` 812 x 250; sub=None -> one
   big title ('PIRATE TOKEN!').
 - Keep every card out of the caption band (y 480-700) and inside x 60-950, y 170-1590. Sheets: tests/cards/out/.
+
+## Hero props (props_pt.py) — APPROVED.  `import props_pt as PT` MUST run before any avatar holds a pickaxe
+(importing it registers the new names with the kit; without the import a held pickaxe draws as a grey box).
+`PT.prop(name, m=None, pos=None, rot=(yaw,pitch,roll), scale=1.0, t=0.0, **kw)`; kit names pass through.
+- `token` (r 0.8, face +Z, spin with rot yaw): kw glow=0.6, rays=0..1 (rotate with t), holo=False, cone=0..1
+  (projector cone under a hologram), cone_len. Hologram: keep it near face-on or spin slowly (<= 20 deg/s).
+  ~139 items. The real token with rays=1 on a purple sky is the money shot (tests/loot/final_token.png).
+- `chest_gold` kw open 0..1, glow, empty=False (True = dark inside, no light). `chest_wood` (always empty).
+  `chest_rusty` (0.8x, dented, lid askew) kw open (lid back 125 deg), glow 0..1 (gold seam leak when closed, lit
+  inside when open), shake (rattle, phase from t).
+- `pickaxe` (3.4 long, grip origin, kw gold) · `helmet` kw lamp=0.6 (beam=False: leave it off, it washes faces).
+- HELMET: `PT.prop('helmet', m=PT.helmet_m(style, pose), lamp=k)` — fit table for milo, carry1, stu6, stu10, blondie.
+- CARRY over the shoulder: `pose = PT.carry_pose(pose, side='r')` AFTER `A.walk(...)` (walk overwrites arms); arm is
+  (55,-20); reads best from front / front 3/4 (weak from pure side).
+- SWING: `pose = PT.swing_pose(pose, phase, side='r', two_hands=True, gold=False)`; phase 0 ready, 0.4 wind-up
+  overhead, 0.5 IMPACT (tip lands on top of a chest placed 3.85 units AHEAD of the feet), 0.62 rebound, 1.0 ready
+  (loops). `PT.swing_tip(style, pose)` = world tip (spark position). Drive phase so 0.5 lands on the clink cue.
+- CHEST MOUNTAIN: `PT.chest_pile(seed=3, center=c, radius=7.0, n=120, height=6.0)` (~1025 items, cached, fresh list)
+  and `PT.pile_top(same args)` -> {'milo': (pos, yaw), 'kevin': (pos, yaw), 'loot': [8 points], 'summit'}; with
+  center (0,0,0): Milo feet (0.9,3.44,0.9) buried to the waist, Kevin (-2.1,5.28,1.9) on a level chest lid.
+  Keep cameras frontal (from +Z) and mid-height; low 3/4 views show Kevin's seat badly.
+- Kevin's bandana: `items += PT.kevin_bandana(kevin_pose, t)` (same pose dict as turtle_items).
+- Milo's haul: `PT.prop('crown_stack', m=PT.crown_stack_m('milo', pose), n=3, wobble=t)` (n=4 adds 2.4 units of
+  height: use n=3 in the cover frame), `PT.cape_items('milo', pose, t)`, golden pickaxe via
+  `PT.carry_pose(pose, side='l', gold=True)` leaves the right hand free for the phone.
+- `PT.leave_beam(pos, t)`: blue teleport column; fully covers the body at t 0.10-0.15, so hide the avatar from
+  t >= 0.15; beam fades by 0.7. `PT.token_pop(pos, t, cam=cam)`: gold column + rings + sparkles; pass the cam so
+  the column sits behind the token. Very bright at t 0.1-0.2 (good for the impact frames).
+- Sheets: tests/loot/sheet_*.png, final_token.png, final_holo.png, final_pile.png, final_pop_015.png, final_pop_060.png.
