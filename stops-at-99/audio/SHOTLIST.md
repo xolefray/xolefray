@@ -2,7 +2,7 @@
 
 END = 78.4000 s (2352 frames @ 30 fps). Cuts are on the 1/30 s grid; beat, word and SFX cues are exact times (snap them yourself). freeze = 77.005 (last word end + 0.15 s; hold that frame to END). Narration: one take, pauses tightened, 1.15x with pitch preserved.
 
-MEME DROPS (narrator silent, music muted; clip unmodified, trailing near-silence trimmed): drop1 5.968-9.698 (yelled words AH! 6.96, ALMOST, 7.91, ALMOST, 8.56, ALMOST! 9.13); drop2 31.820-35.550 (yelled words AH! 32.81, ALMOST, 33.76, ALMOST, 34.41, ALMOST! 34.98); drop3 49.623-53.353 (yelled words AH! 50.61, ALMOST, 51.56, ALMOST, 52.21, ALMOST! 52.78). The clip has ~1.0 s of background/gasp before the "AH!": the yell starts at `dropK_w1`. Mouth open amount per frame: audio/meme_env.json (also `world.yell(g)`). Music is out from 60 ms before each drop to the next cut, and through all of S07.
+MEME DROPS (narrator silent, music muted; clip unmodified, trailing near-silence trimmed): drop1 6.618-10.348 (yelled words AH! 7.61, ALMOST, 8.56, ALMOST, 9.21, ALMOST! 9.78); drop2 31.820-35.550 (yelled words AH! 32.81, ALMOST, 33.76, ALMOST, 34.41, ALMOST! 34.98); drop3 49.773-53.503 (yelled words AH! 50.76, ALMOST, 51.71, ALMOST, 52.36, ALMOST! 52.93). The clip has ~1.0 s of background/gasp before the "AH!": the yell starts at `dropK_w1`. Mouth open amount per frame: audio/meme_env.json (also `world.yell(g)`). Music is out from 60 ms before each drop to the next cut, and through all of S07.
 
 Cue naming: `SNN` = cut; `sNN_bK` = beat K starts (first word); named cues from DIRECTION.md; `dropK`, `dropK_w1..w4`, `dropK_end`; `sfx_*` = where each sound effect starts; `freeze` = hold frame. words.json also holds the drop words (with "drop": K, caps).
 
@@ -22,7 +22,7 @@ Cue naming: `SNN` = cut; `sNN_bK` = beat K starts (first word); named cues from 
 ## S01  0.000 -> 10.700  (10.700 s, frames 0-320)
 > In this town, everything stops at ninety-nine percent. See that guy with the ten-tier cake? One inch from the table—
 
-Beats: b1 0.030 (2.85 s) · b2 2.882 (1.62 s) · b3 4.498 (1.47 s) · drop1 5.968 (4.73 s incl. hold)
+Beats: b1 0.030 (2.85 s) · b2 2.882 (1.62 s) · b3 4.498 (2.12 s) · drop1 6.618 (4.08 s incl. hold)
 
 | cue | time | in-shot | frame | lands on |
 |---|---|---|---|---|
@@ -36,17 +36,16 @@ Beats: b1 0.030 (2.85 s) · b2 2.882 (1.62 s) · b3 4.498 (1.47 s) · drop1 5.96
 | s01_b3 | 4.498 | +4.498 | 134 | beat: "One inch from the table ..." |
 | sfx_s01_inch | 4.870 | +4.870 | 146 | sfx, gap after "One" (#15, +0.02) |
 | s01_inch | 4.920 | +4.920 | 147 | word "inch" (#16, -0.000) |
-| drop1 | 5.968 | +5.968 | 179 | drop, meme clip start |
-| drop1_w1 | 6.958 | +6.958 | 208 | drop, meme word "AH!" (-0.00) |
-| drop1_w2 | 7.908 | +7.908 | 237 | drop, meme word "ALMOST," (-0.00) |
-| sfx_drop1_lurch1 | 7.908 | +7.908 | 237 | sfx, meme word "ALMOST," (-0.00) |
-| drop1_w3 | 8.558 | +8.558 | 256 | drop, meme word "ALMOST," (-0.00) |
-| sfx_drop1_lurch2 | 8.558 | +8.558 | 256 | sfx, meme word "ALMOST," (-0.00) |
-| drop1_w4 | 9.128 | +9.128 | 273 | drop, meme word "ALMOST!" (-0.00) |
-| sfx_drop1_lurch3 | 9.128 | +9.128 | 273 | sfx, meme word "ALMOST!" (-0.00) |
-| drop1_end | 9.698 | +9.698 | 290 | drop, meme clip end |
-| s01_splat | 9.698 | +9.698 | 290 | event, meme clip end |
-| sfx_s01_splat | 9.698 | +9.698 | 290 | sfx, meme clip end |
+| s01_fall | 5.968 | +5.968 | 179 | event, gap after "table" (#19, +0.06) |
+| sfx_s01_fall | 6.088 | +6.088 | 182 | sfx, gap after "table" (#19, +0.18) |
+| s01_splat | 6.518 | +6.518 | 195 | event, gap after "table" (#19, +0.61) |
+| sfx_s01_splat | 6.518 | +6.518 | 195 | sfx, gap after "table" (#19, +0.61) |
+| drop1 | 6.618 | +6.618 | 198 | drop, meme clip start |
+| drop1_w1 | 7.608 | +7.608 | 228 | drop, meme word "AH!" (-0.00) |
+| drop1_w2 | 8.558 | +8.558 | 256 | drop, meme word "ALMOST," (-0.00) |
+| drop1_w3 | 9.208 | +9.208 | 276 | drop, meme word "ALMOST," (-0.00) |
+| drop1_w4 | 9.778 | +9.778 | 293 | drop, meme word "ALMOST!" (-0.00) |
+| drop1_end | 10.348 | +10.348 | 310 | drop, meme clip end |
 
 ## S02  10.700 -> 20.467  (9.767 s, frames 321-613)
 > My name is Milo, and we're losing our minds. Downloads freeze forever. Every vending machine snack gets stuck hanging by one corner. That guy's been mid-sneeze since 2021.
@@ -137,7 +136,7 @@ Beats: b1 35.791 (2.60 s) · b2 38.391 (2.07 s) · b3 40.460 (0.99 s) · b4 41.4
 ## S06  43.867 -> 53.867  (10.000 s, frames 1316-1615)
 > So I tried dunking on a three-foot toddler hoop. I leaped like Jordan, and the ball just kept spinning on the rim—
 
-Beats: b1 43.929 (2.46 s) · b2 46.385 (1.26 s) · b3 47.645 (1.98 s) · drop3 49.623 (4.24 s incl. hold)
+Beats: b1 43.929 (2.46 s) · b2 46.385 (1.26 s) · b3 47.645 (2.13 s) · drop3 49.773 (4.09 s incl. hold)
 
 | cue | time | in-shot | frame | lands on |
 |---|---|---|---|---|
@@ -152,15 +151,15 @@ Beats: b1 43.929 (2.46 s) · b2 46.385 (1.26 s) · b3 47.645 (1.98 s) · drop3 4
 | sfx_s06_slam | 47.494 | +3.627 | 1424 | sfx, on "Jordan" (#127, +0.50 s from its onset) |
 | s06_b3 | 47.645 | +3.778 | 1429 | beat: "and the ball just kept ..." |
 | sfx_s06_rattle | 47.645 | +3.778 | 1429 | sfx, on "and" (#128, -0.00 s from its onset) |
-| drop3 | 49.623 | +5.756 | 1488 | drop, meme clip start |
-| sfx_drop3_rattle | 49.623 | +5.756 | 1488 | sfx, meme clip start |
-| drop3_w1 | 50.613 | +6.746 | 1518 | drop, meme word "AH!" (-0.00) |
-| drop3_w2 | 51.563 | +7.696 | 1546 | drop, meme word "ALMOST," (-0.00) |
-| drop3_w3 | 52.213 | +8.346 | 1566 | drop, meme word "ALMOST," (-0.00) |
-| drop3_w4 | 52.783 | +8.916 | 1583 | drop, meme word "ALMOST!" (-0.00) |
-| drop3_end | 53.353 | +9.486 | 1600 | drop, meme clip end |
-| s06_boing | 53.353 | +9.486 | 1600 | event, meme clip end |
-| sfx_s06_boing | 53.353 | +9.486 | 1600 | sfx, meme clip end |
+| s06_boing | 49.623 | +5.756 | 1488 | event, gap after "rim" (#136, +0.06) |
+| sfx_s06_boing | 49.623 | +5.756 | 1488 | sfx, gap after "rim" (#136, +0.06) |
+| drop3 | 49.773 | +5.906 | 1493 | drop, meme clip start |
+| sfx_s06_dribble | 50.453 | +6.586 | 1513 | sfx, inside drop3 |
+| drop3_w1 | 50.763 | +6.896 | 1522 | drop, meme word "AH!" (-0.00) |
+| drop3_w2 | 51.713 | +7.846 | 1551 | drop, meme word "ALMOST," (-0.00) |
+| drop3_w3 | 52.363 | +8.496 | 1570 | drop, meme word "ALMOST," (-0.00) |
+| drop3_w4 | 52.933 | +9.066 | 1587 | drop, meme word "ALMOST!" (-0.00) |
+| drop3_end | 53.503 | +9.636 | 1605 | drop, meme clip end |
 
 ## S07  53.867 -> 56.500  (2.633 s, frames 1616-1694)
 > It popped right out. I collapsed.
@@ -170,7 +169,6 @@ Beats: b1 53.940 (1.16 s) · b2 55.098 (1.40 s)
 | cue | time | in-shot | frame | lands on |
 |---|---|---|---|---|
 | S07 | 53.867 | +0.000 | 1616 | cut |
-| sfx_s07_dribble | 53.917 | +0.050 | 1617 | sfx, on "It" (#137, -0.02 s from its onset) |
 | s07_b1 | 53.940 | +0.073 | 1618 | beat: "It popped right out I ..." |
 | s07_b2 | 55.098 | +1.231 | 1652 | beat: "I collapsed Five seconds later ..." |
 | s07_thud | 55.791 | +1.924 | 1673 | event, gap after "collapsed" (#142, +0.02) |
@@ -250,10 +248,8 @@ Beats: b1 65.376 (3.72 s) · b2 69.093 (2.06 s) · b3 71.149 (3.00 s) · b4 74.1
 | sfx_s01_bird | 0.822 | bird | -10 dB pk | new (flutter + tweets) |
 | sfx_s01_arrow | 2.852 | whoosh_s | -17 dB pk | film 6: s13_snatch |
 | sfx_s01_inch | 4.870 | whoosh_s | -15 dB pk | film 6: s13_snatch |
-| sfx_drop1_lurch1 | 7.908 | jiggle_s | -20 dB pk | new (jelly wobble, short) |
-| sfx_drop1_lurch2 | 8.558 | jiggle_s | -20 dB pk | new (jelly wobble, short) |
-| sfx_drop1_lurch3 | 9.128 | jiggle_s | -20 dB pk | new (jelly wobble, short) |
-| sfx_s01_splat | 9.698 | splat | -1 dB pk | new (thud + squelch + bloops + droplets) |
+| sfx_s01_fall | 6.088 | whoosh_s | -12 dB pk | film 6: s13_snatch |
+| sfx_s01_splat | 6.518 | splat | -1 dB pk | new (thud + squelch + bloops + droplets) |
 | sfx_s02_buzz | 13.736 | buzz | -4 dB pk | film 7: phone_bzzt |
 | sfx_s02_rattle | 15.191 | rattle | -5 dB pk | new (cabinet thumps + metal + glass + snacks) |
 | sfx_s02_corner | 17.385 | whoosh_s | -15 dB pk | film 6: s13_snatch |
@@ -275,9 +271,8 @@ Beats: b1 65.376 (3.72 s) · b2 69.093 (2.06 s) · b3 71.149 (3.00 s) · b4 74.1
 | sfx_s06_whoosh | 46.318 | slowmo | -6 dB pk | new (slow-mo whoosh) |
 | sfx_s06_slam | 47.494 | rimhit | -5 dB pk | new (rim modes + ball bomp) |
 | sfx_s06_rattle | 47.645 | rattle_rim | -9 dB pk | new (rim_rattle accelerating) |
-| sfx_drop3_rattle | 49.623 | rattle_slow | -17 dB pk | new (rim_rattle slowing) |
-| sfx_s06_boing | 53.353 | boing | -3 dB pk | new (sad spring boing) |
-| sfx_s07_dribble | 53.917 | dribble | -9 dB pk | new (ball bounces) |
+| sfx_s06_boing | 49.623 | boing | -3 dB pk | new (sad spring boing) |
+| sfx_s06_dribble | 50.453 | dribble | -12 dB pk | new (ball bounces) |
 | sfx_s07_thud | 55.791 | thud | -1 dB pk | film 6: lawn_thud + s12_flop |
 | sfx_s08_plod | 56.600 | plod | -16 dB pk | film 6: s14_plod |
 | sfx_s08_chomp | 58.410 | chomp | -3 dB pk | film 6: chomp |

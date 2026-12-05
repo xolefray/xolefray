@@ -239,64 +239,84 @@ def _s01_b3(t, g):
     return fr
 
 
+S01_K_TIP = 0.22                             # already leaning on the cut to the wide
+S01_K_HIT = 0.88                             # cake_rig k at which the tiers reach the ground
+
+
 def _drop_k(g):
-    """cake k during drop1: lurches on each ALMOST, then the splat."""
-    k = 0.03 * smooth((g - CUE['drop1']) / 0.6)
-    for cue, kk in (('drop1_w1', 0.06), ('drop1_w2', 0.13), ('drop1_w3', 0.20), ('drop1_w4', 0.27)):
-        u = g - CUE[cue]
-        if u > 0:
-            k = k + (kk - k) * min(step_snap(u, 5 * FR), 1.12)
-    ts = g - CUE['s01_splat']
-    if ts > 0:
-        k = lerp(0.3, 1.0, ease_out(ts / 0.4) if ts < 0.4 else 1.0)
-    return k
+    """cake k (v2): tips on s01_fall, hits the ground ON s01_splat, settled 0.25 s later."""
+    tf = g - CUE['s01_fall']
+    if tf <= 0:
+        return 0.03
+    T = CUE['s01_splat'] - CUE['s01_fall']
+    if tf < T:
+        return lerp(S01_K_TIP, S01_K_HIT, (tf / T) ** 1.5)
+    return lerp(S01_K_HIT, 1.0, ease_out((tf - T) / 0.25))
+
+
+# v2 (Brian): the cake falls FIRST (wide), he gasps at the heap, THEN the yell plays in close-up on "AH!".
+_R1 = F.cake_rig(PIC_POS, PIC_YAW, 1.0, 0.0)
+BAKER_HC1 = A.head_center('baker', _R1['pose'])                 # his head once the tray is empty
+CAM_S01_Y_K = 0.50                                              # yell close-up = the aftermath camera pushed in on axis
+CAM_S01_Y_TGT = (0.0, 1.45, 0.0)                                # aim above the head: hat top stays under the caption
+CAM_S01_Y_FOV = 50.0
+CAM_S01_Y_STEP = 0.03                                           # dolly toward the head per ALMOST
+S01_YELL_PITCH = -34.0                                          # chin up: the face turns to the lens
+CAM_S01_Y_DY = -1.3                                             # camera lowered to about head height
+
+
+def _cam_yell():
+    return cam_of(add(lerp(CAM_S01_E['pos'], BAKER_HC1, CAM_S01_Y_K), (0, CAM_S01_Y_DY, 0)),
+                  add(BAKER_HC1, CAM_S01_Y_TGT), CAM_S01_Y_FOV)
 
 
 def _s01_drop(t, g):
-    td = g - CUE['drop1']
+    """the yell, from drop1_w1: close-up, empty tray, a lurch on each ALMOST, stunned hold after the clip."""
     tw = g - CUE['drop1_w1']
-    k = _drop_k(g)
-    rig = F.cake_rig(PIC_POS, PIC_YAW, min(k, 0.3), g, bird=True)
+    te = g - CUE['drop1_end']
+    rig = F.cake_rig(PIC_POS, PIC_YAW, 1.0, g, bird=False)
     steps = sum(step_snap(g - CUE[c], 4 * FR) for c in ('drop1_w2', 'drop1_w3', 'drop1_w4'))
-    cam = cam_toward(CAM_S01_D, BAKER_HC, CAM_S01_D_STEP * steps + 0.03 * smooth(td / 1.0))
-    if tw < 0:                                            # the gasp: eyes wide, lean back, sharp inhale
-        face = 'pinpoint' if td < 0.35 else 'shocked'
-        pose = _baker(rig, face=face, sweat=3, head_pitch=-16 * smooth(td / 0.25), look=(-0.7, 0.8))
-        pose['bend'] = pose.get('bend', 0) - 6 * smooth(td / 0.25)
-    else:
-        pose = _baker(rig, face=world.yell_face(g), mouth=world.yell(g), sweat=3, head_pitch=-12,
-                      look=(-0.6, 0.7))
+    cam = cam_toward(_cam_yell(), BAKER_HC1, CAM_S01_Y_STEP * steps + 0.02 * smooth(tw / 1.0))
+    lurch = sum(punch(g - CUE[c]) for c in ('drop1_w2', 'drop1_w3', 'drop1_w4'))
+    if te < 0:
+        pose = _baker(rig, face=world.yell_face(g), mouth=world.yell(g), sweat=3, head_pitch=S01_YELL_PITCH,
+                      look=(-0.3, 0.2))
+        pose['bend'] = pose.get('bend', 0) + 3.0 * lurch
         sx, sy = world.yell_shake(g, 0.05)
         pose['pos'] = add(pose['pos'], (sx, 0, sy * 0.5))
         cam = cam_shake(cam, world.yell_shake(g, 0.06))
+    else:                                                 # the clip is over: dead still, staring at the heap
+        k = smooth(te / 0.15)
+        pose = _baker(rig, face='stunned', sweat=2, head_pitch=S01_YELL_PITCH + 8 * k, look=(-0.4, -0.6))
+        pose['bend'] = pose.get('bend', 0) + 3.0 * lurch
     items = town_park() + rig['items'] + DRESS + A.avatar_items('baker', pose)
-    items += P.prop('bird', pos=rig['top'], rot=(PIC_YAW + 200, 0, 0), perched=True, scale=1.5,
-                    look=25 * math.sin(g * 9))
-    ov = [sticker(cam, rig['top'], g, w=300, dx=40, dy=180, pointer=False, shake=clamp(world.yell(g)))]
-    fr = {'cam': cam, 'items': items, **look('day', center=F.FOOD['baker'], radius=22), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **look('day', center=F.FOOD['baker'], radius=22), 'overlay': []}
     fr['_dbg'] = {'baker': face_px(cam, 'baker', pose), 'hairtop': (hair_top(cam, 'baker', pose), 0)}
     return fr
 
 
 def _s01_after(t, g):
-    rig = F.cake_rig(PIC_POS, PIC_YAW, _drop_k(g), g, bird=False)
-    ts0 = g - CUE['s01_splat']
-    pose = _baker(rig, face='shocked' if ts0 < 0.25 else 'stunned', sweat=2, look=(-0.6, -0.4))
-    cam = CAM_S01_E
-    items = town_park() + rig['items'] + DRESS + A.avatar_items('baker', pose)
+    """s01_fall .. drop1_w1: the cake goes over (wide), splat ON s01_splat, then the gasp at the heap."""
+    tf = g - CUE['s01_fall']
     ts = g - CUE['s01_splat']
-    if ts < 0.6:                                          # the bird flaps off as the cake goes over
-        bp = add(_R0['top'], (-3.0 * ts, 6.0 * ts, 2.5 * ts))
+    td = g - CUE['drop1']
+    rig = F.cake_rig(PIC_POS, PIC_YAW, _drop_k(g), g, bird=False)
+    if td < 0:
+        pose = _baker(rig, face='shocked', sweat=2, look=(-0.6, -0.4))
+    else:                                                 # the gasp: eyes wide, lean back, sharp inhale
+        pose = _baker(rig, face='pinpoint' if td < 0.4 else 'horrified', sweat=3,
+                      head_pitch=-14 * smooth(td / 0.25), look=(-0.6, -0.5))
+        pose['bend'] = pose.get('bend', 0) - 7 * smooth(td / 0.25)
+    cam = cam_toward(CAM_S01_E, BAKER_HC1, 0.05 * smooth(ts / 1.0))
+    items = town_park() + rig['items'] + DRESS + A.avatar_items('baker', pose)
+    if tf < 0.9:                                          # the bird flaps off as the cake goes over
+        bp = add(_R0['top'], (-3.0 * tf, 6.0 * tf, 2.5 * tf))
         items += P.prop('bird', pos=bp, rot=(PIC_YAW + 140, 0, 0), flap=g * 9, scale=1.5)
-    else:                                                 # dead still: no shake, no drift
-        pass
-    if ts < 0.3:
+    if 0 <= ts < 0.3:
         cam = cam_shake(cam, (0.12 * math.sin(ts * 70) * (1 - ts / 0.3), 0.06 * math.sin(ts * 53) * (1 - ts / 0.3)))
     fr = {'cam': cam, 'items': items, **look('day', center=F.FOOD['baker'], radius=24), 'overlay': []}
     fr['_dbg'] = {'baker': face_px(cam, 'baker', pose)}
     return fr
-
-
 
 
 def s01(t, g):
@@ -304,11 +324,11 @@ def s01(t, g):
         return _s01_b1(t, g)
     if g < CUE['s01_b3']:
         return _s01_b2(t, g)
-    if g < CUE['drop1']:
+    if g < CUE['s01_fall']:
         return _s01_b3(t, g)
-    if g < CUE['s01_splat']:
-        return _s01_drop(t, g)
-    return _s01_after(t, g)
+    if g < CUE['drop1_w1']:
+        return _s01_after(t, g)
+    return _s01_drop(t, g)
 
 
 # ================================================================== S02

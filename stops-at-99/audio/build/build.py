@@ -658,16 +658,26 @@ def snap(t):
     return round(t * FPS) / FPS
 
 
-def drop_t(k, fe):
-    """meme drop start after shot index k"""
+# v2 (Brian): the fail comes FIRST (cake splats / ball pops out), THEN the clip plays as the reaction.
+DROP_PRE = {0: 0.65, 3: 0.0, 5: 0.15}       # event -> clip start (S01: 0.55 s fall + 0.10; S06: boing + 0.15)
+S01_FALL = 0.55                             # cake starts tipping at event_t, splat this long after
+
+
+def event_t(k, fe):
+    """the moment the narrator is cut off after shot index k (old drop start): cake tips / ball pops out"""
     return fe[SHOT_LAST[k]] + DROP_LEAD
+
+
+def drop_t(k, fe):
+    """meme drop (clip) start after shot index k"""
+    return event_t(k, fe) + DROP_PRE[k]
 
 
 # ---- payoff sounds at the ends of shots: shot index -> (cue id, fn(fs, fe) -> payoff time, required gap to cut)
 PAYOFF = {
-    0: ('s01_splat', lambda fs, fe: drop_t(0, fe) + CLIP['len'], 1.00),       # splat (~0.35 s) + >= 0.65 s dead still
+    0: ('drop1_clip_end', lambda fs, fe: drop_t(0, fe) + CLIP['len'], 0.35),  # clip end -> cut (same cut as v1)
     3: ('drop2_speech_end', lambda fs, fe: drop_t(3, fe) + CLIP['speech_end'], 0.25),   # cut ~0.25 s after
-    5: ('s06_boing', lambda fs, fe: drop_t(5, fe) + CLIP['len'], 0.50),       # boing at drop3_end, hold
+    5: ('drop3_clip_end', lambda fs, fe: drop_t(5, fe) + CLIP['len'], 0.35),  # clip end -> cut (same cut as v1)
     6: ('s07_thud', lambda fs, fe: fe[I_COLLAPSED + 1] + 0.02, 0.70),         # thud, Milo dead still
     7: ('s08_backboard', lambda fs, fe: fe[ws('backboard', 7)], 0.70),        # shatter + bar 100% hold
 }
@@ -745,6 +755,7 @@ def stage_timeline(realign=False):
     for j, k in enumerate(DROP_AFTER):
         t0 = drop_t(k, fe)
         drops.append({'id': f'drop{j + 1}', 'k': j + 1, 'shot': k, 'start': t0, 'end': t0 + CLIP['len'],
+                      'mute': event_t(k, fe),
                       'speech_end': t0 + CLIP['speech_end'],
                       'words': [(t0 + s, t0 + e) for s, e in CLIP['words']]})
     return dict(AL=AL, W=W, fs=fs, fe=fe, edits=edits, glog=glog, extra=extra, starts=starts, END=END,
@@ -2603,7 +2614,7 @@ def prepare(T):
     fs, fe, st = T['fs'], T['fe'], T['starts']
     D = T['drops']
     ev = {
-        's01_bird': fs[ws('everything', 0)], 's01_inch': fs[ws('inch', 0)], 's01_splat': D[0]['end'],
+        's01_bird': fs[ws('everything', 0)], 's01_inch': fs[ws('inch', 0)], 's01_fall': D[0]['mute'], 's01_splat': D[0]['mute'] + S01_FALL,
         's02_minds': fs[ws('minds', 1)], 's02_buzz': fs[ws('freeze', 1)], 's02_rattle': fs[ws('vending', 1)],
         's02_corner': fs[ws('corner', 1)], 's02_2021': fs[ws('twentytwentyone', 1)],
         's03_glitch': fs[ws('finish', 2)], 's03_hundred': fs[ws('hundred', 2)], 's03_breaks': fs[ws('breaks', 2)],
@@ -2611,7 +2622,7 @@ def prepare(T):
         's05_drop': fs[ws('drop', 4)], 's05_kick': fs[ws('kicked', 4)], 's05_crash': fs[ws('kicked', 4)] + 0.06,
         's05_whistle': fs[ws('walked', 4)],
         's06_three': fs[ws('threefoot', 5)], 's06_whoosh': fs[ws('leaped', 5)], 's06_slam': fe[ws('jordan', 5)],
-        's06_boing': D[2]['end'],
+        's06_boing': D[2]['mute'],
         's07_thud': fe[I_COLLAPSED + 1] + 0.02,
         's08_chomp': fs[ws('chomped', 7)], 's08_slam': fs[ws('through', 7)], 's08_crunch': fs[ws('shattered', 7)],
         's09_ding': fs[ws('hundred', 8)], 's09_shatter': fs[ws('exploded', 8)],
@@ -2666,7 +2677,7 @@ def make_sfx(T):
     S['whistle'] = whistle_tune()
     S['slowmo'] = slowmo_whoosh(1.3)
     S['rimhit'] = rim_hit()
-    S['rattle_rim'] = rim_rattle(max(0.6, D[2]['start'] - beat_t(fs, 5, 3) + 0.1), 3.0, 12.0, 491)
+    S['rattle_rim'] = rim_rattle(max(0.6, D[2]['mute'] - beat_t(fs, 5, 3) + 0.1), 3.0, 12.0, 491)
     S['rattle_slow'] = rim_rattle(D[2]['words'][3][1] - D[2]['start'], 9.0, 2.5, 492)
     S['boing'] = sad_boing()
     S['dribble'] = ball_dribble()
@@ -2754,9 +2765,9 @@ def music_gate(T, n):
     st = T['starts']
     g = np.ones(n)
     for d in T['drops']:
-        a, b = nsamp(d['start'] - 0.06), nsamp(st[d['shot'] + 1])
-        g[a:nsamp(d['start'])] = np.minimum(g[a:nsamp(d['start'])], np.linspace(1, 0, nsamp(d['start']) - a))
-        g[nsamp(d['start']):b] = 0
+        a, b = nsamp(d['mute'] - 0.06), nsamp(st[d['shot'] + 1])
+        g[a:nsamp(d['mute'])] = np.minimum(g[a:nsamp(d['mute'])], np.linspace(1, 0, nsamp(d['mute']) - a))
+        g[nsamp(d['mute']):b] = 0
     g[nsamp(st[6]):nsamp(st[7])] = 0
     return g
 
@@ -2770,7 +2781,7 @@ def build_music(T):
     def sect(name):
         tracks[name] = Track(n + nsamp(4))
         return tracks[name]
-    d1, d2, d3 = (d['start'] for d in D)
+    d1, d2, d3 = (d['mute'] for d in D)
     m = sect('S01'); m1_bouncy(m, 0.0, d1)                       # noqa: E702  from sample 0
     m = sect('S02'); m1_bouncy(m, st[1], st[3])                  # noqa: E702  snaps back in on the S02 cut
     m = sect('S03rise')                                           # S03: drone + cymbal swell into "breaks"
@@ -2851,8 +2862,7 @@ def placements(T, S):
          ('sfx_s01_bird', 'bird', ev['s01_bird'], -10, 'pk', None),
          ('sfx_s01_arrow', 'whoosh_s', beat_t(fs, 0, 2) - 0.03, -17, 'pk', None),
          ('sfx_s01_inch', 'whoosh_s', ev['s01_inch'] - 0.05, -15, 'pk', None)]
-    for j in (2, 3, 4):
-        P.append((f'sfx_drop1_lurch{j - 1}', 'jiggle_s', ev[f'drop1_w{j}'], -20, 'pk', None))
+    P.append(('sfx_s01_fall', 'whoosh_s', ev['s01_fall'] + 0.12, -12, 'pk', None))      # the cake goes over
     P += [('sfx_s01_splat', 'splat', ev['s01_splat'], -1, 'pk', None)]
     P += [('sfx_s02_buzz', 'buzz', ev['s02_buzz'], -4, 'pk', None),
           ('sfx_s02_rattle', 'rattle', ev['s02_rattle'], -5, 'pk', beat_t(fs, 1, 4)),
@@ -2874,11 +2884,10 @@ def placements(T, S):
     P += [('sfx_s06_three', 'whoosh_s', ev['s06_three'] - 0.05, -16, 'pk', None),
           ('sfx_s06_whoosh', 'slowmo', ev['s06_whoosh'] - 0.15, -6, 'pk', None),
           ('sfx_s06_slam', 'rimhit', ev['s06_slam'], -5, 'pk', None),
-          ('sfx_s06_rattle', 'rattle_rim', beat_t(fs, 5, 3), -9, 'pk', D[2]['start'] + 0.06),
-          ('sfx_drop3_rattle', 'rattle_slow', D[2]['start'], -17, 'pk', D[2]['end']),
-          ('sfx_s06_boing', 'boing', ev['s06_boing'], -3, 'pk', None)]
-    P += [('sfx_s07_dribble', 'dribble', st[6] + 0.05, -9, 'pk', None),
-          ('sfx_s07_thud', 'thud', ev['s07_thud'], -1, 'pk', None)]
+          ('sfx_s06_rattle', 'rattle_rim', beat_t(fs, 5, 3), -9, 'pk', D[2]['mute'] + 0.06),
+          ('sfx_s06_boing', 'boing', ev['s06_boing'], -3, 'pk', None),
+          ('sfx_s06_dribble', 'dribble', ev['s06_boing'] + 0.83, -12, 'pk', None)]   # ball lands off-screen
+    P += [('sfx_s07_thud', 'thud', ev['s07_thud'], -1, 'pk', None)]
     P += [('sfx_s08_plod', 'plod', st[7] + 0.1, -16, 'pk', None),
           ('sfx_s08_chomp', 'chomp', ev['s08_chomp'], -3, 'pk', None),
           ('sfx_s08_flight', 'slowmo', beat_t(fs, 7, 2) - 0.1, -9, 'pk', None),

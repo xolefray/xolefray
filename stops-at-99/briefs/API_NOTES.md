@@ -11,7 +11,9 @@ about ONE SECOND of a quiet gasp/inhale before the yell: `dropK` (clip start) ->
 `_w2`, `_w3`, `_w4` (the three "ALMOST") -> `dropK_end`. ACT THE GASP: on `dropK` hard cut to the character's
 close-up, eyes going wide, sharp inhale (lean back, shoulders up, face 'shocked'/'pinpoint'), then on `dropK_w1`
 the yell starts (`world.yell_face(g)`, `world.yell(g)` 0..1, `world.yell_shake(g, amp)`), a lurch on each ALMOST.
-S01: `s01_splat` == `drop1_end`, then 1.0 s to the cut (aftermath, dead still). S06: `s06_boing` at the clip end.
+V2 (Brian's note): the FAIL comes first, then the clip. S01: `s01_fall` (cake tips) -> `s01_splat` (+0.55 s) ->
+`drop1` (+0.10 s, gasp at the heap) -> `drop1_w1` (cut to the yell close-up). S06: `s06_boing` (ball jumps off the rim)
+-> `drop3` (+0.15 s). drop2 (S04) unchanged. Cuts and total length unchanged; old cue maps in audio/v1/.
 S07 has no music.
 
 ## Director additions

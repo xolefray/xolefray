@@ -636,7 +636,7 @@ CAM_S06_RIM_END = cam_of(add(PL.CAMS['rim']['pos'], (0.0, -0.3, -0.8)), PL.CAMS[
 CAM_S06_FACE = cam_of((-12.0, 5.0, -4.0), (1.5, 4.75, -4.62), 30)      # side-on long lens: rim fore-left, face right
 CAM_S06_FACE_END = cam_of((-11.7, 5.0, -4.0), (1.5, 4.75, -4.62), 30)
 MILO_DROP = (1.5, 0.0, -3.8)
-DROP3_PHASE = 0.34                                     # drop3 cut: phase so the ball pops out on the near (-X) side, in clear view
+DROP3_PHASE = 0.75                                     # drop3 cut: phase so the ball pops out on the near (-X) side, in clear view
 RIM_T0 = 0.54                                          # rim-roll clock offset: the ball lands on the +X (camera-right) side
 MILO_DROP_YAW = -130.0
 BAR_DROP3 = (300.0, 380.0)                            # sticker in the strip above the caption band                                # 3/4 toward the side camera, eyes on the ball
@@ -725,7 +725,7 @@ def _ball_t(g):
 
 def _s06_rim(g):
     tb = g - CUE['s06_b3']
-    cam = cam_lerp(CAM_S06_RIM, CAM_S06_RIM_END, smooth(tb / (CUE['drop3'] - CUE['s06_b3'])))
+    cam = cam_lerp(CAM_S06_RIM, CAM_S06_RIM_END, smooth(tb / (CUE['s06_boing'] - S06_PRE - CUE['s06_b3'])))
     items = _hoop_items(g) + PL.ball_on_rim(HOOP, HOOP_YAW, _ball_t(g), 0.0, rate=1.6)
     xy = B.track(cam, RIM, w=360, dy=470)
     ov = [bar_at(xy, tb, w=360, tick_from=98)] if xy else []
@@ -736,63 +736,81 @@ def _s06_rim(g):
     return frame(cam, items, center=HOOP, radius=14, overlay=ov, dbg=dbg)
 
 
+# v2 (Brian): the ball pops OUT first (boing), THEN the clip plays as Milo's reaction.
+S06_PRE = 0.30                                         # cut to the side-on close-up this long before the boing
+BALL_POP_V = (-2.2, 9.0, 1.0)                          # pop velocity: up, toward the camera, a little toward Milo
+BALL_POP_G = 30.0
+
+
+def _pop_phase():
+    return _ball_t(CUE['s06_boing']) + DROP3_PHASE
+
+
+def _ball_drop(g):
+    """(items, pos) of the ball in the side-on setup: on the rim, then popping out on s06_boing."""
+    tb = g - CUE['s06_boing']
+    if tb < 0:
+        bt = _pop_phase() + tb                          # rolls at rate 1 into the pop position
+        return PL.ball_on_rim(HOOP, HOOP_YAW, bt, 0.0, rate=1.6), PL.ball_on_rim_pos(HOOP, HOOP_YAW, bt, 0.0, 1.6)
+    p0 = PL.ball_on_rim_pos(HOOP, HOOP_YAW, _pop_phase(), 0.0, 1.6)      # jumps straight up off the rim
+    u = tb
+    vx, vy, vz = BALL_POP_V
+    # time it reaches the ground (y = 0.42): it lands off-screen, below the frame, and stays there
+    ug = (vy + math.sqrt(vy * vy + 2 * BALL_POP_G * (p0[1] - 0.42))) / BALL_POP_G
+    u = min(u, ug)
+    bpos = (p0[0] + vx * u, p0[1] + vy * u - 0.5 * BALL_POP_G * u * u, p0[2] + vz * u)
+    return PL.prop('basketball', pos=bpos, rot=(0, -500 * u, 260 * u)), bpos
+
+
 def _milo_drop(g):
+    tb = g - CUE['s06_boing']
     t0 = g - CUE['drop3']
     tw = g - CUE['drop3_w1']
-    tb = g - CUE['s06_boing']
-    gasp = smooth(t0 / 0.35)
-    if tb >= 0:
-        face, mouth = 'stunned', None
-    elif tw < 0:
-        face, mouth = ('shocked' if t0 > 0.15 else 'panic'), None
-    else:
+    te = g - CUE['drop3_end']
+    gasp = smooth(t0 / 0.3)
+    mouth = None
+    if te >= 0:
+        face = 'stunned'
+    elif tw >= 0:
         face, mouth = world.yell_face(g), world.yell(g)
+    elif tb >= 0:
+        face = 'panic' if t0 < 0.2 else 'shocked'
+    else:
+        face = 'hopeful'
+    yelling = tw >= 0 and te < 0
     hop = 0.0
-    if 0 <= tw and tb < 0:
+    if yelling:
         hop = 0.1 * abs(math.sin(tw * 2 * math.pi * 3.2)) + 0.03 * world.yell(g)
     p = A.crouch({'pos': add(MILO_DROP, (0, hop, 0)), 'yaw': MILO_DROP_YAW}, 0.55)
-    fists = lerp((30, 10), (84, 48), gasp)
-    drop = smooth(tb / 0.25)
-    p.update({'face': face, 'sweat': 3 if tb < 0 else 1, 'arm_l': lerp(fists, (20, 8), drop),
-              'arm_r': lerp(fists, (20, 8), drop), 'head_pitch': 6 - 14 * gasp + 16 * drop,
-              'bend': 12 - 6 * gasp, 'blink': blink_at(g, 2.6, 0.9) if tw < 0 else 0.0,
-              'look': (0.0, -0.4)})
+    fists = lerp((58, 30), (84, 48), gasp)             # fists half up (come on...) -> thrown up on the gasp
+    drop = smooth(te / 0.2)
+    watch = smooth(tb / 0.5) * (1 - smooth(tw / 0.15))  # eyes follow the ball down, then snap up for the yell
+    p.update({'face': face, 'sweat': 3 if te < 0 else 1, 'arm_l': lerp(fists, (20, 8), drop),
+              'arm_r': lerp(fists, (20, 8), drop), 'head_pitch': 6 - 14 * gasp + 10 * watch + 14 * drop,
+              'bend': 12 - 6 * gasp, 'blink': blink_at(g, 2.6, 0.9) if tb < 0 else 0.0,
+              'look': (0.0, -0.4 - 0.5 * watch)})
     if mouth is not None:
         p['mouth'] = mouth
-    if tw >= 0 and tb < 0:
+    if yelling:
         dx, dy = world.yell_shake(g, 0.03)
         p['pos'] = add(p['pos'], (dx, 0, 0))
     return p
 
 
 def _s06_drop(g):
-    t0 = g - CUE['drop3']
+    tc = g - (CUE['s06_boing'] - S06_PRE)
     tb = g - CUE['s06_boing']
-    cam = cam_lerp(CAM_S06_FACE, CAM_S06_FACE_END, smooth(t0 / (CUE['drop3_end'] - CUE['drop3'])))
+    cam = cam_lerp(CAM_S06_FACE, CAM_S06_FACE_END, smooth(tc / (CUE['drop3_end'] - CUE['s06_boing'] + S06_PRE)))
     lurch = sum(0.03 * punch(g - CUE['drop3' + w], 3 * F) for w in ('_w2', '_w3', '_w4'))
     cam = zoom(cam, lurch)
-    if g >= CUE['drop3_w1'] and tb < 0:
+    cam = shake(cam, tb, amp=0.06, dur=0.2)
+    if g >= CUE['drop3_w1'] and g < CUE['drop3_end']:
         dx, dy = world.yell_shake(g, 0.02)
         cam = cam_shift(cam, (dx, dy, 0))
     mp = _milo_drop(g)
-    bt = _ball_t(g) + DROP3_PHASE
-    if tb < 0:
-        ball = PL.ball_on_rim(HOOP, HOOP_YAW, bt, 0.0, rate=1.6)
-        bpos = PL.ball_on_rim_pos(HOOP, HOOP_YAW, bt, 0.0, 1.6)
-    else:
-        k = clamp(tb / 0.12)
-        if tb < 0.12:
-            ball = PL.ball_on_rim(HOOP, HOOP_YAW, (_ball_t(CUE['s06_boing']) + DROP3_PHASE), k, rate=1.6)
-            bpos = PL.ball_on_rim_pos(HOOP, HOOP_YAW, (_ball_t(CUE['s06_boing']) + DROP3_PHASE), k, 1.6)
-        else:
-            p0 = PL.ball_on_rim_pos(HOOP, HOOP_YAW, (_ball_t(CUE['s06_boing']) + DROP3_PHASE), 1.0, 1.6)
-            u = tb - 0.12
-            bpos = (p0[0] + 5.0 * u, p0[1] + 9.0 * u - 4.9 * u * u, p0[2] + 0.6 * u)     # up and away (+X), clear of his face
-            if bpos[1] < 0.42:
-                bpos = (bpos[0], 0.42, bpos[2])
-            ball = PL.prop('basketball', pos=bpos, rot=(0, -600 * u, 300 * u))
+    ball, bpos = _ball_drop(g)
     items = _hoop_items(g) + ball + A.avatar_items('milo', mp)
-    ov = [bar_at(BAR_DROP3, g - CUE['drop3'] + 0.5, w=280)]
+    ov = [bar_at(BAR_DROP3, tc + 0.5, w=280)] if tb < 0 else []      # the 99% is gone the moment it pops out
     dbg = {'milo': face_px(cam, 'milo', mp), 'ball': pt_px(cam, bpos, 0.42), 'rim': pt_px(cam, RIM, 1.1)}
     return frame(cam, items, center=MILO_DROP, radius=14, overlay=ov, dbg=dbg)
 
@@ -802,7 +820,7 @@ def s06(t, g):
         return _s06_wide(g)
     if g < CUE['s06_b3']:
         return _s06_low(g)
-    if g < CUE['drop3']:
+    if g < CUE['s06_boing'] - S06_PRE:
         return _s06_rim(g)
     return _s06_drop(g)
 

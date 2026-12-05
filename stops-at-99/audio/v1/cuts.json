@@ -1,0 +1,66 @@
+{
+ "fps": 30,
+ "end": 78.4,
+ "shots": [
+  {
+   "id": "S01",
+   "start": 0.0,
+   "end": 10.7,
+   "line": "In this town, everything stops at ninety-nine percent. See that guy with the ten-tier cake? One inch from the table—"
+  },
+  {
+   "id": "S02",
+   "start": 10.7,
+   "end": 20.466667,
+   "line": "My name is Milo, and we're losing our minds. Downloads freeze forever. Every vending machine snack gets stuck hanging by one corner. That guy's been mid-sneeze since 2021."
+  },
+  {
+   "id": "S03",
+   "start": 20.466667,
+   "end": 23.533333,
+   "line": "Finish one thing to a hundred percent, and the curse breaks."
+  },
+  {
+   "id": "S04",
+   "start": 23.533333,
+   "end": 35.733333,
+   "line": "Rich kids dropped their last Lego brick down a drain. My neighbor tried bench-pressing two pickup trucks on his lawn—he's been stuck one inch from the rack for four days."
+  },
+  {
+   "id": "S05",
+   "start": 35.733333,
+   "end": 43.866667,
+   "line": "Claw machines drop prizes at ninety-nine percent too. Grandma got annoyed, kicked the glass out, crawled inside, and walked home with forty giant teddy bears."
+  },
+  {
+   "id": "S06",
+   "start": 43.866667,
+   "end": 53.866667,
+   "line": "So I tried dunking on a three-foot toddler hoop. I leaped like Jordan, and the ball just kept spinning on the rim—"
+  },
+  {
+   "id": "S07",
+   "start": 53.866667,
+   "end": 56.5,
+   "line": "It popped right out. I collapsed."
+  },
+  {
+   "id": "S08",
+   "start": 56.5,
+   "end": 62.533333,
+   "line": "Five seconds later, my turtle Kevin chomped the ball, belly-flopped through the hoop, and shattered the backboard."
+  },
+  {
+   "id": "S09",
+   "start": 62.533333,
+   "end": 65.3,
+   "line": "One hundred percent. The curse exploded—"
+  },
+  {
+   "id": "S10",
+   "start": 65.3,
+   "end": 78.4,
+   "line": "every vending machine buried Main Street in three years of stuck chips, that guy unleashed a five-year sneeze, and my neighbor finally racked the trucks, yelled \"lightweight,\" and both of his arms popped off and rolled down the driveway."
+  }
+ ]
+}

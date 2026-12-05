@@ -173,6 +173,7 @@ CAM_S07_A = {'pos': (2.6, 5.6, 11.0), 'target': (3.1, 4.0, -3.6), 'fov': 52}    
 CAM_S07_B = {'pos': (5.4, 8.6, 8.6), 'target': (3.4, 4.7, -3.6), 'fov': 50}       # high front: he falls toward us
 CAM_S07_B2 = {'pos': (5.3, 8.2, 8.9), 'target': (3.4, 1.0, -2.4), 'fov': 50}     # ...the tilt follows him down
 S07_BALL_END = (1.9, BALL_R, -2.4)        # S07 ball stops in frame, screen-left of Milo (S08 cheats it to BALL_REST)
+S07_BALL_T0 = 0.72        # v2: the ball popped out back in S06, so S07 opens on its last slow roll to a stop
 S07_FALL = 0.30                                                                     # s from tip to impact
 
 
@@ -207,7 +208,7 @@ def _hoop_items(shatter=None):
 def s07(t, g):
     items = town() + _hoop_items()
     tc = g - CUT['S07'][0]
-    bp, br = _s07_ball(tc)
+    bp, br = _s07_ball(tc + S07_BALL_T0)
     items += PL.prop('basketball', pos=bp, rot=br)
     t_fall0 = CUE['s07_thud'] - S07_FALL
     if g < CUE['s07_b2']:
