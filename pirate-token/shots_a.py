@@ -689,20 +689,20 @@ def _s02_b2(g):
     t2 = CUE['s02_b2']
     u = g - t2
     RX = -2.0                                         # rival's x
-    lead_x = RX - 0.6 + WALK_V * u
+    lead_x = RX - 2.4 + WALK_V * u
     file_ = [('milo', 0.0), ('carry1', -2.6), ('stu6', -5.2), ('stu10', -7.8)]
-    rv_pos = (RX, 0.0, 0.2)
+    rv_pos = (RX, 0.0, 3.0)
     droop = smooth((u - 0.8) / 0.25)
     cx = RX + 0.3 * u
-    cam = cam_of((cx + 6.5, 6.2, 16.5), (cx - 4.6, 2.9, 2.6), 50.0)
+    cam = cam_of((cx + 7.0, 6.0, -1.2), (cx - 4.0, 2.9, 9.0), 50.0)
     P.set_camera(cam)
     items = _day_items(g, cam)
     faces = {}
     for i, (st, back) in enumerate(file_):
-        pose = _walker(st, g, (lead_x + back, 0.0, 4.6), yaw=90.0, i=i)
+        pose = _walker(st, g, (lead_x + back, 0.0, 8.0), yaw=90.0, i=i)
         items += _miner_items(st, pose)
         faces[st] = face_px(cam, st, pose)
-    ry = lerp(-20.0, 30.0, smooth(u / 1.1))           # turns to follow them as they pass
+    ry = lerp(-60.0, -20.0, smooth(u / 1.1))          # turns to follow them as they pass
     rp = {'pos': rv_pos, 'yaw': ry, 'face': 'yell' if droop < 0.5 else 'bored',
           'mouth': (0.45 + 0.5 * abs(math.sin(g * 13))) if droop < 0.5 else 0.15,
           'arm_l': lerp((150 + 18 * math.sin(g * 15 + 1.5), 25), (4, 6), droop),
@@ -731,7 +731,7 @@ def _b3_phase(g):
     return 0.5 + 0.02 * bump(g - c2, 0.12)
 
 
-B3_SPACE = 2.75                                     # side-by-side spacing (9:16 at 25 units is only ~10 wide)
+B3_SPACE = 2.5                                     # side-by-side spacing (9:16 at 25 units is only ~10 wide)
 B3_ORDER = ('stu6', 'milo', 'carry1', 'stu10')
 
 
@@ -742,8 +742,8 @@ def _s02_b3(g):
     yaw = 90.0                                         # straight at the camera (camera east of them, looking west)
     k = smooth((g - CUE['s02_b3']) / (CUT['S02'][1] - CUE['s02_b3']))
     dist = 25.0 - 0.8 * k
-    tgt = (cc[0], 3.55, cc[2])
-    cam = cam_of((cc[0] + dist, 1.6, cc[2]), tgt, 40.0)
+    tgt = (cc[0], 3.55, cc[2] - 0.3)
+    cam = cam_of((cc[0] + dist, 1.6, cc[2] - 0.3), tgt, 40.0)
     hit = max(bump(g - c1, 0.3), 0.8 * bump(g - c2, 0.28))
     hold = 1.0 if g >= c1 else 0.0
     cam = shake(cam, g - c1, amp=0.10, dur=0.2)
