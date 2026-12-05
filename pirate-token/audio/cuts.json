@@ -1,96 +1,66 @@
 {
  "fps": 30,
- "end": 59.266667,
+ "end": 60.466667,
  "shots": [
   {
    "id": "S01",
    "start": 0.0,
-   "end": 8.1,
-   "line": "What if everyone's social battery floated above their head? Hit zero percent, and you instantly freeze like a statue—people literally carry you around like furniture."
+   "end": 12.533333,
+   "line": "In this town, every chest has a one in one hundred thirty seven thousand five hundred chance of dropping the Pirate Token. Whoever finds it gets the entire store for free. See that guy? His squad is getting jumped right behind him. He doesn't care—he's still opening chests in the storm."
   },
   {
    "id": "S02",
-   "start": 8.1,
-   "end": 11.766667,
-   "line": "Milo was already down to eighteen percent when Maya texted him to meet outside."
+   "start": 12.533333,
+   "end": 18.6,
+   "line": "My name is Milo, and if one teammate pulls it, the whole squad wins. So nobody fights anymore. We're basically coal miners."
   },
   {
    "id": "S03",
-   "start": 11.766667,
-   "end": 16.666667,
-   "line": "One problem—the hallway was packed. Eye contact cost three percent. Small talk cost ten."
+   "start": 18.6,
+   "end": 26.533333,
+   "line": "Rich kids demolish whole skyscrapers just to break chests faster. My neighbor opened fifty thousand, got nothing, and now yells that everyone who owns it is a paid actor."
   },
   {
    "id": "S04",
-   "start": 16.666667,
-   "end": 18.4,
-   "line": "So Milo went full stealth mode."
+   "start": 26.533333,
+   "end": 31.033333,
+   "line": "My grandma tried once, pulled a loading screen, and said her knees don't do those odds."
   },
   {
    "id": "S05",
-   "start": 18.4,
-   "end": 21.133333,
-   "line": "He army-crawled past his chatty teacher—down to twelve."
+   "start": 31.033333,
+   "end": 38.1,
+   "line": "And me? Four days straight with my squad—forty thousand chests, zero tokens. Meanwhile, my turtle Kevin just chewed on rocks."
   },
   {
    "id": "S06",
-   "start": 21.133333,
-   "end": 25.0,
-   "line": "Then he hid inside a cardboard box and shuffled past the crowd—down to eight."
+   "start": 38.1,
+   "end": 42.766667,
+   "line": "Then came the final Treasure Hour. We ran routes until two minutes left. Nothing."
   },
   {
    "id": "S07",
-   "start": 25.0,
-   "end": 27.333333,
-   "line": "Three feet from the exit doors. Almost free."
+   "start": 42.766667,
+   "end": 47.033333,
+   "line": "Finally, my whole squad snapped, gave up, and left the party."
   },
   {
    "id": "S08",
-   "start": 27.333333,
-   "end": 30.166667,
-   "line": "Until his best friend Kevin ripped the box clean off his head."
+   "start": 47.033333,
+   "end": 51.633333,
+   "line": "Three seconds after they left, Kevin tripped into one rusty leftover chest in the storm."
   },
   {
    "id": "S09",
-   "start": 30.166667,
-   "end": 33.566667,
-   "line": "\"Everybody sing happy birthday to Milo!\" It wasn't even his birthday."
+   "start": 51.633333,
+   "end": 54.133333,
+   "line": "Pop. Out floated the glowing Pirate Token."
   },
   {
    "id": "S10",
-   "start": 33.566667,
-   "end": 38.5,
-   "line": "Twenty kids stared and sang. Six percent. Three percent. Flashing red at one percent."
-  },
-  {
-   "id": "S11",
-   "start": 38.5,
-   "end": 41.2,
-   "line": "Milo sprinted out the doors and skidded up to Maya's bench."
-  },
-  {
-   "id": "S12",
-   "start": 41.2,
-   "end": 46.9,
-   "line": "\"Hey Maya, sorry I'm—\" Zero percent. He shut down mid-sentence and froze solid like a plastic statue."
-  },
-  {
-   "id": "S13",
-   "start": 46.9,
-   "end": 50.533333,
-   "line": "Maya looked at him, laughed softly, and whispered, \"Honestly... same.\""
-  },
-  {
-   "id": "S14",
-   "start": 50.533333,
-   "end": 55.066667,
-   "line": "One second later, her badge hit zero too—and she stiffly tipped sideways right beside him."
-  },
-  {
-   "id": "S15",
-   "start": 55.066667,
-   "end": 59.266667,
-   "line": "Zero words spoken. Best hangout ever."
+   "start": 54.133333,
+   "end": 60.466667,
+   "line": "Now I own the entire store, Kevin has a golden bandana—and my squad blocked my number."
   }
  ]
 }

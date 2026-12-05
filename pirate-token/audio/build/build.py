@@ -1567,6 +1567,719 @@ def window(n, a, b, fin, fout):
 
 
 # =====================================================================================================
+# 6a. FILM 6 SOUNDS that lived inline in film 6's make_sfx(): bodies copied VERBATIM (only wrapped in a function,
+#     `D[...] =` turned into `return`, and film-6 timeline lengths turned into a parameter where noted)
+# =====================================================================================================
+def f6_s01_whoosh():
+    d = 1.6
+    t = tt(d)
+    w = noise_sweep(d, 350, 2600, q=1.2, curve=0.8) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.2
+    w += 0.25 * noise_sweep(d, 180, 700, q=0.8) * np.sin(np.pi * np.clip(t / d, 0, 1))
+    shimmer = np.sin(osc_phase(520 * 2 ** (1.2 * t / d))) * 0.08 * np.sin(np.pi * t / d) ** 2
+    w = w * np.minimum(1, t / 0.12) + shimmer       # starts on sample 0, 120 ms swell (no click)
+    return stereo_reverb(pan_st(peaknorm(w), np.linspace(-0.6, 0.6, len(w))), 0.8, 0.25)
+
+
+def coin(f1, f2, gap=0.07, dur=0.9):
+    o = np.zeros(nsamp(dur))
+    add_at(o, bell(f1, 0.2, 0.05, ratios=(1, 2, 3), amps=(1, .3, .15)), 0)
+    add_at(o, bell(f2, dur - gap, 0.28, ratios=(1, 2, 3, 4.2), amps=(1, .35, .2, .1)), gap)
+    return o
+
+
+def f6_s02_diamonds():
+    c = np.zeros((nsamp(1.2), 2))
+    for k, f in enumerate([1568, 1976, 2349, 3136]):
+        add_at(c, pan_st(bell(f, 0.8, 0.25, ratios=(1, 2.01, 3.0), amps=(1, .3, .1)), -0.4 + 0.27 * k), k * 0.045, 0.8)
+    c += 0.6 * pad_to(sparkle(0.9, 16, 5000, 11000, seed=12), len(c))
+    return stereo_reverb(c, 1.0, 0.25)
+
+
+def f6_s02_chests():
+    c = pan_st(coin(784, 1175, 0.09, 1.1), 0.25)
+    c += 0.7 * pad_to(sparkle(0.9, 14, 3000, 8000, seed=13), len(c))
+    return stereo_reverb(c, 1.0, 0.25)
+
+
+def f6_s02_up():
+    t = tt(0.22)
+    f = 320 * (1400 / 320) ** ((t / 0.16).clip(0, 1) ** 0.7)
+    up = (np.sin(osc_phase(f)) + 0.25 * np.sin(2 * osc_phase(f))) * adsr(len(t), 0.004, 0.08)
+    return reverb(peaknorm(up), 0.4, 0.15)
+
+
+def f6_s02_down():
+    t = tt(0.32)
+    f = 1100 * (180 / 1100) ** ((t / 0.26).clip(0, 1) ** 1.3)
+    dn = (np.sin(osc_phase(f)) + 0.2 * np.sin(2 * osc_phase(f))) * adsr(len(t), 0.004, 0.06)
+    o = np.zeros(nsamp(0.7))
+    add_at(o, dn, 0)
+    add_at(o, thud(0.35, 140, 55, 0.08, 0.02, 0.5, 600, 1.4), 0.27, 1.0)
+    return reverb(peaknorm(o), 0.4, 0.15)
+
+
+def clank(base, seed):
+    r = np.random.default_rng(seed)
+    fr = [base * x for x in (1, 2.33, 3.71, 5.12, 6.9, 8.85)]
+    m = modes(fr, [1, .8, .7, .5, .35, .2], [0.22, 0.15, 0.11, 0.08, 0.06, 0.04], 0.9, 0.01)
+    o = 0.55 * m + 0.9 * thud(0.9, 120, 50, 0.12, 0.015, 0.6, 500, 2.0)
+    o[:nsamp(0.006)] += 0.8 * click(0.006, 1500, 9000, 0.0015)
+    return reverb(peaknorm(o * adsr(len(o), 0.0005, 0.1)), 0.5, 0.18)
+
+
+def f6_s04_coinrain():
+    d = 1.7
+    o = np.zeros((nsamp(d + 0.6), 2))
+    r = np.random.default_rng(21)
+    tc = 0.0
+    while tc < d:
+        dens = 7 + 18 * np.sin(np.pi * min(1, tc / d)) ** 0.8
+        base = r.uniform(2400, 4200)
+        cl = modes([base, base * 1.48, base * 2.11, base * 2.83], [1, .7, .5, .3], [0.09, 0.06, 0.05, 0.03], 0.35,
+                   0.01)
+        cl[:nsamp(0.002)] += 0.5 * click(0.002)
+        add_at(o, pan_st(cl, r.uniform(-0.6, 0.6)), tc, r.uniform(0.35, 1.0))
+        tc += r.exponential(1 / dens)
+    for k, tb in enumerate([0.35, 0.8, 1.25]):     # heavier coins landing in the bucket
+        cl = modes([1350, 2040, 3210, 4400], [1, .8, .5, .3], [0.25, 0.18, 0.12, 0.08], 0.6, 0.01)
+        add_at(o, pan_st(cl, 0.1), tb, 0.8)
+    return stereo_reverb(o * 0.6, 0.6, 0.2)
+
+
+def f6_s04_chest():
+    o = thud(0.5, 160, 90, 0.09, 0.02, 0.6, 900, 1.3)
+    o += 0.5 * modes([240, 560, 910], [1, .6, .3], [0.07, 0.05, 0.03], 0.5)
+    o[:nsamp(0.004)] += 0.3 * click(0.004, 800, 5000, 0.001)
+    return reverb(peaknorm(o), 0.4, 0.15)
+
+
+def f6_s05_sparkle():
+    return stereo_reverb(sparkle(0.9, 22, 3500, 9500, seed=31), 1.2, 0.3)
+
+
+def f6_s07_crunch():
+    return rock_crunch(0.55, 72, slow=True)
+
+
+def f6_s09_wind(d=2.0):
+    """film 6 s09_wind (d = 2.0 there)"""
+    t = tt(d)
+    wnd = noise_sweep(d, 400, 1300, q=3.0, curve=1.0) * np.sin(np.pi * t / d) ** 1.5
+    wnd += 0.4 * noise_sweep(d, 900, 500, q=4.0) * np.sin(np.pi * t / d) ** 2
+    return pan_st(peaknorm(wnd), np.linspace(-0.5, 0.5, len(t)))
+
+
+def f6_s10_shimmer(d):
+    """film 6 s10_shimmer (d = time to the next beat there, min 1.5 s)"""
+    t = tt(d)
+    sh = np.zeros(len(t))
+    for k in range(9):
+        f0 = 300 * 2 ** (k * 0.5)
+        sh += np.sin(osc_phase(f0 * 2 ** (1.5 * t / d))) * (0.5 + 0.5 * np.sin(2 * np.pi * (3 + k) * t)) / (1 + k * .3)
+    sh += 0.3 * noise_sweep(d, 1500, 8000, q=2, curve=1)
+    sh *= (t / d) ** 1.5 * adsr(len(t), 0.2, 0.15)
+    return stereo_reverb(pan_st(peaknorm(sh), np.sin(2 * np.pi * 0.5 * t) * 0.5), 1.5, 0.35)
+
+
+def f6_s10_chaching():
+    o = np.zeros(nsamp(1.2))
+    add_at(o, grains(0.06, 1200, 800, 5000, seed=101) * 1.2, 0.0)            # "cha" (drawer slam)
+    add_at(o, thud(0.15, 200, 120, 0.04, 0.01, 0.3, 900), 0.0, 0.4)
+    for f, a in [(2637, 0.6), (3951, 0.5), (5274, 1.0)]:
+        add_at(o, bell(f, 0.8, 0.22, ratios=(1, 2.0, 3.0), amps=(1, .25, .1)), 0.11, a)
+    st = stereo_reverb(peaknorm(o), 0.8, 0.2)
+    return st + 0.5 * pad_to(sparkle(0.7, 12, 4000, 9000, seed=102), len(st))
+
+
+def f6_s12_thunk():
+    o = thud(0.6, 110, 45, 0.16, 0.015, 0.5, 400, 2.2)
+    o += 0.4 * modes([262, 618, 990, 1410], [1, .7, .4, .2], [0.25, 0.15, 0.1, 0.06], 0.6, 0.01)
+    o[:nsamp(0.004)] += 0.6 * click(0.004, 1000, 8000, 0.001)
+    return reverb(peaknorm(o), 0.6, 0.2)
+
+
+def f6_s12_flop():
+    t = tt(0.45)
+    o = lp(rng.standard_normal(len(t)), 700) * np.exp(-t / 0.06) * np.minimum(1, t / 0.008)
+    o += 0.6 * np.sin(osc_phase(110 * np.exp(-t / 0.1) + 60)) * np.exp(-t / 0.07)
+    return reverb(peaknorm(o), 0.4, 0.15)
+
+
+def f6_s13_grab():
+    return stereo_reverb(sparkle(0.7, 14, 3000, 8000, seed=131), 1.0, 0.25)
+
+
+def f6_s13_snatch():
+    t = tt(0.22)
+    return pan_st(peaknorm(noise_sweep(0.22, 1500, 6000, q=1.5) * np.sin(np.pi * t / 0.22) ** 2),
+                  np.linspace(0.5, -0.5, len(t)))
+
+
+def f6_s14_plod(nsteps):
+    """film 6 s14_plod (nsteps from the beat length there)"""
+    o = np.zeros(nsamp(0.42 * nsteps + 0.4))
+    for k in range(nsteps):
+        st = thud(0.25, 150 + 15 * (k % 2), 90, 0.05, 0.01, 0.7, 700, 1.2)
+        add_at(o, st, k * 0.42, 0.9 - 0.04 * k)
+    return reverb(peaknorm(o), 0.3, 0.1)
+
+
+def f6_s15_ding():
+    o = np.zeros((nsamp(2.2), 2))
+    for k, (f, pn) in enumerate([(2349, -0.2), (3520, 0.3), (4699, 0.0)]):
+        add_at(o, pan_st(bell(f, 1.6, 0.6, ratios=(1, 2.0, 3.0), amps=(1, .3, .1)), pn), k * 0.04, 1 - 0.25 * k)
+    o += 0.6 * pad_to(sparkle(1.0, 18, 4000, 10000, seed=151), len(o))
+    return stereo_reverb(o, 1.8, 0.35, 7000, 0.02)
+
+
+# =====================================================================================================
+# 6b. LAYERS built from film-6 functions, and NEW sounds (only where film 6 had nothing), same layered style
+# =====================================================================================================
+def pickaxe_clink(base, seed, wood=0.5):
+    """film 6 clank() (metal modes + thud + click) + film 6 s04_chest wood knock: pickaxe into a wooden chest"""
+    m = clank(base, seed)
+    w = f6_s04_chest()
+    n = max(len(m), len(w))
+    return pad_to(m, n) + wood * pad_to(w, n)
+
+
+def squad_clink():
+    """four pickaxes in sync: four film-6 clanks a few ms apart + chest wood = one heavy CLINK"""
+    o = np.zeros((nsamp(1.4), 2))
+    for k, (b, dt, pn) in enumerate([(205, 0.0, -0.5), (188, 0.006, 0.5), (221, 0.011, -0.2), (196, 0.017, 0.2)]):
+        add_at(o, pan_st(clank(b, 40 + k), pn), dt, 1.0)
+    add_at(o, pan_st(f6_s04_chest(), 0), 0.0, 1.6)
+    return o
+
+
+def chest_smash(base, seed):
+    """film 6 clank + s04_chest (louder wood) + film 6 s12_flop: lid bursting open, empty"""
+    o = pan_st(pickaxe_clink(base, seed, 1.0), 0.0)
+    add_at(o, pan_st(f6_s12_flop(), 0.0), 0.05, 0.5)
+    return o
+
+
+def crash():
+    """NEW layered building collapse: film 6 thunder() crack/rumble + film 6 lawn_thud() + new rubble grains +
+    film 6 clank girders"""
+    o = np.zeros((nsamp(3.2), 2))
+    add_at(o, thunder(2.4), 0.0, 0.8)
+    add_at(o, lawn_thud(), 0.0, 1.0)
+    r = np.random.default_rng(301)
+    rub = grains(2.2, 900, 300, 6000, (0.002, 0.012), lambda u: np.exp(-2.2 * u) * (0.5 + 0.5 * np.sin(9 * u) ** 2),
+                 302, body=0.9)
+    add_at(o, pan_st(rub, 0.0), 0.05, 0.9)
+    for k in range(9):                       # big blocky chunks landing
+        add_at(o, pan_st(thud(0.5, r.uniform(90, 160), 40, 0.12, 0.02, 0.8, 500, 2.0), r.uniform(-0.7, 0.7)),
+               0.15 + r.uniform(0, 1.6), r.uniform(0.3, 0.8))
+    add_at(o, pan_st(clank(140, 303), -0.3), 0.25, 0.5)
+    o = np.tanh(1.4 * o / np.max(np.abs(o)))
+    return stereo_reverb(o, 1.4, 0.3, 4000)
+
+
+def chest_rain(d, seed=311):
+    """chests thudding onto the street: film 6 s04_chest at random times + film 6 s04_coinrain glitter"""
+    r = np.random.default_rng(seed)
+    o = np.zeros((nsamp(d + 0.8), 2))
+    ch = f6_s04_chest()
+    t = 0.0
+    while t < d:
+        add_at(o, pan_st(ch, r.uniform(-0.8, 0.8)), t, r.uniform(0.4, 1.0) * (1 - 0.4 * t / d))
+        t += r.uniform(0.11, 0.3)
+    add_at(o, f6_s04_coinrain(), 0.1, 0.35)
+    return o
+
+
+def marker_scribble(d=0.75, seed=321):
+    """NEW: frantic felt marker on cork/paper: fast stroke bursts (band noise) + squeaks"""
+    r = np.random.default_rng(seed)
+    o = np.zeros(nsamp(d + 0.2))
+    t = 0.0
+    while t < d:
+        sd = r.uniform(0.05, 0.11)
+        tq = tt(sd)
+        nz = r.standard_normal(len(tq))
+        s = bp(nz, 2500, 7000) * 0.6 + bp(nz, 700, 1600) * 0.35
+        f = r.uniform(2200, 3400) * (1 + 0.15 * np.sin(np.pi * tq / sd))
+        s += 0.25 * np.sin(osc_phase(f)) * (r.uniform() < 0.6)
+        s *= np.sin(np.pi * tq / sd) ** 0.7
+        add_at(o, s, t, r.uniform(0.6, 1.0))
+        t += sd + r.uniform(0.005, 0.03)
+    add_at(o, click(0.004, 1500, 8000, 0.001), 0.0, 0.8)     # marker tip tap
+    return stereo_reverb(pan_st(peaknorm(o), 0.15), 0.4, 0.12)
+
+
+def sad_trombone():
+    """NEW: wah-wah-wah-waaah, built with film 6 brass(): G3 F#3 F3 E3 with a plunger-mute 'wah' filter"""
+    notes = [(0.0, 0.30, 55), (0.36, 0.30, 54), (0.72, 0.30, 53), (1.08, 0.95, 52)]
+    o = np.zeros(nsamp(2.4))
+    for t0, du, m in notes:
+        n = nsamp(du + 0.1)
+        env = adsr(n, 0.04, 0.12)
+        s = brass(mtof(m), du + 0.1, env, nh=14, vib=0.02 if du > 0.5 else 0.004, scoop=0.03, bright=1.0)
+        tq = tt(du + 0.1)
+        # plunger mute: closed -> open -> closed on each note (wobbling on the last)
+        op = np.sin(np.pi * np.clip(tq / (du + 0.05), 0, 1)) if du < 0.5 else 0.5 + 0.5 * np.sin(2 * np.pi * 5 * tq)
+        s = lp(s, 700) * (1 - 0.6 * op) + s * 0.6 * op
+        add_at(o, s, t0)
+    return stereo_reverb(pan_st(peaknorm(o), 0.1), 0.9, 0.22)
+
+
+def door_slam():
+    """film 6 s12_thunk (heavy thud + modes) + film 6 clank for the latch + film 6 creak rattle"""
+    o = pan_st(f6_s12_thunk(), 0.15)
+    o = pad_to(o, nsamp(1.4))
+    add_at(o, pan_st(clank(420, 331), 0.2), 0.0, 0.25)
+    return o
+
+
+def counter_tickup(d=0.9):
+    """NEW: tally counter rolling up fast: accelerating mechanical ticks with rising pitch blips"""
+    o = np.zeros(nsamp(d + 0.4))
+    t, k = 0.0, 0
+    while t < d:
+        u = t / d
+        f = 1300 + 1500 * u
+        tq = tt(0.03)
+        b = np.sin(osc_phase(np.full(len(tq), f))) * np.exp(-tq / 0.008)
+        b[:nsamp(0.002)] += 0.6 * click(0.002, 2000, 9000, 0.0005)
+        add_at(o, b, t, 0.6 + 0.4 * u)
+        t += 0.07 - 0.045 * u
+        k += 1
+    for f, a in [(1760, 0.8), (2637, 0.5)]:          # tiny "done" ding
+        add_at(o, bell(f, 0.4, 0.12, ratios=(1, 2.0, 3.0), amps=(1, .3, .1)), d, a)
+    return stereo_reverb(pan_st(peaknorm(o), -0.1), 0.4, 0.12)
+
+
+def clock_ticks(times):
+    """NEW: urgent ticking countdown clock: tick/tock wood-block clicks (alternating pitch) at the given times"""
+    end = times[-1] + 0.4
+    o = np.zeros((nsamp(end), 2))
+    for k, t0 in enumerate(times):
+        f = 2400 if k % 2 == 0 else 1900
+        m = modes([f, f * 1.51, f * 2.3], [1, .5, .25], [0.025, 0.015, 0.01], 0.12)
+        m[:nsamp(0.002)] += 0.8 * click(0.002, 1500, 9000, 0.0005)
+        m += 0.4 * thud(0.12, 300, 200, 0.02, 0.005, 0.3, 1500, 1.2)
+        add_at(o, pan_st(m, 0.25 if k % 2 else -0.25), t0, 1.0)
+    return stereo_reverb(o, 0.5, 0.15)
+
+
+def leave_bloop():
+    """party-leave: film 6 s02_up bloop + film 6 sparkle (teleport glitter) + a tiny zap"""
+    o = pan_st(f6_s02_up(), 0.0)
+    o = pad_to(o, nsamp(0.9))
+    add_at(o, sparkle(0.35, 8, 5000, 11000, decay=0.3, seed=341), 0.04, 0.35)
+    zap = bp(rng.standard_normal(nsamp(0.05)), 4000, 10000) * np.exp(-tt(0.05) / 0.01)
+    add_at(o, pan_st(zap, 0), 0.0, 0.3)
+    return o
+
+
+def wind_bed(d, seed=351):
+    """storm wind bed: film 6 s09_wind gusts (verbatim recipe, 2 s each) tiled every 0.8 s + a low rumble"""
+    r = np.random.default_rng(seed)
+    o = np.zeros((nsamp(d + 2.5), 2))
+    t = -1.0
+    while t < d:
+        g = f6_s09_wind(2.0)
+        if r.uniform() < 0.5:
+            g = g[:, ::-1]
+        add_at(o, g, t, r.uniform(0.6, 1.0))
+        t += 0.8
+    rum = lp(rng.standard_normal(len(o)), 160, 2) * 2.0
+    o += pan_st(rum, 0.0) * 0.5
+    o = o[:nsamp(d)]
+    o *= adsr(len(o), 0.004, 0.05)[:, None]
+    return o
+
+
+def soft_bonk():
+    """soft turtle bonk: film 6 bonk() softened (low-passed) + film 6 s12_flop body + lid rattle (film 6 s04_chest)"""
+    b = bonk()
+    b = lp(b, 2200, 2)
+    o = pad_to(b, nsamp(0.9))
+    add_at(o, pan_st(f6_s12_flop(), 0), 0.0, 0.6)
+    add_at(o, pan_st(f6_s04_chest(), 0.1), 0.09, 0.25)
+    return o
+
+
+def crisp_pop():
+    """NEW crisp POP (cork/bubble): sharp transient + fast-falling sine blip + air burst + low thump"""
+    o = np.zeros(nsamp(0.8))
+    add_at(o, click(0.006, 1500, 14000, 0.0012), 0.0, 1.6)
+    t = tt(0.12)
+    pl = np.sin(osc_phase(320 + 1100 * np.exp(-t / 0.012))) * np.exp(-t / 0.03)
+    add_at(o, pl, 0.0, 1.0)
+    add_at(o, bp(rng.standard_normal(nsamp(0.08)), 2500, 12000) * np.exp(-tt(0.08) / 0.012), 0.002, 0.5)
+    add_at(o, thud(0.3, 180, 70, 0.05, 0.01, 0.5, 800, 1.6), 0.0, 0.9)
+    return stereo_reverb(pan_st(peaknorm(o), 0), 0.8, 0.2)
+
+
+def phone_bzzt():
+    """NEW blunt phone-error BZZT: gritty low square buzz (98 Hz + 196 Hz) with a click and a short dull error tone"""
+    o = np.zeros(nsamp(0.9))
+    d = 0.42
+    t = tt(d)
+    f = 98 * (1 + 0.01 * np.sin(2 * np.pi * 37 * t))
+    s = bl_square(f, 30, 6000) * 0.8 + 0.4 * bl_saw(2 * f, 20, 6000)
+    s = np.tanh(2.5 * s) * adsr(len(t), 0.004, 0.05)
+    s = lp(s, 3500) + 0.5 * lp(s, 300)
+    add_at(o, s, 0.0, 1.0)
+    add_at(o, click(0.004, 1000, 8000, 0.001), 0.0, 1.0)
+    tq = tt(0.25)
+    er = (np.sin(osc_phase(np.full(len(tq), 233.0))) + 0.3 * np.sin(osc_phase(np.full(len(tq), 466.0)))) * \
+        adsr(len(tq), 0.005, 0.08)
+    add_at(o, er, 0.0, 0.35)
+    return stereo_reverb(pan_st(peaknorm(o), 0.1), 0.4, 0.1)
+
+
+# sound key -> source (for the SHOTLIST and the report)
+SOURCE = {
+    'whoosh0': 'film 6: s01_whoosh', 'sparkle0': 'film 6: s05_sparkle (sparkle)', 'storm1': 'film 6: s09_wind (tiled)',
+    'odds': 'film 6: s02_diamonds', 'clink_a': 'film 6: clank + s04_chest', 'clink_b': 'film 6: clank + s04_chest',
+    'clink_c': 'film 6: clank + s04_chest', 'chaching': 'film 6: s10_chaching', 'bonk': 'film 6: bonk',
+    'flop': 'film 6: s12_flop', 'plod': 'film 6: s14_plod', 'squadclink': 'film 6: clank x4 + s04_chest',
+    'snatch': 'film 6: s13_snatch', 'crash': 'new (layers film 6 thunder + lawn_thud + clank + new rubble grains)',
+    'chestrain': 'film 6: s04_chest x n + s04_coinrain', 'scribble': 'new', 'chestopen': 'film 6: s02_chests',
+    'trombone': 'new (film 6 brass())', 'slam': 'film 6: s12_thunk + clank latch', 'clatter': 'film 6: s04_chest',
+    'counter': 'new', 'stamp': 'film 6: s12_thunk', 'crunch': 'film 6: s07_crunch (rock_crunch)',
+    'timer': 'film 6: s12_thunk', 'clock': 'new', 'smash1': 'film 6: clank + s04_chest + s12_flop',
+    'smash2': 'film 6: clank + s04_chest + s12_flop', 'smash3': 'film 6: clank + s04_chest + s12_flop',
+    'smash4': 'film 6: clank + s04_chest + s12_flop', 'deflate': 'film 6: s02_down',
+    'drop1': 'film 6: s13_clang (shovel_clang)', 'drop2': 'film 6: s13_clang (shovel_clang)',
+    'drop3': 'film 6: s13_clang (shovel_clang)', 'leave': 'film 6: s02_up + sparkle (+ new zap)',
+    'wind': 'film 6: s09_wind (tiled)', 'waddle': 'film 6: s14_plod', 'softbonk': 'film 6: bonk (low-passed) + s12_flop',
+    'pop': 'new', 'blast': 'film 6: s15_whoosh (firework_whoosh)', 'shimmer': 'film 6: s10_shimmer',
+    'choir': 'film 6: s10_choir (choir_pad)', 'victory': 'film 6: s15_ding', 'bandana': 'film 6: s13_grab (sparkle)',
+    'bzzt': 'new',
+}
+
+
+def prepare(T):
+    fs, fe, st = T['fs'], T['fe'], T['starts']
+    T['t_pop'] = fs[I_POP]
+    T['t_token'] = fs[ws('pirate', 8)]
+    T['t_leave'] = [fs[ws('left', 6)], fs[ws('party', 6)], t_leave3(fs, fe)]
+    T['t_bonk'] = t_bonk(fs, fe)
+    T['t_nothing'] = fs[I_NOTHING]
+    # pickaxe clinks in S01 b1: in the comma pause after "town" and the pause before "chance"
+    T['t_clink'] = [fe[ws('town', 0)] - 0.01, fe[ws('hundred', 0, 1)] - 0.01, fe[ws('care', 0)] + 0.01]
+    # background bonks in S01 b3, after "jumped"
+    T['t_bonks'] = [fe[ws('jumped', 0)] - 0.02, fe[ws('behind', 0)] - 0.03, fe[ws('him', 0)] + 0.03]
+    # S06 b2 smashes: four hits spread across "We ran routes until two minutes left."
+    b2, b3 = beat_t(fs, 5, 2), T['t_nothing']
+    T['t_smash'] = [fe[ws('we', 5)] - 0.02, fe[ws('routes', 5)] - 0.02, fe[ws('two', 5)] - 0.02,
+                    fe[ws('left', 5)] + 0.02]
+    # S07 b1 pickaxe drops
+    T['t_drop'] = [fe[ws('squad', 6)] - 0.02, fe[ws('snapped', 6)] + 0.0, fe[ws('up', 6)] + 0.01]
+    T['t_slam'] = fe[ws('odds', 3)] + 0.10
+    T['t_crunch'] = fe[ws('rocks', 4)] + 0.04
+    T['t_crash'] = fs[ws('skyscrapers', 2)]
+    T['PAY'] = {nm_: fn(fs, fe) for k, (nm_, fn, need) in PAYOFF.items()}
+
+
+def make_sfx(T):
+    st, fs, fe = T['starts'], T['fs'], T['fe']
+    D, PRE = {}, {}
+    D['whoosh0'] = f6_s01_whoosh()
+    D['sparkle0'] = f6_s05_sparkle()
+    # S01 storm wind: under the storm setups (b1, b3, b4), out for the shop beat b2
+    d1 = st[1]
+    wb = wind_bed(d1 + 0.05, 361)
+    g = np.ones(len(wb))
+    a, b = nsamp(beat_t(fs, 0, 2) - 0.0), nsamp(beat_t(fs, 0, 3) - 0.0)
+    g[a:b] = 0.0
+    g = uniform_filter1d(g, nsamp(0.03))
+    D['storm1'] = wb * g[:, None]
+    D['odds'] = f6_s02_diamonds()
+    D['clink_a'] = pickaxe_clink(205, 1)
+    D['clink_b'] = pickaxe_clink(188, 2)
+    D['clink_c'] = pickaxe_clink(220, 3)
+    D['chaching'] = f6_s10_chaching()
+    D['bonk'] = bonk()
+    D['flop'] = f6_s12_flop()
+    nst = max(4, int((beat_t(fs, 1, 3) - st[1]) / 0.42))
+    D['plod'] = f6_s14_plod(min(nst, 20))
+    D['squadclink'] = squad_clink()
+    D['snatch'] = f6_s13_snatch()
+    D['crash'] = crash()
+    D['chestrain'] = chest_rain(max(1.0, beat_t(fs, 2, 2) - T['t_crash'] - 0.6))
+    D['scribble'] = marker_scribble()
+    D['chestopen'] = f6_s02_chests()
+    D['trombone'] = sad_trombone()
+    D['slam'] = door_slam()
+    D['clatter'] = f6_s04_chest()
+    D['counter'] = counter_tickup()
+    D['stamp'] = f6_s12_thunk()
+    D['crunch'] = f6_s07_crunch()
+    D['timer'] = f6_s12_thunk()
+    # clock: every 0.5 s from "final" to b2, every 0.25 s through b2, two slow last ticks in b3, then stop
+    t0, b2, b3 = fs[ws('final', 5)], beat_t(fs, 5, 2), T['t_nothing']
+    times = list(np.arange(0.0, b2 - t0, 0.5)) + list(np.arange(b2 - t0, b3 - t0 - 0.05, 0.25)) + \
+        [b3 - t0 + 0.05, b3 - t0 + 0.55]
+    D['clock'] = clock_ticks(times)
+    for k, (b, sd) in enumerate([(240, 11), (215, 12), (260, 13), (230, 14)]):
+        D[f'smash{k + 1}'] = chest_smash(b, sd)
+    D['deflate'] = f6_s02_down()
+    for k in range(3):
+        D[f'drop{k + 1}'] = shovel_clang()
+    D['leave'] = leave_bloop()
+    h0 = T['t_pop'] - HOLE - HOLE_GUARD
+    D['wind'] = wind_bed(h0 - T['t_leave'][0], 371)
+    nwad = max(2, int((fs[ws('tripped', 7)] - st[7] - 0.1) / 0.42))
+    D['waddle'] = f6_s14_plod(nwad)
+    D['softbonk'] = soft_bonk()
+    D['pop'] = crisp_pop()
+    D['blast'] = firework_whoosh()
+    D['shimmer'] = f6_s10_shimmer(max(0.6, T['t_token'] - T['t_pop'] - 0.35))
+    D['choir'] = choir_pad()
+    D['victory'] = f6_s15_ding()
+    D['bandana'] = f6_s13_grab()
+    D['bzzt'] = phone_bzzt()
+    out = {}
+    for k, v in D.items():
+        v = np.asarray(v, float)
+        if v.ndim == 1:
+            v = pan_st(v, 0.0)
+        a = np.abs(v).max(1)
+        nz = np.where(a > 1e-4 * a.max())[0]
+        v = v[:nz[-1] + 1]
+        v = peaknorm(v, 1.0)
+        fade = min(len(v) // 4, nsamp(0.02))
+        v[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        out[k] = v
+        sf.write(f'{SFXD}/{k}.wav', v.astype(np.float32), SR, subtype='PCM_24')
+    out['_pre'] = PRE
+    return out
+
+
+# =====================================================================================================
+# 7. MUSIC: film 6's moods (M1 bouncy town theme, M2 epic build + tension, M3 triumph), re-cut to this film
+# =====================================================================================================
+def build_music(T):
+    END = T['END']
+    n = nsamp(END)
+    st = T['starts']
+    fs, fe = T['fs'], T['fe']
+    tracks = {}
+
+    def sect(name):
+        tracks[name] = Track(n + nsamp(4))
+        return tracks[name]
+    B = 60 / 118.0
+    # M1 town theme on one continuous grid from sample 0; arrangement changes exactly on the cuts:
+    #   S01 full, S02 full + trudging taiko on every beat (coal miners), S03 full, S04-S05 "tired" (soft
+    #   intensity, low-passed)
+    m1 = sect('M1')
+    m1_bouncy(m1, 0.0, st[5])
+    m1s = sect('M1_tired')
+    m1_bouncy(m1s, 0.0, st[5], intensity=0.35)
+    march = sect('march')
+    k = int(np.ceil(st[1] / B))
+    while k * B < st[2]:
+        march.add(i_taiko(), k * B, 0.30 if k % 2 == 0 else 0.2, 0, 0.1)
+        k += 1
+    # S06 final hour: film 6 M2 epic build, level 2 for b1, level 4 for b2 (more urgent), dead stop on "Nothing."
+    b2, tn = beat_t(fs, 5, 2), T['t_nothing']
+    m2 = sect('M2')
+    m2_epic(m2, st[5], b2, 2)
+    m2.add(pan_st(i_cymbal(b2 - st[5], 1.0, swell=True), 0), st[5], 0.08, 0, 0.2)
+    m2u = sect('M2_urgent')
+    m2_epic(m2u, b2, tn, 4)
+    # S07 until the first leave: film 6 M2 tension pad (trem) + soft taiko heartbeat
+    m2t = sect('M2_tension')
+    tl = T['t_leave'][0]
+    d7 = tl - st[6]
+    pad = i_pad([57, 69, 70], d7 + 0.2, 1.0, 1100, trem=7.5, att=0.3, rel=0.05)
+    m2t.add(np.stack([pad, pad * 0.9], 1), st[6], 0.30, 0, 0.4)
+    for k in range(int(d7 / (2 * B)) + 1):
+        m2t.add(i_taiko(), st[6] + 0.25 + k * 2 * B, 0.18, 0, 0.1)
+        m2t.add(i_taiko(), st[6] + 0.25 + k * 2 * B + 0.22, 0.10, 0, 0.1)
+    # S09: after the pop, film 6 M3 soft re-entry (D pad + marimba 8ths) from the token/choir to the S10 cut
+    m3s = sect('M3_soft')
+    tk = T['t_token']
+    ds = st[9] - tk
+    padD = i_pad([62, 66, 69, 74], ds + 0.4, 1.0, 2200, 0, 0.25, 0.3)
+    m3s.add(np.stack([padD, padD * 0.9], 1), tk, 0.26, 0, 0.4)
+    for k in range(int(ds / (B / 2)) + 1):
+        m3s.add(i_marimba([74, 78, 81, 86][k % 4], 0.5), tk + 0.1 + k * B / 2, 0.16, -0.3, 0.3)
+    # S10: film 6 M3 triumph fanfare from the cut, tempo fitted so the freeze is a downbeat (final D major hit),
+    # then a held D major chord (pad + soft brass) ringing through the freeze to END
+    m3 = sect('M3')
+    freeze = T['freeze']
+    nb = max(4, round((freeze - st[9]) / B))
+    bpm3 = nb * 60 / (freeze - st[9])
+    m3_triumph(m3, st[9], freeze, bpm3)
+    hold = sect('hold')
+    dh = END - freeze + 0.5
+    ph = i_pad([50, 57, 62, 66, 69, 74], dh, 1.0, 2400, 0, 0.12, 0.2)
+    hold.add(np.stack([ph, ph * 0.92], 1), freeze, 0.32, 0, 0.4)
+    hold.add(pan_st(i_brass([62, 66, 69], dh, 1.0, 0.8), 0), freeze, 0.10, 0, 0.3)
+    rev_ir = room_ir(1.6, None, 5000, 0.02, True, 9)
+    SEC_GAIN = {'M1': 1.0, 'M1_tired': 0.8, 'march': 1.0, 'M2': 0.75, 'M2_urgent': 0.7, 'M2_tension': 1.0,
+                'M3_soft': 1.0, 'M3': 0.85, 'hold': 1.0}
+    out = np.zeros((n, 2))
+    T['music_sections'] = [
+        ('S01 town theme (full)', 0.0, st[1], 'film 6: M1 m1_bouncy'),
+        ('S02 town theme + trudge', st[1], st[2], 'film 6: M1 m1_bouncy + taiko on every beat'),
+        ('S03 town theme (full)', st[2], st[3], 'film 6: M1 m1_bouncy'),
+        ('S04-S05 tired theme', st[3], st[5], 'film 6: M1 m1_bouncy intensity 0.35, low-passed'),
+        ('S06 b1 final hour build', st[5], b2, 'film 6: M2 m2_epic level 2 + cymbal swell'),
+        ('S06 b2 urgent', b2, tn, 'film 6: M2 m2_epic level 4'),
+        ('S06 b3 "Nothing." silence beat', tn, st[6], 'music stops dead (clock ticks only)'),
+        ('S07 deflated tension', st[6], tl, 'film 6: M2_tension (trem pad + taiko heartbeat)'),
+        ('S07 leave1 -> S09 pop', tl, T['t_pop'], 'HARD CUT: no music, storm wind only'),
+        ('S09 pop -> token', T['t_pop'], tk, 'no music: pop + film 6 s10_shimmer rise'),
+        ('S09 token -> S10 cut', tk, st[9], 'film 6: M3 soft re-entry (D pad + marimba) + choir_pad'),
+        ('S10 triumph', st[9], freeze, f'film 6: M3 m3_triumph ({bpm3:.1f} bpm, final hit on freeze)'),
+        ('held chord', freeze, END, 'D major pad + brass (film 6 i_pad/i_brass), fades over the last 0.35 s'),
+    ]
+    for name, tr in tracks.items():
+        wet = np.zeros_like(tr.wet)
+        m = tr.wet.mean(1)
+        nz = np.where(np.abs(m) > 0)[0]
+        if len(nz):
+            a0 = nz[0]
+            for c in range(2):
+                w = fftconvolve(m[a0:nz[-1] + 1], rev_ir[:, c])
+                wet[a0:a0 + len(w), c] += w[:len(wet) - a0]
+        s = (tr.dry + wet)[:n] * SEC_GAIN[name]
+        if name == 'M1':
+            g = window(n, 0.0, st[3], 0.0, 0.012)
+        elif name == 'M1_tired':
+            s = lp(s, 1500, 2) * 1.3
+            g = window(n, st[3], st[5], 0.0, 0.012)
+        elif name == 'march':
+            g = window(n, st[1], st[2], 0.0, 0.03)
+        elif name == 'M2':
+            g = window(n, st[5], b2, 0.0, 0.01)
+        elif name == 'M2_urgent':
+            g = window(n, b2, tn, 0.0, 0.008)          # dead stop on the "Nothing." cut
+        elif name == 'M2_tension':
+            g = window(n, st[6], tl, 0.0, 0.006)       # HARD CUT on the first party leave
+        elif name == 'M3_soft':
+            g = window(n, tk, st[9], 0.03, 0.05)
+        elif name == 'M3':
+            g = window(n, st[9], END, 0.0, 0.0)
+        else:
+            g = window(n, freeze - 0.02, END, 0.02, 0.0)
+        out += s * g[:, None]
+    return out
+
+
+# =====================================================================================================
+# 5/6. PLACEMENTS + CUES
+# =====================================================================================================
+def placements(T, S):
+    """-> list of (cue id, sound key, t, level dB, mode).  mode 'pk': peak re voice peak; 'rms': rms re voice
+    speech rms."""
+    fs, fe, st = T['fs'], T['fe'], T['starts']
+    P = []
+    P += [('sfx_s01_sparkle', 'sparkle0', 0.0, -8, 'pk'),
+          ('sfx_s01_whoosh', 'whoosh0', 0.0, -10, 'pk'),
+          ('sfx_s01_storm', 'storm1', 0.0, -24, 'rms'),
+          ('sfx_s01_clink1', 'clink_a', T['t_clink'][0], -3, 'pk'),
+          ('sfx_s01_odds', 'odds', fs[ws('one', 0)], -12, 'pk'),
+          ('sfx_s01_clink2', 'clink_b', T['t_clink'][1], -4, 'pk'),
+          ('sfx_s01_free', 'chaching', fs[ws('free', 0)], -6, 'pk'),
+          ('sfx_s01_bonk1', 'bonk', T['t_bonks'][0], -7, 'pk'),
+          ('sfx_s01_bonk2', 'bonk', T['t_bonks'][1], -8, 'pk'),
+          ('sfx_s01_bonk3', 'bonk', T['t_bonks'][2], -7, 'pk'),
+          ('sfx_s01_clink3', 'clink_c', T['t_clink'][2], -3, 'pk'),
+          ('sfx_s01_puff', 'flop', T['t_clink'][2] + 0.16, -10, 'pk')]
+    P += [('sfx_s02_steps', 'plod', st[1] + 0.1, -15, 'pk'),
+          ('sfx_s02_clink', 'squadclink', fs[ws('coal', 1)], -1, 'pk'),
+          ('sfx_s02_clink2', 'squadclink', fs[ws('miners', 1)], -3, 'pk')]
+    P += [('sfx_s03_swing', 'snatch', beat_t(fs, 2, 1), -9, 'pk'),
+          ('sfx_s03_crash', 'crash', T['t_crash'], -1, 'pk'),
+          ('sfx_s03_rain', 'chestrain', T['t_crash'] + 0.5, -7, 'pk'),
+          ('sfx_s03_scribble', 'scribble', fs[ws('paid', 2)], -5, 'pk')]
+    P += [('sfx_s04_open', 'chestopen', fe[ws('once', 3)] + 0.02, -7, 'pk'),
+          ('sfx_s04_loading', 'trombone', fs[ws('loading', 3)], -6, 'pk'),
+          ('sfx_s04_toss', 'snatch', fs[ws('knees', 3)], -10, 'pk'),
+          ('sfx_s04_slam', 'slam', T['t_slam'], -2, 'pk'),
+          ('sfx_s04_clatter', 'clatter', T['t_slam'] + 0.16, -10, 'pk')]
+    P += [('sfx_s05_counter', 'counter', fs[ws('forty', 4)], -9, 'pk'),
+          ('sfx_s05_stamp', 'stamp', fs[ws('zero', 4)], -4, 'pk'),
+          ('sfx_s05_crunch', 'crunch', T['t_crunch'], -2, 'pk')]
+    P += [('sfx_s06_timer', 'timer', fs[ws('final', 5)], -5, 'pk'),
+          ('sfx_s06_clock', 'clock', fs[ws('final', 5)], -9, 'pk')]
+    for k in range(4):
+        P.append((f'sfx_s06_smash{k + 1}', f'smash{k + 1}', T['t_smash'][k], -4, 'pk'))
+    P += [('sfx_s06_deflate', 'deflate', fe[I_NOTHING] + 0.25, -13, 'pk')]
+    for k in range(3):
+        P.append((f'sfx_s07_drop{k + 1}', f'drop{k + 1}', T['t_drop'][k], -7, 'pk'))
+    for k in range(3):
+        P.append((f'sfx_s07_leave{k + 1}', 'leave', T['t_leave'][k], -5, 'pk'))
+    P += [('sfx_s07_wind', 'wind', T['t_leave'][0], -18, 'rms')]
+    P += [('sfx_s08_waddle', 'waddle', st[7] + 0.15, -17, 'pk'),
+          ('sfx_s08_trip', 'snatch', fs[ws('tripped', 7)], -13, 'pk'),
+          ('sfx_s08_bonk', 'softbonk', T['t_bonk'], -3, 'pk')]
+    tp = T['t_pop'] - HOLE_GUARD
+    P += [('sfx_s09_pop', 'pop', tp, -1, 'pk'),
+          ('sfx_s09_blast', 'blast', tp + 0.01, -6, 'pk'),
+          ('sfx_s09_shimmer', 'shimmer', T['t_pop'] + 0.35, -13, 'pk'),
+          ('sfx_s09_choir', 'choir', T['t_token'], -6, 'pk')]
+    P += [('sfx_s10_chime', 'victory', beat_t(fs, 9, 1), -7, 'pk'),
+          ('sfx_s10_bandana', 'bandana', fs[ws('bandana', 9)], -9, 'pk'),
+          ('sfx_s10_bzzt', 'bzzt', fs[ws('blocked', 9)], -4, 'pk')]
+    return P
+
+
+def build_cues(T, P, S):
+    fs, fe = T['fs'], T['fe']
+    C = []
+    for k in range(NSHOT):
+        for b, idx, q in BEATS[k]:
+            C.append({'id': 's%02d_b%d' % (k + 1, b), 't': fs[idx], 'kind': 'beat', 'idx': idx})
+    named_words = [('s01_odds', ws('one', 0)), ('s01_free', ws('free', 0)), ('s01_jumped', ws('jumped', 0)),
+                   ('s02_squad', ws('squad', 1)), ('s02_clink', ws('coal', 1)), ('s03_crash', ws('skyscrapers', 2)),
+                   ('s03_nothing', ws('nothing', 2)), ('s03_paid', ws('paid', 2)), ('s04_loading', ws('loading', 3)),
+                   ('s04_knees', ws('knees', 3)), ('s05_forty', ws('forty', 4)), ('s05_zero', ws('zero', 4)),
+                   ('s06_hour', ws('final', 5)), ('s08_trip', ws('tripped', 7)), ('s09_pop', I_POP),
+                   ('s09_token', ws('pirate', 8)), ('s10_bandana', ws('bandana', 9)),
+                   ('s10_blocked', ws('blocked', 9))]
+    for cid, idx in named_words:
+        C.append({'id': cid, 't': fs[idx], 'kind': 'word', 'idx': idx})
+    ev = [('s01_clink1', T['t_clink'][0]), ('s01_clink2', T['t_clink'][1]), ('s01_clink3', T['t_clink'][2]),
+          ('s04_open', fe[ws('once', 3)] + 0.02), ('s04_slam', T['t_slam']), ('s05_crunch', T['t_crunch']),
+          ('s08_bonk', T['t_bonk'])]
+    ev += [(f's01_bonk{k + 1}', T['t_bonks'][k]) for k in range(3)]
+    ev += [(f's06_smash{k + 1}', T['t_smash'][k]) for k in range(4)]
+    ev += [(f's07_drop{k + 1}', T['t_drop'][k]) for k in range(3)]
+    ev += [(f's07_leave{k + 1}', T['t_leave'][k]) for k in range(3)]
+    h0, h1 = hole_bounds(T)
+    ev += [('music_cut_s07', T['t_leave'][0]), ('music_stop_s06', T['t_nothing']),
+           ('silence_s08_start', h0), ('silence_s08_end', h1), ('freeze', T['freeze'])]
+    for cid, t in ev:
+        C.append({'id': cid, 't': t, 'kind': 'event', 'idx': None})
+    for cid, key, t, g, mode in P:
+        C.append({'id': cid, 't': t, 'kind': 'sfx', 'idx': None})
+    ids = [c['id'] for c in C]
+    assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
+    for c in C:
+        c['t'] = round(c['t'], 3)
+        c['shot'] = shot_of(T, c['t'])
+    C.sort(key=lambda c: (c['t'], c['id']))
+    # every `code` cue id named in DIRECTION.md must exist
+    txt = open(BRIEFS + '/DIRECTION.md', encoding='utf-8').read()
+    need = sorted(set(re.findall(r'`(s\d\d_[a-z0-9_]+|freeze)`', txt)))
+    have = set(ids)
+    for pre, a, b in re.findall(r'`(s\d\d_[a-z]+)(\d)\.\.(\d)`', txt):
+        need += [f'{pre}{j}' for j in range(int(a), int(b) + 1)]
+    need = sorted(set(need))
+    missing = [x for x in need if x not in have]
+    log(f'DIRECTION named cues: {len(need)} required, missing: {missing}')
+    assert not missing, missing
+    return C
+
+
+def shot_of(T, t):
+    st = T['starts']
+    return SHOT_IDS[max(k for k in range(NSHOT) if t >= st[k] - 1e-6)]
+
+
+
+# =====================================================================================================
 # 8. MIX + MASTER
 # =====================================================================================================
 def env_follow(x, att, rel):

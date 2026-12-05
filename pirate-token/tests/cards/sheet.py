@@ -69,7 +69,7 @@ def main():
     # counter
     fr = [({'kind': 'counter', 'xy': (540, 1380), 't': t, 'chests': 40000, 'tokens': 0, 'stamp_at': 1.1},
            't=%.2f' % t) for t in (0.05, 0.3, 0.9, 1.15, 2.0)]
-    paths.append(sheet('counter', [(lab, cards.draw(bg(), ov)) for ov, lab in fr], cols=3, crop=(600, 780)))
+    paths.append(sheet('counter', [(lab, cards.draw(bg(), ov)) for ov, lab in fr], cols=3, crop=(585, 800)))
 
     # timer
     tf = [({'kind': 'timer', 'xy': (540, 330), 't': 1.0, 'label': 'FINAL', 'seconds': s},
@@ -81,12 +81,12 @@ def main():
     tt = [({'kind': 'toast', 'xy': (430, 860), 't': t,
             'rows': ['Player left the party'] * 3, 'times': [0.0, 0.4, 0.8],
             'title': '3 Players Left the Party'}, 't=%.2f' % t) for t in (0.1, 0.5, 0.9, 1.3, 2.0)]
-    paths.append(sheet('toast', [(lab, cards.draw(bg(), ov)) for ov, lab in tt], cols=3, crop=(400, 560)))
+    paths.append(sheet('toast', [(lab, cards.draw(bg(), ov)) for ov, lab in tt], cols=3, crop=(395, 580)))
 
     # blocked
     bf = [({'kind': 'blocked', 'xy': (540, 1320), 't': t, 'name': 'THE BOYS', 'text': 'blocked your number'},
            't=%.2f' % t) for t in (0.05, 0.2, 0.4, 1.5)]
-    paths.append(sheet('blocked', [(lab, cards.draw(bg(), ov)) for ov, lab in bf], cols=2, crop=(585, 740)))
+    paths.append(sheet('blocked', [(lab, cards.draw(bg(), ov)) for ov, lab in bf], cols=2, crop=(580, 745)))
 
     # banner
     bn = [({'kind': 'banner', 'xy': (540, 1250), 't': t, 'title': 'PIRATE TOKEN', 'sub': '1 IN 137,500',
@@ -174,10 +174,41 @@ def bboxes():
     return res
 
 
+def measure_texts():
+    """Cap heights (ref px = font px * cap ratio) and text widths of the key words at 1080 scale."""
+    from overlay import _font
+    import cards as c_
+    r = c_._CAP_RATIO
+    rows = [
+        ('counter number 40,000', c_._cap_px(84), '40,000'),
+        ('counter label CHESTS OPENED', c_._cap_px(40), 'CHESTS OPENED'),
+        ('counter TOKENS label', c_._cap_px(40), 'TOKENS'),
+        ('counter red 0', c_._cap_px(96), '0'),
+        ('blocked name THE BOYS', c_._cap_px(54), 'THE BOYS'),
+        ('blocked text (46 px font)', 46, 'blocked your'),
+        ('blocked no-sign ring (px across)', None, None),
+        ('stamp BLOCKED', c_._cap_px(34), 'BLOCKED'),
+        ('toast row text', c_._cap_px(34), 'Player left the party'),
+        ('toast title line', c_._cap_px(44), '3 Players Left'),
+        ('banner title (outline 6 px)', 66, 'PIRATE TOKEN'),
+    ]
+    out = {}
+    for name, px, txt in rows:
+        if px is None:
+            print('measure', name, '-> 124 px across (icon canvas 130, ring box 3..127)')
+            continue
+        f = _font(px, 900)
+        w = f.getlength(txt) if txt else 0
+        print('measure %-34s font %.1f  cap %.1f px  width %.0f px' % (name, px, px * r, w))
+        out[name] = (px, px * r, w)
+    return out
+
+
 if __name__ == '__main__':
     t0 = time.time()
     main()
     full_res()
     determinism()
     bboxes()
+    measure_texts()
     print('done in %.1fs' % (time.time() - t0))

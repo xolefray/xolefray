@@ -1,6 +1,16 @@
 [
  {
-  "id": "sfx_chime0",
+  "id": "sfx_s01_sparkle",
+  "t": 0.0,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_storm",
+  "t": 0.0,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_whoosh",
   "t": 0.0,
   "shot": "S01"
  },
@@ -10,573 +20,578 @@
   "shot": "S01"
  },
  {
-  "id": "sfx_hall_murmur",
-  "t": 0.9,
+  "id": "s01_clink1",
+  "t": 0.589,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_clink1",
+  "t": 0.589,
+  "shot": "S01"
+ },
+ {
+  "id": "s01_odds",
+  "t": 1.556,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_odds",
+  "t": 1.556,
+  "shot": "S01"
+ },
+ {
+  "id": "s01_clink2",
+  "t": 3.754,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_clink2",
+  "t": 3.754,
   "shot": "S01"
  },
  {
   "id": "s01_b2",
-  "t": 2.568,
+  "t": 5.338,
   "shot": "S01"
  },
  {
-  "id": "s01_zero",
-  "t": 2.692,
+  "id": "s01_free",
+  "t": 7.276,
   "shot": "S01"
  },
  {
-  "id": "sfx_s01_drain",
-  "t": 2.692,
-  "shot": "S01"
- },
- {
-  "id": "s01_freeze",
-  "t": 4.21,
-  "shot": "S01"
- },
- {
-  "id": "sfx_s01_freeze",
-  "t": 4.21,
+  "id": "sfx_s01_free",
+  "t": 7.276,
   "shot": "S01"
  },
  {
   "id": "s01_b3",
-  "t": 5.369,
+  "t": 7.766,
   "shot": "S01"
  },
  {
-  "id": "sfx_s01_furniture",
-  "t": 7.467,
+  "id": "s01_jumped",
+  "t": 9.072,
+  "shot": "S01"
+ },
+ {
+  "id": "s01_bonk1",
+  "t": 9.328,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_bonk1",
+  "t": 9.328,
+  "shot": "S01"
+ },
+ {
+  "id": "s01_bonk2",
+  "t": 9.842,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_bonk2",
+  "t": 9.842,
+  "shot": "S01"
+ },
+ {
+  "id": "s01_bonk3",
+  "t": 10.04,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_bonk3",
+  "t": 10.04,
+  "shot": "S01"
+ },
+ {
+  "id": "s01_b4",
+  "t": 10.127,
+  "shot": "S01"
+ },
+ {
+  "id": "s01_clink3",
+  "t": 10.722,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_clink3",
+  "t": 10.722,
+  "shot": "S01"
+ },
+ {
+  "id": "sfx_s01_puff",
+  "t": 10.882,
   "shot": "S01"
  },
  {
   "id": "s02_b1",
-  "t": 8.164,
+  "t": 12.602,
   "shot": "S02"
  },
  {
-  "id": "s02_eighteen",
-  "t": 9.244,
+  "id": "sfx_s02_steps",
+  "t": 12.633,
   "shot": "S02"
  },
  {
-  "id": "sfx_s02_blip",
-  "t": 9.244,
+  "id": "s02_squad",
+  "t": 15.015,
   "shot": "S02"
  },
  {
   "id": "s02_b2",
-  "t": 10.033,
+  "t": 16.063,
   "shot": "S02"
  },
  {
-  "id": "s02_buzz",
-  "t": 10.418,
+  "id": "s02_b3",
+  "t": 17.411,
   "shot": "S02"
  },
  {
-  "id": "sfx_s02_buzz",
-  "t": 10.418,
+  "id": "s02_clink",
+  "t": 17.834,
   "shot": "S02"
  },
  {
-  "id": "sfx_s03_crowd",
-  "t": 11.767,
-  "shot": "S03"
+  "id": "sfx_s02_clink",
+  "t": 17.834,
+  "shot": "S02"
+ },
+ {
+  "id": "sfx_s02_clink2",
+  "t": 18.065,
+  "shot": "S02"
  },
  {
   "id": "s03_b1",
-  "t": 11.833,
+  "t": 18.676,
+  "shot": "S03"
+ },
+ {
+  "id": "sfx_s03_swing",
+  "t": 18.676,
+  "shot": "S03"
+ },
+ {
+  "id": "s03_crash",
+  "t": 19.738,
+  "shot": "S03"
+ },
+ {
+  "id": "sfx_s03_crash",
+  "t": 19.738,
+  "shot": "S03"
+ },
+ {
+  "id": "sfx_s03_rain",
+  "t": 20.238,
   "shot": "S03"
  },
  {
   "id": "s03_b2",
-  "t": 13.617,
+  "t": 21.847,
   "shot": "S03"
  },
  {
-  "id": "s03_three",
-  "t": 14.609,
-  "shot": "S03"
- },
- {
-  "id": "sfx_s03_drain",
-  "t": 14.609,
+  "id": "s03_nothing",
+  "t": 23.488,
   "shot": "S03"
  },
  {
   "id": "s03_b3",
-  "t": 15.307,
+  "t": 24.022,
   "shot": "S03"
  },
  {
-  "id": "s03_ten",
-  "t": 16.21,
+  "id": "s03_paid",
+  "t": 25.661,
   "shot": "S03"
  },
  {
-  "id": "sfx_s03_sticker",
-  "t": 16.21,
+  "id": "sfx_s03_scribble",
+  "t": 25.661,
   "shot": "S03"
- },
- {
-  "id": "sfx_s04_slam",
-  "t": 16.677,
-  "shot": "S04"
  },
  {
   "id": "s04_b1",
-  "t": 16.741,
+  "t": 26.592,
   "shot": "S04"
  },
  {
-  "id": "s04_stealth",
-  "t": 17.629,
+  "id": "s04_open",
+  "t": 27.585,
   "shot": "S04"
  },
  {
-  "id": "sfx_s04_stealth",
-  "t": 17.629,
+  "id": "sfx_s04_open",
+  "t": 27.585,
   "shot": "S04"
  },
  {
-  "id": "sfx_s05_teacher",
-  "t": 18.4,
-  "shot": "S05"
+  "id": "s04_loading",
+  "t": 27.845,
+  "shot": "S04"
  },
  {
-  "id": "sfx_s05_squeak1",
-  "t": 18.45,
-  "shot": "S05"
+  "id": "sfx_s04_loading",
+  "t": 27.845,
+  "shot": "S04"
+ },
+ {
+  "id": "s04_b2",
+  "t": 28.522,
+  "shot": "S04"
+ },
+ {
+  "id": "s04_knees",
+  "t": 29.022,
+  "shot": "S04"
+ },
+ {
+  "id": "sfx_s04_toss",
+  "t": 29.022,
+  "shot": "S04"
+ },
+ {
+  "id": "s04_slam",
+  "t": 30.398,
+  "shot": "S04"
+ },
+ {
+  "id": "sfx_s04_slam",
+  "t": 30.398,
+  "shot": "S04"
+ },
+ {
+  "id": "sfx_s04_clatter",
+  "t": 30.558,
+  "shot": "S04"
  },
  {
   "id": "s05_b1",
-  "t": 18.464,
+  "t": 31.087,
   "shot": "S05"
  },
  {
-  "id": "sfx_s05_squeak2",
-  "t": 18.81,
+  "id": "s05_forty",
+  "t": 33.179,
   "shot": "S05"
  },
  {
-  "id": "sfx_s05_squeak3",
-  "t": 19.17,
+  "id": "sfx_s05_counter",
+  "t": 33.179,
   "shot": "S05"
  },
  {
-  "id": "sfx_s05_squeak4",
-  "t": 19.53,
+  "id": "s05_zero",
+  "t": 34.363,
   "shot": "S05"
  },
  {
-  "id": "sfx_s05_squeak5",
-  "t": 19.89,
-  "shot": "S05"
- },
- {
-  "id": "sfx_s05_squeak6",
-  "t": 20.25,
+  "id": "sfx_s05_stamp",
+  "t": 34.363,
   "shot": "S05"
  },
  {
   "id": "s05_b2",
-  "t": 20.323,
+  "t": 35.353,
   "shot": "S05"
  },
  {
-  "id": "s05_twelve",
-  "t": 20.577,
+  "id": "s05_crunch",
+  "t": 37.496,
   "shot": "S05"
  },
  {
-  "id": "sfx_s05_drain",
-  "t": 20.577,
+  "id": "sfx_s05_crunch",
+  "t": 37.496,
   "shot": "S05"
- },
- {
-  "id": "sfx_s05_squeak7",
-  "t": 20.61,
-  "shot": "S05"
- },
- {
-  "id": "sfx_s05_squeak8",
-  "t": 20.97,
-  "shot": "S05"
- },
- {
-  "id": "sfx_s06_box",
-  "t": 21.171,
-  "shot": "S06"
  },
  {
   "id": "s06_b1",
-  "t": 21.211,
+  "t": 38.162,
+  "shot": "S06"
+ },
+ {
+  "id": "s06_hour",
+  "t": 38.708,
+  "shot": "S06"
+ },
+ {
+  "id": "sfx_s06_clock",
+  "t": 38.708,
+  "shot": "S06"
+ },
+ {
+  "id": "sfx_s06_timer",
+  "t": 38.708,
   "shot": "S06"
  },
  {
   "id": "s06_b2",
-  "t": 22.973,
+  "t": 39.89,
   "shot": "S06"
  },
  {
-  "id": "sfx_s06_tiptoe",
-  "t": 22.973,
+  "id": "s06_smash1",
+  "t": 39.951,
+  "shot": "S06"
+ },
+ {
+  "id": "sfx_s06_smash1",
+  "t": 39.951,
+  "shot": "S06"
+ },
+ {
+  "id": "s06_smash2",
+  "t": 40.49,
+  "shot": "S06"
+ },
+ {
+  "id": "sfx_s06_smash2",
+  "t": 40.49,
+  "shot": "S06"
+ },
+ {
+  "id": "s06_smash3",
+  "t": 40.928,
+  "shot": "S06"
+ },
+ {
+  "id": "sfx_s06_smash3",
+  "t": 40.928,
+  "shot": "S06"
+ },
+ {
+  "id": "s06_smash4",
+  "t": 41.53,
+  "shot": "S06"
+ },
+ {
+  "id": "sfx_s06_smash4",
+  "t": 41.53,
+  "shot": "S06"
+ },
+ {
+  "id": "music_stop_s06",
+  "t": 41.762,
   "shot": "S06"
  },
  {
   "id": "s06_b3",
-  "t": 24.317,
+  "t": 41.762,
   "shot": "S06"
  },
  {
-  "id": "s06_eight",
-  "t": 24.648,
+  "id": "sfx_s06_deflate",
+  "t": 42.435,
   "shot": "S06"
- },
- {
-  "id": "sfx_s06_drain",
-  "t": 24.648,
-  "shot": "S06"
- },
- {
-  "id": "sfx_s06_scuttle",
-  "t": 24.921,
-  "shot": "S06"
- },
- {
-  "id": "sfx_s07_steps",
-  "t": 25.05,
-  "shot": "S07"
  },
  {
   "id": "s07_b1",
-  "t": 25.086,
+  "t": 42.835,
+  "shot": "S07"
+ },
+ {
+  "id": "s07_drop1",
+  "t": 44.131,
+  "shot": "S07"
+ },
+ {
+  "id": "sfx_s07_drop1",
+  "t": 44.131,
+  "shot": "S07"
+ },
+ {
+  "id": "s07_drop2",
+  "t": 44.62,
+  "shot": "S07"
+ },
+ {
+  "id": "sfx_s07_drop2",
+  "t": 44.62,
+  "shot": "S07"
+ },
+ {
+  "id": "s07_drop3",
+  "t": 45.141,
+  "shot": "S07"
+ },
+ {
+  "id": "sfx_s07_drop3",
+  "t": 45.141,
   "shot": "S07"
  },
  {
   "id": "s07_b2",
-  "t": 26.511,
+  "t": 45.214,
   "shot": "S07"
  },
  {
-  "id": "s07_free",
-  "t": 26.888,
+  "id": "music_cut_s07",
+  "t": 45.303,
   "shot": "S07"
  },
  {
-  "id": "sfx_s07_hop",
-  "t": 26.888,
+  "id": "s07_leave1",
+  "t": 45.303,
   "shot": "S07"
  },
  {
-  "id": "sfx_music_stop",
-  "t": 27.333,
+  "id": "sfx_s07_leave1",
+  "t": 45.303,
   "shot": "S07"
  },
  {
-  "id": "sfx_scratch",
-  "t": 27.333,
+  "id": "sfx_s07_wind",
+  "t": 45.303,
+  "shot": "S07"
+ },
+ {
+  "id": "s07_leave2",
+  "t": 45.58,
+  "shot": "S07"
+ },
+ {
+  "id": "sfx_s07_leave2",
+  "t": 45.58,
+  "shot": "S07"
+ },
+ {
+  "id": "s07_leave3",
+  "t": 46.018,
+  "shot": "S07"
+ },
+ {
+  "id": "sfx_s07_leave3",
+  "t": 46.018,
   "shot": "S07"
  },
  {
   "id": "s08_b1",
-  "t": 27.418,
+  "t": 47.115,
   "shot": "S08"
  },
  {
-  "id": "s08_yank",
-  "t": 28.522,
+  "id": "sfx_s08_waddle",
+  "t": 47.183,
   "shot": "S08"
  },
  {
-  "id": "sfx_s08_yank",
-  "t": 28.522,
+  "id": "s08_trip",
+  "t": 48.518,
   "shot": "S08"
  },
  {
-  "id": "sfx_s08_drain",
-  "t": 28.722,
+  "id": "sfx_s08_trip",
+  "t": 48.518,
   "shot": "S08"
  },
  {
-  "id": "sfx_s08_gasp",
-  "t": 30.053,
+  "id": "s08_bonk",
+  "t": 51.018,
   "shot": "S08"
  },
  {
-  "id": "s09_b1",
-  "t": 30.229,
-  "shot": "S09"
+  "id": "sfx_s08_bonk",
+  "t": 51.018,
+  "shot": "S08"
+ },
+ {
+  "id": "silence_s08_start",
+  "t": 51.495,
+  "shot": "S08"
  },
  {
   "id": "sfx_s09_pop",
-  "t": 30.229,
+  "t": 51.695,
   "shot": "S09"
  },
  {
-  "id": "sfx_s09_horn",
-  "t": 30.289,
+  "id": "silence_s08_end",
+  "t": 51.695,
   "shot": "S09"
  },
  {
-  "id": "sfx_s09_flutter",
-  "t": 30.529,
+  "id": "sfx_s09_blast",
+  "t": 51.705,
+  "shot": "S09"
+ },
+ {
+  "id": "s09_b1",
+  "t": 51.707,
+  "shot": "S09"
+ },
+ {
+  "id": "s09_pop",
+  "t": 51.707,
+  "shot": "S09"
+ },
+ {
+  "id": "sfx_s09_shimmer",
+  "t": 52.057,
   "shot": "S09"
  },
  {
   "id": "s09_b2",
-  "t": 32.398,
+  "t": 52.116,
   "shot": "S09"
  },
  {
-  "id": "s09_wasnt",
-  "t": 32.448,
+  "id": "s09_token",
+  "t": 53.224,
+  "shot": "S09"
+ },
+ {
+  "id": "sfx_s09_choir",
+  "t": 53.224,
   "shot": "S09"
  },
  {
   "id": "s10_b1",
-  "t": 33.637,
+  "t": 54.203,
+  "shot": "S10"
+ },
+ {
+  "id": "sfx_s10_chime",
+  "t": 54.203,
   "shot": "S10"
  },
  {
   "id": "s10_b2",
-  "t": 35.392,
+  "t": 55.902,
   "shot": "S10"
  },
  {
-  "id": "s10_six",
-  "t": 35.392,
+  "id": "s10_bandana",
+  "t": 56.694,
   "shot": "S10"
  },
  {
-  "id": "sfx_s10_six",
-  "t": 35.392,
-  "shot": "S10"
- },
- {
-  "id": "sfx_s10_alarm",
-  "t": 35.442,
+  "id": "sfx_s10_bandana",
+  "t": 56.694,
   "shot": "S10"
  },
  {
   "id": "s10_b3",
-  "t": 36.182,
+  "t": 57.489,
   "shot": "S10"
  },
  {
-  "id": "s10_three",
-  "t": 36.182,
+  "id": "s10_blocked",
+  "t": 58.139,
   "shot": "S10"
  },
  {
-  "id": "sfx_s10_three",
-  "t": 36.182,
+  "id": "sfx_s10_bzzt",
+  "t": 58.139,
   "shot": "S10"
- },
- {
-  "id": "s10_b4",
-  "t": 36.968,
-  "shot": "S10"
- },
- {
-  "id": "s10_one",
-  "t": 37.688,
-  "shot": "S10"
- },
- {
-  "id": "sfx_s10_one",
-  "t": 37.688,
-  "shot": "S10"
- },
- {
-  "id": "sfx_s10_pulse",
-  "t": 37.738,
-  "shot": "S10"
- },
- {
-  "id": "s11_b1",
-  "t": 38.561,
-  "shot": "S11"
- },
- {
-  "id": "s11_bang",
-  "t": 38.561,
-  "shot": "S11"
- },
- {
-  "id": "sfx_s11_bang",
-  "t": 38.561,
-  "shot": "S11"
- },
- {
-  "id": "sfx_s11_run",
-  "t": 38.701,
-  "shot": "S11"
- },
- {
-  "id": "s11_b2",
-  "t": 39.749,
-  "shot": "S11"
- },
- {
-  "id": "s11_skid",
-  "t": 39.857,
-  "shot": "S11"
- },
- {
-  "id": "sfx_s11_skid",
-  "t": 39.857,
-  "shot": "S11"
- },
- {
-  "id": "sfx_s11_birds",
-  "t": 39.907,
-  "shot": "S11"
- },
- {
-  "id": "s12_b1",
-  "t": 41.261,
-  "shot": "S12"
- },
- {
-  "id": "sfx_s12_hole",
-  "t": 42.459,
-  "shot": "S12"
- },
- {
-  "id": "s12_b2",
-  "t": 42.621,
-  "shot": "S12"
- },
- {
-  "id": "s12_zero",
-  "t": 42.621,
-  "shot": "S12"
- },
- {
-  "id": "sfx_s12_click",
-  "t": 42.621,
-  "shot": "S12"
- },
- {
-  "id": "sfx_s12_chime",
-  "t": 42.661,
-  "shot": "S12"
- },
- {
-  "id": "s12_b3",
-  "t": 43.728,
-  "shot": "S12"
- },
- {
-  "id": "s12_tonk",
-  "t": 45.84,
-  "shot": "S12"
- },
- {
-  "id": "sfx_s12_tonk",
-  "t": 45.84,
-  "shot": "S12"
- },
- {
-  "id": "s13_b1",
-  "t": 46.971,
-  "shot": "S13"
- },
- {
-  "id": "s13_b2",
-  "t": 48.558,
-  "shot": "S13"
- },
- {
-  "id": "s13_reveal",
-  "t": 49.251,
-  "shot": "S13"
- },
- {
-  "id": "sfx_s13_blip",
-  "t": 49.251,
-  "shot": "S13"
- },
- {
-  "id": "s13_same",
-  "t": 49.931,
-  "shot": "S13"
- },
- {
-  "id": "s14_b1",
-  "t": 50.611,
-  "shot": "S14"
- },
- {
-  "id": "s14_zero",
-  "t": 52.069,
-  "shot": "S14"
- },
- {
-  "id": "sfx_s14_chime",
-  "t": 52.069,
-  "shot": "S14"
- },
- {
-  "id": "sfx_s14_click",
-  "t": 52.069,
-  "shot": "S14"
- },
- {
-  "id": "s14_b2",
-  "t": 52.855,
-  "shot": "S14"
- },
- {
-  "id": "s14_tip",
-  "t": 53.055,
-  "shot": "S14"
- },
- {
-  "id": "sfx_s14_creak",
-  "t": 53.055,
-  "shot": "S14"
- },
- {
-  "id": "s14_thump",
-  "t": 53.605,
-  "shot": "S14"
- },
- {
-  "id": "sfx_s14_thump",
-  "t": 53.605,
-  "shot": "S14"
- },
- {
-  "id": "s15_b1",
-  "t": 55.121,
-  "shot": "S15"
- },
- {
-  "id": "s15_b2",
-  "t": 56.586,
-  "shot": "S15"
- },
- {
-  "id": "sfx_s15_flutter",
-  "t": 56.731,
-  "shot": "S15"
- },
- {
-  "id": "s15_bird",
-  "t": 57.331,
-  "shot": "S15"
- },
- {
-  "id": "sfx_s15_chirp",
-  "t": 57.471,
-  "shot": "S15"
  },
  {
   "id": "freeze",
-  "t": 57.862,
-  "shot": "S15"
+  "t": 59.081,
+  "shot": "S10"
  }
 ]

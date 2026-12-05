@@ -53,6 +53,7 @@ _compose_text = _ov._compose_text
 _cache_get = _ov._cache_get
 _shine_band = _ov._shine_band
 _paste_twinkle = _ov._paste_twinkle
+_CAP_RATIO = -_font(1000, 900).getbbox('H', anchor='ls')[1] / 1000.0   # Montserrat 900 cap / em
 
 REF_W, REF_H = 1080, 1920
 KINDS = ('counter', 'timer', 'toast', 'blocked', 'banner')
@@ -74,6 +75,26 @@ def _freeze(v):
     if isinstance(v, (list, tuple)):
         return tuple(_freeze(x) for x in v)
     return v
+
+
+def _cap_px(cap):
+    """Font size (ref px) whose cap height is `cap` ref px."""
+    return cap / _CAP_RATIO
+
+
+def _wrap2(text, px, k, weight=900):
+    """Split text into two lines with the most balanced widths (one line if it has one word)."""
+    words = text.split(' ')
+    if len(words) < 2:
+        return [text]
+    f = _font(px * k, weight)
+    best = None
+    for i in range(1, len(words)):
+        a, b = ' '.join(words[:i]), ' '.join(words[i:])
+        cost = max(f.getlength(a), f.getlength(b))
+        if best is None or cost < best[0]:
+            best = (cost, [a, b])
+    return best[1]
 
 
 def _ease_pop(t, dur, s=1.7):
@@ -294,27 +315,26 @@ def _door_icon(k):
     def fn(d, s):
         S = lambda *v: [a * s for a in v]
         L = lambda v: max(1, int(round(v * s)))
-        d.rounded_rectangle(S(3, 2, 30, 50), int(4 * s), fill=(150, 20, 38, 255), outline=WHITE + (255,), width=L(5))
-        d.ellipse(S(22, 24, 27, 29), fill=WHITE + (255,))
-        d.line(S(34, 26, 50, 26), fill=WHITE + (255,), width=L(6))
-        d.polygon(S(58, 26, 46, 14, 46, 38), fill=WHITE + (255,))
-    return _icon(('door',), 60, 52, k, fn)
-
+        d.rounded_rectangle(S(4, 2, 34, 58), int(5 * s), fill=(150, 20, 38, 255), outline=WHITE + (255,), width=L(5))
+        d.ellipse(S(26, 28, 31, 33), fill=WHITE + (255,))
+        d.line(S(38, 30, 54, 30), fill=WHITE + (255,), width=L(6))
+        d.polygon(S(60, 30, 48, 18, 48, 42), fill=WHITE + (255,))
+    return _icon(('door',), 60, 60, k, fn)
 
 def _avatar_icon(k):
+    """dark group-chat avatar disc, 116 ref px across, with three head silhouettes."""
     def fn(d, s):
         S = lambda *v: [a * s for a in v]
         L = lambda v: max(1, int(round(v * s)))
-        d.ellipse(S(4, 4, 112, 112), fill=(38, 32, 70, 255), outline=WHITE + (255,), width=L(5))
+        d.ellipse(S(3, 3, 121, 121), fill=(38, 32, 70, 255), outline=WHITE + (255,), width=L(5))
         grey = (172, 172, 200, 255)
-        for (hx, hy, r, col) in ((32, 50, 11, grey), (84, 50, 11, grey), (58, 46, 14, (236, 236, 248, 255))):
-            d.ellipse(S(hx - r * 1.55, hy + r * 0.85, hx + r * 1.55, hy + r * 3.0), fill=col)
+        for (hx, hy, r, col) in ((38, 60, 13, grey), (86, 60, 13, grey), (62, 54, 17, (240, 240, 250, 255))):
+            d.ellipse(S(hx - r * 1.35, hy + r * 0.85, hx + r * 1.35, hy + r * 3.0), fill=col)
             d.ellipse(S(hx - r, hy - r, hx + r, hy + r), fill=col)
-    return _icon(('avatar',), 116, 116, k, fn)
-
+    return _icon(('avatar',), 124, 124, k, fn)
 
 def _no_icon(k):
-    """grey phone with a red 'no' sign (ring + slash) over it. 130 x 130 ref."""
+    """grey phone with a red 'no' sign (ring + slash) over it. Ring is 124 ref px across."""
     def fn(d, s):
         S = lambda *v: [a * s for a in v]
         L = lambda v: max(1, int(round(v * s)))
@@ -322,10 +342,9 @@ def _no_icon(k):
                             width=L(4))
         d.rounded_rectangle(S(53, 34, 77, 88), int(3 * s), fill=(214, 218, 228, 255))
         d.ellipse(S(60, 91, 70, 99), fill=(120, 122, 136, 255))
-        d.ellipse(S(11, 8, 119, 116), fill=(255, 255, 255, 150), outline=(232, 28, 48, 255), width=L(13))
-        d.line(S(37, 35, 93, 91), fill=(232, 28, 48, 255), width=L(13))
+        d.ellipse(S(3, 3, 127, 127), fill=(255, 255, 255, 150), outline=(232, 28, 48, 255), width=L(13))
+        d.line(S(40, 40, 90, 90), fill=(232, 28, 48, 255), width=L(13))
     return _icon(('no',), 130, 130, k, fn)
-
 
 def _stamp_spr(text, px, k):
     """Red 'BLOCKED' stamp: tinted box with a red border and red bold text."""
@@ -344,7 +363,7 @@ def _stamp_spr(text, px, k):
 
 
 # ----------------------------------------------------------------- counter
-_CNT_W, _CNT_H = 812, 300   # 820 in the brief; 812 keeps edge + shadow inside x 950
+_CNT_W, _CNT_H = 812, 370   # brief: about 812 x 360; 370 fits the larger type
 
 
 def _draw_counter(img, ov, k, t):
@@ -360,30 +379,28 @@ def _draw_counter(img, ov, k, t):
     def P(x, y):
         return ox + x * k, oy + y * k
     d = ImageDraw.Draw(c)
-    x_a, x_b = P(40, 0)[0], P(W - 40, 0)[0]
-    yy = P(0, 150)[1]
-    d.rectangle([x_a, yy, x_b, yy + max(1.0, 2 * k)], fill=(120, 140, 220, 90))
+    yy = P(0, 176)[1]
+    d.rectangle([P(40, 0)[0], yy, P(W - 40, 0)[0], yy + max(1.0, 2 * k)], fill=(120, 140, 220, 90))
 
-    R1, R2 = 92.0, 208.0
-    lab_px = 42
-    lab1 = _text_spr('CHESTS OPENED', lab_px, k)
-    lab2 = _text_spr('TOKENS', lab_px, k)
-    _put_c(c, _chest_icon(k), *P(86, R1))
-    _put_c(c, _coin_icon(60, k), *P(86, R2))
-    _put_text(c, lab1, *P(150, R1), align='l')
-    _put_text(c, lab2, *P(150, R2), align='l')
+    # row 1: label (cap 40) on top, big yellow number (cap 84) with the chest icon on the left
+    # row 2: label (cap 40) on top, big red number (cap 96) with the skull coin on the left
+    Y1L, Y1N, Y2L, Y2N = 44, 124, 212, 290
+    LAB, NUM, ZERO = _cap_px(40), _cap_px(84), _cap_px(96)
+    _put_c(c, _chest_icon(k), *P(86, Y1N))
+    _put_c(c, _coin_icon(72, k), *P(86, Y2N))
+    _put_text(c, _text_spr('CHESTS OPENED', LAB, k), *P(40, Y1L), align='l')
+    _put_text(c, _text_spr('TOKENS', LAB, k), *P(40, Y2L), align='l')
 
-    lab1_w = lab1[2] / k
-    num_px = _fit(f"{chests:,}", 96, 772 - 150 - lab1_w - 26, k)
     right_x = P(772, 0)[0]
-
+    num_px = _fit(f"{chests:,}", NUM, 772 - 140, k)
     u = min(1.0, t / 0.9)
     val = int(round(chests * (1.0 - (1.0 - u) ** 3)))
-    _put_text(c, _text_spr(f"{val:,}", num_px, k, grad=GOLD_TXT), right_x, P(0, R1)[1], align='r')
+    _put_text(c, _text_spr(f"{val:,}", num_px, k, grad=GOLD_TXT), right_x, P(0, Y1N)[1], align='r')
 
     if t >= stamp_at:
         st = t - stamp_at
-        spr, (ax, ay), tw = _text_spr(f"{tokens:,}", num_px, k, grad=RED_TXT)
+        spr, (ax, ay), tw = _text_spr(f"{tokens:,}", ZERO, k, fill=(235, 50, 50), outline=WHITE, sw=0.10,
+                                      grad=((0, (255, 120, 112)), (0.5, (235, 50, 50)), (1, (196, 28, 40))))
         sc = (1.8 - 0.8 * _out3(st / 0.12)) if st < 0.12 else 1.0
         dx = 6.0 * math.sin(2 * math.pi * 30 * st) * (1.0 - st / 0.2) if st < 0.2 else 0.0
         if abs(sc - 1.0) > 1e-3:
@@ -391,7 +408,7 @@ def _draw_counter(img, ov, k, t):
                              Image.BICUBIC)
             ay = ay * sc
         X = right_x + dx * k - tw * sc / 2.0
-        _alpha_over(c, spr, round(X - spr.width / 2.0), round(P(0, R2)[1] - ay))
+        _alpha_over(c, spr, round(X - spr.width / 2.0), round(P(0, Y2N)[1] - ay))
 
     pop = _ease_pop(t, 0.15)
     alpha = float(ov.get('alpha', 1.0)) * _clamp(t / 0.05)
@@ -452,8 +469,8 @@ def _draw_timer(img, ov, k, t):
 
 # ----------------------------------------------------------------- toast
 _TOAST_STEP = 98.0
-_TOAST_W, _TOAST_H = 640, 84
-_BIG_W, _BIG_H = 760, 110
+_TOAST_W, _TOAST_H = 730, 84      # 730 keeps edge + pill inside x 60..800 at xy x 430
+_BIG_W, _BIG_H = 730, 150         # collapsed title pill: two lines at cap 44
 
 
 def _row_spr(text, k, big=False):
@@ -469,12 +486,16 @@ def _row_spr(text, k, big=False):
         def P(x, y):
             return ox + x * k, oy + y * k
         if big:
-            tt = _text_spr(text, _fit(text, 50, W - 60, k), k, fill=WHITE, outline=(120, 14, 30), sw=0.14)
-            _put_text(c, tt, *P(W / 2.0, H / 2.0), align='c')
+            lines = _wrap2(text, _cap_px(44), k)
+            px = min(_fit(ln, _cap_px(44), W - 70, k) for ln in lines)
+            pitch = px * 1.15
+            for i, ln in enumerate(lines):
+                y = H / 2.0 + (i - (len(lines) - 1) / 2.0) * pitch
+                _put_text(c, _text_spr(ln, px, k, fill=WHITE, outline=(120, 14, 30), sw=0.14), *P(W / 2.0, y))
         else:
-            _put_c(c, _door_icon(k), *P(52, H / 2.0))
-            px = _fit(text, 40, W - 112 - 36, k)
-            _put_text(c, _text_spr(text, px, k), *P(112, H / 2.0), align='l')
+            _put_c(c, _door_icon(k), *P(50, H / 2.0))
+            px = _fit(text, _cap_px(34), W - 100 - 24, k)
+            _put_text(c, _text_spr(text, px, k), *P(100, H / 2.0), align='l')
         return c
     return _cache_get(key, calc)
 
@@ -522,7 +543,8 @@ def _draw_toast(img, ov, k, t):
 
 
 # ----------------------------------------------------------------- blocked
-_BLK_W, _BLK_H = 780, 250
+_BLK_W, _BLK_H = 780, 290
+_BLK_RED = (215, 40, 50)
 
 
 def _draw_blocked(img, ov, k, t):
@@ -536,14 +558,16 @@ def _draw_blocked(img, ov, k, t):
 
     def P(x, y):
         return ox + x * k, oy + y * k
-    _put_c(c, _avatar_icon(k), *P(96, 125))
-    _put_c(c, _no_icon(k), *P(690, 125))
-    name_px = _fit(name, 54, 420, k)
-    text_px = _fit(text, 40, 420, k)
+    _put_c(c, _avatar_icon(k), *P(96, 145))
+    _put_c(c, _no_icon(k), *P(704, 145))
+    name_px = _fit(name, _cap_px(54), 430, k)
+    lines = _wrap2(text, 46, k)
+    line_px = min(_fit(ln, 46, 430, k) for ln in lines)
     _put_text(c, _text_spr(name, name_px, k, fill=(34, 20, 40), outline=WHITE, sw=0.10, shadow=None),
-              *P(184, 94), align='l')
-    _put_text(c, _text_spr(text, text_px, k, fill=(226, 28, 48), outline=WHITE, sw=0.10, shadow=None),
-              *P(184, 166), align='l')
+              *P(184, 100), align='l')
+    for i, ln in enumerate(lines):
+        _put_text(c, _text_spr(ln, line_px, k, fill=_BLK_RED, outline=WHITE, sw=0.10, shadow=None),
+                  *P(184, 180 + i * 46), align='l')
 
     # punch in: 0.6 -> 1.08 -> 1.0 ; jitter +-5 px for the first 0.3 s
     if t < 0.12:
@@ -560,14 +584,13 @@ def _draw_blocked(img, ov, k, t):
     alpha = float(ov.get('alpha', 1.0)) * _clamp(t / 0.05)
     img = _blit(img, c, ccx, ccy, sx=sc, sy=sc, alpha=alpha)
 
-    # tilted stamp, top-right corner, lands at 0.25 s (-8 deg = clockwise in PIL)
+    # tilted stamp on the top-right corner (above and right of the no-sign), lands at 0.25 s
     st = t - 0.25
     if st >= 0.0:
-        stamp = _stamp_spr('BLOCKED', 34, k)
+        stamp = _stamp_spr('BLOCKED', _cap_px(34), k)
         ss_ = 1.6 - 0.6 * _out3(st / 0.12)
-        off_x, off_y = 670 - W / 2.0, 34 - H / 2.0
-        SX = ccx + off_x * k * sc
-        SY = ccy + off_y * k * sc
+        SX = ccx + (634 - W / 2.0) * k * sc
+        SY = ccy + (26 - H / 2.0) * k * sc
         img = _blit(img, stamp, SX, SY, sx=ss_, sy=ss_, rot=-8.0, alpha=_clamp(st / 0.05) * alpha)
     return img
 
@@ -612,13 +635,13 @@ def _draw_banner(img, ov, k, t):
         coin = _coin_icon(112, k, bones=True)
         _put_c(c, coin, *P(W / 2.0, 6))
         tpx = _fit(title, 104, W - 120, k)
-        _put_text(c, _text_spr(title, tpx, k, fill=WHITE, outline=(255, 196, 50), sw=0.16), *P(W / 2.0, 148))
+        _put_text(c, _text_spr(title, tpx, k, fill=WHITE, outline=(44, 14, 84), sw=6.0 / tpx), *P(W / 2.0, 148))
     else:
         coin = _coin_icon(138, k, bones=True)
         _put_c(c, coin, *P(112, H / 2.0))
         tx = (206 + W - 36) / 2.0
         tpx = _fit(title, 66, W - 36 - 206 - 20, k)
-        _put_text(c, _text_spr(title, tpx, k, fill=WHITE, outline=(255, 196, 50), sw=0.16), *P(tx, 86))
+        _put_text(c, _text_spr(title, tpx, k, fill=WHITE, outline=(44, 14, 84), sw=6.0 / tpx), *P(tx, 86))
         spx = _fit(str(sub), 88, W - 36 - 206 - 20, k)
         _put_text(c, _text_spr(str(sub), spx, k, grad=GOLD_TXT, outline=(60, 26, 6), sw=0.14), *P(tx, 176))
 

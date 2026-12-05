@@ -90,7 +90,7 @@ IN_SHELF = (252, 250, 246)         # white shelf boards / uprights
 IN_EDGE = (255, 186, 70)           # warm orange shelf lips
 IN_PEG = (240, 210, 160)
 FLOOR_A = (255, 240, 214)
-FLOOR_B = (255, 196, 150)
+FLOOR_B = (255, 216, 178)
 
 LOOT_COLS = [(255, 82, 96), (70, 150, 255), (90, 210, 110), (186, 104, 250), (255, 160, 40), (40, 200, 210),
              (255, 110, 190), (255, 214, 40)]
@@ -279,10 +279,10 @@ def _tex_burst():
     d = ImageDraw.Draw(im)
     c = S / 2
     n = 16
-    for i in range(n):
-        a0 = 2 * math.pi * i / n
-        a1 = a0 + math.pi / n
-        col = (255, 236, 110, 255) if i % 2 == 0 else (255, 180, 60, 255)
+    for i in range(2 * n):
+        a0 = math.pi * i / n
+        a1 = a0 + math.pi / n + 0.01
+        col = (255, 236, 110, 255) if i % 2 == 0 else (255, 176, 56, 255)
         d.polygon([(c, c), (c + c * math.cos(a0), c + c * math.sin(a0)), (c + c * math.cos(a1), c + c * math.sin(a1))],
                   fill=col)
     # round mask with soft edge
@@ -492,7 +492,7 @@ BW = 16.0                     # building width
 BH = 9.3                      # wall height above the plinth
 PLINTH = 0.3
 ROOF_Y = PLINTH + BH          # 9.6
-BOARD_W, BOARD_H = 14.0, 3.0
+BOARD_W, BOARD_H = 12.0, 3.0
 BOARD_Y = ROOF_Y + 0.6 + BOARD_H / 2     # board centre (sits on the cornice)
 TAG_W, TAG_H, TAG_D = 8.4, 4.85, 0.7
 TAG_POINT = 2.1
@@ -562,13 +562,13 @@ def _ext_static():
     # roof deck + roof sign: posts, board, marquee bulbs
     g.box((BW - 0.2, 0.3, D - 0.2), (sx, ROOF_Y + 0.5, zc), (200, 200, 214), bevel=False, cast=False)
     bz0 = fz + 0.15
-    for x in (sx - 5.0, sx + 5.0):
+    for x in (sx - 4.5, sx + 4.5):
         g.box((0.6, 7.6, 0.6), (x, ROOF_Y + 3.6, bz0 - 1.0), (120, 120, 150), bevel=True)       # sign posts
-        g.box((0.4, 0.4, 1.6), (x, BOARD_Y, bz0 - 0.5), (120, 120, 150), bevel=True)
+        g.box((0.4, 0.4, 0.7), (x, BOARD_Y, bz0 - 0.62), (120, 120, 150), bevel=True)
     g.box((BOARD_W + 0.5, BOARD_H + 0.5, 0.55), (sx, BOARD_Y, bz0 - 0.05), INK, bevel=True)
     g.tbox((BOARD_W, BOARD_H, 0.6), (sx, BOARD_Y, bz0), MAGENTA, {'front': _tex_board()}, 'shop_board',
            emit=0.12)
-    nb_x, nb_y = 17, 4
+    nb_x, nb_y = 15, 4
     for i in range(nb_x):
         x = sx - BOARD_W / 2 - 0.05 + i * (BOARD_W + 0.1) / (nb_x - 1)
         for y in (BOARD_Y - BOARD_H / 2 - 0.12, BOARD_Y + BOARD_H / 2 + 0.12):
@@ -752,6 +752,7 @@ def _loot_egg(g, col, r):
         g.sph(0.1, (0.3 * math.sin(a), 0.35 + 0.22 * k, 0.3 * math.cos(a)), WHITE, cast=False)
 
 
+LS = 1.25                         # shelf loot scale
 SHELF_LOOT = {'crown': _loot_crown, 'potion': _loot_potion, 'gem': _loot_gem, 'coins': _loot_coins,
               'hat_wizard': _loot_hat_wizard, 'hat_top': _loot_hat_top, 'cap': _loot_cap, 'boots': _loot_boots,
               'chest': _loot_chest, 'shield': _loot_shield, 'egg': _loot_egg}
@@ -849,15 +850,15 @@ def _slots():
                 r = _rng(31, idx)
                 draws = r.random(6)          # unconditional: type pick, colour, keep, tagkeep, jitter, swing phase
                 tp = types[(k + int(draws[0] * 2.0)) % len(types)]
-                w = LOOT_W[tp]
+                w = LOOT_W[tp] * LS
                 if x + w > length / 2 - 0.3:
                     break
                 cx = x + w / 2
                 S.append({'i': idx, 'unit': name, 'M': M, 'kind': 'shelf', 'type': tp, 'x': cx, 'y': by + BOARD_T / 2,
-                          'z': SD * 0.5, 'w': w, 'h': LOOT_H[tp],
+                          'z': SD * 0.5, 'w': w, 'h': LOOT_H[tp] * LS,
                           'col': LOOT_COLS[int(draws[1] * len(LOOT_COLS))], 'keep': float(draws[2]),
                           'tagkeep': float(draws[3]), 'yaw': (draws[4] - 0.5) * 24.0, 'ph': float(draws[5])})
-                x += w + 0.22
+                x += w + 0.1
                 idx += 1
                 k += 1
         if kind == 'rail':
@@ -942,7 +943,7 @@ def _stock_items(stock):
         here = s['keep'] < stock
         if s['kind'] == 'shelf':
             if here:
-                lg = u.sub(mat_trs((s['x'], s['y'], s['z']), (s['yaw'], 0, 0)))
+                lg = u.sub(mat_trs((s['x'], s['y'], s['z']), (s['yaw'], 0, 0)) @ scale_m(LS, LS, LS))
                 SHELF_LOOT[s['type']](lg, s['col'], None)
             elif stock < 1.0:
                 # dust square on the board + clean patch on the backboard where the item stood
@@ -968,7 +969,7 @@ def _stock_items(stock):
     # display case: hero crown (kit prop) while stock >= 0.5, else an empty case with a dust ring
     if stock > 0.62:
         items += P.prop('crown', pos=(-6.1, 2.85, -298.6), rot=(20, 0, 0), scale=1.6)
-        items += P.glow((-6.1, 3.5, -298.6), 1.3, (255, 220, 120), 0.5)
+        items.append(P.glow((-6.1, 3.5, -298.6), 1.3, (255, 220, 120), 0.5))
     else:
         g2 = _G()
         g2.cyl(0.55, 0.02, (-6.1, 2.86, -298.6), (255, 255, 250), seg=18, cast=False, decal=True)
@@ -1043,14 +1044,14 @@ SHOP = {
     'sign': (SHOP_X, BOARD_Y + 2.6, FRONT_Z + 0.2),        # centre of the whole sign block (board + tag)
     'board': (SHOP_X, BOARD_Y, FRONT_Z + 0.15),
     'tag': TAG_C,                                           # centre of the giant price tag (bounce pivot)
-    'token_spot': (SHOP_X + 0.4, TAG_C[1] + TAG_H / 2 + 3.4, FRONT_Z + 0.8),   # hologram coin centre
+    'token_spot': (SHOP_X + 0.4, 24.4, FRONT_Z + 0.8),    # hologram coin centre (clear sky above the tag)
     'front': (SHOP_X + 4.25, 0.12, -53.6),                  # on the plaza in front of the door
     'door': (SHOP_X + 4.25, PLINTH, FRONT_Z),
     'window': (SHOP_X - 3.8, PLINTH + 3.6, FRONT_Z + 0.3),
     'footprint': ((-28.5, -69.0), (-12.5, -56.0)),          # building body x0,z0 .. x1,z1
     # interior
     'milo': (0.8, 0.0, -300.0),
-    'kevin': (-1.75, 0.0, -299.0),
+    'kevin': (-1.6, 0.0, -299.0),
     'shelf_back': (0.0, 4.0, RZ_BACK + SD / 2),
     'counter': (6.0, 3.25, -298.4),
     'pedestal': (-6.1, 2.85, -298.6),
@@ -1061,14 +1062,14 @@ SHOP['yaw'] = {'front': 0.0, 'door': 0.0, 'sign': 0.0, 'token_spot': 0.0, 'milo'
 
 CAMS = {
     # S01 b2: sign + token spot big; storefront + awning at the bottom (from the back road)
-    'ext_hero': {'pos': (-19.6, 3.2, -41.0), 'target': (-20.0, 14.2, -56.0), 'fov': 66},
+    'ext_hero': {'pos': (-20.0, 10.0, -34.0), 'target': (-20.2, 15.0, -56.0), 'fov': 68},
     'ext_wide': {'pos': (-12.0, 6.0, -30.5), 'target': (-20.5, 9.0, -60.0), 'fov': 56},
     'ext_side': {'pos': (-5.0, 4.0, -45.0), 'target': (-21.0, 8.5, -60.0), 'fov': 56},
     'ext_top': {'pos': (-20.0, 120.0, -62.0001), 'target': (-20.0, 0.0, -62.0), 'fov': 40},
     # S10 interior (all inside the room)
-    'int_wide': {'pos': (0.2, 5.0, -284.5), 'target': (0.0, 4.0, -300.0), 'fov': 56},
-    'int_medium': {'pos': (0.3, 4.6, -288.0), 'target': (0.1, 3.6, -300.0), 'fov': 54},
-    'int_kevin': {'pos': (-0.6, 1.5, -293.5), 'target': (-1.6, 1.0, -299.0), 'fov': 40},
+    'int_wide': {'pos': (0.6, 6.0, -284.0), 'target': (0.6, 4.6, -300.0), 'fov': 65},
+    'int_medium': {'pos': (0.4, 4.8, -286.0), 'target': (0.4, 4.6, -300.0), 'fov': 59},
+    'int_kevin': {'pos': (-0.2, 2.0, -288.5), 'target': (-1.0, 1.6, -298.0), 'fov': 40},
 }
 
 SHOP_SKY = {'top': (255, 244, 222), 'horizon': (255, 240, 214), 'bottom': (255, 236, 206), 'stars': 0.0}

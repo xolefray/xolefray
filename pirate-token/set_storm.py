@@ -487,11 +487,11 @@ STORM['yaw'] = {
 
 CAMS = {
     # S01 b1 hook: inside the storm, guy 3/4 swinging onto the chest, wall + its glow behind him
-    'hook_guy': {'pos': (49.0, 3.6, 12.0), 'target': (39.0, 3.4, 4.0), 'fov': 42},
+    'hook_guy': {'pos': (47.6, 3.6, 13.6), 'target': (39.0, 3.4, 4.0), 'fov': 42},
     # S01 b3: wider, guy in the foreground third, squad being tossed ~7 behind him, the wall behind them
     'hook_wide': {'pos': (51.0, 4.6, 15.0), 'target': (37.5, 4.2, 1.0), 'fov': 46},
     # S07: medium wide on the road just outside the wall; Milo left, squad right, wall glowing behind
-    'edge_medium': {'pos': (9.0, 4.2, 8.2), 'target': (28.0, 4.0, 8.0), 'fov': 42},
+    'edge_medium': {'pos': (2.0, 4.4, 8.0), 'target': (28.0, 4.6, 8.0), 'fov': 42},
     # S08: kerb-level low angle along the far sidewalk: Kevin, trash can + rusty chest at the wall's foot
     'alley_low': {'pos': (24.0, 0.9, 8.8), 'target': (31.0, 1.4, 12.4), 'fov': 42},
     # S09 b1: the pop (tighter on Kevin + the chest)
