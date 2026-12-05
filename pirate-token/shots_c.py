@@ -184,9 +184,9 @@ _B2B = 0.5 * (CUE['s06_smash1'] + CUE['s06_smash2']) + 0.13      # setup B (carr
 _B2C = CUE['s06_smash4'] - 0.21   # setup C (stu10, smash4)
 
 # --- b1: the tense row
-S06_CAM1 = {'pos': (30.0, 8.0, 8.5), 'target': (6.0, 4.0, 6.5), 'fov': 35}   # looking WEST: gold sky + houses
+S06_CAM1 = {'pos': (30.0, 8.0, 8.5), 'target': (6.0, 4.0, 6.5), 'fov': 33.3}   # looking WEST: gold sky + houses
 # staggered row placed in screen space (head centre px) so no body covers another kid's face
-S06_ROW_XY = (('stu6', (205, 900)), ('milo', (400, 955)), ('stu10', (600, 900)), ('carry1', (800, 955)))
+S06_ROW_XY = (('stu6', (212, 895)), ('milo', (400, 985)), ('stu10', (600, 895)), ('carry1', (790, 985)))
 
 
 def _row_spots():
@@ -212,10 +212,15 @@ def _row_pose(i, st, p, g):
          'blink': blink_at(g - CUT['S06'][0], 2.7 + 0.4 * i, 0.5 + 0.7 * i)}
     side = 'l' if st == 'carry1' else 'r'          # carry1's pickaxe goes to the frame edge, off stu10's face
     if snap < 0.5:
-        q = PT.carry_pose(q, side=side)
+        # pickaxe hanging from one hand: nothing crosses a face
+        q['arm_' + side] = (10.0, 8.0)
+        q['arm_' + ('l' if side == 'r' else 'r')] = (6.0, 6.0)
+        q['prop_' + side] = {'name': 'pickaxe', 'rot': (0, 95, 0), 'offset': (0, -0.15, 0.1)}
         q['lift'] = breathe
     else:
         q = PT.swing_pose(q, 0.0, side=side)
+        q['arm_l'] = (34.0, -26.0)             # grip held low across the body: pick head below the chins
+        q['arm_r'] = (34.0, -26.0)
         q['bend'] = q.get('bend', 0.0) + 2 * snap
         q['leg_l'] = (14 * snap, 10 * snap)
         q['leg_r'] = (-10 * snap, 10 * snap)
@@ -223,7 +228,7 @@ def _row_pose(i, st, p, g):
     # coil to sprint just before the cut to b2
     lean = smooth((g - (_B2A - 0.3)) / 0.3)
     if lean > 0:
-        q['bend'] = q.get('bend', 0.0) + 14 * lean
+        q['bend'] = q.get('bend', 0.0) + 6 * lean
         q['head_pitch'] = q['head_pitch'] - 10 * lean
     return q
 
@@ -442,22 +447,33 @@ def _s06_C(g):
 
 
 # --- b3: "Nothing."  dead-still wide, the four slumped among open empty chests, a spoon tumbles past.
-S06_B3_CAM = {'pos': (32.5, 12.0, 7.2), 'target': (9.0, 4.6, 7.0), 'fov': 42}
+S06_B3_CAM = {'pos': (34.0, 3.6, 7.0), 'target': (10.0, 3.1, 7.0), 'fov': 34}   # low, still, into the gold sky
 
 
-S06_B3_KXY = dict((('stu6', (215, 1170)), ('stu10', (530, 1210)), ('carry1', (850, 1170)), ('milo', (330, 1460))))
-B3_KIDS = {st: ground_at(S06_B3_CAM, *xy) for st, xy in S06_B3_KXY.items()}
-_B3 = {}
+def place_by_face(cam, sx, size):
+    """Ground point for a kid whose head should sit at screen x `sx` with head height `size` px."""
+    P0 = np.array(cam['pos'], float)
+    f = np.array(cam['target'], float) - P0
+    f /= np.linalg.norm(f)
+    r = np.cross(f, (0.0, 1.0, 0.0))
+    r /= np.linalg.norm(r)
+    tv = math.tan(math.radians(cam['fov']) / 2)
+    d = 1.2 * (960.0 / tv) / size
+    p = P0 + f * d + r * (sx / 1080.0 * 2 - 1) * tv * (1080.0 / 1920.0) * d
+    return (float(p[0]), 0.0, float(p[2]))
 
 
-# hand-placed screen spots for the scattered open chests (x, y px at the chest origin) -> ground points
-B3_CHEST_XY = ((110, 960), (380, 950), (690, 955), (960, 970), (60, 1130), (1010, 1110), (370, 1080),
-               (720, 1440), (970, 1450), (70, 1330), (720, 1060), (580, 1360), (1000, 1300))
+# Milo sits in the foreground; the three slump behind him, each in his own patch of frame
+S06_B3_FACE = (('milo', (250, 190)), ('stu10', (530, 123)), ('stu6', (790, 124)), ('carry1', (885, 132)))
+B3_KIDS = {st: place_by_face(S06_B3_CAM, *v) for st, v in S06_B3_FACE}
+
+# hand-placed screen spots for the open empty chests (x, y px at the chest origin) -> ground points
+B3_CHEST_XY = ((130, 1000), (470, 960), (980, 1000), (760, 1120), (110, 1330), (960, 1300), (640, 1450))
 _B3 = {}
 
 
 def _b3_static():
-    """12 open EMPTY chests scattered on the street around the four (one RNG per chest for yaw / lid;
+    """7 open EMPTY chests scattered on the street around the four (one RNG per chest for yaw / lid;
     cached; callers copy the list)."""
     if 'items' not in _B3:
         items = []
@@ -488,8 +504,8 @@ def _b3_kids(g):
                      'arm_r': (38, -6), 'head_pitch': -26, 'sweat': 3, 'leg_l': (8, 6), 'leg_r': (-4, 6)}
     p = B3_KIDS['milo']
     d = A.sit({'pos': p, 'yaw': yaw_to(p, C) - 14, 'face': 'bored', 'sweat': 2}, seat_y=0.0)
-    d['arm_l'] = (-20, 20)
-    d['arm_r'] = (-20, 20)
+    d['arm_l'] = (-28, 8)
+    d['arm_r'] = (-28, 8)
     d['bend'] = -14
     d['head_pitch'] = -8
     d['look'] = (0.0, 0.25)

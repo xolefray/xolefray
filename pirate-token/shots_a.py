@@ -297,8 +297,8 @@ def _b1_cam(g):
     right = np.array((back[2], 0.0, -back[0]))
     if g < c2 - F / 2:
         k = smooth((g - CUT['S01'][0]) / (c2 - CUT['S01'][0]))
-        d = lerp(14.55, 14.1, k)
-        tgt = np.array((40.3, 3.36, 8.0)) + right * 0.8
+        d = lerp(14.3, 13.9, k)
+        tgt = np.array((40.3, 3.30, 8.0)) + right * 0.8
         pos = tgt + back * d
         pos[1] = 1.0
         fov = 40.5 * (1.0 - 0.05 * punch(g - CUE['s01_odds'], settle=0.4) *
@@ -771,7 +771,8 @@ def _s02_b3(g):
         dep = 0.35 * abs(i - 1.5) ** 2 * 0.5              # very shallow arc: outer two slightly further back
         pos = (cc[0] - dep, 0.0, cc[2] - lat)              # camera right = -Z when looking west
         base = {'pos': pos, 'yaw': yaw, 'face': 'bored' if st == MILO else 'deadpan', 'head_pitch': 6,
-                'blink': 0.0 if g < c1 + 0.5 else bump(g - (c1 + 0.55 + 0.07 * i), 0.18)}
+                'blink': 0.0 if g < c1 + 0.5 else bump(g - (c1 + 0.55 + 0.07 * i), 0.18),
+                'arm_l': (30.0, 4.0)}
         pose = PT.swing_pose(base, ph, two_hands=B3_TWO)
         items += _miner_items(st, pose, lamp=0.65 + 0.35 * max(hit, 0.4 * hold))
         tp = PT.swing_tip(st, PT.swing_pose(base, 0.5, two_hands=B3_TWO))
