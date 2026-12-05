@@ -156,7 +156,7 @@ def ground_at(cam, sx, sy, y=0.0):
 
 
 def timer_ov(g):
-    """The gold FINAL sky timer (comedy clock: 02:00 -> 00:03 by s06_b3, then real-ish time to 00:00)."""
+    """The gold FINAL sky timer (comedy clock: 02:00 -> 00:10 by s06_b3 (gold), then red 00:09 -> 00:00 by the deflate)."""
     h = CUE['s06_hour']
     if g < h:
         return None
@@ -167,9 +167,9 @@ def timer_ov(g):
         s = 120.0 - tau * 1.0
     elif g < CUE['s06_b3']:
         u = (tau - 0.4) / (t1 - 0.4)
-        s = 119.6 - (119.6 - 3.0) * u ** 1.25
+        s = 119.6 - (119.6 - 10.0) * u ** 1.25      # stays >= 10 (gold digits) through the whole montage
     else:
-        s = max(0.0, 3.0 * (1.0 - (g - CUE['s06_b3']) / (zero_at - CUE['s06_b3'])))
+        s = max(0.0, 10.0 * (1.0 - (g - CUE['s06_b3']) / (zero_at - CUE['s06_b3'])))   # red from s06_b3
     return {'kind': 'timer', 'xy': (540, 330), 't': tau, 'label': 'FINAL', 'seconds': s}
 
 
@@ -467,8 +467,8 @@ def place_by_face(cam, sx, size):
 S06_B3_FACE = (('milo', (250, 190)), ('stu10', (530, 123)), ('stu6', (790, 124)), ('carry1', (885, 132)))
 B3_KIDS = {st: place_by_face(S06_B3_CAM, *v) for st, v in S06_B3_FACE}
 
-# hand-placed screen spots for the open empty chests (x, y px at the chest origin) -> ground points
-B3_CHEST_XY = ((130, 1000), (470, 960), (980, 1000), (760, 1120), (110, 1330), (960, 1300), (640, 1450))
+# the open empty chests: screen spots (chest base px) on the open road in front of the three -> ground points
+B3_CHEST_XY = ((690, 1200), (470, 1330), (800, 1320), (990, 1300), (620, 1450), (900, 1460), (1040, 1560))
 _B3 = {}
 
 
@@ -480,7 +480,8 @@ def _b3_static():
         for i, xy in enumerate(B3_CHEST_XY):
             u = np.random.default_rng([61, i, 4441]).random(2)
             p = ground_at(S06_B3_CAM, *xy)
-            items += PT.prop('chest_gold', pos=p, rot=(-180 + 360 * u[0], 0, 0), open=0.8 + 0.2 * u[1], empty=True)
+            items += PT.prop('chest_gold', pos=p, rot=(-180 + 360 * u[0], 0, 0), scale=0.62,
+                             open=0.8 + 0.2 * u[1], empty=True)
         _B3['items'] = items
     return _B3['items']
 
@@ -490,14 +491,14 @@ def _b3_kids(g):
     items = []
     poses = {}
     p = B3_KIDS['stu10']
-    poses['stu10'] = {'pos': p, 'yaw': yaw_to(p, C) - 12, 'face': 'eyes_shut', 'head_pitch': 14, 'bend': 10,
+    poses['stu10'] = {'pos': p, 'yaw': yaw_to(p, C) - 12, 'face': 'eyes_shut', 'head_pitch': 4, 'bend': 8,
                      'arm_l': (3, 5), 'arm_r': (5, 8), 'sweat': 1, 'look': (0.0, -0.3),
                      'prop_r': {'name': 'pickaxe', 'rot': (0, 95, 0), 'offset': (0, -0.15, 0.1)}}
     p = B3_KIDS['carry1']
     c = A.sit({'pos': p, 'yaw': yaw_to(p, C) + 15, 'face': 'eyes_shut'}, seat_y=0.0)
     c['arm_l'] = (10, 25)
     c['arm_r'] = (10, 25)
-    c['head_pitch'] = 18
+    c['head_pitch'] = 8
     poses['carry1'] = c
     p = B3_KIDS['stu6']
     poses['stu6'] = {'pos': p, 'yaw': yaw_to(p, C) - 20, 'face': 'dizzy', 'bend': 38, 'arm_l': (38, -6),
@@ -527,7 +528,7 @@ def _spoon(g):
     p = lerp(a, b, k)
     hop = 0.22 * abs(math.sin(tb * 6.5))
     spin = tb * 300.0
-    return PM.prop('spoon', pos=add(p, (0, 0.06 + hop, 0)), rot=(spin, 0, 12 * math.sin(tb * 9)), scale=3.4)
+    return PM.prop('spoon', pos=add(p, (0, 0.06 + hop, 0)), rot=(spin, 0, 12 * math.sin(tb * 9)), scale=2.2)
 
 
 def _s06_b3(g):
@@ -552,11 +553,13 @@ def s06(t, g):
 
 
 # ================================================================== S07 - the squad leaves the party
-MILO7 = (23.6, 0.0, 4.0)
-SQ7 = [(27.8, 0.0, 6.2), (28.8, 0.0, 8.1), (29.8, 0.0, 10.0)]
 DROPS = ('s07_drop1', 's07_drop2', 's07_drop3')
 LEAVES = ('s07_leave1', 's07_leave2', 's07_leave3')
-S07_CAM1 = {'pos': (7.0, 7.6, 4.6), 'target': (28.0, 3.9, 6.5), 'fov': 44}
+S07_CAM1 = {'pos': (8.0, 7.6, 4.0), 'target': (28.0, 3.8, 6.5), 'fov': 38}
+# Milo screen-left; the three in a shallow receding diagonal (~2.4 apart), placed by face position / size so
+# no helmet covers the next face
+MILO7 = place_by_face(S07_CAM1, 165, 205)
+SQ7 = [place_by_face(S07_CAM1, 445, 172), place_by_face(S07_CAM1, 630, 162), place_by_face(S07_CAM1, 808, 155)]
 S07_ALONE = CUE['s07_leave3'] + 0.3      # hard cut: Milo alone, slow deflated push-in
 S07_CAM_A0 = {'pos': add(MILO7, (-13.8, 7.5, -4.0)), 'target': add(MILO7, (2.8, 3.7, 2.6)), 'fov': 37}
 S07_CAM_A1 = {'pos': add(MILO7, (-12.1, 7.0, -3.4)), 'target': add(MILO7, (2.8, 3.8, 2.6)), 'fov': 34}
@@ -564,13 +567,16 @@ SIDE = 'l'                        # teammates carry on the LEFT shoulder: the ar
 
 
 def _sq_yaw(i):
-    return yaw_to(SQ7[i], MILO7) + (28, 32, 36)[i]
+    return yaw_to(SQ7[i], S07_CAM1['pos']) + (14, 16, 18)[i]
+
+
+# landing spots: the open road in front of the three, right of Milo (screen px at frame start)
+PICK_XY = ((560, 1650), (760, 1610), (940, 1570))
 
 
 def _pick_rest(i):
     """Where teammate i's thrown pickaxe lies (pos, rot) on the road: in front of him, toward the camera side."""
-    p = SQ7[i]
-    rest = add(p, ((-0.6, -1.5, -1.6)[i], 0.2, (1.0, -0.3, -0.4)[i]))
+    rest = add(ground_at(S07_CAM1, *PICK_XY[i]), (0.0, 0.2, 0.0))
     return rest, (_sq_yaw(i) + (70, 10, 110)[i], 0.0, 90.0)
 
 
@@ -590,6 +596,17 @@ def _sq_pose(i, g):
     if dt < -0.45:
         q = PT.carry_pose(q, SIDE)
         q['lift'] = 0.03 * math.sin(2 * math.pi * 0.8 * g + i)
+        # opening beat: carry1 and stu10 trade a look across stu6, who slowly shakes his head
+        tl = g - CUT['S07'][0]
+        env = smooth((tl - 0.08) / 0.2) * (1 - smooth((tl - 0.72) / 0.18))
+        if i == 1:
+            q['head_yaw'] = 22 * math.sin(2 * math.pi * 1.25 * max(0.0, tl - 0.12)) * env
+            q['face'] = 'bored'
+            q['head_pitch'] = 3 + 5 * env
+        else:
+            q['head_yaw'] = (-30, 0, 30)[i] * env
+            q['look'] = ((-0.9, 0.0), (0, 0), (0.9, 0.0))[i] if env > 0.3 else (0.0, 0.0)
+            q['face'] = 'raised_brow' if env > 0.3 else 'deadpan'
         return q
     if dt < -0.15:
         # wind: heave the pickaxe up off the shoulder
@@ -600,25 +617,20 @@ def _sq_pose(i, g):
         q['bend'] = -6 * k
         q['head_pitch'] = 3 - 8 * k
         return q
-    # released: the arm flings down and out, then arms crossed (1, 3) / shrug (2)
+    # released: the arm flings down and out, then arms crossed
     k = ease_out((dt + 0.15) / 0.15)
     q['face'] = faces[i]
     q[arm] = lerp(_WIND, _FLING, k)
-    q['bend'] = lerp(-6.0, 10.0, k)
-    q['head_pitch'] = lerp(-5.0, 8.0, k)
+    q['bend'] = lerp(-6.0, 5.0, k)
+    q['head_pitch'] = lerp(-5.0, 1.0, k)
     if dt > 0.22:
         u = overshoot(clamp((dt - 0.22) / 0.18), 0.15)
+        ac = {'arm_l': (3.0, 2.0), 'arm_r': (3.0, 2.0)}   # arms drop slack (crossed arms poked into the next face)
+        for key in ('arm_l', 'arm_r'):
+            q[key] = lerp(q.get(key, (0.0, 0.0)), ac[key], u)
+        q['head_pitch'] = lerp(q['head_pitch'], -4.0, u)
         if i == 1:
-            sh = A.shrug(dict(q), 1.0)
-            for key in ('arm_l', 'arm_r'):
-                q[key] = lerp(q.get(key, (0.0, 0.0)), sh[key], u)
-            q['head_pitch'] = lerp(q['head_pitch'], 0.0, u)
             q['roll'] = 4 * u
-        else:
-            ac = A.arms_crossed({})
-            for key in ('arm_l', 'arm_r'):
-                q[key] = lerp(q.get(key, (0.0, 0.0)), ac[key], u)
-            q['head_pitch'] = lerp(q['head_pitch'], -4.0, u)
         q['bend'] = lerp(q['bend'], 0.0, u)
         q['head_yaw'] = (-18, 0, 18)[i] * u
     return q
@@ -649,8 +661,9 @@ def _thrown_pick(i, g):
         p0 = tuple(float(v) for v in M0[:3, 3])
         r0 = P.euler_of(M0)
         u = (dt + 0.15) / 0.15
-        p = lerp(p0, rest, u * u)
-        p = add(p, (0, 0.5 * math.sin(math.pi * u), 0))
+        # a real arc out over the open road (quadratic Bezier: up, toward camera and screen-right)
+        c = add(lerp(p0, rest, 0.5), (-1.0, 3.2, 1.8))
+        p = add(add(scl(p0, (1 - u) ** 2), scl(c, 2 * u * (1 - u))), scl(rest, u * u))
         dy = ((rrot[0] - r0[0] + 180) % 360) - 180
         rot = (r0[0] + dy * u, lerp(r0[1], rrot[1], u), lerp(r0[2], rrot[2], u))
         return PT.prop('pickaxe', pos=p, rot=rot)
@@ -696,11 +709,22 @@ def _helmet_items(i, g):
 
 def _milo7(g):
     l1, l3 = CUE['s07_leave1'], CUE['s07_leave3']
-    yaw = yaw_to(MILO7, S07_CAM1['pos']) + 36
-    q = {'pos': MILO7, 'yaw': yaw, 'face': 'hopeful', 'head_yaw': 14, 'look': (0.8, 0.1),
+    yaw = yaw_to(MILO7, S07_CAM1['pos']) + 14
+    q = {'pos': MILO7, 'yaw': yaw, 'face': 'hopeful', 'head_yaw': 8, 'look': (0.8, 0.1),
          'blink': blink_at(g, 2.9, 0.4), 'lift': 0.025 * math.sin(2 * math.pi * 0.7 * g),
          'arm_r': (10.0, 8.0), 'arm_l': (6.0, 6.0),
          'prop_r': {'name': 'pickaxe', 'rot': (0, 95, 0), 'offset': (0, -0.15, 0.1)}}
+    # opening beat: Milo hoists his pickaxe overhead with a hopeful grin, then lowers it again
+    tl = g - CUT['S07'][0]
+    up = overshoot(clamp((tl - 0.06) / 0.28), 0.15) * (1 - smooth((tl - 0.78) / 0.32))
+    if up > 0:
+        if up > 0.25:                       # eager two-handed 'ready!' grip held up in front of his chest
+            q = PT.swing_pose(q, 0.0, side='r')
+            q['arm_l'] = (34.0 + 20 * up, -26.0)
+            q['arm_r'] = (34.0 + 20 * up, -26.0)
+        q['face'] = 'smile_big' if up > 0.4 else 'hopeful'
+        q['lift'] += 0.08 * up
+        q['head_pitch'] = -6 * up
     for c in DROPS:
         d = g - CUE[c]
         if 0 <= d < 0.3:
@@ -714,7 +738,7 @@ def _milo7(g):
     if g >= l1:
         k = smooth((g - l1) / 0.7)
         q['look'] = lerp((0.8, 0.0), (1.0, -0.1), k)
-        q['head_yaw'] = 14 + 8 * k
+        q['head_yaw'] = 8 + 8 * k
     if g >= S07_ALONE:
         # deflated: the pickaxe slides off his shoulder and hangs from one hand
         q['yaw'] = yaw_to(MILO7, S07_CAM_A1['pos']) + 26
@@ -723,7 +747,7 @@ def _milo7(g):
     if g >= l3 + 0.3:
         u = smooth((g - (l3 + 0.3)) / 0.4)
         q['face'] = 'bored' if u > 0.5 else 'stunned'
-        q['head_yaw'] = lerp(22.0, -6.0, u)
+        q['head_yaw'] = lerp(16.0, -6.0, u)
         q['look'] = lerp((1.0, -0.1), (0.0, -0.25), u)
         q['head_pitch'] = -3 * u
         q['bend'] = 3 * u
@@ -737,7 +761,7 @@ def _s07_cam(g, mq):
     if g < S07_ALONE:
         cam = dict(S07_CAM1)
         k = smooth(t / 3.4)
-        cam['pos'] = lerp(S07_CAM1['pos'], add(S07_CAM1['pos'], (3.0, -0.3, 0.25)), k)
+        cam['pos'] = lerp(S07_CAM1['pos'], add(S07_CAM1['pos'], (1.0, -0.12, 0.08)), k)
         for c in DROPS:                      # tiny jolt on each clatter
             cam = shake(cam, g - CUE[c], amp=0.05, dur=0.15)
         return cam
