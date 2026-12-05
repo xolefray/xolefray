@@ -47,9 +47,9 @@ if names:
         else:
             off = 0.15
         g = min(timing.CUE[n] + off, timing.END - 0.04) if n in timing.CUE else float(n)
-        fp = os.path.join(out_dir, 'cue_%s.jpg' % n)
+        fp = os.path.join(out_dir, 'cue_%02d_%s.jpg' % (len(tiles), n))        # unique name: a cue may be sampled twice
         run(['ffmpeg', '-v', 'error', '-y', '-ss', '%.3f' % g, '-i', path, '-frames:v', '1', '-vf', 'scale=270:480', fp])
-        tiles.append((n, g, Image.open(fp)))
+        tiles.append((n, g, Image.open(fp).copy()))
     cols = 10; rows = (len(tiles) + cols - 1) // cols
     sheet = Image.new('RGB', (cols * 270, rows * 500), (20, 20, 20))
     from PIL import ImageDraw
