@@ -468,8 +468,8 @@ from engine import mat_trs
 
 MILO_SHOP = (0.35, 0.0, -299.7)                # moved a little screen-left of SHOP['milo'], next to Kevin's plinth
 MILO_SHOP_YAW = -6.0
-PLINTH = (-1.6, 0.0, -298.3)                  # Kevin's trophy plinth (dressing added here: the shop's own pedestal
-PLINTH_H = 3.6                                # carries a glass case, too small for a 3.3-long turtle)
+PLINTH = (-1.4, 0.0, -298.3)                  # Kevin's trophy plinth (dressing added here: the shop's own pedestal
+PLINTH_H = 3.85                                # carries a glass case, too small for a 3.3-long turtle)
 KEV_SHOP_YAW = 14.0
 B2_10 = CUE['s10_b2'] - 2 * F
 B3_10 = CUE['s10_b3'] - 2 * F
@@ -525,7 +525,7 @@ def shop_items(g, mp, kp, wob, with_kevin=True):
 
 
 CAM10_TIGHT = {'pos': (-0.1, 5.35, -290.6), 'target': (0.25, 5.25, -299.7), 'fov': 38}
-CAM10_WIDE = {'pos': (-0.3, 5.4, -284.2), 'target': (-0.2, 4.5, -299.7), 'fov': 60}
+CAM10_WIDE = {'pos': (0.0, 5.0, -285.9), 'target': (0.0, 4.88, -299.4), 'fov': 50}
 ZOOM_AT = CUE['s10_b1'] + 0.32                 # "Now I own" -> snap out on "own"
 
 
@@ -533,7 +533,8 @@ def _s10_b1(g):
     k = snap(g - ZOOM_AT, 8 * F, 0.06, 0.35)
     cam = cam_lerp(CAM10_TIGHT, CAM10_WIDE, k)
     cam['pos'] = add(cam['pos'], (0, 0, -0.25 * smooth((g - S10_A) / 0.4)))         # tiny push before the snap
-    cam['fov'] -= 5.0 * smooth((g - ZOOM_AT - 0.4) / (B2_10 - ZOOM_AT - 0.4))       # slow drift back in on the wide
+    dr = 0.25 * smooth((g - ZOOM_AT - 0.4) / (B2_10 - ZOOM_AT - 0.4))                 # slow lateral drift on the wide
+    cam['pos'] = add(cam['pos'], (dr, 0, 0)); cam['target'] = add(cam['target'], (dr, 0, 0))
     mp = milo_shop(g, 'smug')
     tb = g - CUE['s10_b1']
     mp['lift'] = 0.12 * math.sin(math.pi * clamp(tb / 0.25)) if tb > 0 else 0.0     # little victory hop
@@ -547,8 +548,8 @@ def _s10_b1(g):
     return fr
 
 
-CAM10_KEV = {'pos': (-0.75, 6.15, -292.0), 'target': (-1.5, 5.0, -298.2), 'fov': 50}
-CAM10_KEVE = {'pos': (-0.8, 6.2, -292.7), 'target': (-1.5, 5.05, -298.2), 'fov': 49}
+CAM10_KEV = {'pos': (-0.65, 6.4, -292.0), 'target': (-1.4, 4.85, -298.2), 'fov': 50}
+CAM10_KEVE = {'pos': (-0.7, 6.45, -292.7), 'target': (-1.4, 4.9, -298.2), 'fov': 49}
 
 
 def _s10_b2(g):
@@ -572,8 +573,8 @@ def _s10_b2(g):
     return fr
 
 
-CAM10_COVER = {'pos': (-0.4, 5.7, -285.5), 'target': (-0.4, 5.25, -299.4), 'fov': 42}
-CAM10_COVER0 = {'pos': (-0.4, 5.72, -285.1), 'target': (-0.4, 5.27, -299.4), 'fov': 42.6}
+CAM10_COVER = {'pos': (-0.03, 5.12, -285.5), 'target': (-0.03, 5.27, -299.4), 'fov': 43.6}
+CAM10_COVER0 = {'pos': (-0.03, 5.14, -285.1), 'target': (-0.03, 5.29, -299.4), 'fov': 44.2}
 PHONE_UP = B3_10 + 0.05
 CHEW_STOP = FRZ - 0.5
 
@@ -587,7 +588,7 @@ def _s10_b3(g):
     mp = milo_shop(gs, face)
     # phone snaps up at the top of the beat, screen toward the lens (placed in world space behind the fist)
     k = snap(gs - PHONE_UP, 4 * F, 0.1, 0.3)
-    mp['arm_r'] = lerp((-8, 28), (100, -14), k)
+    mp['arm_r'] = lerp((-8, 28), (118, -10), k)
     jit = 0.0
     if 0 <= tb < 0.35:
         jit = (1 - tb / 0.35) * math.sin(2 * math.pi * 17 * tb)
@@ -604,7 +605,7 @@ def _s10_b3(g):
     items = shop_items(gs, mp, kp, wob)
     if k > 0.3:
         f = A.hand_matrix('milo', mp, 'r')[:3, 3]
-        ph = add(f, (-0.1 + 0.06 * jit, 0.8 + 0.04 * jit, -0.5))
+        ph = add(f, (-0.12 + 0.06 * jit, 0.62 + 0.04 * jit, -0.45))
         items += P.prop('phone', m=mat_trs(ph, (-12 + 6 * jit, -4, 6 + 9 * jit)), screen='msg', scale=1.3)
     ov = []
     if tb >= 0:

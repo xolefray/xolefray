@@ -298,19 +298,20 @@ def _b1_cam(g):
     if g < c2 - F / 2:
         k = smooth((g - CUT['S01'][0]) / (c2 - CUT['S01'][0]))
         d = lerp(14.55, 14.1, k)
-        tgt = np.array((40.3, 3.22, 8.0)) + right * 0.8
+        tgt = np.array((40.3, 3.36, 8.0)) + right * 0.8
         pos = tgt + back * d
         pos[1] = 1.0
-        fov = 40.5 * (1.0 - 0.07 * punch(g - CUE['s01_odds'], settle=0.4) *
+        fov = 40.5 * (1.0 - 0.05 * punch(g - CUE['s01_odds'], settle=0.4) *
                       (1 - smooth((g - CUE['s01_odds'] - 0.5) / 0.6)))
         return cam_of(pos, tgt, fov), 'A', (372, 322, 268.0)
     k = smooth((g - c2) / (CUE['s01_b2'] - c2))
-    d = lerp(10.0, 9.2, k)
-    base = np.array(lerp(C_POS_B1, G_POS, 0.4))
-    base[1] = 3.05
-    pos = base + back * d
-    pos[1] = 0.6
-    return cam_of(pos, base, 46.0), 'B', (400, 325, 305.0)
+    d = lerp(9.2, 8.5, k)
+    backB = np.array(fwd_of(95.0))                     # low 3/4 from his right: chest centred, face clear of the pick
+    base = np.array(lerp(C_POS_B1, G_POS, 0.1)) + np.array((-backB[2], 0.0, backB[0])) * -0.35
+    base[1] = 2.95
+    pos = base + backB * d
+    pos[1] = 0.5
+    return cam_of(pos, base, 48.0), 'B', (420, 322, 310.0)
 
 
 def _s01_b1(g):
@@ -334,8 +335,9 @@ def _s01_b1(g):
     items += _sparks(g, hits, tip)
     # the advert token: pinned in the sky strip above the chest (placed from the unshaken camera every frame so
     # the push-in and the zoom punch never drag it into the caption band or the top margin)
-    tk_pos = unproject(cam0, tx, ty, 20.0)
-    tk_s = tpx / (1.6 * px_per_unit(cam0, 20.0))
+    TD = 12.0 if setup == 'A' else 9.0                 # in front of the storm wall (behind it the token washes out)
+    tk_pos = unproject(cam0, tx, ty, TD)
+    tk_s = tpx / (1.6 * px_per_unit(cam0, TD))
     tk, tkp = _token_items(g, tk_pos, tk_s, yaw_to(tk_pos, cam['pos']))
     items += tk
     items.append(P.glow(add(tkp, (-0.6, 0, 0)), 3.4 * tpx / 268.0, (255, 200, 90), 0.55))
@@ -602,8 +604,9 @@ def basis(view_yaw):
     return f, r
 
 
-# Camera views for S02 b1/b3: looking east down the street (cameras stay on the road), the purple wall far away.
-VIEW = 100.0                    # yaw of the view direction: looking east down the street, 10 deg toward -Z
+# Camera views for S02: looking WEST along the street (sunny town, blue sky; the storm is behind the camera), turned
+# 10 deg toward the -Z hero row.  The miners walk east (+X), toward the camera.
+VIEW = -100.0
 # formation as (lateral along camera right, depth along camera forward): an echelon square to the camera so all four
 # read at the same size; shallow V (Milo slightly nearer).
 FORM = {'stu6': (-3.05, 0.5), 'milo': (-1.0, -0.6), 'carry1': (1.0, -0.2), 'stu10': (3.05, 0.6)}
@@ -627,7 +630,7 @@ def _form_pos(st, center, view=VIEW):
     return (center[0] + r[0] * lat + f[0] * dep, 0.0, center[2] + r[2] * lat + f[2] * dep)
 
 
-def _walker(st, g, pos, yaw=-90.0, i=0):
+def _walker(st, g, pos, yaw=90.0, i=0):
     pose = {'pos': pos, 'yaw': yaw, 'face': 'bored' if st == MILO else 'deadpan', 'head_pitch': 5.0,
             'blink': _slow_blink(g) if st == MILO else blink_at(g, 2.7, i * 0.83)}
     pose = A.walk(pose, g, speed=0.9, amp=0.75)                 # all four in step
@@ -635,7 +638,7 @@ def _walker(st, g, pos, yaw=-90.0, i=0):
 
 
 def _street_center(g):
-    return (-6.0 - WALK_V * (g - CUT['S02'][0]), 0.0, STREET_Z)
+    return (-14.0 + WALK_V * (g - CUT['S02'][0]), 0.0, STREET_Z)
 
 
 def _day_items(g, cam):
@@ -681,93 +684,98 @@ RIVAL = 'stu3'
 
 
 def _s02_b2(g):
-    """3/4 front tracking from the near lane: the four trudge in single file along the far lane straight past the
-    rival kid on the far sidewalk (fists up, yelling); nobody looks; he droops."""
+    """3/4 front tracking from the near lane: the four trudge east in single file along the far lane straight past
+    the rival kid on the far sidewalk (fists up, yelling); nobody looks; he droops."""
     t2 = CUE['s02_b2']
     u = g - t2
-    RX = -22.0                                        # rival's x
-    lead_x = RX + 1.8 - WALK_V * u
-    file_ = [('milo', 0.0), ('carry1', 2.7), ('stu6', 5.4), ('stu10', 8.1)]
-    rv_pos = (RX - 0.6, 0.0, 0.0)
+    RX = -2.0                                         # rival's x
+    lead_x = RX - 0.6 + WALK_V * u
+    file_ = [('milo', 0.0), ('carry1', -2.6), ('stu6', -5.2), ('stu10', -7.8)]
+    rv_pos = (RX, 0.0, 0.2)
     droop = smooth((u - 0.8) / 0.25)
-    cx = RX - 7.0 - 0.3 * u
-    cam = cam_of((cx - 5.2, 6.6, 16.0), (cx + 8.3, 3.2, 2.4), 50.0)
+    cx = RX + 0.3 * u
+    cam = cam_of((cx + 6.5, 6.2, 16.5), (cx - 4.6, 2.9, 2.6), 50.0)
     P.set_camera(cam)
     items = _day_items(g, cam)
     faces = {}
     for i, (st, back) in enumerate(file_):
-        pose = _walker(st, g, (lead_x + back, 0.0, 4.4), yaw=-90.0, i=i)
+        pose = _walker(st, g, (lead_x + back, 0.0, 4.6), yaw=90.0, i=i)
         items += _miner_items(st, pose)
         faces[st] = face_px(cam, st, pose)
-    ry = lerp(35.0, 0.0, smooth(u / 1.1))            # turns to follow them as they pass
+    ry = lerp(-20.0, 30.0, smooth(u / 1.1))           # turns to follow them as they pass
     rp = {'pos': rv_pos, 'yaw': ry, 'face': 'yell' if droop < 0.5 else 'bored',
           'mouth': (0.45 + 0.5 * abs(math.sin(g * 13))) if droop < 0.5 else 0.15,
-          'arm_l': lerp((95 + 12 * math.sin(g * 15), 30), (4, 6), droop),
-          'arm_r': lerp((150 + 18 * math.sin(g * 15 + 1.5), 25), (4, 6), droop),
+          'arm_l': lerp((150 + 18 * math.sin(g * 15 + 1.5), 25), (4, 6), droop),
+          'arm_r': lerp((95 + 12 * math.sin(g * 15), 30), (4, 6), droop),
           'leg_l': (12 * (1 - droop), 6), 'leg_r': (-8 * (1 - droop), 6),
           'bend': lerp(-4.0, 20.0, droop), 'head_pitch': lerp(-6.0, 24.0, droop),
           'blink': 0.6 * droop, 'head_yaw': 0.0,
           'lift': 0.15 * abs(math.sin(g * 8)) * (1 - droop)}
     items += A.avatar_items(RIVAL, rp)
-    fr = {'cam': cam, 'items': items, **look('day', center=(lead_x + 3, 0, 4), radius=24), 'overlay': []}
+    fr = {'cam': cam, 'items': items, **look('day', center=(lead_x - 3, 0, 4), radius=24), 'overlay': []}
     return dbg(fr, faces=faces, rival=face_px(cam, RIVAL, rp), n=len(items))
 
 
 def _b3_phase(g):
-    """synchronised swing: wind-up from the b3 cut, impact on s02_clink, quick second tap on sfx_s02_clink2."""
+    """synchronised swing: picks already raised at the cut (slow creep to the top), fast down-swing to the impact
+    on s02_clink, small rebound and second tap on sfx_s02_clink2, then hold the hit pose."""
     c1, c2 = CUE['s02_clink'], CUE['sfx_s02_clink2']
     t3 = CUE['s02_b3']
     if g < c1 - 0.12:
         k = (g - t3) / (c1 - 0.12 - t3)
-        return lerp(0.24, 0.4, ease_out(k))
+        return lerp(0.34, 0.4, ease_out(k))
     if g < c1:
         return 0.4 + 0.1 * ((g - (c1 - 0.12)) / 0.12) ** 1.6
     if g < c2:
-        return 0.5 + 0.09 * math.sin(math.pi * (g - c1) / (c2 - c1))
-    return 0.5 + 0.03 * bump(g - c2, 0.12)              # then hold the impact pose to the cut
+        return 0.5 + 0.06 * math.sin(math.pi * (g - c1) / (c2 - c1))
+    return 0.5 + 0.02 * bump(g - c2, 0.12)
 
 
-B3_VIEW = 102.0
+B3_SPACE = 2.75                                     # side-by-side spacing (9:16 at 25 units is only ~10 wide)
+B3_ORDER = ('stu6', 'milo', 'carry1', 'stu10')
 
 
 def _s02_b3(g):
     c1, c2 = CUE['s02_clink'], CUE['sfx_s02_clink2']
     ph = _b3_phase(g)
-    cc = (-18.0, 0.0, STREET_Z)
-    f, r = basis(B3_VIEW)
+    cc = (-6.0, 0.0, STREET_Z)
+    yaw = 90.0                                         # straight at the camera (camera east of them, looking west)
     k = smooth((g - CUE['s02_b3']) / (CUT['S02'][1] - CUE['s02_b3']))
-    dist = 22.0 - 0.6 * k
-    tgt = (cc[0] - r[0] * 0.55, 3.45, cc[2] - r[2] * 0.55)
-    cam = cam_of((tgt[0] - f[0] * dist, 2.6, tgt[2] - f[2] * dist), tgt, 40.0)
+    dist = 25.0 - 0.8 * k
+    tgt = (cc[0], 3.55, cc[2])
+    cam = cam_of((cc[0] + dist, 1.6, cc[2]), tgt, 40.0)
     hit = max(bump(g - c1, 0.3), 0.8 * bump(g - c2, 0.28))
+    hold = 1.0 if g >= c1 else 0.0
     cam = shake(cam, g - c1, amp=0.10, dur=0.2)
     cam = shake(cam, g - c2, amp=0.07, dur=0.18, seed=1.0)
     P.set_camera(cam)
     items = _day_items(g, cam)
     faces = {}
-    yaw = -118.0                                       # 3/4 to the camera so the swing arcs read and faces stay clear
-    for i, st in enumerate(FOUR):
-        pos = _form_pos(st, cc, B3_VIEW)
-        base = {'pos': pos, 'yaw': yaw, 'face': 'bored' if st == MILO else 'deadpan', 'head_pitch': 4,
-                'blink': 0.0}
+    for i, st in enumerate(B3_ORDER):
+        lat = (i - 1.5) * B3_SPACE
+        dep = 0.35 * abs(i - 1.5) ** 2 * 0.5              # very shallow arc: outer two slightly further back
+        pos = (cc[0] - dep, 0.0, cc[2] - lat)              # camera right = -Z when looking west
+        base = {'pos': pos, 'yaw': yaw, 'face': 'bored' if st == MILO else 'deadpan', 'head_pitch': 6,
+                'blink': 0.0 if g < c1 + 0.5 else bump(g - (c1 + 0.55 + 0.07 * i), 0.18)}
         pose = PT.swing_pose(base, ph)
-        items += _miner_items(st, pose, lamp=0.65 + 0.35 * hit)
+        items += _miner_items(st, pose, lamp=0.65 + 0.35 * max(hit, 0.4 * hold))
         tp = PT.swing_tip(st, PT.swing_pose(base, 0.5))
         chest = add((tp[0], 0.0, tp[2]), scl(fwd_of(yaw), 0.25))
         hop = 0.0
         for c in (c1, c2):
             if 0 <= g - c < 0.3:
                 hop = max(hop, 0.16 * bump(g - c - 0.02, 0.22))
-        items += PT.prop('chest_gold', pos=add(chest, (0, hop, 0)), rot=(yaw + 25.0, 0, 0), glow=1.0, t=g + i * 0.3)
+        items += PT.prop('chest_gold', pos=add(chest, (0, hop, 0)), rot=(yaw + 180.0, 0, 0), glow=1.0, t=g + i * 0.3)
         for c in (c1, c2):
             if 0 <= g - c < 0.9:
                 items += P.burst(tp, g - c, n=14, color=(255, 220, 110), speed=4.5, gravity=6.0)
                 if g - c < 0.1:
                     items.append(P.glow(tp, 1.4 * (1 - (g - c) / 0.1) + 0.3, (255, 240, 180), 1.0))
-        if hit > 0.05:
+        fl = max(hit, 0.35 * hold)
+        if fl > 0.05:
             hcp = A.head_center(st, pose)
-            items.append(P.glow(add(add(hcp, scl(fwd_of(yaw), 0.75)), (0, 0.55, 0)), 1.3 * hit, (255, 246, 200),
-                                0.85 * hit))
+            items.append(P.glow(add(add(hcp, scl(fwd_of(yaw), 0.75)), (0, 0.55, 0)), 1.3 * fl, (255, 246, 200),
+                                0.85 * fl))
         faces[st] = face_px(cam, st, pose)
     fr = {'cam': cam, 'items': items, **look('day', center=cc, radius=22), 'overlay': []}
     return dbg(fr, faces=faces, n=len(items), phase=round(ph, 3))
