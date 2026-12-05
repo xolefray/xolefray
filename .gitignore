@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+stops-at-99/audio/*.wav
+stops-at-99/audio/work/
+stops-at-99/out/seg/
+stops-at-99/tests/**/*.png
+stops-at-99/tests/**/*.jpg
