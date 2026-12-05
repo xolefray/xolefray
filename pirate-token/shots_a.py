@@ -684,25 +684,30 @@ RIVAL = 'stu3'
 
 
 def _s02_b2(g):
-    """3/4 front tracking from the near lane: the four trudge east in single file along the far lane straight past
-    the rival kid on the far sidewalk (fists up, yelling); nobody looks; he droops."""
+    """wider frontal 3/4 (same westward look as b1, sunny town behind): the four keep trudging toward camera past
+    the rival kid at the screen-left kerb (fists up, yelling at them); nobody looks; he droops."""
     t2 = CUE['s02_b2']
     u = g - t2
-    RX = -2.0                                         # rival's x
-    lead_x = RX - 2.4 + WALK_V * u
-    file_ = [('milo', 0.0), ('carry1', -2.6), ('stu6', -5.2), ('stu10', -7.8)]
-    rv_pos = (RX, 0.0, 3.0)
+    f, r = basis(VIEW)
+    c = _street_center(g)
+    c0 = _street_center(t2)
+    cc = add(add(c, scl(r, -1.0)), scl(f, 0.6))                    # formation centre, as in the reveal
+    rv_pos = add(add(c0, scl(f, -B2_RIVAL[0])), scl(r, B2_RIVAL[1]))
     droop = smooth((u - 0.8) / 0.25)
-    cx = RX + 0.3 * u
-    cam = cam_of((cx + 7.0, 6.0, -1.2), (cx - 4.0, 2.9, 9.0), 50.0)
+    k = smooth(u / (CUE['s02_b3'] - t2))
+    tgt0 = add(add(c0, scl(f, -1.6)), scl(r, B2_SHIFT))
+    tgt = (tgt0[0] + 0.45 * WALK_V * u * 1.0, 3.7, tgt0[2])
+    dist = lerp(B2_DIST, B2_DIST - 0.8, k)
+    cam = cam_of((tgt[0] - f[0] * dist, 3.3, tgt[2] - f[2] * dist), tgt, B2_FOV)
     P.set_camera(cam)
     items = _day_items(g, cam)
     faces = {}
-    for i, (st, back) in enumerate(file_):
-        pose = _walker(st, g, (lead_x + back, 0.0, 8.0), yaw=90.0, i=i)
+    for i, st in enumerate(FOUR):
+        pose = _walker(st, g, _form_pos(st, cc), i=i)
         items += _miner_items(st, pose)
         faces[st] = face_px(cam, st, pose)
-    ry = lerp(-60.0, -20.0, smooth(u / 1.1))          # turns to follow them as they pass
+    at, ac = yaw_to(rv_pos, cc), yaw_to(rv_pos, cam['pos'])
+    ry = lerp(at, ac, lerp(0.55, 0.4, smooth(u / 1.1)))              # 3/4 to camera, yelling at them as they pass
     rp = {'pos': rv_pos, 'yaw': ry, 'face': 'yell' if droop < 0.5 else 'bored',
           'mouth': (0.45 + 0.5 * abs(math.sin(g * 13))) if droop < 0.5 else 0.15,
           'arm_l': lerp((150 + 18 * math.sin(g * 15 + 1.5), 25), (4, 6), droop),
@@ -712,8 +717,14 @@ def _s02_b2(g):
           'blink': 0.6 * droop, 'head_yaw': 0.0,
           'lift': 0.15 * abs(math.sin(g * 8)) * (1 - droop)}
     items += A.avatar_items(RIVAL, rp)
-    fr = {'cam': cam, 'items': items, **look('day', center=(lead_x - 3, 0, 4), radius=24), 'overlay': []}
+    fr = {'cam': cam, 'items': items, **look('day', center=cc, radius=24), 'overlay': []}
     return dbg(fr, faces=faces, rival=face_px(cam, RIVAL, rp), n=len(items))
+
+
+B2_RIVAL = (-1.0, -5.5)        # (toward camera, along screen-right) from the street centre at the cut
+B2_DIST = 23.0
+B2_FOV = 40.0
+B2_SHIFT = -1.6
 
 
 def _b3_phase(g):
@@ -731,7 +742,10 @@ def _b3_phase(g):
     return 0.5 + 0.02 * bump(g - c2, 0.12)
 
 
-B3_SPACE = 2.5                                     # side-by-side spacing (9:16 at 25 units is only ~10 wide)
+B3_SPACE = 1.95                                   # side by side: 9:16 at ~27 units is only ~11 wide
+B3_DIST = 27.5
+B3_TY = 4.1
+B3_LAT = 0.3
 B3_ORDER = ('stu6', 'milo', 'carry1', 'stu10')
 
 
@@ -741,9 +755,9 @@ def _s02_b3(g):
     cc = (-6.0, 0.0, STREET_Z)
     yaw = 90.0                                         # straight at the camera (camera east of them, looking west)
     k = smooth((g - CUE['s02_b3']) / (CUT['S02'][1] - CUE['s02_b3']))
-    dist = 25.0 - 0.8 * k
-    tgt = (cc[0], 3.55, cc[2] - 0.3)
-    cam = cam_of((cc[0] + dist, 1.6, cc[2] - 0.3), tgt, 40.0)
+    dist = B3_DIST - 0.8 * k
+    tgt = (cc[0], B3_TY, cc[2] - B3_LAT)
+    cam = cam_of((cc[0] + dist, 1.6, cc[2] - B3_LAT), tgt, 40.0)
     hit = max(bump(g - c1, 0.3), 0.8 * bump(g - c2, 0.28))
     hold = 1.0 if g >= c1 else 0.0
     cam = shake(cam, g - c1, amp=0.10, dur=0.2)

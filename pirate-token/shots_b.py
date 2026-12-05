@@ -584,10 +584,10 @@ PILE_C = world.PILE_C
 PILE_R = 6.0
 _TOP = PT.pile_top(seed=3, center=PILE_C, radius=PILE_R)
 M_POS, M_YAW = _TOP['milo']
-SEAT = (PILE_C[0] - 1.9, 3.7, PILE_C[2] + 3.9)          # Kevin's chest on the front slope of the pile
+SEAT = (PILE_C[0] - 4.0, 2.9, PILE_C[2] + 3.6)          # Kevin's chest on the front slope of the pile
 SEAT_S = 1.15
 K_POS = (SEAT[0], SEAT[1] + 1.42 * SEAT_S - 0.05, SEAT[2])
-K_YAW = -20.0
+K_YAW = -30.0
 
 
 def _pile_items():
@@ -627,7 +627,7 @@ def _s05_b1(g):
         mp['roll'] = 2.5 * math.sin(g * 2.2 + 1.0)
     hc = A.head_center('milo', mp)
     c0 = {'pos': add(hc, (0.15, 0.25, 6.4)), 'target': add(hc, (0, 0.25, 0)), 'fov': 40}
-    c1 = {'pos': (PILE_C[0] + 0.3, 9.0, PILE_C[2] + 23.0), 'target': (PILE_C[0] + 0.4, 7.4, PILE_C[2]), 'fov': 44}
+    c1 = {'pos': (PILE_C[0] + 0.7, 10.0, PILE_C[2] + 17.0), 'target': (PILE_C[0] + 0.8, 7.5, PILE_C[2]), 'fov': 38}
     u = smooth(tb / 4.0) * 0.85 + 0.15 * clamp(tb / 4.0)
     cam = lerp_cam(c0, c1, u)
     items = A.avatar_items('milo', mp) + _loot() + _seat() + C.turtle_items(_kevin_pose(g))
@@ -639,6 +639,29 @@ def _s05_b1(g):
     cam = shake(cam, g - CUE['s05_zero'], amp=0.06, dur=0.2, freq=20)
     return frame_out(cam, items, PILE_C, radius=26, overlay=ov, pile=True,
                      dbg={'style': 'milo', 'pose': mp, 'cam': cam})
+
+
+def _rock_bits(mouth, t, yaw, n=10, seed=77):
+    """Chunky grey rock crumbs spraying out and down from Kevin's mouth (one RNG per bit, unconditional draws,
+    ballistic arcs, gone by ~0.5 s).  Launched sideways / forward and DOWN so they never cross his eyes."""
+    out = []
+    if t < 0 or t > 0.55:
+        return out
+    cy, sy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    for i in range(n):
+        r = np.random.default_rng((seed, i))
+        side, fwd, up, sz, shade, spin, rx, ry = r.random(8)
+        lx = (side - 0.5) * 5.0                      # sideways speed (Kevin's local x)
+        lz = 0.8 + 1.6 * fwd                         # forward (out of the mouth)
+        vy = 0.2 + 1.0 * up
+        p = (mouth[0] + (lx * cy + lz * sy) * t, mouth[1] - 0.05 + vy * t - 0.5 * 11.0 * t * t,
+             mouth[2] + (-lx * sy + lz * cy) * t)
+        s = 0.09 + 0.09 * sz
+        col = (128, 128, 136) if shade < 0.5 else (92, 92, 100)
+        M = mat_trs(p, (360 * rx + 900 * spin * t, 360 * ry + 700 * t, 0))
+        out.append({'kind': 'box', 'size': (s, s * 0.8, s * 0.9), 'm': M, 'color': col, 'bevel': False,
+                    'cast': False})
+    return out
 
 
 def _s05_b2(g):
@@ -663,10 +686,10 @@ def _s05_b2(g):
             kp['squash'] = 1 - 0.06 * math.exp(-tc * 8) * math.cos(tc * 30)
             kp['rock'] = 'gravel'
             m = C.turtle_mouth(kp)
-            fx += P.burst(add(m, (0, 0, 0.15)), tc, n=10, color=(140, 140, 150), speed=2.4, gravity=7.0)
+            fx += _rock_bits(m, tc, kp['yaw'])
             fx += P.puff(add(m, (0.55, -0.1, 0.1)), 0.45, tc + 0.2, color=(205, 205, 210))
     kh = C.turtle_head(kp)
-    cam = {'pos': add(kh, (-2.0, 0.35, 5.6)), 'target': add(kh, (0.2, 0.85, 0)), 'fov': 56}
+    cam = {'pos': add(kh, (-3.0, 0.35, 5.0)), 'target': add(kh, (0.6, 0.9, 0)), 'fov': 56}
     cam['pos'] = lerp(cam['pos'], add(cam['pos'], (0, 0, -0.5)), smooth(tb / 2.8))
     cam = shake(cam, tc, amp=0.03, dur=0.15, freq=24)
     items = A.avatar_items('milo', mp) + _loot() + _seat() + C.turtle_items(kp) + fx

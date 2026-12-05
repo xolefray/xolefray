@@ -159,6 +159,7 @@ KEV_YAW = 12.0                         # heading (+Z, a little +X): up the road 
 KEV_HEAD_YAW = -34.0                   # blank stare turned toward the lens
 KEV_SPEED = 0.62                       # slow turtle waddle (units / s)
 BONK_PITCH = 22.0
+LURCH = 25.0                           # front-up kick on the trip (deg)
 KEV_D = 0.9                            # distance he still slides from the trip to the bonk
 MILO_S08 = (29.5, 0.0, 6.9)
 MILO_S08_YAW = 17.0
@@ -223,8 +224,17 @@ def kevin_s08(g):
     if tt < D:
         # 0-0.25 catch: lurch; 0.25-1.0 teeter on the kerb; 1.0-1.5 tip nose-down; 1.5-D stiff slide forward
         roll = 0.0
+        hop = 0.0
         if tt < 0.25:
-            pitch = 10 * ease_out(tt / 0.25); s = KEV_D - 0.06 * ease_out(tt / 0.25)
+            # hop-lurch: the front foot catches the kerb, the front end kicks UP ~25 deg in 3 frames,
+            # then drops back through level into the slight nose-down that starts the teeter
+            if tt < 3 * F:
+                pitch = -LURCH * ease_out(tt / (3 * F))
+            else:
+                u = smooth((tt - 3 * F) / (0.25 - 3 * F))
+                pitch = lerp(-LURCH, 10, u)
+            hop = 0.16 * math.sin(math.pi * clamp(tt / 0.22)) + 0.022 * max(0.0, -pitch)
+            s = KEV_D - 0.06 * ease_out(tt / 0.25)
             walk = walk_stop + 0.04 * tt
         elif tt < 1.0:
             u = (tt - 0.25) / 0.75
@@ -245,7 +255,7 @@ def kevin_s08(g):
             walk = walk_stop + 1.6 * (tt - 1.5)          # legs paddling uselessly
             roll = 3.0 * math.sin(2 * math.pi * 1.1 * (tt - 1.5))
         k = smooth((tt - 0.9) / 0.8)
-        pos = kev_at(s, lerp(0.0, KEV_HIT[1], k) + 0.012 * pitch * (1 - k))
+        pos = kev_at(s, lerp(0.0, KEV_HIT[1], k) + 0.012 * pitch * (1 - k) + hop)
         return dict(base, pos=pos, pitch=pitch, roll=roll, walk=walk,
                     head_yaw=lerp(KEV_HEAD_YAW, KEV_HEAD_YAW + 8, smooth(tt / 1.5)),
                     head_pitch=lerp(-4.0, 6.0, smooth(tt / 1.5)))
@@ -285,7 +295,6 @@ def alley_items(g, cam, gs=None):
     gs = storm_t(g) if gs is None else gs
     items = list(T.town_items(time='day'))
     items += ST.storm_items(gs, cam)
-    items += PM.prop('trash_can', pos=TRASH, rot=(-20, 0, 0))
     return items
 
 
@@ -305,17 +314,27 @@ def cam_s08(g):
 def s08(t, g):
     cam = cam_s08(g)
     kp = kevin_s08(g)
-    mp = milo_s08(g)
-    items = alley_items(g, cam)
+    items = alley_items(g, cam)                 # Milo is off-frame here: not drawn (no cropped chunk)
     items += C.turtle_items(kp)
     items += chest_items(g)
-    items += A.avatar_items('milo', mp) + PT.prop('helmet', m=PT.helmet_m('milo', mp), lamp=0.55)
+    ov = []
+    tt = g - TRIP
+    if 0 <= tt < 0.5:                           # the catch: kerb puff at the front foot + a tiny pop/stars
+        P.set_camera(cam)
+        foot = add(kp['pos'], (0.75 * _HD[0], 0.12, 0.75 * _HD[1]))
+        foot = (foot[0], foot[1], min(foot[2], KERB_Z + 0.1))
+        items += P.puff(foot, 0.55, tt * 2.4)
+        q = project(cam, add(foot, (0, 0.25, 0)))
+        if tt < 0.3:
+            ov.append({'kind': 'fx', 'name': 'pop', 'xy': (round(q[0]), round(q[1])), 't': tt, 'size': 110})
+        if tt < 0.4:
+            ov.append({'kind': 'fx', 'name': 'stars', 'xy': (round(q[0]) + 170, round(q[1]) - 60), 't': tt, 'size': 100})
     tb = g - BONK
     if 0 <= tb < 0.15:                          # small dust puff at the chest foot, gone before the dead-still beat
         P.set_camera(cam)
         items += P.puff(add(CHEST, (0.35, 0.1, -0.45)), 0.75, tb * 6.0)
-    fr = {'cam': cam, 'items': items, **tw_look((KEV_HIT[0], 0, KEV_HIT[2]), 22), 'overlay': []}
-    fr['_dbg'] = {'kev': kevin_px(cam, kp), 'milo': face_px(cam, 'milo', mp)}
+    fr = {'cam': cam, 'items': items, **tw_look((KEV_HIT[0], 0, KEV_HIT[2]), 22), 'overlay': ov}
+    fr['_dbg'] = {'kev': kevin_px(cam, kp), 'pitch': round(kp['pitch'], 1) if 'pitch' in kp else 0}
     return fr
 
 
@@ -443,13 +462,15 @@ def _s09_rev(g):
     items += PT.prop('chest_rusty', pos=CHEST, rot=(CHEST_YAW, 0, 0), t=g, open=chest_open(g), glow=1.0)
     items += C.turtle_items(kevin_s09(g))
     P.set_camera(cam)
-    items += PT.prop('token', pos=pos, rot=(yaw, 0, 0), scale=1.2, t=g, glow=0.75, rays=1.0)
-    items.append(P.glow(add(A.head_center('milo', mp), (0, -0.6, 0.9)), 1.8, (255, 205, 110), strength=0.12))
+    items += PT.prop('token', pos=pos, rot=(yaw, 0, 0), scale=1.2, t=g, glow=0.5, rays=0.5)
+    # gold rim only: a small glow behind the head on the token side (screen-left), not in front of the face
+    hc = A.head_center('milo', mp)
+    items.append(P.glow(add(hc, (-0.9, 0.2, -0.8)), 1.0, (255, 205, 110), strength=0.1))
     tb = g - TOKEN
     ov = []
     if tb >= 0:
         ov.append({'kind': 'banner', 'xy': (540, 1410), 't': tb, 'title': 'PIRATE TOKEN!', 'sub': None})
-    fr = {'cam': cam, 'items': items, **tw_look(MILO_S08, 22, 0.45), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **tw_look(MILO_S08, 22, 0.25), 'overlay': ov}
     tpx = project(cam, pos); tpe = project(cam, add(pos, (0, 0.8 * 1.2, 0)))
     fr['_dbg'] = {'milo': face_px(cam, 'milo', mp), 'token': (round(tpx[0]), round(tpx[1]), round(2 * abs(tpe[1] - tpx[1])))}
     return fr
@@ -573,8 +594,8 @@ def _s10_b2(g):
     return fr
 
 
-CAM10_COVER = {'pos': (-0.03, 5.12, -285.5), 'target': (-0.03, 5.27, -299.4), 'fov': 43.6}
-CAM10_COVER0 = {'pos': (-0.03, 5.14, -285.1), 'target': (-0.03, 5.29, -299.4), 'fov': 44.2}
+CAM10_COVER = {'pos': (-0.03, 5.12, -285.5), 'target': (-0.03, 5.29, -299.4), 'fov': 43.6}
+CAM10_COVER0 = {'pos': (-0.03, 5.14, -285.1), 'target': (-0.03, 5.23, -299.4), 'fov': 44.2}
 PHONE_UP = B3_10 + 0.05
 CHEW_STOP = FRZ - 0.5
 
@@ -609,7 +630,7 @@ def _s10_b3(g):
         items += P.prop('phone', m=mat_trs(ph, (-12 + 6 * jit, -4, 6 + 9 * jit)), screen='msg', scale=1.3)
     ov = []
     if tb >= 0:
-        ov.append({'kind': 'blocked', 'xy': (520, 1460), 't': tb, 'name': 'THE BOYS', 'text': 'blocked your number'})
+        ov.append({'kind': 'blocked', 'xy': (520, 1450), 't': tb, 'name': 'THE BOYS', 'text': 'blocked your number'})
     fr = {'cam': cam, 'items': items, **SH.shop_look(MILO_SHOP, 18), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(cam, 'milo', mp), 'kev': kevin_px(cam, kp)}
     return fr

@@ -138,6 +138,23 @@ def held_prop_m(style, pose, side='r'):
     return np.asarray(H, float) @ trans(*spec.get('offset', (0, 0, 0))) @ mat_trs((0, 0, 0), spec.get('rot', (0, 90, 0)))
 
 
+def ground_at(cam, sx, sy, y=0.0):
+    """World point on the plane Y=y seen at screen pixel (sx, sy) of a 1080x1920 frame."""
+    P0 = np.array(cam['pos'], float)
+    f = np.array(cam['target'], float) - P0
+    f /= np.linalg.norm(f)
+    r = np.cross(f, (0.0, 1.0, 0.0))
+    r /= np.linalg.norm(r)
+    u = np.cross(r, f)
+    tv = math.tan(math.radians(cam['fov']) / 2)
+    nx = sx / 1080.0 * 2 - 1
+    ny = 1 - sy / 1920.0 * 2
+    d = f + r * nx * tv * (1080.0 / 1920.0) + u * ny * tv
+    k = (y - P0[1]) / d[1]
+    q = P0 + d * k
+    return (float(q[0]), float(y), float(q[2]))
+
+
 def timer_ov(g):
     """The gold FINAL sky timer (comedy clock: 02:00 -> 00:03 by s06_b3, then real-ish time to 00:00)."""
     h = CUE['s06_hour']
@@ -167,16 +184,16 @@ _B2B = 0.5 * (CUE['s06_smash1'] + CUE['s06_smash2']) + 0.13      # setup B (carr
 _B2C = CUE['s06_smash4'] - 0.21   # setup C (stu10, smash4)
 
 # --- b1: the tense row
-S06_CAM1 = {'pos': (-14.0, 4.9, 13.0), 'target': (9.0, 5.1, 6.6), 'fov': 40}
+S06_CAM1 = {'pos': (30.0, 8.0, 8.5), 'target': (6.0, 4.0, 6.5), 'fov': 32}   # looking WEST: gold sky + houses
+# staggered row placed in screen space (head centre px) so no body covers another kid's face
+S06_ROW_XY = (('stu6', (175, 900)), ('milo', (390, 955)), ('stu10', (610, 900)), ('carry1', (825, 955)))
 
 
 def _row_spots():
-    c = (9.0, 0.0, 7.0)
-    v = sub(c, S06_CAM1['pos']); L = math.hypot(v[0], v[2]); v = (v[0] / L, 0.0, v[2] / L)
-    pr = (-v[2], 0.0, v[0])                 # screen-right direction on the ground
     out = []
-    for st, s_, d in (('stu6', -3.0, 1.4), ('milo', -1.35, -1.6), ('carry1', 0.45, 0.4), ('stu10', 2.3, 2.4)):
-        out.append((st, (c[0] + pr[0] * s_ + v[0] * d, 0.0, c[2] + pr[2] * s_ + v[2] * d)))
+    for st, xy in S06_ROW_XY:
+        h = ground_at(S06_CAM1, xy[0], xy[1], 4.6)
+        out.append((st, (h[0], 0.0, h[2])))
     return out
 
 
@@ -186,7 +203,7 @@ S06_ROW = _row_spots()
 def _row_pose(i, st, p, g):
     h = CUE['s06_hour']
     tb = g - h
-    yaw = yaw_to(p, S06_CAM1['pos']) + (14, 20, 20, 22)[i]
+    yaw = yaw_to(p, S06_CAM1['pos']) + (8, 10, 8, 10)[i]
     snap = overshoot(clamp((tb - 0.03 * i) / 0.16), 0.2)
     breathe = 0.04 * math.sin(2 * math.pi * 0.9 * g + i * 1.3)
     q = {'pos': p, 'yaw': yaw, 'face': 'bored' if snap < 0.5 else 'determined',
@@ -198,7 +215,7 @@ def _row_pose(i, st, p, g):
         q['lift'] = breathe
     else:
         q = PT.swing_pose(q, 0.0, side='r')
-        q['bend'] = q.get('bend', 0.0) + 10 * snap
+        q['bend'] = q.get('bend', 0.0) + 2 * snap
         q['leg_l'] = (14 * snap, 10 * snap)
         q['leg_r'] = (-10 * snap, 10 * snap)
         q['lift'] = breathe - 0.12 * snap
@@ -223,7 +240,7 @@ def _s06_b1(g):
     # slow push-in, punch on "final"
     k = smooth(t / 1.6)
     cam = dict(S06_CAM1)
-    cam['pos'] = lerp(S06_CAM1['pos'], add(S06_CAM1['pos'], (1.0, 0.0, -0.2)), k)
+    cam['pos'] = lerp(S06_CAM1['pos'], add(S06_CAM1['pos'], (-0.8, -0.1, 0.0)), k)
     cam['fov'] = S06_CAM1['fov'] * (1.0 - 0.05 * punch(g - h, 3 * F, 1.0))
     cam = shake(cam, g - h, amp=0.12, dur=0.25)
     dbg['milo'] = face_px(cam, 'milo', mq)
@@ -425,23 +442,6 @@ def _s06_C(g):
 
 # --- b3: "Nothing."  dead-still wide, the four slumped among open empty chests, a spoon tumbles past.
 S06_B3_CAM = {'pos': (32.5, 12.0, 7.2), 'target': (9.0, 4.6, 7.0), 'fov': 42}
-
-
-def ground_at(cam, sx, sy, y=0.0):
-    """World point on the plane Y=y seen at screen pixel (sx, sy) of a 1080x1920 frame."""
-    P0 = np.array(cam['pos'], float)
-    f = np.array(cam['target'], float) - P0
-    f /= np.linalg.norm(f)
-    r = np.cross(f, (0.0, 1.0, 0.0))
-    r /= np.linalg.norm(r)
-    u = np.cross(r, f)
-    tv = math.tan(math.radians(cam['fov']) / 2)
-    nx = sx / 1080.0 * 2 - 1
-    ny = 1 - sy / 1920.0 * 2
-    d = f + r * nx * tv * (1080.0 / 1920.0) + u * ny * tv
-    k = (y - P0[1]) / d[1]
-    q = P0 + d * k
-    return (float(q[0]), float(y), float(q[2]))
 
 
 S06_B3_KXY = dict((('stu6', (215, 1170)), ('stu10', (530, 1210)), ('carry1', (850, 1170)), ('milo', (330, 1460))))
