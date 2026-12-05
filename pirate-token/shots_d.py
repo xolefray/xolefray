@@ -468,8 +468,8 @@ from engine import mat_trs
 
 MILO_SHOP = (0.35, 0.0, -299.7)                # moved a little screen-left of SHOP['milo'], next to Kevin's plinth
 MILO_SHOP_YAW = -6.0
-PLINTH = (-1.35, 0.0, -296.8)                 # Kevin's trophy plinth (dressing added here: the shop's own pedestal
-PLINTH_H = 3.95                                # carries a glass case, too small for a 3.3-long turtle)
+PLINTH = (-1.6, 0.0, -298.3)                  # Kevin's trophy plinth (dressing added here: the shop's own pedestal
+PLINTH_H = 3.6                                # carries a glass case, too small for a 3.3-long turtle)
 KEV_SHOP_YAW = 14.0
 B2_10 = CUE['s10_b2'] - 2 * F
 B3_10 = CUE['s10_b3'] - 2 * F
@@ -483,7 +483,7 @@ def plinth_items():
     global _PLINTH
     if _PLINTH is None:
         x, y, z = PLINTH
-        W, H = 2.5, PLINTH_H
+        W, H = 2.1, PLINTH_H
         def box(size, pos, col, **kw):
             d = {'kind': 'box', 'size': size, 'color': col, 'bevel': True,
                  'm': mat_trs((x + pos[0], y + pos[1], z + pos[2]), (KEV_SHOP_YAW * 0.5, 0, 0))}
@@ -547,8 +547,8 @@ def _s10_b1(g):
     return fr
 
 
-CAM10_KEV = {'pos': (-0.5, 6.5, -290.5), 'target': (-1.25, 5.35, -296.7), 'fov': 50}
-CAM10_KEVE = {'pos': (-0.55, 6.55, -291.2), 'target': (-1.25, 5.4, -296.7), 'fov': 49}
+CAM10_KEV = {'pos': (-0.75, 6.15, -292.0), 'target': (-1.5, 5.0, -298.2), 'fov': 50}
+CAM10_KEVE = {'pos': (-0.8, 6.2, -292.7), 'target': (-1.5, 5.05, -298.2), 'fov': 49}
 
 
 def _s10_b2(g):
@@ -572,8 +572,8 @@ def _s10_b2(g):
     return fr
 
 
-CAM10_COVER = {'pos': (-0.45, 5.9, -285.5), 'target': (-0.45, 5.25, -299.4), 'fov': 42}
-CAM10_COVER0 = {'pos': (-0.45, 5.95, -284.9), 'target': (-0.45, 5.3, -299.4), 'fov': 43}
+CAM10_COVER = {'pos': (-0.4, 5.7, -285.5), 'target': (-0.4, 5.25, -299.4), 'fov': 42}
+CAM10_COVER0 = {'pos': (-0.4, 5.72, -285.1), 'target': (-0.4, 5.27, -299.4), 'fov': 42.6}
 PHONE_UP = B3_10 + 0.05
 CHEW_STOP = FRZ - 0.5
 
@@ -608,7 +608,7 @@ def _s10_b3(g):
         items += P.prop('phone', m=mat_trs(ph, (-12 + 6 * jit, -4, 6 + 9 * jit)), screen='msg', scale=1.3)
     ov = []
     if tb >= 0:
-        ov.append({'kind': 'blocked', 'xy': (520, 1445), 't': tb, 'name': 'THE BOYS', 'text': 'blocked your number'})
+        ov.append({'kind': 'blocked', 'xy': (520, 1460), 't': tb, 'name': 'THE BOYS', 'text': 'blocked your number'})
     fr = {'cam': cam, 'items': items, **SH.shop_look(MILO_SHOP, 18), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(cam, 'milo', mp), 'kev': kevin_px(cam, kp)}
     return fr

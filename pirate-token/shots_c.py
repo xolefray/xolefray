@@ -167,7 +167,7 @@ _B2B = 0.5 * (CUE['s06_smash1'] + CUE['s06_smash2']) + 0.13      # setup B (carr
 _B2C = CUE['s06_smash4'] - 0.21   # setup C (stu10, smash4)
 
 # --- b1: the tense row
-S06_CAM1 = {'pos': (-14.0, 4.9, 13.0), 'target': (9.0, 5.6, 6.6), 'fov': 40}
+S06_CAM1 = {'pos': (-14.0, 4.9, 13.0), 'target': (9.0, 5.1, 6.6), 'fov': 40}
 
 
 def _row_spots():
@@ -191,7 +191,7 @@ def _row_pose(i, st, p, g):
     breathe = 0.04 * math.sin(2 * math.pi * 0.9 * g + i * 1.3)
     q = {'pos': p, 'yaw': yaw, 'face': 'bored' if snap < 0.5 else 'determined',
          'look': lerp((0.0, 0.8), ((0.3 if i < 2 else -0.3), 0.0), snap),
-         'head_pitch': lerp(-14.0, 4.0, snap), 'sweat': 1 if snap > 0.5 else 0,
+         'head_pitch': lerp(-14.0, -7.0, snap), 'sweat': 1 if snap > 0.5 else 0,
          'blink': blink_at(g - CUT['S06'][0], 2.7 + 0.4 * i, 0.5 + 0.7 * i)}
     if snap < 0.5:
         q = PT.carry_pose(q, side='r')
@@ -217,7 +217,7 @@ def _s06_b1(g):
     dbg = {}
     for i, (st, p) in enumerate(S06_ROW):
         q = _row_pose(i, st, p, g)
-        items += kid_items(st, q, lamp=0.6 + 0.4 * clamp((g - h) / 0.1))
+        items += kid_items(st, q, lamp=0.35 + 0.25 * clamp((g - h) / 0.1))
         if st == 'milo':
             mq = q
     # slow push-in, punch on "final"
