@@ -260,17 +260,19 @@ def _splat_layout():
     """Hand-placed heap (local frame: fall toward -X, origin = cake base centre at the tray top).
     surf: 'table' (tablecloth) | 'ground'; extra = height above that surface the tier rests on."""
     T, G = 'table', 'ground'
+    # a toppled tower: tiers shingled like fallen dominoes along the table, cascading off its end onto the
+    # grass (the small top tiers + topper furthest away)
     spec = [  # (x, z, surf, extra, yaw, roll, sq)
-        (-3.9, 0.3, T, 0.0, 15, 16, 0.8),
-        (-6.2, 0.6, G, 0.0, -20, 10, 0.8),
-        (-5.3, 2.5, G, 0.0, 70, 34, 0.82),
-        (-6.3, 0.4, G, 0.6, 130, 24, 0.82),
-        (-4.3, 3.7, G, 0.0, 100, 28, 0.82),
-        (-3.7, 0.1, T, 0.6, -60, 30, 0.82),
-        (-7.7, 2.3, G, 0.0, 200, 80, 0.85),
-        (-3.2, 4.0, G, 0.0, 60, 20, 0.85),
-        (-6.0, 0.3, G, 1.2, 15, 38, 0.85),
-        (-8.5, 0.4, G, 0.0, -100, 18, 0.85),
+        (-3.3, 0.2, T, 0.0, 10, 14, 0.82),
+        (-4.3, 0.5, T, 0.45, -15, 26, 0.84),
+        (-5.6, 0.9, G, 0.9, 20, 58, 0.88),
+        (-6.4, 0.6, G, 0.0, -10, 22, 0.84),
+        (-7.2, 1.2, G, 0.4, 25, 30, 0.86),
+        (-7.9, 0.7, G, 0.65, -20, 34, 0.86),
+        (-8.6, 1.4, G, 0.5, 35, 28, 0.88),
+        (-9.2, 0.9, G, 0.55, -30, 36, 0.88),
+        (-9.8, 1.5, G, 0.35, 40, 30, 0.9),
+        (-10.3, 1.1, G, 0.3, -45, 40, 0.9),
     ]
     out = []
     for i, (x, z, surf, extra, yaw, roll, sq) in enumerate(spec):
@@ -287,7 +289,7 @@ def _splat_blobs(seed=11):
     for j in range(26):
         g = _rng(seed, j, 17)
         u = g.uniform(0, 1, 6)
-        out.append((-2.6 - 6.4 * u[0], -1.6 + 5.6 * u[1], 0.25 + 0.45 * u[2], u[3], 0.4 + 0.7 * u[4], u[5]))
+        out.append((-2.4 - 8.6 * u[0], -1.4 + 4.2 * u[1], 0.2 + 0.32 * u[2], u[3], 0.4 + 0.7 * u[4], u[5]))
     return out
 
 
@@ -333,7 +335,7 @@ def _splat_items(M, k, table_end=4.0, floor=-0.44, drop=2.9, tilt0=60.0, lean0=2
             # smashed icing heaped on the tier top (breaks the clean disc)
             for j in range(3):
                 q = _rng(15, i * 3 + j, 2).uniform(0, 1, 5)
-                br = (0.3 + 0.28 * r) * _ease(land) * (0.8 + 0.5 * q[2])
+                br = (0.16 + 0.16 * r) * _ease(land) * (0.8 + 0.5 * q[2])
                 a = 2 * math.pi * q[0]
                 rr = r * 0.55 * q[1]
                 col = WHITE_ICING if q[3] < 0.75 else PASTELS[(i + j) % len(PASTELS)]
@@ -349,8 +351,8 @@ def _splat_items(M, k, table_end=4.0, floor=-0.44, drop=2.9, tilt0=60.0, lean0=2
         F = frames0[i]
         a = math.radians(th)
         sp = _xf(F, (math.sin(a) * rr, TIER_H[i], math.cos(a) * rr))
-        ex = -2.6 - 6.4 * q[0]
-        ez = -1.6 + 5.6 * q[1]
+        ex = -2.4 - 8.6 * q[0]
+        ez = -1.4 + 4.2 * q[1]
         on_t = abs(ex) < table_end - 0.1 and abs(ez) < table_w
         ey = floor if on_t else ground
         u = _clamp((k - 0.05 - 0.25 * q[2]) / 0.55)
@@ -360,7 +362,7 @@ def _splat_items(M, k, table_end=4.0, floor=-0.44, drop=2.9, tilt0=60.0, lean0=2
         out += _inst(_rose_templ(c), M @ trans(*p) @ rot_y(rr_) @ rot_z(70 * u * (q[3] - 0.5)))
     # topper: tumbles and sticks in the grass beyond the heap, tilted
     tp = _xf(top0, (0, 0, 0))
-    ex, ez = -7.2, 3.0
+    ex, ez = -11.6, 1.2
     u = _clamp((k - 0.0) / 0.7)
     p = _v(tp) + (_v((ex, ground - 0.25, ez)) - _v(tp)) * (1 - (1 - u) ** 1.4)
     p[1] = tp[1] + (ground - 0.25 - tp[1]) * u ** 1.6 + 1.0 * math.sin(math.pi * u) * (1 - u)
@@ -379,13 +381,30 @@ def _splat_items(M, k, table_end=4.0, floor=-0.44, drop=2.9, tilt0=60.0, lean0=2
             out.append({'kind': 'sphere', 'radius': 1.0, 'color': col,
                         'm': M @ trans(bx, y + 0.02, bz) @ rot_y(ph * 180) @ scale_m(br * gk * (1 + ln), br * 0.35 * gk,
                                                                                    br * gk)})
+    # gooey frosting mass the tiers settle into (on the table, over its end, on the grass)
+    gk_all = _clamp((k - 0.4) / 0.45)
+    if gk_all > 0:
+        for j in range(13):
+            q = _rng(16, j, 3).uniform(0, 1, 5)
+            gx = -2.7 - 8.0 * j / 12.0 + 0.3 * (q[0] - 0.5)
+            gz = 0.6 + 1.6 * (q[1] - 0.5)
+            on_t = abs(gx) < table_end - 0.4 and abs(gz) < table_w
+            y = floor if on_t else ground
+            gk = _ease(_clamp(gk_all * 1.4 - 0.4 * j / 12.0))
+            if gk <= 0:
+                continue
+            rad = (1.0 + 0.7 * q[2]) * (1.2 - 0.4 * j / 12.0)
+            col = (250, 247, 240) if j % 4 else _lerp(PASTELS[j % 5], (255, 255, 255), 0.45)
+            out.append({'kind': 'sphere', 'radius': 1.0, 'color': col,
+                        'm': M @ trans(gx, y, gz) @ rot_y(q[3] * 180) @ scale_m(rad * 1.25 * gk, rad * (0.45 + 0.25 * q[4]) * gk,
+                                                                            rad * gk)})
     # broken cake chunks (sponge inside + icing face) so the heap reads as CAKE
     ck = _clamp((k - 0.3) / 0.45)
     if ck > 0:
-        for j in range(16):
+        for j in range(22):
             g = _rng(14, j, 4)
             q = g.uniform(0, 1, 8)
-            bx, bz = -2.7 - 6.0 * q[0], -1.4 + 5.2 * q[1]
+            bx, bz = -2.6 - 8.4 * q[0], -1.4 + 4.2 * q[1]
             on_t = abs(bx) < table_end - 0.15 and abs(bz) < table_w
             y = floor if on_t else ground
             gk = _ease(_clamp(ck * 1.5 - q[2] * 0.5))
@@ -874,11 +893,19 @@ def _flood_layout(x0, x1, seed):
     area = (x1 - x0) * 15.0
     n = int(min(640, max(80, area * 1.6)))
     bags = []
+    D = 15.5
+    nx = max(1, int(round(math.sqrt(n * (x1 - x0) / D))))
+    nz = max(1, n // nx)
+    n = nx * nz
     for i in range(n):
         g = _rng(seed, i, 53)
         q = g.uniform(0, 1, 10)
-        bags.append({'x': x0 + (x1 - x0) * q[0], 'z': -0.5 + 15.5 * q[1], 'dy': q[2], 'rot': (q[3] * 360, q[4] * 180 - 90,
-                     q[5] * 360), 'sc': 1.15 + 0.6 * q[6], 'ci': int(q[7] * 6) % 6, 'ph': q[8], 'spin': q[9]})
+        q[0] = ((i % nx) + 0.15 + 0.7 * q[0]) / nx          # jittered grid: even coverage, no holes
+        q[1] = ((i // nx) + 0.15 + 0.7 * q[1]) / nz
+        # rot = (pitch, roll, yaw): fronts mostly face up / toward the street camera (+Z)
+        bags.append({'x': x0 + (x1 - x0) * q[0], 'z': -0.5 + 15.5 * q[1], 'dy': q[2],
+                     'rot': (-10 - 70 * q[3], (q[4] - 0.5) * 120, (q[5] - 0.5) * 110), 'sc': 1.5 + 0.8 * q[6],
+                     'ci': int(q[7] * 6) % 6, 'ph': q[8], 'spin': q[9]})
     # sort far->near isn't needed; keep index order
     _FLOOD[key] = bags
     return bags
@@ -918,7 +945,7 @@ def chip_flood(x0, x1, k, t, seed=3):
             if h < 0.3:
                 continue
             out.append({'kind': 'sphere', 'radius': 1.0, 'color': (242, 190, 64), 'cast': False,
-                        'm': trans(gx, -0.3, gz) @ scale_m(3.0, max(h - 0.7, 0.2), 2.4)})
+                        'm': trans(gx, -0.3, gz) @ scale_m(3.0, max(h - 1.0, 0.2), 2.4)})
     for i, b in enumerate(bags):
         h = flood_height(b['x'], b['z'], k, x0, x1)
         if h < 0.25:
@@ -1094,7 +1121,7 @@ def _gust_env(t):
     return 1 - _ease((t - 0.8) / 0.8)
 
 
-def sneeze_gust(pos, dir, t, length=16.0, spread=17.0, seed=5):
+def sneeze_gust(pos, dir, t, length=16.0, spread=22.0, seed=5):
     """Cartoon hurricane sneeze blasting from pos along dir. t = s since the ACHOO (peak 0.15, gone 1.6)."""
     e = _gust_env(t)
     if e <= 0:
@@ -1111,13 +1138,20 @@ def sneeze_gust(pos, dir, t, length=16.0, spread=17.0, seed=5):
     def at(s, phi, rr):
         rad = 0.25 + tan * s * rr
         return p0 + X * s + (Y * math.cos(phi) + Z * math.sin(phi)) * rad
+    # translucent wind cone (apex at the nose) - the silhouette of the blast
+    Lc = max(reach, 0.5)
+    for (ang, al, col) in ((spread * 1.0, 0.3, (214, 236, 255)), (spread * 0.55, 0.32, (250, 252, 255))):
+        rad = math.tan(math.radians(ang)) * Lc + 0.3
+        Mc = _basis(p0 + X * (Lc / 2), Y, -X, np.cross(Y, -X))      # local +Y = -dir: apex (at +h/2) at the nose
+        out.append({'kind': 'cone', 'radius': rad, 'height': Lc, 'segments': 28, 'color': col, 'alpha': al * e,
+                    'unlit': True, 'cast': False, 'emit': 0.4, 'm': Mc})
     # blast ring + flash at the nose
     if t < 0.4:
         k = 1 - t / 0.4
         out.append(P.glow(p0 + X * 0.6, 1.4 + 2.0 * (1 - k), (220, 240, 255), 0.9 * k))
     out += P.puff(p0 + X * 0.8, 2.2, min(t * 1.3, 0.9), color=(244, 250, 255))
     # wind streaks
-    for i in range(30):
+    for i in range(44):
         g = _rng(seed, i, 61)
         q = g.uniform(0, 1, 6)
         phi = 2 * math.pi * q[0]
@@ -1133,7 +1167,7 @@ def sneeze_gust(pos, dir, t, length=16.0, spread=17.0, seed=5):
         if fade <= 0.02:
             continue
         col = (255, 255, 255) if i % 3 else (170, 214, 255)
-        out += P.trail(a, b, 0.16 + 0.16 * q[5], col, alpha=fade)
+        out += P.trail(a, b, 0.3 + 0.3 * q[5], col, alpha=min(1.0, fade * 1.2))
     # swirl spirals (the hurricane)
     for h in range(3):
         ph0 = 2 * math.pi * h / 3
@@ -1143,20 +1177,20 @@ def sneeze_gust(pos, dir, t, length=16.0, spread=17.0, seed=5):
             phi = ph0 + s * 0.55 - t * 9.0
             q_ = at(s, phi, 0.75)
             if prev is not None:
-                out += P.trail(prev, q_, 0.13 + 0.02 * j, (232, 244, 255), fade=False, alpha=e * (1 - j / 13) * 0.9)[:1]
+                out += P.trail(prev, q_, 0.22 + 0.035 * j, (236, 246, 255), fade=False, alpha=e * (1 - j / 13))[:1]
             prev = q_
     # puffs streaming outward
     img = P._radial('puff', (240, 248, 255))
-    for i in range(9):
+    for i in range(18):
         g = _rng(seed, i, 67)
         q = g.uniform(0, 1, 4)
         s = (q[0] * length + 15 * t) % length
         if s > reach:
             continue
         c = at(s, 2 * math.pi * q[1], 0.5 * q[2])
-        sz = 0.9 + 0.22 * s
+        sz = 1.6 + 0.45 * s
         out.append(P._bb(c, sz, img, ('fx_puff', (240, 248, 255)), roll=90 * q[3] + 40 * t,
-                         alpha=e * 0.55 * (1 - s / length), blend=None, emit=0.2))
+                         alpha=e * 0.85 * (1 - s / length) ** 0.7, blend=None, emit=0.3))
     # droplets
     for i in range(26):
         g = _rng(seed, i, 71)
@@ -1292,6 +1326,124 @@ def cake_rig(pos=(0.0, 0.0, 0.0), yaw=0.0, k=0.0, t=0.0, style='baker', face=Non
 
 def _templ_tray(B):
     _tray(B, 0.0, {})
+
+
+# =================================================================== PICNIC DRESSING + LANDMARKS
+def _dressing(B):
+    poles = [(-7.8, -3.6), (9.4, -3.2)]
+    tops = []
+    for (x, z) in poles:
+        B.cyl(0.14, 7.6, (x, 3.8, z), (250, 250, 246), seg=10)
+        B.sph(0.24, (x, 7.7, z), (255, 200, 60), emit=0.15)
+        tops.append(_v((x, 7.3, z)))
+        # balloon bunch tied to the pole
+        for j, (dx, dy, dz) in enumerate(((0.5, 8.6, 0.2), (-0.3, 8.9, -0.1), (0.15, 9.4, 0.3))):
+            col = PASTELS[(j + int(x)) % len(PASTELS)]
+            B.sph(0.42, (x + dx, dy, z + dz), col, sc=(1, 1.15, 1), emit=0.08)
+            B.cyl(0.012, dy - 0.45 - 7.3, (x + dx, (dy - 0.45 + 7.3) / 2, z + dz), (240, 240, 240), seg=4)
+    a, b = tops
+    n = 22
+    for k in range(n + 1):
+        u = k / n
+        p = a + (b - a) * u + _v((0, -1.0 * math.sin(math.pi * u), 0))
+        if k < n:
+            u2 = (k + 1) / n
+            p2 = a + (b - a) * u2 + _v((0, -1.0 * math.sin(math.pi * u2), 0))
+            mid = (p + p2) / 2
+            B.tri(p + _v((0, 0, 0.02)), p2 + _v((0, 0, 0.02)), mid + _v((0, -0.62, 0.02)), BUNT[k % len(BUNT)])
+    for k in range(n):
+        u, u2 = k / n, (k + 1) / n
+        p = a + (b - a) * u + _v((0, -1.0 * math.sin(math.pi * u), 0))
+        p2 = a + (b - a) * u2 + _v((0, -1.0 * math.sin(math.pi * u2), 0))
+        Mseg, L = _seg(p, p2)
+        B.items.append({'kind': 'cyl', 'radius': 0.025, 'height': L, 'segments': 5, 'color': (250, 250, 250),
+                        'm': B.M @ Mseg})
+
+
+def _seg(a, b):
+    a, b = _v(a), _v(b)
+    d = b - a
+    L = float(np.linalg.norm(d))
+    y = d / (L + 1e-12)
+    ref = _v((0, 0, 1)) if abs(y[2]) < 0.9 else _v((1, 0, 0))
+    x = _unit(np.cross(y, ref))
+    z = np.cross(x, y)
+    return _basis((a + b) / 2, x, y, z), L
+
+
+def picnic_dressing(pos=None, yaw=None):
+    """Party dressing behind the picnic table (rig frame): two white poles with pastel balloon bunches and a
+    sagging string of pastel pennants ~6 high behind the cake (reads in CAMS['cake_wide']). ~95 items, cached."""
+    pos = FOOD['picnic'] if pos is None else pos
+    yaw = FOOD['yaw']['picnic'] if yaw is None else yaw
+    return _inst(_cached(('dressing',), _dressing), mat_trs(pos, (yaw, 0, 0)))
+
+
+SW_Y = 0.08
+FOOD = {
+    'picnic': (-12.0, 0.0, -58.0),            # cake_rig pos: table centre on the park grass (yaw 30)
+    'baker': (-7.56, 0.0, -60.56),            # where cake_rig stands him at k=0 (approx; use rig['pose'])
+    'vending': (2.5, SW_Y, 0.9),              # hero machine: Milo's sidewalk, back on the lawn edge, front z 1.9
+    'vend_guy': (2.5, SW_Y, 2.85),            # stand point in front of the machine (yaw 180 = facing it)
+    'vend_guy_side': (0.15, SW_Y, 2.35),      # beside its left front corner, gripping the side (yaw 130)
+    'sneezer': (7.6, SW_Y, 1.5),              # 5.1 units +X along the sidewalk
+    'vending2': (-16.5, SW_Y, 0.9),           # Grandma's sidewalk
+    'vending3': (-27.0, SW_Y, 0.9),           # Grandma's sidewalk, west end
+    'flood_x': (-34.0, 16.0),                 # chip_flood(x0, x1, ...) span used by CAMS['flood']
+}
+FOOD['yaw'] = {'picnic': 30.0, 'baker': -60.0, 'vending': 0.0, 'vend_guy': 180.0, 'vend_guy_side': 130.0,
+               'sneezer': -35.0, 'vending2': 0.0, 'vending3': 0.0}
+
+
+def window_center(pos, yaw=0.0):
+    """World xyz of a vending machine's window centre (chip_burst origin)."""
+    return tuple(float(v) for v in _xf(mat_trs(pos, (yaw, 0, 0)), ((WIN_X0 + WIN_X1) / 2, (WIN_Y0 + WIN_Y1) / 2, VD / 2)))
+
+
+def stuck_bag_point(pos, yaw=0.0, swing=0.0):
+    """World xyz of the stuck bag's centre (for the 99% sticker / punch-in)."""
+    M = mat_trs(pos, (yaw, 0, 0)) @ stuck_bag_m(swing, 1.0)
+    return tuple(float(v) for v in _xf(M, (0, 0, 0)))
+
+
+def sneeze_pose(pos=None, yaw=None, k=0.0):
+    """The sneezer frozen leaning back mid-sneeze (k=0) .. snapped forward ACHOO (k=1). Faces: set 'face'."""
+    pos = FOOD['sneezer'] if pos is None else pos
+    yaw = FOOD['yaw']['sneezer'] if yaw is None else yaw
+    k = _clamp(k)
+    return {'pos': tuple(pos), 'yaw': yaw, 'bend': -12 + 36 * k, 'head_pitch': -32 + 46 * k,
+            'arm_r': (70 - 50 * k, 25 - 10 * k), 'arm_l': (20 - 5 * k, 10), 'face': 'eyes_shut' if k < 0.5 else 'scream',
+            'flush': 0.6 * (1 - k), 'leg_l': (6 * k, 0), 'leg_r': (-6 * k, 0)}
+
+
+def sneeze_origin(style, pose):
+    """-> (pos, dir) for sneeze_gust: just in front of the face, along the face direction."""
+    M, s = P._head_m(style, pose)
+    d = _unit(M[:3, 2])
+    return tuple(float(v) for v in (M[:3, 3] + d * 0.75 * s - M[:3, 1] * 0.15 * s)), tuple(float(v) for v in d)
+
+
+CAMS = {
+    # frame 0 (S01 b1): whole cake + tray + gap + baker (face ~ (745, 1205) px, gap ~ (520, 1405) px); the cake
+    # rises through the caption band, topper ~ y 300. Low camera (y 3.6) so the gap shows sky/grass through it.
+    'cake_wide': {'pos': (-10.6, 3.6, -43.6), 'target': (-9.6, 6.6, -59.5), 'fov': 52},
+    # b3: extreme close on the one-inch gap at the tray's front rim (gap ~ screen centre)
+    'cake_gap': {'pos': (-9.0, 3.3, -51.9), 'target': (-9.95, 3.12, -56.75), 'fov': 30},
+    # drop1: the baker's face big, the top-heavy cake swaying over him (low, looking up)
+    'cake_face': {'pos': (-6.8, 3.07, -51.47), 'target': (-9.3, 7.0, -60.97), 'fov': 62},
+    # the splat aftermath: baker with the empty tray + the heap across the table end and the grass
+    'cake_splat': {'pos': (-24.0, 7.0, -41.0), 'target': (-12.5, 3.5, -57.5), 'fov': 54},
+    # S02 b3: the red machine + a guy shaking it (stand him at FOOD['vend_guy_side'])
+    'vend': {'pos': (3.6, 4.3, 13.8), 'target': (2.0, 3.3, 0.9), 'fov': 40},
+    # punch-in on the stuck bag behind the glass
+    'vend_bag': {'pos': (1.75, 3.35, 5.2), 'target': (1.9, 3.05, 1.2), 'fov': 40},
+    # S02 b4: the frozen sneezer + cobwebs (medium)
+    'sneezer': {'pos': (6.3, 4.4, 9.8), 'target': (7.5, 4.1, 1.5), 'fov': 40},
+    # S10 b2: the ACHOO from the front-left: the gust blasts toward/past the camera down the street
+    'sneeze_gust': {'pos': (6.6, 4.0, 18.5), 'target': (3.1, 3.4, 4.5), 'fov': 50},
+    # S10 b1: street view of the chip mountain (far lawn, elevated)
+    'flood': {'pos': (12.0, 11.0, 22.0), 'target': (-8.0, 4.0, 4.0), 'fov': 54},
+}
 
 
 # =================================================================== builders / prop()

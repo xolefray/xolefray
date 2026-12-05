@@ -225,7 +225,7 @@ def _bench(B, t, kw):
     # bowed legs hint when squashed: steel brace
     B.box((0.12, 0.12, L - 1.4), (0, 0.55, zc), STEEL_LO)
     # rack uprights
-    zr = Z_SH - 0.45
+    zr = Z_SH + 0.45          # uprights stand on the FEET side of the bar line; hooks face the head end (-Z)
     for sx in (-1, 1):
         x = sx * RACK_X
         B.box((0.42, RACK_H, 0.42), (x, RACK_H / 2 + 0.1, zr), RACK_RED)
@@ -234,15 +234,14 @@ def _bench(B, t, kw):
         for dz in (-1.0, 1.0):
             B.box((0.78, 0.1, 0.36), (x, 0.05, zr + dz), (60, 60, 68))
         for i in range(9):                                                           # adjustment holes
-            B.box((0.2, 0.12, 0.02), (x, 1.2 + 0.42 * i, zr + 0.215), (70, 18, 22), bevel=False)
+            B.box((0.2, 0.12, 0.02), (x, 1.2 + 0.42 * i, zr - 0.215), (70, 18, 22), bevel=False)
         # J-hook cup: back plate on the upright, floor, front lip (bar line at z = Z_SH)
-        B.box((0.46, 0.7, 0.08), (x, CUP_Y + 0.25, zr + 0.25), STEEL)
-        B.box((0.46, CUP_T, 0.62), (x, CUP_Y + CUP_T / 2, Z_SH - 0.0), STEEL_HI)
-        B.box((0.46, 0.34, 0.09), (x, CUP_Y + 0.17, Z_SH + 0.3), STEEL)
+        B.box((0.46, 0.7, 0.08), (x, CUP_Y + 0.25, zr - 0.25), STEEL)
+        B.box((0.46, CUP_T, 0.62), (x, CUP_Y + CUP_T / 2, Z_SH), STEEL_HI)
+        B.box((0.46, 0.34, 0.09), (x, CUP_Y + 0.17, Z_SH - 0.3), STEEL)
         B.box((0.5, 0.06, 0.66), (x, CUP_Y - 0.03, Z_SH), STEEL_LO, bevel=False)      # dark underside lip
-    # base cross tube behind the head end + top cross bar
-    B.box((2 * RACK_X, 0.22, 0.3), (0, 0.11, zr - 1.05), BLACK)
-    B.box((2 * RACK_X + 0.4, 0.26, 0.3), (0, RACK_H + 0.05, zr), RACK_RED_LO)
+    # base cross tube under the bench (between the uprights' feet)
+    B.box((2 * RACK_X, 0.16, 0.3), (0, 0.08, zr + 1.0), BLACK)
 
 
 # ----------------------------------------------------------------- barbell
@@ -603,7 +602,7 @@ def _castle_build(done):
                 brick(x, c, 0.75, gate, half=True, studs=top)
         for x in (-0.5, 0.5):
             brick(x, c, 0.25, gate, studs=top)
-    brick(-0.5, nfull, 0.75, gate, studs=True, col=RED_)
+    brick(-0.5, nfull, 0.75, gate, studs=True, col=LAST_BRICK_COLOR)
     if done:
         brick(0.5, nfull, 0.75, gate, studs=True, col=LAST_BRICK_COLOR)
     CASTLE_SLOT = (0.5, y0 + nfull * CB_H + CB_H / 2, 0.75)
@@ -677,7 +676,7 @@ def _lift_pose(M_root, k, shake=0.0, t=0.0):
     tr = shake * 1.4 * math.sin(2 * math.pi * 17.0 * t)
     p = {'pos': (0.0, pad, Z_SH + 2.0 * 1.04), 'yaw': 0.0, 'pitch': -90.0 + a, 'pivot': (0.0, 2.0, -0.5),
          'arm_l': (90.0 + a, tr), 'arm_r': (90.0 + a, -tr), 'leg_l': (-66.0 + a, 14.0), 'leg_r': (-66.0 + a, 14.0),
-         'face': 'strain', 'sweat': 3 if k < 0.95 else 2, 'ground': False}
+         'head_yaw': -75.0, 'face': 'strain', 'sweat': 3 if k < 0.95 else 2, 'ground': False}
     return p
 
 
@@ -726,7 +725,7 @@ def bench_rig(pos, yaw, k, t, shake=0.0):
     items += prop('bench', m=Mw, squash=1.0 - _ease(k))
     items += prop('barbell', m=Mw @ trans(0, yc_s, Z_SH) @ rot_z(shake * 0.8 * w2), bend=bend)
     red_y = yc_s + BAR_R - BELLY_Y
-    Mred = Mw @ trans(0, red_y, Z_SH) @ rot_z(shake * 1.2 * w2) @ rot_x(shake * 0.7 * w3)
+    Mred = Mw @ trans(0, red_y, Z_SH) @ rot_y(180.0) @ rot_z(shake * 1.2 * w2) @ rot_x(shake * 0.7 * w3)
     items += prop('pickup', m=Mred, color=RED)
     Mblue = Mred @ trans(0.12, TRUCK_ROOF + 0.02 - BELLY_Y + 0.12, 0.2) @ rot_y(187.0) @ \
         rot_z(-shake * 1.8 * w3 + 1.2) @ rot_x(shake * 1.0 * w1)
@@ -736,11 +735,11 @@ def bench_rig(pos, yaw, k, t, shake=0.0):
     wp['pos'] = tuple(_xf(Mw, p['pos']))
     wp['yaw'] = float(yaw)
     gap = (CUP_Y - (yc + bar_y(RACK_X, bend) + BAR_R))
-    hooks = [tuple(_xf(Mw, (sx * RACK_X, SEAT_Y, Z_SH))) for sx in (1, -1)]
-    gaps = [tuple(_xf(Mw, (sx * RACK_X, CUP_Y - max(gap, 0.0) / 2, Z_SH))) for sx in (1, -1)]
+    hooks = [tuple(_xf(Mw, (sx * RACK_X, SEAT_Y, Z_SH))) for sx in (-1, 1)]
+    gaps = [tuple(_xf(Mw, (sx * RACK_X, CUP_Y - max(gap, 0.0) / 2, Z_SH))) for sx in (-1, 1)]
     import avatar as A
     return {'items': items, 'pose': wp, 'bar': tuple(_xf(Mw, (0, yc_s, Z_SH))), 'hooks': hooks[0],
-            'hooks_lr': hooks, 'gap_point': gaps[0], 'gap_points': gaps, 'gap': gap,
+            'hooks_lr': hooks, 'gap_point': gaps[0], 'gap_points': gaps, 'gap': max(gap, 0.0),
             'truck_top': tuple(_xf(Mblue, (0, TRUCK_ROOF + 0.3, 0))),
             'face': tuple(A.head_center('gymbro', wp))}
 
@@ -749,8 +748,8 @@ def stand_after(pos, yaw):
     """Lifter standing beside the racked bar on the +X (driveway) side, in front of the plates, facing the
     street turned 12 deg toward a camera on the +X side."""
     Mw = mat_trs(tuple(pos), (float(yaw), 0, 0))
-    q = _xf(Mw, (4.0, 0.0, Z_SH + 2.6))
-    return {'pos': (float(q[0]), float(pos[1]), float(q[2])), 'yaw': float(yaw) + 12.0, 'face': 'smug',
+    q = _xf(Mw, (-5.4, 0.0, Z_SH - 2.4))
+    return {'pos': (float(q[0]), float(pos[1]), float(q[2])), 'yaw': float(yaw) + 180.0 + 14.0, 'face': 'smug',
             'arm_l': (0.0, 6.0), 'arm_r': (0.0, 6.0)}
 
 
@@ -831,7 +830,7 @@ def _arm_track(c0, R0, s, side, body_x, d, ground, tau):
     up = np.array([0.0, 1.0, 0.0])
     out = body_x * (1.0 if side == 'r' else -1.0)
     out = _unit(np.array([out[0], 0.0, out[2]]))
-    vh = out * 2.3 + d * (2.2 if side == 'r' else 1.9)
+    vh = out * (-0.3 if side == 'r' else -0.6) + d * (1.9 if side == 'r' else 1.6)
     vy = 6.2 if side == 'r' else 5.6
     half = 0.5 * s
     n = _unit(np.cross(up, d))                     # roll axis (rolling forward along d)
@@ -849,8 +848,8 @@ def _arm_track(c0, R0, s, side, body_x, d, ground, tau):
     vy1 = vy - G_ARM * t1
     vb = -vy1 * 0.32                                # bounce
     t2 = t1 + 2 * vb / G_ARM
-    v_roll = 3.4 if side == 'r' else 3.0
-    T = 2.2
+    v_roll = 2.8 if side == 'r' else 2.4
+    T = 1.8
 
     def s_along(tt):                               # distance along d after the first landing
         if tt <= 0:
@@ -926,24 +925,24 @@ def arms_off(style, pose, t, slope_dir, fx=True):
 
 # ----------------------------------------------------------------- landmarks + cameras
 GYM = {
-    'bench': (18.6, 0.0, -5.0),
-    'sign': (15.3, 0.0, -1.2),
+    'bench': (18.6, 0.0, -5.6),
+    'sign': (16.3, 0.0, -1.0),
     'driveway_top': (25.0, 0.07, -10.5),
     'driveway_dir': (0.0, 0.0, 1.0),
     'drain': (-40.5, 0.0, 3.5),
     'castle': (-43.4, 0.08, 1.45),
-    'kids': [(-40.4, 0.08, 1.4), (-46.6, 0.08, 1.7)],
+    'kids': [(-39.7, 0.08, 1.9), (-46.9, 0.08, 1.9)],
 }
-GYM['lifter_stand'] = stand_after(GYM['bench'], 0.0)['pos']
 GYM['brick_fall'] = GYM['drain']
-GYM['yaw'] = {'bench': 0.0, 'sign': 18.0, 'drain': 0.0, 'castle': 0.0, 'kids': [-25.0, 20.0],
-              'lifter_stand': 12.0}
+GYM['yaw'] = {'bench': 180.0, 'sign': 20.0, 'drain': 0.0, 'castle': 0.0, 'kids': [-25.0, 20.0],
+              'lifter_stand': 14.0}
+GYM['lifter_stand'] = stand_after(GYM['bench'], GYM['yaw']['bench'])['pos']
 
 CAMS = {
-    'bench_wide': {'pos': (27.0, 4.2, 20.0), 'target': (18.6, 5.2, -4.5), 'fov': 42},
-    'bench_gap': {'pos': (23.2, 3.6, -1.2), 'target': (21.8, 3.55, -5.45), 'fov': 34},
-    'bench_face': {'pos': (19.4, 2.6, -9.4), 'target': (18.6, 2.4, -6.2), 'fov': 50},
-    'after': {'pos': (26.5, 4.0, 9.5), 'target': (21.5, 3.4, -3.0), 'fov': 42},
-    'drain': {'pos': (-40.5, 2.6, 6.2), 'target': (-40.5, 0.0, 3.4), 'fov': 40},
-    'castle': {'pos': (-43.0, 3.4, 15.5), 'target': (-43.2, 2.6, 1.4), 'fov': 42},
+    'bench_wide': {'pos': (39.4, 2.3, 16.4), 'target': (18.7, 5.3, -5.15), 'fov': 42},
+    'bench_gap': {'pos': (21.35, 3.75, -1.5), 'target': (21.85, 3.5, -5.15), 'fov': 30},
+    'bench_face': {'pos': (22.0, 2.5, -3.0), 'target': (18.6, 2.4, -4.7), 'fov': 50},
+    'after': {'pos': (27.5, 2.5, 16.95), 'target': (23.7, 3.4, -2.75), 'fov': 36},
+    'drain': {'pos': (-40.3, 2.9, 7.0), 'target': (-40.5, 0.2, 3.2), 'fov': 44},
+    'castle': {'pos': (-37.0, 3.3, 10.6), 'target': (-43.4, 2.4, 1.4), 'fov': 50},
 }

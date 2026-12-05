@@ -346,6 +346,10 @@ def align_all(force=False):
                 and db5[j:j + 6].max() > -30:
             repairs.append((NW[i], round(s, 3), round(new, 3)))
             res[i][0] = new
+            j = int(res[i - 1][1] * 200)                   # the previous word keeps its tail (e.g. the s of "curse")
+            while j < int((new - 0.01) * 200) and db5[j] > -45:
+                j += 1
+            res[i - 1][1] = max(res[i - 1][1], j / 200)
     log(f'onset repairs (word, aligned, repaired): {repairs}')
     out = {'bnd': bnd, 'method': method, 'hyps': hyps, 'repairs': repairs,
            'words': [{'w': NW[i], 's': res[i][0], 'e': res[i][1]} for i in range(NWORD)], 'global': g}
@@ -584,7 +588,7 @@ def boundary_class(i):
     return 'in', GAP['in']
 
 
-def silence_runs(db, a, b, th=-46.0, minlen=4):
+def silence_runs(db, a, b, th=-44.0, minlen=4):
     f0, f1 = int(a * 100), int(b * 100)
     sil = db[f0:f1] < th
     runs, k = [], 0
@@ -661,7 +665,7 @@ def drop_t(k, fe):
 
 # ---- payoff sounds at the ends of shots: shot index -> (cue id, fn(fs, fe) -> payoff time, required gap to cut)
 PAYOFF = {
-    0: ('s01_splat', lambda fs, fe: drop_t(0, fe) + CLIP['len'], 0.70),       # splat at drop1_end, then hold
+    0: ('s01_splat', lambda fs, fe: drop_t(0, fe) + CLIP['len'], 1.00),       # splat (~0.35 s) + >= 0.65 s dead still
     3: ('drop2_speech_end', lambda fs, fe: drop_t(3, fe) + CLIP['speech_end'], 0.25),   # cut ~0.25 s after
     5: ('s06_boing', lambda fs, fe: drop_t(5, fe) + CLIP['len'], 0.50),       # boing at drop3_end, hold
     6: ('s07_thud', lambda fs, fe: fe[I_COLLAPSED + 1] + 0.02, 0.70),         # thud, Milo dead still
@@ -749,17 +753,24 @@ def stage_timeline(realign=False):
 
 
 def verify_speed_onsets(T):
-    """energy onsets of the shot-first and punch words on the SPED file vs the predicted fs"""
+    """energy onsets on the SPED file vs the predicted fs (= tight time / 1.15), for every word that follows a
+    clean silence (>= 80 ms below -50 dB before it), so the onset is measurable"""
     db = env_db(T['voice'], 240)
     out = []
-    for i in sorted(set(SHOT_FIRST + list(PUNCH))):
+    for i in range(NWORD):
+        f = int(T['fs'][i] * 200)
+        if f < 40 or db[f - 30:f - 8].max() > -50:
+            continue
         f = int(T['fs'][i] * 200)
         a = max(0, f - 16)
         seg = db[a:f + 16]
         j = np.where(seg > -42)[0]
         on = (a + j[0]) / 200 if len(j) else float('nan')
-        out.append((WORDS[i][0], round(T['fs'][i], 3), round(on - T['fs'][i], 3)))
-    log('sped-file onset check (word, predicted, energy onset - predicted; window +-80 ms): ' + str(out))
+        out.append((WORDS[i][0], round(T['fs'][i], 3), round(float(on - T['fs'][i]), 3)))
+    dv = np.array([o[2] for o in out if o[2] == o[2]])
+    log(f'sped-file onset check on {len(out)} words after silence (energy onset > -42 dB minus predicted): '
+        f'mean {dv.mean() * 1000:+.1f} ms, max |d| {np.abs(dv).max() * 1000:.1f} ms, '
+        f'{int(np.sum(np.abs(dv) > 0.03))} beyond 30 ms: {[o for o in out if not abs(o[2]) <= 0.03]}')
     return out
 
 
@@ -2168,15 +2179,16 @@ def cake_splat():
     add_at(o, pan_st(bp(rng.standard_normal(nsamp(0.03)), 800, 6000) * np.exp(-tt(0.03) / 0.006), 0), 0, 0.8)
     r = np.random.default_rng(421)
     for k in range(9):
-        tk = 0.08 + r.uniform(0, 0.7)
+        tk = 0.06 + r.uniform(0, 0.3)
         dq = r.uniform(0.04, 0.09)
         tq = tt(dq)
         pl = np.sin(osc_phase(r.uniform(180, 420) * (1 + 1.2 * tq / dq))) * np.sin(np.pi * tq / dq)
-        add_at(o, pan_st(pl, r.uniform(-0.7, 0.7)), tk, r.uniform(0.15, 0.45) * (1 - tk))
-    dr = grains(0.8, 120, 600, 4000, (0.004, 0.015), lambda u: np.exp(-3 * u), 422)
-    add_at(o, pan_st(dr, 0.2), 0.05, 0.25)
+        add_at(o, pan_st(pl, r.uniform(-0.7, 0.7)), tk, r.uniform(0.15, 0.45) * (1 - 2 * tk))
+    dr = grains(0.4, 160, 600, 4000, (0.004, 0.015), lambda u: np.exp(-4 * u), 422)
+    add_at(o, pan_st(dr, 0.2), 0.04, 0.25)
     o = np.tanh(1.3 * o / np.max(np.abs(o)))
-    return stereo_reverb(o, 0.6, 0.18)
+    o *= np.exp(-np.maximum(0, np.arange(len(o)) / SR - 0.35) / 0.08)[:, None]   # settles: dead still after
+    return stereo_reverb(o, 0.4, 0.12)
 
 
 def vending_rattle(d=1.4, seed=431):
@@ -2646,7 +2658,7 @@ def make_sfx(T):
     S['bounce'] = brick_bounce()
     S['drain'] = brick_drain()
     S['groan'] = metal_groan(1.8)
-    S['creak_d2'] = creak(CLIP['len'])
+    S['creak_d2'] = creak(CLIP['len'] + 0.4)
     S['whirr'] = claw_whirr(max(0.6, ev['s05_drop'] - st[4] - 0.1))
     S['blip'] = sad_drop_blip()
     S['crash'] = glass_crash(False, 481)
@@ -2733,6 +2745,8 @@ def m_tiptoe(tr, t0, t1, bpm=118.0):
     tr.add(pan_st(i_brass([53, 57, 60, 65], 0.5, 1.0, 1.2), 0), t1, 0.3, 0, 0.35)
     tr.add(pan_st(i_cymbal(2.0, 1.0), 0.1), t1, 0.14, 0, 0.3)
     tr.add(i_taiko(big=True), t1, 0.45, 0, 0.3)
+    ring = i_pad([53, 57, 60, 65, 69], 2.6, 1.0, 2200, 0, 0.05, 1.2)
+    tr.add(np.stack([ring, ring * 0.92], 1), t1, 0.22, 0, 0.4)
 
 
 def music_gate(T, n):
@@ -2856,10 +2870,10 @@ def placements(T, S):
           ('sfx_s05_blip', 'blip', ev['s05_drop'], -6, 'pk', None),
           ('sfx_s05_crash', 'crash', ev['s05_crash'], -1, 'pk', None),
           ('sfx_s05_plush', 'plush', beat_t(fs, 4, 3) + 0.05, -12, 'pk', None),
-          ('sfx_s05_whistle', 'whistle', ev['s05_whistle'], -8, 'pk', st[5])]
+          ('sfx_s05_whistle', 'whistle', ev['s05_whistle'], -13, 'pk', st[5])]
     P += [('sfx_s06_three', 'whoosh_s', ev['s06_three'] - 0.05, -16, 'pk', None),
           ('sfx_s06_whoosh', 'slowmo', ev['s06_whoosh'] - 0.15, -6, 'pk', None),
-          ('sfx_s06_slam', 'rimhit', ev['s06_slam'], -3, 'pk', None),
+          ('sfx_s06_slam', 'rimhit', ev['s06_slam'], -5, 'pk', None),
           ('sfx_s06_rattle', 'rattle_rim', beat_t(fs, 5, 3), -9, 'pk', D[2]['start'] + 0.06),
           ('sfx_drop3_rattle', 'rattle_slow', D[2]['start'], -17, 'pk', D[2]['end']),
           ('sfx_s06_boing', 'boing', ev['s06_boing'], -3, 'pk', None)]
@@ -2870,13 +2884,14 @@ def placements(T, S):
           ('sfx_s08_flight', 'slowmo', beat_t(fs, 7, 2) - 0.1, -9, 'pk', None),
           ('sfx_s08_slam', 'slam', ev['s08_slam'], -1, 'pk', None),
           ('sfx_s08_crunch', 'crunch', ev['s08_crunch'], -1, 'pk', None),
-          ('sfx_s08_bar100', 'sparkle', ev['s08_crunch'] + 0.06, -11, 'pk', None)]
+          ('sfx_s08_bar100', 'sparkle', ev['s08_crunch'] + 0.06, -11, 'pk', None),
+          ('sfx_s08_rollout', 'dribble', T['PAY']['s08_backboard'] + 0.08, -15, 'pk', st[8])]
     P += [('sfx_s09_ding', 'ding', ev['s09_ding'], -2, 'pk', None),
           ('sfx_s09_shatter', 'shatter', ev['s09_shatter'], -1, 'pk', None),
           ('sfx_s09_zoomout', 'whoosh_big', ev['s09_shatter'] + 0.05, -10, 'pk', None)]
     P += [('sfx_s10_boom', 'boom', ev['s10_boom'], -1, 'pk', None),
           ('sfx_s10_chips', 'chips', ev['s10_boom'] + 0.15, -7, 'pk', None),
-          ('sfx_s10_achoo', 'achoo', ev['s10_achoo'], -2, 'pk', None),
+          ('sfx_s10_achoo', 'achoo', ev['s10_achoo'], -4, 'pk', None),
           ('sfx_s10_clang', 'clang', ev['s10_clang'], -1, 'pk', None),
           ('sfx_s10_pop1', 'pop', ev['s10_pop1'], -2, 'pk', None),
           ('sfx_s10_pop2', 'pop2', ev['s10_pop2'], -2, 'pk', None),
@@ -2901,7 +2916,7 @@ def build_cues(T, P, S):
     ids = [c['id'] for c in C]
     assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
     for c in C:
-        c['t'] = round(c['t'], 3)
+        c['t'] = round(c['t'], 6 if c['kind'] == 'cut' else 3)
         c['shot'] = shot_of(T, c['t'])
     C.sort(key=lambda c: (c['t'], c['id']))
     # every `code` cue id named in DIRECTION.md must exist (+ the drop cues)
@@ -2920,7 +2935,7 @@ def build_cues(T, P, S):
 
 def shot_of(T, t):
     st = T['starts']
-    return SHOT_IDS[max(k for k in range(NSHOT) if t >= st[k] - 1e-6)]
+    return SHOT_IDS[max(k for k in range(NSHOT) if t >= st[k] - 1e-3)]
 
 
 
@@ -3213,7 +3228,8 @@ def lands_on(T, c):
                 return f'{c["kind"]}, meme clip start'
             if abs(t - d['end']) < 2e-3:
                 return f'{c["kind"]}, meme clip end'
-            for j, (s, e) in enumerate(d['words']):
+            for j in range(3, -1, -1):
+                s, e = d['words'][j]
                 if s - 0.03 <= t <= e + 0.01:
                     return f'{c["kind"]}, meme word "{CLIP_WORDS[j]}" ({t - s:+.2f})'
             return f'{c["kind"]}, inside {d["id"]}'
@@ -3353,8 +3369,8 @@ def alignment_energy_check(T):
             bad.append(('SILENT', WORDS[i][0], round(fs[i], 2)))
         if db[a:a + 6].max() < -45:
             bad.append(('QUIET_ONSET', WORDS[i][0], round(fs[i], 2), round(float(db[a:a + 6].max()), 1)))
-        if i < NWORD - 1 and fs[i + 1] - fe[i] > 0.03:
-            g = db[int(fe[i] * 200) + 1:int(fs[i + 1] * 200)]
+        if i < NWORD - 1 and fs[i + 1] - fe[i] > 0.07:          # +-20 ms atempo jitter allowed at both edges
+            g = db[int(fe[i] * 200) + 4:int(fs[i + 1] * 200) - 4]
             if len(g) and g.max() > -35:
                 bad.append(('LOUDGAP', WORDS[i][0], WORDS[i + 1][0], round(fe[i], 2), round(float(g.max()), 1)))
     weak = []

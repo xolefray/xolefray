@@ -6,7 +6,7 @@ import props_gym as G
 spec = eval(sys.argv[1])          # list of (label, az, dist, h, ty, fov, head_yaw)
 ims = []
 for lab, az, dist, h, ty, fov, hy in spec:
-    rig = G.bench_rig(G.GYM['bench'], 0, 0.0, 0.3, 0.6)
+    rig = G.bench_rig(G.GYM['bench'], G.GYM['yaw']['bench'], 0.0, 0.3, 0.6)
     pose = dict(rig['pose']); pose['head_yaw'] = hy; pose['face'] = 'scream'
     items = list(S.T.town_items()) + rig['items'] + S.A.avatar_items(S.LIFTER, pose)
     items += G.prop('day_sign', pos=G.GYM['sign'], rot=(G.GYM['yaw']['sign'], 0, 0))

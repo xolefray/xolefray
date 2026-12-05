@@ -12,7 +12,7 @@ PROPS (sizes in world units, avatar 5.2 tall, grandma 4.9)
                  face +Z.  Round ears with cream inner, cream muzzle + belly + foot pads, black button eyes with
                  a white glint, dark nose, satin bow at the neck.  kw color 0..3 (0 brown, 1 honey, 2 chocolate,
                  3 caramel; bows red / blue / pink / yellow), arms 'rest'|'up'|'out'|'hug', lod 0|1|2
-                 (27 / 14 / 8 items), bow=True.
+                 (27 / 15 / 9 items), bow=True.
     claw_machine glowing PINK claw machine 3.6 wide x 2.8 deep (+0.55 control ledge) x 6.6 tall, origin = ground
                  centre, front +Z.  Cabinet 0..2.3 (prize door bottom-right), control ledge y 2.3 (joystick at
                  local x -0.75, two buttons), glass box y 2.3..5.75 (floor inside y 2.45), plush heap (mini
@@ -22,20 +22,21 @@ PROPS (sizes in world units, avatar 5.2 tall, grandma 4.9)
                  prize=0|k (k>0: a small teddy hangs in the claw, swaying with t), glass=1.0 (< 0.5 = front glass
                  kicked out: jagged teeth left in the frame + glass shards on the pavement and on the heap),
                  shards=True (False leaves the loose shards out, use with kick_glass).  ~235 items intact,
-                 ~260 smashed.  A soft pink glow sprite is added when glow=True (default).
+                 ~300 smashed.  A soft pink glow sprite is added when glow=True (default).
     hoop         TINY toddler hoop.  Origin = ground under the pole, front (+Z) = the rim side.  Blue water-base
                  2.4 x 0.75 x 2.1 (z -1.9..0.2), red pole, red/white/blue backboard 2.6 x 1.8 (y 2.75..4.55, front
                  face z 0.09), ORANGE RIM r 1.1 (centre HOOP_RIM = local (0, 3.0, 1.33): waist of a 5.2 avatar,
                  2.2 across so Kevin can belly-flop through), white net 0.75 deep.  kw shatter=None|t (seconds since
                  the backboard blew: board gone, jagged red/white stub, rim knocked down 22 deg, net swinging),
-                 sway=t (net sway).  ~75 items.
+                 sway=t (net sway).  ~67 items.
     basketball   orange ball r 0.42 with black seams (2 great circles + 2 curved seams) so spin reads; origin
                  centre, spin with rot.  6 items.
     arcade       toy ARCADE shopfront 18 wide x 9.4 tall x 2.8 deep + pavement 20 x 5 in front, origin = ground
                  centre of the front wall, faces +Z.  Turquoise walls, yellow/purple striped scalloped awning
                  (y 5.0..5.7), big purple "ARCADE" board with chasing bulbs (y 7.0..9.4), open double doors
                  (x -2.6..2.6, 5.0 tall) onto a dark interior with glowing cabinet screens + neon, two neon game
-                 posters (no brands).  Pavement top y 0.1, local z 0..5.0.  ~210 items (static part cached).
+                 posters (no brands).  Pavement top y 0.1, local z 0..6.6 (world -56..-49.4, over the back road edge).  ~167 items (static
+                 part cached).
 
 HELPERS
     teddy_items(m, color=0, lod=0, arms='rest')   = prop('teddy', m=m, ...)
@@ -43,17 +44,17 @@ HELPERS
                  +Y up, front +Z).  An absurd leaning tower of n teddies ~15.5 tall (layers of 4-6, widest
                  ~5.5 at mid height, leaning toward +X, top crowned by one bear arms 'up'), a few bears tipped
                  over / hanging off the sides.  sway: the tower bends like a reed, sway(y) grows ~ (y/H)^2,
-                 period ~1.6 s, a pure function of t.  Lower 12 bears lod 0, rest lod 1.  ~620 items at n=40.
+                 period ~1.6 s, a pure function of t.  Lower 10 bears lod 0, rest lod 1.  720 items at n=40.
     bear_carry(style, pose, t, n=40, seed=7) -> {'items', 'pose'}   grandma's carry: pose copy with both arms
                  straight up (arm_l/arm_r = (180, +-6)), the stack sits on her fists and sways with t.  Give her
-                 legs yourself (avatar.walk(pose, t) BEFORE calling: arms are overwritten).  ~700 items with
-                 grandma.  STACK_H = height of the stack (top of the stack ~ fists + 15.5).
+                 legs yourself (avatar.walk(pose, t) BEFORE calling: arms are overwritten).  ~745 items with
+                 grandma.  The stack base sits on the fists (fists sink into the bottom bears).  STACK_H = height of the stack (top of the stack ~ fists + 15.5).
     claw_demo(t_local, pos, yaw) -> items   the whole machine for S05 b1.  t<=-0.6 claw down in the heap
                  holding a teddy, -0.6..0 lifts, 0..1.0 carries it toward the chute (ease, prize swings), at 1.0
                  the claw OPENS just short of the chute (0.55 short), the teddy drops, lands on the heap edge at
                  ~1.3, bounces, rolls back away from the chute and settles by ~2.0; claw sways empty.
-    kick_glass(pos, yaw, t) -> items   t = seconds since the kick (impact at the front pane, local (-0.45,
-                 2.75, 1.42)): white flash + cartoon impact star (t<0.3), 34 shards (one RNG each) fly out /
+    kick_glass(pos, yaw, t) -> items   t = seconds since the kick (impact at the front pane, local (-0.9,
+                 2.7, 1.42)): white flash + cartoon impact star (t<0.3), 34 shards (one RNG each) fly out /
                  in on ballistic arcs and land by t~0.95 EXACTLY on the static shard layout of glass=0.
                  Render prop('claw_machine', ..., glass=0, shards=False) + kick_glass(...) for every t >= 0
                  (continuous); after ~1.0 s it equals prop(..., glass=0) alone.
@@ -82,17 +83,24 @@ HELPERS
 
 LANDMARKS  PLAY[name] world xyz (surface height included), PLAY['yaw'][name]
     'arcade' (-30, 0, -56) front centre (facade x -39..-21, body back z -58.8; pavement z -56..-51 top 0.1)
-    'claw' machine origin; 'grandma_kick' at the joystick facing the machine; 'worker' beside it;
-    'walk_from' / 'walk_to' grandma's 14-unit walk along the back road (+X); 'hoop' on Milo's lawn;
-    'milo_dunk' facing the rim; 'milo_side' (beside the hoop, hoop_wide); 'milo_flat' (feet; use avatar.plank
-    pitch 90 face down, head toward yaw); 'kevin_from' (flop start) ; 'kevin_walk' (S08 b1 plod start).
-CAMS  'claw', 'kick', 'crawl', 'bears' (track: add (x - walk_from.x) to cam pos/target x), 'hoop_wide', 'rim',
-      'flop', 'flat', 'shatter'.  ARCADE sign lettering stays above y 460 px in claw/kick/crawl/bears.
+    'claw' (-36, 0.1, -52.6) machine origin (left of the doors, in front of the awning); 'grandma_kick'
+    (-36.5, 0.1, -49.85) yaw 180 at the joystick; 'worker' (-37.6, 0.1, -50.1) yaw 70 beside it (S05 b4);
+    'walk_from' (-33, 0, -48) / 'walk_to' (-19, 0, -48) yaw 90: 14 units along the back road (clear);
+    'hoop' (1.5, 0, -6.6) yaw 0 on Milo's lawn right of his path (rim centre (1.5, 3.0, -5.27));
+    'milo_dunk' (1.5, 0, -3.0) yaw 180 facing the rim; 'milo_side' (4.8, 0, -5.0) yaw -20 (hoop_wide);
+    'milo_flat' (4.4, 0, 0.4) yaw 180 = feet; use avatar.plank(pitch=90) face down, head toward -Z beside
+    the hoop; 'kevin_from' (1.5, 0, -1.67) yaw 180 flop start; 'kevin_walk' (3.2, 0, 3.6) yaw -162 (S08 b1
+    plod start: walk straight to kevin_from, passing left of Milo's body).
+CAMS  'claw' (front-right 3/4: glass box in the subject zone, chute front-right with a hazard-striped rim
+      + red arrow, grandma's back screen-left), 'kick' (side-on long lens from -X: grandma's kick leg into the front, burst above it), 'crawl', 'bears'
+      (track: add (x - walk_from.x) to cam pos/target x; face y ~1400 px, stack exits the top), 'hoop_wide',
+      'rim', 'flop' (low from -X: the arc reads left->right over the rim), 'flat', 'shatter'.
+      ARCADE sign lettering stays above y 460 px in claw/kick/crawl/bears.
 
 RECIPES
     S05 b1  items = town + prop('arcade', pos=PLAY['arcade'], t=t) + claw_demo(tl, PLAY['claw'], 0) + grandma
             {'pos': PLAY['grandma_kick'], 'yaw': 180, 'arm_r': (40, -8)} (hand on the joystick), cam 'claw'.
-    S05 b2  kick: grandma leg_r=(110, 0) stiff, arms (20, 10); impact cue -> prop(.., glass=0, shards=False) +
+    S05 b2  kick: grandma leg_r=(125, 0) stiff, arm_l/arm_r=(35, 30), bend -12; impact cue -> prop(.., glass=0, shards=False) +
             kick_glass(PLAY['claw'], 0, t).  cam 'kick'.
     S05 b3  crawl_in(PLAY['claw'], 0, t) + prop('claw_machine', glass=0); shoved-out teddies: prop('teddy',
             scale 0.3, lod 2) on arcs from local (0, 3.2, 1.5) down to the pavement.  cam 'crawl'.
@@ -100,8 +108,9 @@ RECIPES
             p moves walk_from -> walk_to at ~1.2 u/s.  cam 'bears' shifted by p.x - walk_from.x.
     S06     prop('hoop', pos=PLAY['hoop'], rot=(PLAY['yaw']['hoop'],0,0)); ball_on_rim(PLAY['hoop'], 0, t, k).
     S08     flop_path + kevin_ball; on s08_crunch: prop('hoop', shatter=t) + backboard_shatter(PLAY['hoop'], 0, t).
-PERF   claw scene (town + arcade + machine + grandma) ~1270 items, bears scene ~1700 items, hoop scenes ~950-1050;
-       all render < 0.5 s at 1080x1920 here (see tests/play/sheet.py 'timing').
+PERF   1080x1920 (4 shared cores): claw scene (town+arcade+machine+grandma) ~1180-1270 items 0.5-0.65 s;
+       bears scene (+worker) ~1975 items 0.81-0.9 s (first frame ~1.1 s: texture upload); hoop scenes
+       ~850-1030 items ~0.3-0.45 s.  Sheets: python3 tests/play/sheet.py [props arcade bears hoop final] [--big].
 Determinism: one numpy RNG per object, default_rng([seed, index, salt]) with a fixed number of draws.  Static
 lists are cached and returned as fresh dict copies (never mutate cached lists; you may mutate what you get).
 """
@@ -451,7 +460,7 @@ def _teddy_local(color=0, lod=0, arms='rest', bow=True):
     for sx in (-1, 1):
         B.sph(0.105, (sx * 0.28, 2.45, 0.66), INK, sc=(1.0, 1.12, 0.62))      # button eyes
         B.sph(0.3, (sx * 0.56, 2.88, -0.02), body, sc=(1.0, 1.0, 0.62))       # ears
-    if lod < 2:
+    if lod < 1:
         for sx in (-1, 1):
             B.sph(0.18, (sx * 0.56, 2.86, 0.12), CREAM, sc=(1.0, 1.0, 0.4))   # inner ears
     a, b = _ARMS.get(arms, _ARMS['rest'])
@@ -466,7 +475,8 @@ def _teddy_local(color=0, lod=0, arms='rest', bow=True):
             B.cyl(0.25, 0.06, (sx * 0.48, 0.38, 1.21), CREAM, rot=(0, 90, 0), seg=14)   # foot pads
         B.box((0.035, 0.14, 0.04), (0, 2.0, 0.9), INK, bevel=False)             # mouth line
     if bow and lod < 2:
-        B.sph(0.14, (0, 1.73, 0.64), bowc)
+        if lod == 0:
+            B.sph(0.14, (0, 1.73, 0.64), bowc)
         _cone(B, 0.2, 0.42, (0.3, 1.75, 0.6), bowc, rot=(0, 0, 90))
         _cone(B, 0.2, 0.42, (-0.3, 1.75, 0.6), bowc, rot=(0, 0, -90))
         if lod == 0:
@@ -541,7 +551,7 @@ def _stack_layout(n, seed):
                 pitch, roll = -8.0, 6.0
             sc = 0.86 + 0.14 * r[9]
             col = int(r[10] * 4) % 4
-            lod = 0 if idx < 12 else 1
+            lod = 0 if idx < 10 else 1
             out.append(((x, yy, z), yaw, pitch, roll, sc, col, lod, arms, (y + 1.5) / STACK_H))
             idx += 1
     _STACK_CACHE[key] = out
@@ -881,7 +891,7 @@ CHUTE = (1.15, 0.7)          # chute centre (local x, z)
 CHUTE_HW = (0.45, 0.55)
 CLAW_Z = 0.7
 CLAW_X0, CLAW_X1 = -1.3, 1.15
-KICK_PT = (-0.45, 2.75, 1.42)
+KICK_PT = (-0.9, 2.7, 1.42)
 _CLAW_CACHE = {}
 
 
@@ -1343,29 +1353,29 @@ PLAY = {
     'arcade': ARCADE_POS,
     'claw': (-36.0, 0.1, -52.6),
     'grandma_kick': (-36.5, 0.1, -49.85),
-    'worker': (-31.0, 0.1, -53.4),
+    'worker': (-37.6, 0.1, -50.1),
     'walk_from': (-33.0, 0.0, -48.0),
     'walk_to': (-19.0, 0.0, -48.0),
     'hoop': (1.5, 0.0, -6.6),
     'milo_dunk': (1.5, 0.0, -3.0),
-    'milo_side': (4.1, 0.0, -5.0),
-    'milo_flat': (4.6, 0.0, -1.0),
+    'milo_side': (4.8, 0.0, -5.0),
+    'milo_flat': (4.4, 0.0, 0.4),
     'kevin_from': (1.5, 0.0, -1.67),
-    'kevin_walk': (9.0, 0.0, -3.6),
+    'kevin_walk': (3.2, 0.0, 3.6),
 }
 PLAY['yaw'] = {
-    'arcade': 0.0, 'claw': 0.0, 'grandma_kick': 180.0, 'worker': -20.0, 'walk_from': 90.0, 'walk_to': 90.0,
-    'hoop': 0.0, 'milo_dunk': 180.0, 'milo_side': -20.0, 'milo_flat': 60.0, 'kevin_from': 180.0,
-    'kevin_walk': -76.0,
+    'arcade': 0.0, 'claw': 0.0, 'grandma_kick': 180.0, 'worker': 70.0, 'walk_from': 90.0, 'walk_to': 90.0,
+    'hoop': 0.0, 'milo_dunk': 180.0, 'milo_side': -20.0, 'milo_flat': 180.0, 'kevin_from': 180.0,
+    'kevin_walk': -162.0,
 }
 CAMS = {
     'claw': {'pos': (-27.6, 4.9, -42.8), 'target': (-35.3, 4.4, -52.6), 'fov': 40},
-    'kick': {'pos': (-46.8, 3.0, -47.2), 'target': (-36.4, 3.3, -51.0), 'fov': 40},
+    'kick': {'pos': (-51.0, 3.0, -46.0), 'target': (-36.6, 3.6, -50.8), 'fov': 34},
     'crawl': {'pos': (-29.8, 3.6, -40.6), 'target': (-35.8, 3.9, -51.4), 'fov': 40},
     'bears': {'pos': (-16.5, 2.6, -45.6), 'target': (-33.0, 8.6, -48.4), 'fov': 54},
-    'hoop_wide': {'pos': (4.6, 3.6, 12.0), 'target': (2.6, 3.9, -5.4), 'fov': 40},
-    'rim': {'pos': (2.8, 6.4, 2.4), 'target': (1.5, 3.4, -5.3), 'fov': 34},
-    'flop': {'pos': (9.6, 0.8, -4.2), 'target': (1.5, 3.4, -3.9), 'fov': 50},
-    'flat': {'pos': (10.5, 2.6, 9.5), 'target': (4.2, 1.7, -2.5), 'fov': 42},
+    'hoop_wide': {'pos': (3.2, 3.4, 12.6), 'target': (3.1, 3.7, -5.4), 'fov': 40},
+    'rim': {'pos': (2.6, 6.9, 3.4), 'target': (1.5, 3.5, -5.3), 'fov': 36},
+    'flop': {'pos': (-5.2, 0.7, -2.6), 'target': (1.5, 3.5, -4.4), 'fov': 56},
+    'flat': {'pos': (-3.6, 3.0, 5.6), 'target': (2.8, 1.6, -3.0), 'fov': 46},
     'shatter': {'pos': (5.2, 2.6, 4.8), 'target': (1.4, 2.8, -5.6), 'fov': 46},
 }

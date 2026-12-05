@@ -171,7 +171,7 @@ def bears_frame(t, ox=0.0):
     c['pos'] = (c['pos'][0] + ox, c['pos'][1], c['pos'][2])
     c['target'] = (c['target'][0] + ox, c['target'][1], c['target'][2])
     it = town() + arcade_items(t) + PL.prop('claw_machine', pos=PL.PLAY['claw'], glass=0, t=t) + \
-        worker_items('shocked', 70) + bc['items']
+        worker_items('shocked') + bc['items']
     hc = A.head_center('grandma', bc['pose'])
     return frame(c, it, pos, 40), hc
 
@@ -189,9 +189,9 @@ def hoop_base(t=0.0):
 
 
 def milo_with_ball(pos, yaw, face='determined'):
-    p = {'pos': pos, 'yaw': yaw, 'face': face, 'arm_l': (28, -18)}
-    Hm = A.hand_matrix('milo', p, 'l')
-    bc = Hm[:3, 3] + Hm[:3, 0] * 0.55 + Hm[:3, 2] * 0.1
+    p = {'pos': pos, 'yaw': yaw, 'face': face, 'arm_r': (12, 14)}
+    Hm = A.hand_matrix('milo', p, 'r')
+    bc = Hm[:3, 3] + Hm[:3, 0] * 0.45 + Hm[:3, 1] * 0.6
     return A.avatar_items('milo', p) + PL.ball_items(trans(*bc))
 
 
@@ -211,12 +211,12 @@ def sec_hoop():
         it = hoop_base() + flat_items + C.turtle_items(kp) + PL.kevin_ball(kp)
         ims.append(render(frame(PL.CAMS['flop'], it, hp), 'flop k%.2f' % k))
     land, _ = PL.flop_path(PL.PLAY['kevin_from'], 180, 1.0)
-    kp = {'pos': land, 'yaw': 180, 'jaw': 0.2, 'blink': 0.0}
+    kp = {'pos': land, 'yaw': 20, 'jaw': 0.2, 'blink': 0.0}
     for t in (0.06, 0.3, 1.8):
         it = town() + PL.prop('hoop', pos=hp, shatter=t) + PL.backboard_shatter(hp, 0, t) + flat_items + \
             C.turtle_items(kp)
         ims.append(render(frame(PL.CAMS['shatter'], it, hp), 'shatter %.2f' % t))
-    it = hoop_base() + flat_items + PL.prop('basketball', pos=(6.0, 0.42, 0.4))
+    it = hoop_base() + flat_items + PL.prop('basketball', pos=(6.6, 0.42, -3.6))
     ims.append(render(frame(PL.CAMS['flat'], it, hp), 'flat'))
     contact(ims, 'sheet4_hoop', cols=5)
 

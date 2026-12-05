@@ -179,8 +179,9 @@ def sec_kerb(times=None):
     ims.append(render({'cam': G.CAMS['drain'], 'items': kerb_items(False, (d[0] + 0.1, 0.5, d[2])), **L},
                       'drain brick above', times=times, guide=True))
     ims.append(render({'cam': G.CAMS['drain'], 'items': kerb_items(False), **L}, 'drain', times=times, guide=True))
-    ims.append(render({'cam': cam((-43.2, 4.6, 7.5), (-43.4, 3.6, 1.4), 34), 'items': kerb_items(True), **L},
-                      'castle done close'))
+    ims.append(render({'cam': cam((-42.4, 5.0, 9.0), (-43.2, 3.4, 1.4), 34), 'items': kerb_items(False), **L},
+                      'castle slot close'))
+    ims.append(render({'cam': cam((-42.4, 5.0, 9.0), (-43.2, 3.4, 1.4), 34), 'items': kerb_items(True), **L}, 'done=True'))
     contact(ims, 'sheet_kerb', cols=4)
 
 
