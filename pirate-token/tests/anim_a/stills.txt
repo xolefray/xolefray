@@ -1,0 +1,10 @@
+g0 0.0
+clink1 0.589
+clink2 3.723
+odds03 1.825
+free02 7.430000000000001
+jumped04 9.425
+clink3 10.66
+squad03 15.215
+s02clink005 17.779
+s02clink 17.729
