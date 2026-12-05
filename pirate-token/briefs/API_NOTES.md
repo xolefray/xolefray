@@ -110,3 +110,18 @@ loading_pic, trash_can (kw lid 0..1), bandage, spoon.
   t >= 0.15; beam fades by 0.7. `PT.token_pop(pos, t, cam=cam)`: gold column + rings + sparkles; pass the cam so
   the column sits behind the token. Very bright at t 0.1-0.2 (good for the impact frames).
 - Sheets: tests/loot/sheet_*.png, final_token.png, final_holo.png, final_pile.png, final_pop_015.png, final_pop_060.png.
+
+## Director look-dev lessons (tests/director/lookdev.py, lookdev.png) — read before staging
+- S02 miners row: a carried pickaxe arm (55,-20) is a big block toward the lens: from closer than ~12 units it
+  covers the neighbour. Stage the four in a shallow V, camera 14+ units away, fov 40-46, and check that all four
+  helmets + faces are inside x 60-950 with Milo's face below y 715.
+- S05 chest mountain: put it on MILO'S FRONT LAWN: `world.PILE_C` (centre) with radius 6 (lawn x -10..10,
+  z -12..0.5; his sky-blue house behind), camera on the street side looking toward -Z. The pile top is ~6 high,
+  so Milo's face lands high: aim the camera so his face is at y >= 760 and put the `counter` card LOW (centre
+  y ~1390), where it covers only the base of the pile. In the look-dev frame his face sits in the caption band
+  and the pile hits a far house: both are WRONG on purpose-built test coordinates; fix them in your staging.
+- S10 cover frame: with CAMS['int_medium'] the crown stack reaches into the caption band and a card at y 1400
+  covers Kevin on the floor. See DIRECTION S10 b3 for the layout targets (Kevin raised on the pedestal/counter,
+  card low).
+- The pale hologram token is weak against blue sky: use the GOLD token (glow 0.8, rays 0.6-1.0) for the S01 advert.
+- Gold `emit` props bloom strongly under look('day'): fine, that is the style.

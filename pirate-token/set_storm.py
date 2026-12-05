@@ -129,9 +129,30 @@ def _ss(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
-def _rgba(rgb, a):
+PAD = 1.0 / 16.0               # transparent rows added below a wall texture (fraction of its content height):
+                                # the quad reaches that far below ground, so REPEAT-wrap bilinear / mip bleeding
+                                # never draws the bright foot row as a thin line along the quad's top edge
+
+
+def _rgba(rgb, a, pad=False):
+    a = np.array(a, float)
+    if pad:
+        a[0, :] = 0.0                                   # clean top row
     arr = np.dstack([np.clip(rgb, 0, 255), np.clip(a * 255.0, 0, 255)]).astype(np.uint8)
+    if pad:
+        H, W = arr.shape[:2]
+        pb = int(round(H * PAD))
+        arr = np.concatenate([arr, np.zeros((pb, W, 4), np.uint8)], axis=0)
+        arr[-pb:, :, :3] = arr[-pb - 1, :, :3]
     return Image.fromarray(arr, 'RGBA')
+
+
+def _vquad(za, zb, off, y0, hc, img, key, alpha, **kw):
+    """Vertical wall quad on the chord za..zb whose texture CONTENT spans y0..y0+hc (padded texture: the quad
+    extends hc*PAD below y0)."""
+    total = hc * (1.0 + PAD)
+    M, L = _chord_m(za, zb, off, y0 - hc * PAD + total / 2)
+    return _quad(M, (L, total), img, key, alpha, **kw)
 
 
 def _tex_veil():
@@ -147,15 +168,15 @@ def _tex_veil():
     a = a * (1.0 - _ss(top - 0.2, top, hb))
     # slow vertical folds (curtain pleats)
     fold = 0.5 + 0.5 * np.sin(tp * 3 * u + 1.2 * np.sin(tp * u) + hb * 2.0)
-    a = a * (0.86 + 0.14 * fold)
+    a = a * (0.8 + 0.25 * fold)
     k = _ss(0.0, 0.45, hb)[..., None]
     base = np.array(MAGENTA, float) * (1 - k) + np.array(VIOLET, float) * k
     top_k = _ss(0.45, 0.8, hb)[..., None]
     base = base * (1 - top_k) + np.array((150, 96, 250), float) * top_k
-    base = base * (0.9 + 0.12 * fold[..., None])
+    base = base * (0.8 + 0.3 * fold[..., None])
     foot = np.exp(-hb / 0.02)[..., None]
     base = base * (1 - foot) + np.array(PINK_HOT, float) * foot
-    _TEX['veil'] = _rgba(base, a)
+    _TEX['veil'] = _rgba(base, a, pad=True)
     return _TEX['veil']
 
 
@@ -176,12 +197,14 @@ def _tex_bands(kind):
     f = 0.5 + 0.5 * np.sin(ph)
     streak = _ss(0.55, 0.95, f)
     fine = 0.5 + 0.5 * np.sin(ph * 3 + 0.5)
-    a = (0.55 * streak + 0.12 * fine * streak)
+    a = (0.62 * streak + 0.15 * fine * streak)
     env = (1.0 - _ss(0.5, 0.78, hb)) * (0.55 + 0.45 * _ss(0.0, 0.12, hb))
     a = a * env
     k = _ss(0.6, 1.0, f)[..., None]
     rgb = np.array(col_b, float) * (1 - k) + np.array(col_a, float) * k
-    _TEX[key] = _rgba(rgb, a)
+    core = _ss(0.9, 1.0, f)[..., None]
+    rgb = rgb * (1 - core) + np.array(WHITE_PINK, float) * core
+    _TEX[key] = _rgba(rgb, a, pad=True)
     return _TEX[key]
 
 
@@ -197,7 +220,7 @@ def _tex_rim():
     a = a * (1 - _ss(0.8, 1.0, hb))
     k = np.exp(-hb / 0.12)[..., None]
     rgb = np.array(PINK_HOT, float) * (1 - k) + np.array(WHITE_PINK, float) * k
-    _TEX['rim'] = _rgba(rgb, np.clip(a, 0, 1))
+    _TEX['rim'] = _rgba(rgb, np.clip(a, 0, 1), pad=True)
     return _TEX['rim']
 
 
@@ -296,10 +319,8 @@ def _static_wall():
     line = _tex_line()
     for j in range(n):
         za, zb = Z0 + j * SEG, Z0 + (j + 1) * SEG
-        M, L = _chord_m(za, zb, 0.9, WALL_H / 2)
-        out.append(_quad(M, (L, WALL_H), veil, 'veil', 1.0, decal=True, emit=0.08))
-        M, L = _chord_m(za, zb, 0.0, 3.6)
-        out.append(_quad(M, (L, 7.2), rim, 'rim', 0.85, add=True))
+        out.append(_vquad(za, zb, 0.9, 0.0, WALL_H, veil, 'veil', 1.0, decal=True, emit=0.08))
+        out.append(_vquad(za, zb, 0.0, 0.0, 7.2, rim, 'rim', 0.7, add=True))
         M, L = _chord_m(za, zb, 0.0, 0.0)
         M = M @ trans(0, 0.14, 0) @ rot_x(-90)
         out.append(_quad(M, (L, 3.4), line, 'line', 0.9, add=True))
@@ -358,8 +379,7 @@ def storm_items(t, cam=None):
             zb = za + SEG
             if zb <= Z0 or za >= Z1:
                 continue
-            M, L = _chord_m(za, zb, off, WALL_H * 0.44 + (2.0 if kind == 'b' else 0.0))
-            out.append(_quad(M, (L, WALL_H * 0.88), img, 'bands_' + kind, alpha, decal=True, emit=emit))
+            out.append(_vquad(za, zb, off, 0.0, WALL_H * 0.88, img, 'bands_' + kind, alpha, decal=True, emit=emit))
     # --- slowly turning spiral swirls in the wall plane (world-fixed along z)
     spi = _tex_spiral()
     for j in range(12):
@@ -461,8 +481,8 @@ def _r(v):
     return tuple(round(float(x), 3) for x in v)
 
 
-_ALLEY_Z = 12.9
-_ALLEY_X = round(wall_x(_ALLEY_Z) - 1.6, 2)
+_ALLEY_Z = 13.15
+_ALLEY_X = round(wall_x(_ALLEY_Z) - 1.7, 2)
 
 STORM = {
     # S01: the guy on the road inside the storm; the chest 1.9 in front of him (toward the hook camera)
@@ -474,25 +494,25 @@ STORM = {
     'edge_street': (26.6, 0.0, 4.4),
     'edge_squad': [(27.4, 0.0, 7.7), (28.4, 0.0, 9.6), (27.2, 0.0, 11.5)],
     # S08/S09: far-side sidewalk at the wall's foot (sidewalk top y 0.08)
-    'alley': (_ALLEY_X, 0.08, _ALLEY_Z),
-    'alley_trash': (_ALLEY_X - 0.8, 0.08, 11.45),
-    'alley_milo': (33.4, 0.0, 19.4),
+    'alley': (_ALLEY_X, 0.08, _ALLEY_Z),  # chest origin (bottom centre)
+    'alley_trash': (_ALLEY_X - 0.75, 0.08, 11.55),
+    'alley_milo': (31.25, 0.0, 15.9),
     'alley_kevin_from': (_ALLEY_X - 9.0, 0.08, 12.75),
     'alley_kevin_hit': (_ALLEY_X - 2.8, 0.08, 12.75),
 }
 STORM['jumped_spots'] = [(35.6, 0.0, -0.4), (37.4, 0.0, 0.2), (35.9, 0.0, 1.9)]
 STORM['edge_helmets'] = [(p[0] - 1.2, 0.0, p[2] - 0.2) for p in STORM['edge_squad']]
-STORM['alley_token'] = (29.7, 3.9, 13.6)
+STORM['alley_token'] = (28.9, 3.9, 12.3)
 STORM['yaw'] = {
     'guy': 15.0, 'guy_chest': 38.0, 'jumped': 30.0, 'jumped_spots': [20.0, 60.0, 0.0],
     'edge_street': -96.0, 'edge_squad': [-84.0, -96.0, -108.0],
-    'alley': -131.0, 'alley_trash': 0.0, 'alley_milo': -154.0, 'alley_milo_reverse': -146.0,
+    'alley': -131.0, 'alley_trash': 0.0, 'alley_milo': -163.0, 'alley_milo_reverse': -146.0,
     'alley_kevin_from': 90.0, 'alley_kevin_hit': 90.0,
 }
 
 CAMS = {
     # S01 b1 hook: inside the storm, guy 3/4 swinging onto the chest, the wall crossing behind him
-    'hook_guy': {'pos': (47.4, 3.7, 17.0), 'target': (39.2, 4.4, 5.0), 'fov': 40},
+    'hook_guy': {'pos': (49.0, 4.2, 19.4), 'target': (39.4, 4.6, 5.4), 'fov': 40},
     # S01 b3: wider, guy in the foreground third, squad being tossed ~7 behind him, the wall behind them
     'hook_wide': {'pos': (48.6, 4.2, 18.8), 'target': (37.6, 3.8, 2.8), 'fov': 44},
     # S07: medium wide on the road just outside the wall; Milo left, squad right, wall glowing behind
@@ -503,7 +523,7 @@ CAMS = {
     # S08 push-in / S09 b1 pop: tight on Kevin + the chest, a little higher, room above for the light column
     'alley_pop': {'pos': (25.6, 1.6, 6.4), 'target': (31.6, 2.3, 12.9), 'fov': 44},
     # S09 b2 reverse: medium on Milo (pose yaw STORM['yaw']['alley_milo_reverse']), token floating between
-    'alley_reverse': {'pos': (26.6, 3.8, 8.9), 'target': (33.4, 4.3, 19.2), 'fov': 42},
+    'alley_reverse': {'pos': (25.0, 3.8, 6.4), 'target': (31.25, 4.3, 15.9), 'fov': 42},
     # S03 b2: the neighbour's lawn with the wall looming behind (looks +X / -Z across the lawn)
     'lawn_backdrop': {'pos': (14.5, 4.0, 5.5), 'target': (27.0, 7.2, -8.0), 'fov': 44},
 }

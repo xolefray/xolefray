@@ -153,3 +153,4 @@ GUY = 'blondie'                              # "that guy" in S01 (face 'deadpan'
 GUY_SQUAD = ('stu1', 'stu5', 'stu8')         # his teammates getting jumped
 SQUAD = ('carry1', 'stu6', 'stu10')          # Milo's squad (helmets + pickaxes in S02, S06, S07)
 RICH = 'vince'
+PILE_C = (1.0, 0.0, -5.6)                    # S05: centre of the chest mountain on Milo's front lawn (radius 6)

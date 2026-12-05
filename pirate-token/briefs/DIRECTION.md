@@ -16,11 +16,12 @@ important in the top 160 / bottom 330 / right 130 px.
 - **b1** "In this town, every chest has a one-in-137,500 chance of dropping the Pirate Token." — FRAME 0 IS THE HOOK,
   already in motion, no fade: inside the purple storm edge, `blondie` (deadpan) swings a pickaxe down onto a big
   glowing golden chest in the foreground (impact with sparks on `s01_clink1`, again on `s01_clink2`), and floating
-  above the chest a big glowing see-through PIRATE TOKEN hologram slowly spins, with the gold `banner` card
+  above the chest a big blazing GOLDEN PIRATE TOKEN slowly turns (the advert of the prize: use the gold token
+  with glow + rays, it reads far better than the pale hologram; add `cone` or a slight bob if you like), with the gold `banner` card
   "PIRATE TOKEN / 1 IN 137,500" beside/below it popping in on `s01_odds` ("one"). Purple swirling storm wall fills
   the background. Chest sparkle sound on frame 0. Snappy micro push-in. Guy's face >= 150 px, token >= 260 px.
 - **b2** "Whoever finds it gets the entire store for free." — hard cut: the ITEM SHOP exterior (`set_shop`,
-  cam 'ext_hero'), the token hologram hovering over the roof sign, the giant "$0 FREE" tag does a bounce-stamp on
+  cam 'ext_hero'), the same blazing gold token (scale ~2.6, glow + rays) hovering over the roof sign at SHOP['token_spot'], the giant "$0 FREE" tag does a bounce-stamp on
   `s01_free` ("free") with a cash-register ding. Quick push-in.
 - **b3** "See that guy? His squad is getting jumped right behind him." — back to the storm street, wider: on
   `s01_b3` a red `arrow` overlay points at the guy (still swinging, never looking round). On `s01_jumped` whip/rack
@@ -122,10 +123,14 @@ important in the top 160 / bottom 330 / right 130 px.
 - **b1** "Now I own the entire store," — bright shop INTERIOR (`set_shop.shop_interior(stock=0)`, shelves completely
   emptied): wide-ish on Milo wearing an absurd haul (crown stack on his helmet-less head, golden cape, golden
   pickaxe), 'smug'/'happy' face, arms full. Snappy zoom-out reveal.
-- **b2** "Kevin has a golden bandana—" — quick cut/pan down to Kevin beside him wearing the tiny golden pirate
-  bandana, chewing, blank. Sparkle on `s10_bandana`.
-- **b3** "and my squad blocked my number." — final setup = THE COVER FRAME: Milo big (face >= 260 px, hair top
-  y >= 780) holding up his phone in one hand, Kevin with bandana at his feet/side clearly visible, empty shelves
-  behind; on `s10_blocked` ("blocked") the red `blocked` card punches in beside the phone with the error BZZT, Milo's
-  smile turns into an awkward 'nervous_smile'. The frame at `freeze` is held to the end: make it the best-looking,
-  most readable frame of the film (big figures, nothing under the caption band, card inside the safe zone).
+- **b2** "Kevin has a golden bandana—" — quick cut to Kevin wearing the tiny golden pirate bandana, chewing, blank,
+  BIG in frame (>= 420 px wide). He sits like a trophy on the empty display pedestal (SHOP['pedestal']) or on the
+  counter, so he is at Milo's chest height in the next setup. Sparkle on `s10_bandana`.
+- **b3** "and my squad blocked my number." — final setup = THE COVER FRAME. Layout targets (1080x1920): Milo big,
+  face >= 260 px, hair top at y 840-900 (crown stack n=2-3 may rise into the caption band, the face may not);
+  Kevin with bandana fully visible beside him (screen-left, on the pedestal / a shelf / the counter moved in, his
+  head between y 900 and 1300, >= 200 px wide), empty shelves + SOLD OUT sign behind; Milo holds his phone up in
+  one hand. On `s10_blocked` ("blocked") the red `blocked` card punches in LOW (centre y ~1440-1450, so it covers
+  only Milo's legs and the floor, never a face or Kevin) with the error BZZT, the phone shakes, Milo's 'smug'
+  smile turns into an awkward 'nervous_smile', Kevin blinks slowly. The frame at `freeze` is held to the end and
+  is the picture the video is posted under: make it the best-looking, most readable frame of the film.

@@ -1,103 +1,88 @@
-"""Director look-dev: the real cast in the real sets with real badges. WORKING EXAMPLE for animators.
-python3 <project root>/tests/director/lookdev.py   -> tests/director/ld_*.png + lookdev.png"""
+"""Director look-dev for the Pirate Token film: the real cast, sets, props and cards. WORKING EXAMPLE for animators.
+python3 /home/user/xolefray/pirate-token/tests/director/lookdev.py [name ...]  -> tests/director/ld_*.png + lookdev.png"""
 import sys, time, os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # project root
 sys.path.insert(0, ROOT)
-import numpy as np
 from engine import Renderer, project
-import avatar as A, props as P, overlay as O, set_school as H, set_yard as Y, cast
+import avatar as A, props as P, overlay as O, creatures as C, set_town as T
+import props_pt as PT, props_misc as PM, set_shop as SH, cards, frame, world
 from world import look
 from PIL import Image
 R = Renderer(1080, 1920)
 out = []
+ONLY = sys.argv[1:]
+
+
 def shot(name, fr, cap=None, ov=None, g=0.3):
+    if ONLY and name not in ONLY:
+        return
     t0 = time.time(); im = R.render(fr); dt = time.time() - t0
     t0 = time.time(); im = R.render(fr); dt2 = time.time() - t0
-    if ov: im = O.draw_overlays(im, [o for o in ov if o], g)
+    if ov: im = frame.draw_all(im, [o for o in ov if o], g)        # kit overlays + this film's cards, in list order
     if cap: im = O.draw_caption(im, cap)
     im.save(f'{ROOT}/tests/director/ld_{name}.png'); out.append(im)
     print(name, len(fr['items']), 'items', f'{dt:.2f}s first, {dt2:.2f}s warm')
 
+
 def face_px(cam, style, pose):
+    """-> (x, y of the head centre, face height in px)"""
     hc = A.head_center(style, pose); ht = A.head_top(style, pose)
     a = project(cam, hc); b = project(cam, ht)
     return round(a[0]), round(a[1]), round(abs(a[1] - b[1]) * 2)
 
-T = 0.3
-# 1. S01 b1 hook: carry_plank recipe (carriers in line) seen from a 3/4 FRONT camera (head-on the lead carrier hides the kid)
-cp = (0.0, 0.0, -30.0)
-ca, cb, pl = A.carry_plank(cp, yaw=0.0, t=T)
-cam = {'pos': (5.2, 6.8, cp[2] + 13.5), 'target': (-0.6, 4.0, cp[2] + 0.5), 'fov': 46}   # camera must stay INSIDE the hall: x within +-6.0
-items = H.hall_items() + A.avatar_items('carry1', ca) + A.avatar_items('carry2', cb) + A.avatar_items('blondie', pl)
-cy = H.HALL['yaw']['crowd_spots']
-for i, sp in enumerate(H.HALL['crowd_spots']):
-    if sp[2] < cp[2] - 6:                                   # only students BEHIND the action (never near the lens)
-        items += A.avatar_items(cast.STUDENTS[i % 12], {'pos': sp, 'yaw': cy[i]})
-ov = [O.battery_badge(cam, 'carry1', ca, 88, T), O.battery_badge(cam, 'carry2', cb, 92, T),
-      O.battery_badge(cam, 'blondie', pl, 0, T, anchor=A.head_peak('blondie', pl))]
-print('s01 faces', face_px(cam, 'carry1', ca), face_px(cam, 'carry2', cb), [o and (o['xy'], round(o.get('scale'), 2)) for o in ov])
-shot('s01_hook', {'cam': cam, 'items': items, **look('hall', center=cp)}, 'What if everyone\'s', ov)
 
-# 2. S06 the box in the hall. NOTE the 9:16 frame is NARROW: at fov 42 the frame is only 0.43 x distance wide,
-#    so a 4.4-wide box + a student needs ~20 units of distance (or fov 55-60 closer).
-bx = H.HALL['box_a']; byaw = 165; mp = {'pos': bx, 'yaw': byaw}
-bpos = (bx[0], bx[1] + P.BOX_WEAR_Y, bx[2])
-items = H.hall_items() + A.avatar_items('milo', mp) + P.prop('box', pos=bpos, rot=(byaw, 0, 0), eyes=(0.6, 0.0))
-s1 = {'pos': (bx[0] - 4.6, 0, bx[2] + 1.0), 'yaw': 120, 'face': 'raised_brow', 'head_yaw': -20}
-items += A.avatar_items('stu5', s1)
-cam = {'pos': (bx[0] - 4.0, 4.6, bx[2] - 19.0), 'target': (bx[0] - 1.6, 4.6, bx[2]), 'fov': 42}
-ov = [O.battery_badge(cam, None, None, 12, T, anchor=P.box_top(bpos, (byaw, 0, 0))), O.battery_badge(cam, 'stu5', s1, 94, T)]
-print('s06', [o and (o['xy'], round(o.get('scale'), 2)) for o in ov])
-shot('s06_box', {'cam': cam, 'items': items, **look('hall', center=bx)}, 'inside a *cardboard box*', ov)
+g = 0.3
+# ---------------------------------------------------------------- S02 b3: four miners in a row, front low angle
+# 9:16 is narrow: four bodies shoulder to shoulder (4 x 4.4 wide) do not fit -> stagger them in depth, 2.6 apart in x.
+row = [('stu6', (-4.0, 0, 6.0)), ('milo', (-1.2, 0, 8.4)), ('carry1', (1.6, 0, 6.6)), ('stu10', (4.3, 0, 5.2))]
+items = list(T.town_items())
+for i, (st, p) in enumerate(row):
+    pose = A.walk({'pos': p, 'yaw': 0, 'face': 'bored' if st == 'milo' else 'deadpan'}, g + i * 0.13)
+    pose = PT.carry_pose(pose, side='r')                          # AFTER walk (walk overwrites the arms)
+    items += A.avatar_items(st, pose) + PT.prop('helmet', m=PT.helmet_m(st, pose), lamp=0.7)
+    if st == 'milo':
+        mp = pose
+cam = {'pos': (0.4, 3.0, 21.0), 'target': (0.2, 4.2, 7.0), 'fov': 44}
+print('s02 milo face', face_px(cam, 'milo', mp))
+shot('s02_miners', {'cam': cam, 'items': items, **look('day', center=(0, 0, 7), radius=26)}, "We're basically")
 
-# 3. S10 singers around Milo
-am = H.HALL['ambush']
-mp = A.crouch({'pos': am, 'yaw': H.HALL['yaw']['ambush'], 'face': 'pinpoint', 'flush': 0.7, 'sweat': 2}, 0.4)
-items = H.hall_items() + A.avatar_items('milo', mp)
-ov = []
-sy = H.HALL['yaw']['singers']
-for i, sp in enumerate(H.HALL['singers']):
-    st = cast.STUDENTS[i % 12]
-    pp = A.clap({'pos': sp, 'yaw': sy[i], 'face': 'sing'}, T + i * 0.17)
-    items += A.avatar_items(st, pp)
-    ov.append((st, pp, 85 + (i * 7) % 15))
-cam = dict(H.CAMS['ambush_wide'])
-ovl = O.sort_badges([O.battery_badge(cam, s, p, lv, T + i * 0.13) for i, (s, p, lv) in enumerate(ov)])
-ovl.append(O.battery_badge(cam, 'milo', mp, 3, T, prev=6, since=0.5))
-print('s10 milo', face_px(cam, 'milo', mp), 'badges', len(ovl))
-shot('s10_sing', {'cam': cam, 'items': items, **look('hall', center=am)}, '*3* percent.', ovl)
+# ---------------------------------------------------------------- S05 b1: Milo buried in the chest mountain + counter
+c = (-20.0, 0.0, 20.0)       # anywhere with open ground; here just beyond the street for the test
+top = PT.pile_top(seed=3, center=c)
+mpos, myaw = top['milo']; kpos, kyaw = top['kevin']
+mp = {'pos': mpos, 'yaw': myaw, 'face': 'dizzy', 'arm_l': (20, 35), 'arm_r': (25, 30), 'head_pitch': 6}
+kp = {'pos': kpos, 'yaw': kyaw + 20, 'rock': 'rock', 'chew': g}
+items = list(T.town_items()) + PT.chest_pile(seed=3, center=c) + A.avatar_items('milo', mp) + C.turtle_items(kp)
+for i, lp in enumerate(top['loot'][:5]):
+    items += PM.prop('bandage' if i % 2 else 'spoon', pos=lp, rot=(40 * i, 0, 0), scale=1.6)
+cam = {'pos': (c[0] + 0.5, 6.5, c[2] + 22.0), 'target': (c[0] + 0.2, 5.6, c[2]), 'fov': 44}
+print('s05 milo face', face_px(cam, 'milo', mp), 'kevin', [round(v) for v in project(cam, C.turtle_head(kp))])
+ov = [{'kind': 'counter', 'xy': (540, 1400), 't': 2.0, 'chests': 40000, 'tokens': 0, 'stamp_at': 1.1}]
+shot('s05_pile', {'cam': cam, 'items': items, **look('day', center=c, radius=30)}, '*40,000* chests,', ov)
 
-# 4. S12 two-shot: Milo frozen mid-wave, Maya seated (her badge hidden by the leaf clump in this camera)
-ms = Y.YARD['milo_stand']
-mp = A.frozen_wave({'pos': ms, 'yaw': Y.YARD['yaw']['milo_stand']})
-sp = Y.YARD['sit_pos']
-my = A.sit({'pos': (sp[0], 0, sp[2]), 'yaw': 0, 'head_yaw': -30, 'head_pitch': -12, 'face': 'shocked'}, Y.YARD['seat_y'])
-cam = dict(Y.CAMS['bench_two_shot'])
-items = Y.yard_items() + A.avatar_items('milo', mp) + A.avatar_items('maya', my)
-b = O.battery_badge(cam, 'milo', mp, 0, T, prev=1, since=0.1)
-print('s12 milo', face_px(cam, 'milo', mp), 'maya', face_px(cam, 'maya', my), b and b['xy'])
-shot('s12_zero', {'cam': cam, 'items': items, **look('yard', center=ms, radius=26)}, '*0* percent.', [b, O.poweroff_at(b, 0.1) if b else None])
+# ---------------------------------------------------------------- S10 b3: THE COVER FRAME (shop interior, emptied)
+S = SH.SHOP
+mp = {'pos': S['milo'], 'yaw': -4, 'face': 'nervous_smile', 'head_pitch': 4, 'arm_r': (70, -14), 'prop_r': P.phone_held(70)}
+mp = PT.carry_pose(mp, side='l', gold=True)                      # golden pickaxe over the left shoulder, phone in the right
+kp = {'pos': S['kevin'], 'yaw': 18, 'chew': g, 'rock': 'rock'}
+items = SH.shop_interior(stock=0.0, t=g) + A.avatar_items('milo', mp) + C.turtle_items(kp)
+items += PT.prop('crown_stack', m=PT.crown_stack_m('milo', mp), n=3, wobble=g) + PT.cape_items('milo', mp, g)
+items += PT.kevin_bandana(kp, g)
+cam = dict(SH.CAMS['int_medium'])
+print('s10 milo face', face_px(cam, 'milo', mp), 'hair top y', round(project(cam, A.head_top('milo', mp))[1]))
+ov = [{'kind': 'blocked', 'xy': (540, 1400), 't': 1.5, 'name': 'THE BOYS', 'text': 'blocked your number'}]
+shot('s10_cover', {'cam': cam, 'items': items, **look('shop', center=S['milo'], radius=18)}, '*blocked* my number.', ov)
 
-# 5. S13 reveal: maya close, 1% badge
-my = A.sit({'pos': (sp[0], 0, sp[2]), 'yaw': 0, 'head_yaw': -30, 'head_pitch': -12, 'face': 'tired_laugh'}, Y.YARD['seat_y'])
-cam = dict(Y.CAMS['maya_close'])
-items = Y.yard_items() + A.avatar_items('maya', my)      # Milo is LEFT OUT here: from maya_close his frozen arm covers her face
-b = O.battery_badge(cam, 'maya', my, 1, T)
-print('s13 maya', face_px(cam, 'maya', my), b and (b['xy'], b['scale']))
-shot('s13_reveal', {'cam': cam, 'items': items, **look('yard', center=sp, radius=22)}, '"Honestly...', [b])
+# ---------------------------------------------------------------- S01 b2: the item shop + hologram token
+tk = S['token_spot']
+items = list(T.town_items()) + SH.shop_exterior(g, tag_scale=1.0) + list(world.town_sky(mansion=False, layers=(1, 2)))
+items += PT.prop('token', pos=tk, rot=(12, 0, 0), scale=2.6, holo=True, t=g, glow=0.8)
+cam = dict(SH.CAMS['ext_hero'])
+print('s01b2 token px', [round(v) for v in project(cam, tk)])
+shot('s01_shop', {'cam': cam, 'items': items, **look('day', center=(-20.5, 0, -60), radius=40)}, 'for *free.*')
 
-# 6. S14/S15: Maya tipped over, twin 0% badges, bird on Milo's arm, late light
-mt = A.freeze({'pos': Y.YARD['lie_feet'], 'yaw': 0, 'roll': -90, 'arm_l': (0, 0), 'arm_r': (0, 0), 'leg_l': 0, 'leg_r': 0, 'ground': True}, 1.0, mouth=0.3)   # rigid plank on her side, face to camera
-cam = dict(Y.CAMS['bench_wide'])
-items = Y.yard_items() + A.avatar_items('milo', mp) + A.avatar_items('maya', mt)
-items += P.prop('bird', pos=P.arm_perch(A.hand_matrix('milo', mp, 'r')), rot=(40, 0, 0), perched=True, scale=1.3)
-ov = [O.battery_badge(cam, 'milo', mp, 0, T), O.battery_badge(cam, 'maya', mt, 0, T + 0.5, anchor=A.head_peak('maya', mt))]
-print('s15', face_px(cam, 'milo', mp), face_px(cam, 'maya', mt), [o and o['xy'] for o in ov])
-shot('s15_final', {'cam': cam, 'items': items, **look('yard_late', center=ms, radius=28)}, '*Best hangout* ever.', ov)
-
-W = sum(i.width for i in out) // 2
-sheet = Image.new('RGB', (W, 960))
-x = 0
-for im in out:
-    sheet.paste(im.resize((540, 960)), (x, 0)); x += 540
-sheet.save(f'{ROOT}/tests/director/lookdev.png'); print('sheet', sheet.size)
+if out:
+    sheet = Image.new('RGB', (540 * len(out), 960))
+    for i, im in enumerate(out):
+        sheet.paste(im.resize((540, 960)), (540 * i, 0))
+    sheet.save(f'{ROOT}/tests/director/lookdev.png'); print('sheet', sheet.size)
