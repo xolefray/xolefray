@@ -182,7 +182,7 @@ if want('alley'):
 
 if want('alley_pop'):
     cam = dict(ST.CAMS['alley_pop'])
-    items, mp = alley_items(cam, ST.STORM['alley_kevin_hit'], {'head_yaw': -30})
+    items, mp = alley_items(cam, ST.STORM['alley_kevin_hit'], {'head_yaw': 50})
     items += P.beam(ST.STORM['alley'], 14, 1.4, (255, 210, 90))
     ims.append(shot('alley_pop', {'cam': cam, 'items': items, **look('twilight', center=ST.STORM['alley'])}, 'S09'))
 
@@ -190,7 +190,7 @@ if want('alley_reverse'):
     cam = dict(ST.CAMS['alley_reverse'])
     items, mp = alley_items(cam, ST.STORM['alley_kevin_hit'], {'head_yaw': -30}, 'pinpoint', ST.STORM['yaw']['alley_milo_reverse'])
     items += P.beam(ST.STORM['alley'], 14, 1.4, (255, 210, 90))
-    items += P.prop('coin', pos=ST.STORM['alley_token'], rot=(200, 0, 0), scale=3.4)
+    items += P.prop('coin', pos=ST.STORM['alley_token'], rot=(200, 0, 0), scale=1.6)
     print('alley_reverse milo', face_px(cam, 'milo', mp))
     ims.append(shot('alley_reverse', {'cam': cam, 'items': items, **look('twilight', center=ST.STORM['alley'])}, 'S09 b2'))
 
@@ -223,7 +223,7 @@ for kk in (0.0, 0.15, 0.3, 0.6, 1.0, 1.5):
 
 # 9. map
 if want('map'):
-    cam = {'pos': (-15.0, 560.0, 0.0), 'target': (-15.0, 0.0, 0.01), 'fov': 32, 'roll': 90}
+    cam = {'pos': (-15.0, 430.0, 0.0), 'target': (-15.0, 0.0, 0.01), 'fov': 32, 'roll': 90}
     items = town() + ST.storm_items(TT, cam) + ST.tower_items(0.0)
     marks = []
     for nme, p in ST.STORM.items():
@@ -242,7 +242,17 @@ if want('map'):
     for (x0, z0, x1, z1) in [(-42, -54, 2, -54), (-42, -80, 2, -80), (-42, -54, -42, -80), (2, -54, 2, -80)]:
         marks.append({'kind': 'box', 'size': (max(0.6, abs(x1 - x0)), 0.4, max(0.6, abs(z1 - z0))),
                       'pos': ((x0 + x1) / 2, 8, (z0 + z1) / 2), 'color': (255, 255, 255), 'unlit': True, 'cast': False})
-    ims.append(shot('map', {'cam': cam, 'items': items + marks, **look('day', shadows=None, fog=None)}, 'top-down'))
+    fr = {'cam': cam, 'items': items + marks, **look('day', shadows=None, fog=None)}
+    im = shot('map', fr, 'top-down (+X down, +Z left)')
+    d = ImageDraw.Draw(im)
+    lab = [(n, p) for n, p in ST.STORM.items() if n not in ('yaw', 'jumped_spots', 'edge_squad', 'edge_helmets')]
+    lab += [('cam:' + n, c['pos']) for n, c in ST.CAMS.items()]
+    lab += [('TOWER', ST.TOWER['pos']), ('vince', ST.TOWER['street_spot']), ('chests', ST.TOWER['chest_center'])]
+    for n, p in lab:
+        x, y, _ = project(cam, p, W, H)
+        d.text((x + 3, y - 5), n, fill=(255, 255, 255) if n.startswith('cam') else (255, 255, 0))
+    im.save(os.path.join(OUT, ('big_' if BIG else '') + 'map.png'))
+    ims.append(im)
 
 if ims and not BIG:
     cols = min(6, len(ims))

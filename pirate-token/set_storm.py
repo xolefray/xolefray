@@ -12,13 +12,15 @@ CONTRACT (names fixed by briefs/BRIEF.md)
                                          rising wisps and floating square motes.  Pure function of (t, cam).
                                          cam (optional, the frame's camera dict) only moves the WINDOW where the
                                          small motes / wisps are generated (world-anchored lattice, faded at the
-                                         window edge: no sliding, no popping).  ~105-115 items.
+                                         window edge: no sliding, no popping).  116-120 items.
     storm_look(k=1.0, center=None, radius=30) -> look dict   inside-the-storm day (k = tint 0..1 over 'day')
     twilight_look(center=None, radius=30) -> look dict       S07-S09 twilight near the wall
     STORM      landmarks (world xyz, y = standing surface) + STORM['yaw'][name]
     CAMS       suggested cameras {'pos','target','fov'}
     tower_items(k, t=0.0) -> [items]     apartment tower, k 0 standing .. 1 collapsed rubble (k > 1 ok: dust fades)
-    chest_rain(k, t, n=24, seed=5) -> [items]   golden chests flying out of the tower onto the street
+    chest_rain(k, t, n=24, seed=5, detail='kit') -> [items]   golden chests flying out of the tower onto the
+                                         street ('cheap' = 7-box look-alike chest, ~5x fewer items)
+    chest_state(k, i, seed=5) -> (M, visible, landed_since)    per-chest world matrix (for custom props)
     TOWER      {'pos','height','size','street_spot','yaw','cam', ...}
     tower_time(k) -> seconds;  TOWER_SECONDS = 1.5  (k=1 is 1.5 s after the start of the tilt)
 
@@ -45,11 +47,13 @@ STANDING (pose = {'pos': STORM[name], 'yaw': STORM['yaw'][name]}); yaw 90 faces 
     edge_squad  3 spots for carry1 / stu6 / stu10 (same row, other side of the frame), facing -X
     edge_helmets 3 ground points where each teammate's helmet drops (in front of each edge_squad spot)
     alley       S08/S09: the rusty chest spot on the far-side sidewalk at the wall's foot (chest origin)
-    alley_trash the trash can (origin bottom centre) half-hiding the chest from the alley_low camera
-    alley_milo  Milo standing behind Kevin, looking down at him
+    alley_trash the trash can (origin bottom centre) just behind the chest (wall side), dressing only
+    alley_milo  Milo standing behind Kevin, looking down at him (S09 b2: yaw STORM['yaw']['alley_milo_reverse'])
     alley_kevin_from  Kevin's start point on the sidewalk; he waddles along +X (yaw 90) to 'alley_kevin_hit'
     alley_kevin_hit   Kevin's pos when his head bonks the chest (head front touches the chest side)
-    alley_token where the token floats after the pop (between Milo and the alley_pop camera)
+    alley_token where the token floats after the pop (in front of Milo's chest in alley_reverse; coin scale ~1.6)
+    lawn        S03 b2 neighbour stand point for CAMS['lawn_backdrop']
+    For alley_pop give Kevin head_yaw ~ +50 (turns his face toward the road-side camera).
 """
 import math
 
@@ -265,9 +269,10 @@ def _tex_wisp():
     W, H = 64, 256
     u, hb = _grid(W, H)
     tp = 2 * math.pi
-    xc = 0.5 + 0.26 * np.sin(tp * hb * 1.1 + 0.3)
+    xc = 0.5 + 0.2 * np.sin(tp * hb * 1.1 + 0.3)
     wdt = 0.07 + 0.08 * np.sin(math.pi * hb)
     a = np.exp(-((u - xc) / wdt) ** 2) * np.sin(math.pi * hb) ** 1.3
+    a = a * _ss(0.0, 0.2, u) * _ss(0.0, 0.2, 1.0 - u)       # no hard quad edges
     rgb = np.zeros(u.shape + (3,)) + np.array(LILAC, float)
     _TEX['wisp'] = _rgba(rgb, a * 0.9)
     return _TEX['wisp']
@@ -491,18 +496,18 @@ STORM = {
     # his squad's fight cloud ~7 behind him (seen from hook_wide), on the sidewalk just inside the wall
     'jumped': (36.4, 0.0, 0.6),
     # S07: storm edge street (outside, twilight). Milo screen-left, squad screen-right (edge_medium)
-    'edge_street': (26.6, 0.0, 4.4),
-    'edge_squad': [(27.4, 0.0, 7.7), (28.4, 0.0, 9.6), (27.2, 0.0, 11.5)],
+    'edge_street': (26.8, 0.0, 3.0),
+    'edge_squad': [(28.6, 0.0, 6.7), (27.3, 0.0, 8.9), (28.8, 0.0, 11.0)],
     # S08/S09: far-side sidewalk at the wall's foot (sidewalk top y 0.08)
     'alley': (_ALLEY_X, 0.08, _ALLEY_Z),  # chest origin (bottom centre)
-    'alley_trash': (_ALLEY_X - 0.75, 0.08, 11.55),
+    'alley_trash': (_ALLEY_X + 0.85, 0.08, 13.95),
     'alley_milo': (31.25, 0.0, 15.9),
     'alley_kevin_from': (_ALLEY_X - 9.0, 0.08, 12.75),
     'alley_kevin_hit': (_ALLEY_X - 2.8, 0.08, 12.75),
 }
 STORM['jumped_spots'] = [(35.6, 0.0, -0.4), (37.4, 0.0, 0.2), (35.9, 0.0, 1.9)]
 STORM['edge_helmets'] = [(p[0] - 1.2, 0.0, p[2] - 0.2) for p in STORM['edge_squad']]
-STORM['alley_token'] = (28.9, 3.9, 12.3)
+STORM['alley_token'] = (28.3, 3.3, 11.4)
 STORM['yaw'] = {
     'guy': 15.0, 'guy_chest': 38.0, 'jumped': 30.0, 'jumped_spots': [20.0, 60.0, 0.0],
     'edge_street': -96.0, 'edge_squad': [-84.0, -96.0, -108.0],
@@ -516,14 +521,14 @@ CAMS = {
     # S01 b3: wider, guy in the foreground third, squad being tossed ~7 behind him, the wall behind them
     'hook_wide': {'pos': (48.6, 4.2, 18.8), 'target': (37.6, 3.8, 2.8), 'fov': 44},
     # S07: medium wide on the road just outside the wall; Milo left, squad right, wall glowing behind
-    'edge_medium': {'pos': (2.0, 4.4, 8.0), 'target': (28.0, 4.6, 8.0), 'fov': 42},
-    # S08: kerb-level low angle: Kevin waddles in from screen-right along the far sidewalk to the rusty chest
-    # (half-hidden by the trash can) at the wall's foot; Milo's legs behind him (face above frame)
-    'alley_low': {'pos': (22.3, 1.0, 2.6), 'target': (28.86, 2.35, 10.15), 'fov': 42},
-    # S08 push-in / S09 b1 pop: tight on Kevin + the chest, a little higher, room above for the light column
-    'alley_pop': {'pos': (25.6, 1.6, 6.4), 'target': (31.6, 2.3, 12.9), 'fov': 44},
+    'edge_medium': {'pos': (0.0, 4.4, 7.2), 'target': (28.0, 4.6, 6.6), 'fov': 44},
+    # S08: low angle from across the road: Kevin waddles in from screen-right to the rusty chest (screen-left,
+    # trash can behind it) at the wall's foot; Milo medium behind him (face ~y 870)
+    'alley_low': {'pos': (16.1, 1.2, -1.4), 'target': (23.0, 2.31, 5.75), 'fov': 42},
+    # S09 b1 pop: side-on to Kevin (head_yaw ~+50) bonking the chest, light column rising, Milo cut at right
+    'alley_pop': {'pos': (28.2, 2.6, 2.0), 'target': (32.4, 1.7, 13.0), 'fov': 42},
     # S09 b2 reverse: medium on Milo (pose yaw STORM['yaw']['alley_milo_reverse']), token floating between
-    'alley_reverse': {'pos': (25.0, 3.8, 6.4), 'target': (31.25, 4.3, 15.9), 'fov': 42},
+    'alley_reverse': {'pos': (23.5, 3.9, 4.2), 'target': (31.25, 4.0, 15.9), 'fov': 42},
     # S03 b2: the neighbour's lawn with the wall looming behind (looks +X / -Z across the lawn)
     'lawn_backdrop': {'pos': (14.5, 4.0, 5.5), 'target': (27.0, 7.2, -8.0), 'fov': 44},
 }
@@ -552,11 +557,11 @@ TOWER = {
     'pos': (-72.0, 0.0, -9.0),          # base centre (ground)
     'size': (TW, N_ST * ST_H, TD),
     'height': N_ST * ST_H + 4.5,       # incl. rooftop tank / antenna
-    'street_spot': (-42.72, 0.0, 9.66),  # Vince stands here (road), 3/4 toward CAMS['tower']
+    'street_spot': (-42.3, 0.0, 9.1),  # Vince stands here (road), 3/4 toward CAMS['tower']
     'yaw': 0.0,                         # the tower front (balconies) faces +Z (the street)
 }
 TOWER['street_yaw'] = 48.0
-CAMS['tower'] = {'pos': (-36.0, 4.2, 15.5), 'target': (-62.0, 14.0, -4.2), 'fov': 68}
+CAMS['tower'] = {'pos': (-36.0, 2.0, 15.5), 'target': (-62.0, 16.5, -4.2), 'fov': 66}
 TOWER['cam'] = CAMS['tower']
 TOWER['chest_center'] = (-48.0, 0.0, 8.6)     # centre of the chest landing zone (around Vince, never on him)
 TOWER['chest_axes'] = ((0.512, 0.0, -0.859), (-0.859, 0.0, -0.512))   # (screen-right, depth) of CAMS['tower']
@@ -898,11 +903,11 @@ def chest_state(k, i, seed=5):
     return M, True, s
 
 
-def chest_rain(k, t, n=24, seed=5, detail='cheap'):
+def chest_rain(k, t, n=24, seed=5, detail='kit'):
     """Golden chests tumbling out of the collapsing tower and bouncing on the street around
     TOWER['chest_center'] (never on TOWER['street_spot']).  k = the tower's collapse progress (same k as
     tower_items; chests launch after K_BREAK, land k ~0.6-1.2, all at rest by k ~1.45: keep k running past 1).
-    detail 'cheap' (7 items per chest, default) or 'kit' (props.prop('chest'), 45 items each).
+    detail 'kit' (default: props.prop('chest'), 45 items each) or 'cheap' (7-item look-alike, for far shots).
     Each chest: one numpy RNG seeded (seed, i), 11 unconditional draws; chests are whole flips in the air so
     they land upright (no snap).  + one soft gold glow and a landing dust puff per chest."""
     import props as P

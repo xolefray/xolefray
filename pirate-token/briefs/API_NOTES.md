@@ -125,3 +125,39 @@ loading_pic, trash_can (kw lid 0..1), bandage, spoon.
   card low).
 - The pale hologram token is weak against blue sky: use the GOLD token (glow 0.8, rays 0.6-1.0) for the S01 advert.
 - Gold `emit` props bloom strongly under look('day'): fine, that is the style.
+
+## Storm wall, twilight, tower (set_storm.py as ST) — APPROVED
+```python
+ST.storm_items(t, cam=None)      # the purple wall at x ~ 34 (116-120 items); add it to EVERY shot that looks east
+ST.wall_x(z), ST.inside(p)       # ground line x 33.2..35.0; True if a point is inside the storm
+world.look('storm', center=..)   # daytime inside the storm (S01);  world.look('twilight', center=..)  S07-S09
+ST.tower_items(k, t)             # k 0 standing .. 1 rubble (>1 fades dust); break at ST.K_BREAK = 0.22;
+ST.chest_rain(k, t, n=24, seed=5, detail='kit'|'cheap')   # 'kit' 1108 items, 'cheap' 196
+ST.tower_time(k), ST.TOWER_SECONDS = 1.5                   # the collapse is designed to play over ~1.5 s
+```
+Landmarks `ST.STORM[name]`, yaws `ST.STORM['yaw'][name]` (yaw 90 faces +X):
+- S01: guy (39.5,0,6.4) yaw 15 · guy_chest (40.0,0,8.25) yaw 38 · jumped (36.4,0,0.6) · jumped_spots x3
+  [(35.6,0,-0.4),(37.4,0,0.2),(35.9,0,1.9)] yaws [20,60,0]. CAMS hook_guy (49.0,4.2,19.4)->(39.4,4.6,5.4) fov 40,
+  hook_wide (48.6,4.2,18.8)->(37.6,3.8,2.8) fov 44. `look('storm', center=STORM['guy'])`.
+  NOTE the swing recipe wants the chest 3.85 ahead of the feet along the avatar's yaw: place guy/chest to match
+  (keep them near these landmarks) rather than trusting guy_chest blindly.
+- S07: edge_street (26.8,0,3.0) yaw -96 (Milo) · edge_squad [(28.6,0,6.7),(27.3,0,8.9),(28.8,0,11.0)] yaws
+  [-84,-96,-108] · edge_helmets (where the helmets land). CAMS edge_medium (0,4.4,7.2)->(28,4.6,6.6) fov 44: all
+  four in a row across the street, wall behind. `look('twilight')`.
+- S08/S09: alley (rusty chest origin) (32.99,0.08,13.15) yaw -131 · alley_trash (33.84,0.08,13.95) · alley_milo
+  (31.25,0,15.9) yaw -163 (alley_milo_reverse yaw -146) · alley_kevin_from (23.99,0.08,12.75) -> alley_kevin_hit
+  (30.19,0.08,12.75) yaw 90 · alley_token (28.3,3.3,11.4).
+  CAMS alley_low (16.1,1.2,-1.4)->(23.0,2.31,5.75) fov 42 (Kevin walks AWAY from this camera: his face does not
+  read; Milo is large) · alley_pop (28.2,2.6,2.0)->(32.4,1.7,13.0) fov 42 (Kevin's face toward camera with
+  head_yaw ~+50; Milo is cut off at the right edge: move him to z ~17.4 or out) · alley_reverse (23.5,3.9,4.2)->
+  (31.25,4.0,15.9) fov 42 (Milo's face clear at ~(540,853), token in front of his chest).
+  These are starting points: re-aim so Kevin's FACE reads in S08 (camera ahead of him, 3/4 front, low).
+- S03 b2 neighbour's lawn: lawn (23.6,0,-4.6) yaw -70; CAMS lawn_backdrop (14.5,4.0,5.5)->(27,7.2,-8) fov 44
+  (the wall looms behind the peach house). day look + storm_items.
+- TOWER: pos (-72,0,-9), butter yellow, 12 storeys. street_spot (-42.3,0,9.1) + TOWER['street_yaw'] 48 = Vince.
+  CAMS['tower'] (-36,2.0,15.5)->(-62,16.5,-4.2) fov 66: Vince lower right, tower upper left. chest_center
+  (-48,0,8.6). Drive k from the crash cue: `k = (g - CUE['s03_crash']) / ST.TOWER_SECONDS + ST.K_BREAK` style
+  (lean before the cue, break ON the cue); read the docstring. look('day', center=street_spot, radius=40).
+- Very close to the wall (inside, < 6 units) it reads flat pink: keep some distance or keep set pieces in between.
+- Sheets: tests/storm/sheet.png, big_hook.png, big_hook_wide.png, big_edge.png, big_alley.png, big_alley_pop.png,
+  big_alley_reverse.png, big_lawn.png, big_tower_k0.6.png, big_map.png.
