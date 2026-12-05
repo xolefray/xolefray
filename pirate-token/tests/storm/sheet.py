@@ -139,10 +139,10 @@ if want('hook_wide'):
 # 4. lawn backdrop: neighbour on his lawn, wall looming
 if want('lawn'):
     cam = dict(ST.CAMS['lawn_backdrop'])
-    npose = {'pos': (16.5, 0, -4.0), 'yaw': -40, 'face': 'yell', 'arm_l': (165, 20), 'arm_r': (165, 20)}
+    npose = {'pos': ST.STORM['lawn'], 'yaw': ST.STORM['yaw']['lawn'], 'face': 'yell', 'arm_l': (165, 20), 'arm_r': (165, 20)}
     items = town() + ST.storm_items(TT, cam) + A.avatar_items('neighbor', npose)
     for i, (dx, dz) in enumerate([(2.0, 1.2), (3.0, -0.4), (2.6, 2.6)]):
-        items += P.prop('chest', pos=(16.5 + dx, 0, -4.0 + dz), rot=(20 * i, 0, 0), open=1.0)
+        items += P.prop('chest', pos=(npose['pos'][0] - dx, 0, npose['pos'][2] + dz), rot=(20 * i, 0, 0), open=1.0)
     print('lawn neighbor', face_px(cam, 'neighbor', npose))
     ims.append(shot('lawn', {'cam': cam, 'items': items, **look('day', center=npose['pos'])}, 'S03 b2 backdrop'))
 
@@ -162,29 +162,37 @@ if want('edge'):
                     'twilight'))
 
 # 6. alley low with Kevin
-if want('alley'):
-    cam = dict(ST.CAMS['alley_low'])
-    kp = C.turtle_items({'pos': ST.STORM['alley_kevin_hit'], 'yaw': 90, 'walk': 0.3}) if False else None
-    k_pose = {'pos': (ST.STORM['alley_kevin_from'][0] + 2.5, 0.08, ST.STORM['alley_kevin_from'][2]),
-              'yaw': ST.STORM['yaw']['alley_kevin_from'], 'walk': 0.3, 'head_yaw': -25}
-    mp = {'pos': ST.STORM['alley_milo'], 'yaw': ST.STORM['yaw']['alley_milo'], 'face': 'bored', 'head_pitch': 25}
+def alley_items(cam, kpos, kw, mface='bored', myaw=None):
+    k_pose = dict({'pos': kpos, 'yaw': 90}, **kw)
+    mp = {'pos': ST.STORM['alley_milo'], 'yaw': ST.STORM['yaw']['alley_milo'] if myaw is None else myaw,
+          'face': mface, 'head_pitch': 20 if myaw is None else 0}
     items = town() + ST.storm_items(TT, cam) + C.turtle_items(k_pose) + A.avatar_items('milo', mp)
     items += rusty_chest(ST.STORM['alley'], ST.STORM['yaw']['alley'])
     items += trash_can(ST.STORM['alley_trash'])
+    return items, mp
+
+
+if want('alley'):
+    cam = dict(ST.CAMS['alley_low'])
+    f, h = ST.STORM['alley_kevin_from'], ST.STORM['alley_kevin_hit']
+    kp = (f[0] + 0.55 * (h[0] - f[0]), 0.08, f[2])
+    items, mp = alley_items(cam, kp, {'walk': 0.3})
     print('alley milo', face_px(cam, 'milo', mp))
     ims.append(shot('alley', {'cam': cam, 'items': items, **look('twilight', center=ST.STORM['alley'])}, 'S08 low'))
 
-# 6b. alley pop
 if want('alley_pop'):
     cam = dict(ST.CAMS['alley_pop'])
-    k_pose = {'pos': ST.STORM['alley_kevin_hit'], 'yaw': 90, 'head_yaw': -30}
-    mp = {'pos': ST.STORM['alley_milo'], 'yaw': ST.STORM['yaw']['alley_milo'], 'face': 'pinpoint'}
-    items = town() + ST.storm_items(TT, cam) + C.turtle_items(k_pose) + A.avatar_items('milo', mp)
-    items += rusty_chest(ST.STORM['alley'], ST.STORM['yaw']['alley'])
-    items += trash_can(ST.STORM['alley_trash'])
+    items, mp = alley_items(cam, ST.STORM['alley_kevin_hit'], {'head_yaw': -30})
     items += P.beam(ST.STORM['alley'], 14, 1.4, (255, 210, 90))
-    print('alley_pop milo', face_px(cam, 'milo', mp))
     ims.append(shot('alley_pop', {'cam': cam, 'items': items, **look('twilight', center=ST.STORM['alley'])}, 'S09'))
+
+if want('alley_reverse'):
+    cam = dict(ST.CAMS['alley_reverse'])
+    items, mp = alley_items(cam, ST.STORM['alley_kevin_hit'], {'head_yaw': -30}, 'pinpoint', ST.STORM['yaw']['alley_milo_reverse'])
+    items += P.beam(ST.STORM['alley'], 14, 1.4, (255, 210, 90))
+    items += P.prop('coin', pos=ST.STORM['alley_token'], rot=(200, 0, 0), scale=3.4)
+    print('alley_reverse milo', face_px(cam, 'milo', mp))
+    ims.append(shot('alley_reverse', {'cam': cam, 'items': items, **look('twilight', center=ST.STORM['alley'])}, 'S09 b2'))
 
 # 7. wall swirl t=0/1/2 from outside
 for tw in (0.0, 1.0, 2.0):
@@ -215,7 +223,7 @@ for kk in (0.0, 0.15, 0.3, 0.6, 1.0, 1.5):
 
 # 9. map
 if want('map'):
-    cam = {'pos': (-10.0, 420.0, 0.5), 'target': (-10.0, 0.0, 0.0), 'fov': 30}
+    cam = {'pos': (-15.0, 560.0, 0.0), 'target': (-15.0, 0.0, 0.01), 'fov': 32, 'roll': 90}
     items = town() + ST.storm_items(TT, cam) + ST.tower_items(0.0)
     marks = []
     for nme, p in ST.STORM.items():
@@ -234,7 +242,7 @@ if want('map'):
     for (x0, z0, x1, z1) in [(-42, -54, 2, -54), (-42, -80, 2, -80), (-42, -54, -42, -80), (2, -54, 2, -80)]:
         marks.append({'kind': 'box', 'size': (max(0.6, abs(x1 - x0)), 0.4, max(0.6, abs(z1 - z0))),
                       'pos': ((x0 + x1) / 2, 8, (z0 + z1) / 2), 'color': (255, 255, 255), 'unlit': True, 'cast': False})
-    ims.append(shot('map', {'cam': cam, 'items': items + marks, **look('day', shadows=None)}, 'top-down'))
+    ims.append(shot('map', {'cam': cam, 'items': items + marks, **look('day', shadows=None, fog=None)}, 'top-down'))
 
 if ims and not BIG:
     cols = min(6, len(ims))

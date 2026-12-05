@@ -92,6 +92,7 @@ HOLO_G = (255, 214, 110)
 BEAM_BLUE = (70, 160, 255)
 BEAM_CORE = (200, 236, 255)
 POP_GOLD = (255, 196, 70)
+TOK_FIELD = (252, 182, 36)
 POP_CORE = (255, 240, 190)
 
 PROP_NAMES = ('token', 'chest_gold', 'chest_wood', 'chest_rusty', 'pickaxe', 'helmet', 'bandana',
@@ -234,8 +235,8 @@ def _token_solid_local(emit):
     S = B.sub(rot_x(90), emit=emit)            # local Y of S = coin axis = +Z of the token
     R, T = TOKEN_R, TOKEN_T
     # body (edge) + face fields
-    S.rcyl(R, T + 0.06, (0, 0, 0), GOLD_LO, rnd=0.09, seg=40)
-    S.cyl(R * 0.8, T + 0.012, (0, 0, 0), GOLD, seg=36)
+    S.rcyl(R, T + 0.06, (0, 0, 0), (226, 140, 18), rnd=0.09, seg=40)
+    S.cyl(R * 0.8, T + 0.012, (0, 0, 0), TOK_FIELD, seg=36)
     # raised rim ring (both faces): segment boxes
     n = 28
     rm = R * 0.885
@@ -246,7 +247,7 @@ def _token_solid_local(emit):
     # milled outer edge notches
     for i in range(36):
         a = 360.0 * (i + 0.5) / 36
-        S.boxm((0.035, T + 0.0, 0.02), rot_y(-a) @ trans(0, 0, R + 0.0), GOLD_DEEP, bevel=False)
+        S.boxm((0.035, T + 0.0, 0.02), rot_y(-a) @ trans(0, 0, R + 0.0), (196, 112, 14), bevel=False)
     # bead ring + skull on each face
     for face in (1, -1):
         F = B.sub(rot_y(0 if face > 0 else 180), emit=emit)
@@ -299,7 +300,7 @@ def _token(B, t, kw):
             B.items.append(P.glow(c, 1.9 * sc * (0.8 + 0.4 * glow_k), (255, 196, 70), strength=0.55 * glow_k,
                                   blend='add'))
         return
-    # ---- hologram
+    # ---- hologram: translucent (alpha-blended) cyan-gold coin + additive scan lines and glow
     f = _flicker(t)
     jit = 0.04 if ((t * 1.37) % 1.0) < 0.05 else 0.0
     Mh = M @ trans(jit, 0, 0)
@@ -308,12 +309,27 @@ def _token(B, t, kw):
             continue
         q = dict(it)
         q['m'] = Mh @ it['m']
-        q['color'] = _holo_col(it['color'], 1.0)
-        q['blend'] = 'add'
-        q['alpha'] = 0.42 * f
-        q['emit'] = 1.0
+        g = sum(it['color']) / 765.0
+        relief = it['color'] in (IVORY, SOCKET)
+        if it['color'] == SOCKET:
+            q['color'] = (20, 60, 110)
+            q['alpha'] = 0.75 * f
+        elif relief:
+            q['color'] = (255, 236, 170)
+            q['alpha'] = 0.7 * f
+        elif it['kind'] in ('rcyl',):
+            q['color'] = (60, 170, 230)
+            q['alpha'] = 0.22 * f
+        elif it['kind'] == 'cyl':
+            q['color'] = (110, 210, 250)
+            q['alpha'] = 0.26 * f
+        else:
+            q['color'] = _lerp((120, 230, 255), (255, 226, 140), _clamp(g * 1.4 - 0.6))
+            q['alpha'] = 0.55 * f
+        q['emit'] = 0.9
         q['cast'] = False
         q['unlit'] = True
+        q.pop('blend', None)
         B.items.append(q)
     # scan lines drifting down across both faces
     R = TOKEN_R
@@ -325,19 +341,18 @@ def _token(B, t, kw):
             if w < 0.08:
                 continue
             Ml = trans(0, y, face * (TOKEN_T / 2 + 0.11))
-            B.items.append({'kind': 'box', 'size': (w, 0.035, 0.01), 'color': (190, 245, 255), 'bevel': False,
-                            'blend': 'add', 'alpha': 0.5 * f, 'unlit': True, 'emit': 1.0, 'cast': False,
+            B.items.append({'kind': 'box', 'size': (w, 0.035, 0.01), 'color': (150, 230, 255), 'bevel': False,
+                            'blend': 'add', 'alpha': 0.35 * f, 'unlit': True, 'emit': 1.0, 'cast': False,
                             'm': Mh @ Ml})
         # bright sweep band
         ys = R - ((t * 0.8) % 1.4) / 1.2 * 2 * R
         if -R < ys < R:
             w = 2 * math.sqrt(max(0.0, R * R - ys * ys))
-            B.items.append({'kind': 'box', 'size': (w, 0.12, 0.01), 'color': (220, 255, 255), 'bevel': False,
-                            'blend': 'add', 'alpha': 0.35 * f, 'unlit': True, 'emit': 1.0, 'cast': False,
+            B.items.append({'kind': 'box', 'size': (w, 0.12, 0.01), 'color': (200, 250, 255), 'bevel': False,
+                            'blend': 'add', 'alpha': 0.3 * f, 'unlit': True, 'emit': 1.0, 'cast': False,
                             'm': Mh @ trans(0, ys, face * (TOKEN_T / 2 + 0.12))})
     if glow_k > 0.01:
-        B.items.append(P.glow(c, 2.0 * sc, (90, 200, 255), strength=0.4 * glow_k * f, blend='add'))
-        B.items.append(P.glow(c, 1.1 * sc, (255, 220, 140), strength=0.25 * glow_k * f, blend='add'))
+        B.items.append(P.glow(c, 2.0 * sc, (60, 170, 255), strength=0.3 * glow_k * f, blend='add'))
     if rays > 0.01:
         B.items.append(_bbq(c, 6.0 * sc, _rays_img(), ('pt_rays', 12, 256), roll=t * 22.0, alpha=0.4 * rays * f))
     cone = float(kw.get('cone', 0.0))
@@ -347,9 +362,9 @@ def _token(B, t, kw):
         apex = c - _v((0, L * sc, 0))
         Mc = trans(*(apex + _v((0, L * sc / 2, 0)))) @ rot_x(180)
         B.items.append({'kind': 'cone', 'radius': R * 1.05 * sc, 'height': L * sc, 'segments': 24,
-                        'color': (60, 170, 230), 'blend': 'add', 'alpha': 0.22 * cone * f, 'unlit': True,
+                        'color': (60, 170, 230), 'blend': 'add', 'alpha': 0.07 * cone * f, 'unlit': True,
                         'emit': 1.0, 'cast': False, 'm': Mc})
-        B.items.append(P.glow(tuple(apex), 0.5 * sc, (150, 230, 255), strength=0.8 * cone, blend='add'))
+        B.items.append(P.glow(tuple(apex), 0.45 * sc, (150, 230, 255), strength=0.6 * cone, blend='add'))
 
 
 # =================================================================== CHESTS
@@ -358,8 +373,8 @@ _PAL = {
                  end=(150, 88, 40), emit=P.GOLD_EMIT, lock=GOLD_HI),
     'wood': dict(wood=(170, 108, 58), wood_hi=(196, 134, 78), wood_lo=(122, 74, 38), trim=IRON, trim_hi=IRON_HI,
                  trim_lo=IRON_LO, end=(150, 96, 50), emit=0.0, lock=(170, 176, 188)),
-    'rusty': dict(wood=RUST_WOOD, wood_hi=RUST_WOOD_HI, wood_lo=RUST_WOOD_LO, trim=RUST, trim_hi=RUST_HI,
-                  trim_lo=RUST_LO, end=(104, 60, 36), emit=0.0, lock=(150, 96, 56)),
+    'rusty': dict(wood=RUST_WOOD, wood_hi=RUST_WOOD_HI, wood_lo=RUST_WOOD_LO, trim=(122, 70, 46),
+                  trim_hi=(150, 86, 50), trim_lo=(94, 56, 38), end=(104, 60, 36), emit=0.0, lock=(132, 92, 60)),
 }
 
 
@@ -464,6 +479,12 @@ def _chest_rusty(B, t, kw):
         S.box((w, h, 0.03), (x, y, D / 2 + 0.012), col, rot=(0, 0, 8), bevel=False)
     S.box((0.03, 0.26, 0.34), (W / 2 + 0.012, 0.46, 0.12), RUST_LO, rot=(0, 0, -6), bevel=False)
     S.box((0.03, 0.2, 0.24), (-W / 2 - 0.012, 0.3, -0.18), (98, 56, 34), rot=(0, 0, 10), bevel=False)
+    # orange rust blooms on the straps/corners + a mossy grime streak
+    for (x, y, z, w, h) in ((-W / 2 + 0.12, 0.62, D / 2 + 0.04, 0.16, 0.14), (W / 2 - 0.12, 0.3, D / 2 + 0.04, 0.14, 0.2),
+                            (-W / 2 + 0.12, 0.2, D / 2 + 0.04, 0.12, 0.1), (W / 2 - 0.12, 0.7, D / 2 + 0.04, 0.12, 0.1)):
+        S.box((w, h, 0.03), (x, y, z), (214, 112, 42), rot=(0, 0, 15), bevel=False)
+    S.box((0.5, 0.08, 0.025), (0.05, 0.1, D / 2 + 0.014), (96, 104, 60), rot=(0, 0, -4), bevel=False)
+    S.box((0.08, 0.3, 0.025), (-0.15, 0.25, D / 2 + 0.014), (96, 104, 60), rot=(0, 0, 8), bevel=False)
     # dent: a crumpled corner block
     S.box((0.3, 0.26, 0.3), (W / 2 - 0.12, H - 0.06, D / 2 - 0.1), RUST_WOOD_LO, rot=(18, 12, -14))
     # hinges at the back: one ok, one broken (hanging down)
@@ -479,6 +500,8 @@ def _chest_rusty(B, t, kw):
             # seam glow band under the lid
             S.box((W - 0.06, 0.05, D - 0.04), (0, H + 0.01, 0), (255, 220, 120), bevel=False, emit=1.0 * g,
                   unlit=True)
+            S.box((W - 0.3, 0.07, 0.04), (0.04, H + 0.05, D / 2 + 0.06), (255, 236, 150), bevel=False,
+                  emit=1.0, unlit=True, alpha=_clamp(g * 1.5))
             for k, x in enumerate((-0.45, 0.0, 0.45)):
                 S.items.append(P.glow(_xf(S.M, (x, H + 0.02, D / 2 + 0.06)), 0.6 * sc * (0.6 + 0.6 * g),
                                       (255, 200, 80), strength=0.6 * g, blend='add'))
@@ -559,8 +582,9 @@ def _helmet(B, t, kw):
     if lamp > 0.02:
         sc = float(np.linalg.norm(B.M[:3, 1]))
         lc = _xf(B.M, (0, 0.44, R + 0.24))
-        B.items.append(P.glow(lc, 0.55 * sc * (0.6 + 0.6 * lamp), (255, 246, 200), strength=0.9 * lamp,
+        B.items.append(P.glow(lc, 0.42 * sc * (0.6 + 0.6 * lamp), (255, 246, 200), strength=0.8 * lamp,
                               blend='add'))
+    if lamp > 0.02 and kw.get('beam', False):
         # soft forward beam (short cone of light)
         fwd = _unit(B.M[:3, 2])
         Mc = _frame(lc + fwd * 1.1 * sc, -fwd)
@@ -644,15 +668,16 @@ def _crown_stack(B, t, kw):
     for i in range(n):
         s = 1.0 - 0.075 * i
         # each level leans a bit more, phase-lagged (teeters), pure function of w
-        lean_x = amp * (3.0 + 2.2 * i) * math.sin(w * 2.3 - i * 0.55)
-        lean_z = amp * (1.5 + 1.6 * i) * math.sin(w * 1.7 + 0.8 - i * 0.6)
-        twist = 14.0 * i + amp * 4.0 * math.sin(w * 1.1 + i)
-        Mr = M @ rot_z(lean_x) @ rot_x(lean_z) @ rot_y(twist)
+        lean_x = amp * (2.5 + 2.0 * i) * math.sin(w * 2.3 - i * 0.55) + (5.0 if i % 2 else -4.0) * (i > 0)
+        lean_z = amp * (1.5 + 1.4 * i) * math.sin(w * 1.7 + 0.8 - i * 0.6)
+        twist = 17.0 * i + amp * 4.0 * math.sin(w * 1.1 + i)
+        shift = (0.06 if i % 2 else -0.06) * (i > 0)
+        Mr = M @ trans(shift, 0, 0) @ rot_z(lean_x) @ rot_x(lean_z) @ rot_y(twist)
         _crown(B.sub(Mr @ scale_m(s)), seed=i,
                gems=[((230, 40, 60), (60, 120, 255), (40, 200, 120)), ((60, 200, 255), (240, 60, 200)),
                      ((40, 200, 120), (255, 120, 40))][i % 3])
         # next crown sits down inside this one's points
-        M = Mr @ trans(0, CROWN_H * 0.62 * s, 0)
+        M = Mr @ trans(0, CROWN_H * 0.92 * s, 0)
 
 
 def _crown_fit(style):
@@ -677,28 +702,29 @@ def _bandana(B, t, kw):
     sway = float(kw.get('sway', t))
     G = B.sub(np.eye(4), emit=0.2)
     top = 0.40
-    # cap over the top of the head (slightly domed)
-    G.box((1.0, 0.1, 0.9), (0, top + 0.03, -0.01), GOLD)
-    G.box((0.8, 0.08, 0.72), (0, top + 0.09, -0.04), GOLD_HI)
+    # cap over the top of the head: soft cloth dome
+    G.box((0.98, 0.08, 0.88), (0, top + 0.02, -0.01), GOLD)
+    G.sph(0.5, (0, top + 0.05, -0.03), GOLD_HI, sc=(0.98, 0.26, 0.86))
     # band around the forehead (front strip sits above the eyes)
-    G.box((1.02, 0.14, 0.06), (0, top - 0.06, 0.435), GOLD_LO)
-    G.box((0.06, 0.14, 0.88), (0.5, top - 0.06, -0.01), GOLD_LO)
-    G.box((0.06, 0.14, 0.88), (-0.5, top - 0.06, -0.01), GOLD_LO)
-    G.box((1.02, 0.14, 0.06), (0, top - 0.06, -0.445), GOLD_LO)
-    # knot at the back-right + two tails swaying
-    kx, ky, kz = 0.22, top - 0.04, -0.48
-    G.box((0.18, 0.16, 0.12), (kx, ky, kz), GOLD_HI, rot=(0, 0, 20))
-    for i, (ang, ln) in enumerate(((22.0, 0.42), (-14.0, 0.36))):
-        sw = 10.0 * math.sin(sway * 2.6 + i * 1.3)
-        T = G.sub(trans(kx + 0.04 * (i * 2 - 1), ky - 0.04, kz - 0.04) @ rot_z(ang + sw) @ rot_x(-25 + 6 * math.sin(sway * 1.9 + i)))
-        T.box((0.13, ln, 0.04), (0, -ln / 2, 0), GOLD)
-        T.box((0.15, 0.06, 0.05), (0, -ln + 0.02, 0), GOLD_LO, bevel=False)
+    G.box((1.02, 0.15, 0.06), (0, top - 0.06, 0.435), GOLD_LO)
+    G.box((0.06, 0.15, 0.88), (0.5, top - 0.06, -0.01), GOLD_LO)
+    G.box((0.06, 0.15, 0.88), (-0.5, top - 0.06, -0.01), GOLD_LO)
+    G.box((1.02, 0.15, 0.06), (0, top - 0.06, -0.445), GOLD_LO)
+    # knot on the side-back (his right, +X) + two tails swaying down the side
+    kx, ky, kz = 0.53, top - 0.02, -0.24
+    G.sph(0.11, (kx, ky, kz), GOLD_HI, sc=(0.8, 1.0, 1.2))
+    for i, (ang, ln) in enumerate(((18.0, 0.46), (-12.0, 0.38))):
+        sw = 9.0 * math.sin(sway * 2.6 + i * 1.3)
+        T = G.sub(trans(kx + 0.04, ky - 0.04, kz - 0.06 + 0.12 * i) @ rot_x(-20 + 30 * i + sw)
+                  @ rot_z(ang * 0.5 + 0.5 * sw))
+        T.box((0.04, ln, 0.15), (0, -ln / 2, 0), GOLD)
+        T.box((0.05, 0.06, 0.17), (0, -ln + 0.02, 0), GOLD_LO, bevel=False)
     # little white skull dot on the front (above the band)
     S = B.sub(trans(0.0, top - 0.06, 0.47))
-    S.cyl(0.085, 0.03, (0, 0, 0), (255, 252, 240), rot=(0, 90, 0), seg=16, unlit=True)
-    S.box((0.09, 0.05, 0.03), (0, -0.07, 0), (255, 252, 240), bevel=False, unlit=True)
+    S.cyl(0.1, 0.03, (0, 0.01, 0), (255, 252, 240), rot=(0, 90, 0), seg=16, unlit=True)
+    S.box((0.11, 0.06, 0.03), (0, -0.075, 0), (255, 252, 240), bevel=False, unlit=True)
     for sx in (-1, 1):
-        S.box((0.035, 0.035, 0.02), (sx * 0.032, 0.005, 0.02), (30, 20, 16), bevel=False, unlit=True)
+        S.box((0.04, 0.04, 0.02), (sx * 0.038, 0.01, 0.02), (30, 20, 16), bevel=False, unlit=True)
 
 
 def kevin_bandana(pose=None, t=0.0):
@@ -748,8 +774,8 @@ def _cape(B, t, kw):
             Yn = _unit(Y - Xn * np.dot(Y, Xn))
             Zn = np.cross(Xn, Yn)                        # points toward -Z (away from the back)
             col_out = GOLD if (i + j) % 2 == 0 else (250, 180, 34)
-            B.boxm((w, h, 0.07), _basis(cen + Zn * 0.03, Xn, Yn, Zn), col_out, bevel=False, emit=0.18)
-            B.boxm((w * 0.99, h * 0.99, 0.05), _basis(cen - Zn * 0.03, Xn, Yn, Zn), (196, 34, 52), bevel=False)
+            B.boxm((w, h, 0.07), _basis(cen - Zn * 0.03, Xn, Yn, Zn), col_out, bevel=False, emit=0.18)
+            B.boxm((w * 0.99, h * 0.99, 0.05), _basis(cen + Zn * 0.03, Xn, Yn, Zn), (196, 34, 52), bevel=False)
     # bottom hem trim
     for j in range(cols):
         a, b = pts[rows][j], pts[rows][j + 1]
@@ -762,7 +788,7 @@ def _cape(B, t, kw):
     for k in range(9):
         x = -1.15 + 2.3 * k / 8
         y = 1.12 + 0.18 * (1 - abs(x) / 1.15)
-        B.sph(0.26, (x, y, -0.05 + 0.1 * (1 - abs(x) / 1.15)), (252, 250, 246))
+        B.sph(0.21, (x, y - 0.05, -0.12 + 0.08 * (1 - abs(x) / 1.15)), (252, 250, 246))
         if k % 3 == 1:
             B.box((0.06, 0.12, 0.04), (x + 0.05, y - 0.02, -0.31), (30, 28, 34), bevel=False)
     # standing gold collar behind the neck
@@ -789,7 +815,8 @@ def cape_items(style, pose=None, t=0.0, flare=1.0):
 
 
 # =================================================================== HELD PICKAXE (carry + swing)
-def _hand_spec(pose, side, elev, roll=0.0, grip=-1.0, toward_x=0.0, gold=False, scale=1.0, name='pickaxe'):
+def _hand_spec(pose, side, elev, roll=0.0, grip=-1.0, toward_x=0.0, gold=False, scale=1.0, name='pickaxe',
+               splay=0.0):
     """Prop spec so the pickaxe handle points along body-frame elevation `elev` (deg: 0 = forward, 90 = up,
     180 = backward) in the body's YZ plane, rolled `roll` deg about the handle, held at local y=grip,
     shifted toward body x by toward_x (body units)."""
@@ -799,8 +826,12 @@ def _hand_spec(pose, side, elev, roll=0.0, grip=-1.0, toward_x=0.0, gold=False, 
         q.pop(k, None)
     H = A.hand_matrix({}, q, side)
     e = math.radians(elev)
-    Y = _v((0.0, math.sin(e), math.cos(e)))
-    X = _v((1.0, 0.0, 0.0))
+    sg = 1.0 if side == 'r' else -1.0
+    sp = math.radians(splay) * sg
+    Y = _unit(_v((math.sin(sp), math.sin(e) * math.cos(sp), math.cos(e) * math.cos(sp))))
+    X = _unit(np.cross(Y, _v((0.0, -math.cos(e), math.sin(e)))))
+    if X[0] < 0:
+        X = -X
     Z = np.cross(X, Y)
     Rd = np.column_stack([X, Y, Z])
     Rr = Rd @ rot_y(roll)[:3, :3]                      # roll the head about the handle
@@ -812,7 +843,7 @@ def _hand_spec(pose, side, elev, roll=0.0, grip=-1.0, toward_x=0.0, gold=False, 
             'scale': float(scale), 'gold': bool(gold)}
 
 
-CARRY = {'arm': (32.0, -16.0), 'elev': 118.0, 'roll': 64.0, 'grip': -0.95}
+CARRY = {'arm': (55.0, -20.0), 'elev': 128.0, 'roll': 90.0, 'grip': -1.45, 'toward_x': -0.3, 'splay': 35.0}
 
 
 def CARRY_ARM(side='r'):
@@ -823,8 +854,8 @@ def held_pickaxe(side='r', gold=False, scale=1.0):
     """pose['prop_'+side] spec for the over-the-shoulder carry. The arm MUST be at CARRY_ARM (see carry_pose)."""
     pose = {'arm_' + side: CARRY['arm']}
     sgn = 1.0 if side == 'r' else -1.0
-    return _hand_spec(pose, side, CARRY['elev'], roll=sgn * CARRY['roll'], grip=CARRY['grip'], gold=gold,
-                      scale=scale)
+    return _hand_spec(pose, side, CARRY['elev'], roll=sgn * CARRY['roll'], grip=CARRY['grip'],
+                      toward_x=sgn * CARRY['toward_x'], splay=CARRY['splay'], gold=gold, scale=scale)
 
 
 def carry_pose(pose=None, side='r', gold=False, scale=1.0):
@@ -838,8 +869,8 @@ def carry_pose(pose=None, side='r', gold=False, scale=1.0):
 _SWING_KEYS = [
     (0.00, 62.0, 30.0, 28.0, 6.0),
     (0.40, 192.0, 6.0, 150.0, -8.0),
-    (0.50, 70.0, 32.0, -42.0, 20.0),
-    (0.62, 84.0, 30.0, -18.0, 16.0),
+    (0.50, 66.0, 32.0, 0.0, 20.0),
+    (0.62, 76.0, 30.0, 18.0, 15.0),
     (1.00, 62.0, 30.0, 28.0, 6.0),
 ]
 
@@ -889,22 +920,21 @@ def swing_tip(style, pose, side='r'):
 
 # =================================================================== CHEST PILE
 def _chest_lod(B, op, kind, lid_ang=None):
-    """Cheap chest (7-8 instanced boxes): body, 2 straps, rim, dark inside, lid + lid band, lock."""
+    """Cheap chest (8 instanced boxes): body, 2 end bands, dark inside, lid, 2 lid bands, lock."""
     pal = _PAL['gold' if kind == 'gold' else 'wood']
     W, H, D = CH_W, CH_H, CH_D
-    e = pal['emit']
+    e = pal['emit'] + (0.08 if kind == 'gold' else 0.0)
     B.box((W, H, D), (0, H / 2, 0), pal['wood'])
-    B.box((W + 0.05, H * 0.98, 0.2), (0, H / 2, 0), pal['trim'], emit=e)               # strap across (front/back)
-    B.box((W + 0.08, 0.13, D + 0.08), (0, H - 0.05, 0), pal['trim_lo'], emit=e)          # top rim
+    for sx in (-1, 1):
+        B.box((0.26, H + 0.02, D + 0.07), (sx * (W / 2 - 0.1), H / 2, 0), pal['trim'], emit=e)
     if op > 0.02:
         B.box((W - 0.16, 0.03, D - 0.16), (0, H + 0.02, 0), INSIDE, bevel=False)
     ang = -(lid_ang if lid_ang is not None else 105.0 * op)
     L = B.sub(trans(0, H, -D / 2) @ rot_x(ang))
-    L.box((W + 0.02, 0.36, D), (0, 0.18, D / 2), pal['wood_hi'])
-    L.box((W + 0.07, 0.4, 0.22), (0, 0.19, D / 2), pal['trim'], emit=e)
-    L.box((0.3, 0.3, 0.06), (0, 0.12, D + 0.03), pal['lock'], emit=e)
-    if op > 0.02:
-        L.box((W - 0.2, 0.02, D - 0.2), (0, -0.005, D / 2), (64, 36, 20), bevel=False)
+    L.box((W, 0.34, D), (0, 0.17, D / 2), pal['wood_hi'])
+    for sx in (-1, 1):
+        L.box((0.28, 0.38, D + 0.06), (sx * (W / 2 - 0.1), 0.18, D / 2), pal['trim_hi'], emit=e)
+    L.box((0.32, 0.32, 0.07), (0, 0.1, D + 0.03), pal['lock'], emit=e)
 
 
 def _pile_h(x, z, R, Rz, H):
@@ -935,7 +965,7 @@ def _pile_layout(seed, center, radius, n, height):
     H = float(height)
     # stand points (pile space)
     milo_xz = _v((0.9, 0.9)) * (R / 7.0)
-    kev_xz = _v((-2.3, 2.4)) * (R / 7.0)
+    kev_xz = _v((-2.1, 1.9)) * (R / 7.0)
     milo_y = _pile_h(milo_xz[0], milo_xz[1], R, Rz, H)
     kev_ground = _pile_h(kev_xz[0], kev_xz[1], R, Rz, H)
     items = []
@@ -964,7 +994,7 @@ def _pile_layout(seed, center, radius, n, height):
         nrm = _pile_n(x, z, R, Rz, H)
         up = _unit(nrm * 0.65 + _v((0, 1, 0)) * 0.35 + _v((r[2] - 0.5, 0, r[3] - 0.5)) * 0.5)
         yaw = 360.0 * r[4]
-        kind = 'gold' if r[5] < 0.62 else 'wood'
+        kind = 'gold' if r[5] < 0.72 else 'wood'
         op = 0.55 + 0.45 * r[6]
         sc = 0.95 + 0.35 * r[7]
         lid = 60.0 + 70.0 * r[8]
@@ -991,12 +1021,21 @@ def _pile_layout(seed, center, radius, n, height):
         B = _B(F)
         _chest_lod(B, 0.8, 'gold' if k % 2 == 0 else 'wood', lid_ang=70 + 40 * r[5])
         items.extend(B.items)
+    # two chests leaning against the front of Kevin's seat (hide its sunk front face)
+    for k in range(2):
+        r = _rng(seed, 2000 + k, 9173).random(4)
+        x, z = kev_xz[0] + (k - 0.5) * 1.5, kev_xz[1] + 1.9
+        y = _pile_h(x, z, R, Rz, H)
+        F = _frame(c + _v((x, y - 0.3, z)), _unit(_v((r[0] - 0.5, 1.0, 0.5)))) @ rot_y(160 + 50 * r[1]) @ scale_m(1.05)
+        B = _B(F)
+        _chest_lod(B, 0.7, 'gold' if k == 0 else 'wood', lid_ang=75 + 30 * r[2])
+        items.extend(B.items)
     # Kevin's seat: a closed level wooden chest, long side along Z (he faces +Z)
     seat_sc = 1.45
-    sp = c + _v((kev_xz[0], kev_ground - 0.42 * seat_sc, kev_xz[1]))
+    sp = c + _v((kev_xz[0], kev_ground - 0.75 * seat_sc, kev_xz[1]))
     Fs = trans(*sp) @ rot_y(90) @ scale_m(seat_sc)
     B = _B(Fs)
-    _chest_lod(B, 0.0, 'wood', lid_ang=0.0)
+    _chest_lod(B, 0.0, 'gold', lid_ang=0.0)
     items.extend(B.items)
     seat_top = sp[1] + (CH_H + 0.36) * seat_sc
     info = {'milo': (tuple(c + _v((milo_xz[0], milo_y - 2.25, milo_xz[1]))), 0.0),
@@ -1036,12 +1075,13 @@ def leave_beam(pos, t, seed=0, height=16.0):
         rad = 1.5 * (1 - u) + 0.12 * u
         a = 0.85 * (1 - u ** 1.6)
     if a > 0.01:
-        out.extend(_col_quads(p, height, rad * 1.6, BEAM_BLUE, a * 0.8, n_cross=3))
-        out.extend(_col_quads(p, height, rad * 0.55, BEAM_CORE, a, n_cross=3))
+        out.extend(_col_quads(p, height, rad * 2.0, BEAM_BLUE, a * 0.85, n_cross=3))
+        out.extend(_col_quads(p, height, rad * 0.7, BEAM_CORE, a, n_cross=3))
     # flash on the body
     if t < 0.3:
         k = math.sin(math.pi * _clamp(t / 0.3)) if t > 0.0 else 0.0
-        out.append(P.glow(tuple(p + _v((0, 2.6, 0))), 2.6, (150, 210, 255), strength=0.85 * k, blend='add'))
+        out.append(P.glow(tuple(p + _v((0, 2.6, 0))), 3.4, (150, 210, 255), strength=1.0 * k, blend='add'))
+        out.append(P.glow(tuple(p + _v((0, 2.6, 0))), 1.8, (230, 245, 255), strength=0.9 * k, blend='add'))
     # ground ring expanding
     if t < 0.6:
         u = t / 0.6
@@ -1087,7 +1127,7 @@ def token_pop(pos, t, cam=None, seed=0, behind=1.0, height=22.0):
     hgt = height * (0.25 + 0.75 * _ease(_clamp(t / 0.12)))
     out.extend(_col_quads(p, hgt, 2.2 * width, POP_GOLD, 0.55 * kk * hum, cam=cam, behind=behind))
     out.extend(_col_quads(p, hgt, 1.0 * width, (255, 220, 120), 0.75 * kk * hum, cam=cam, behind=behind))
-    out.extend(_col_quads(p, hgt * 0.9, 0.42 * width, POP_CORE, 0.9 * kk * hum, cam=cam, behind=behind))
+    out.extend(_col_quads(p, hgt * 0.9, 0.42 * width, POP_CORE, 0.78 * kk * hum, cam=cam, behind=behind))
     # base glow (behind the token) + early flash
     gb = _cam_back(p + _v((0, 0.9, 0)), cam, behind)
     out.append(P.glow(tuple(gb), 2.6 * (0.8 + 0.4 * kk), POP_GOLD, strength=0.55 * kk, blend='add'))

@@ -3,28 +3,35 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "What if everyone's"), (3, "*social battery*"), (5, "floated above"), (7, "their head?"),
- (9, "Hit *0* percent,"), (12, "and you instantly"), (15, "*freeze* like a statue—"),
- (19, "people literally"), (21, "carry you around"), (24, "like *furniture.*"),
- (26, "*Milo* was already"), (29, "down to *18* percent"), (33, "when *Maya* texted him"), (37, "to meet outside."),
- (40, "One problem—"), (42, "the hallway"), (44, "was *packed.*"),
- (46, "Eye contact"), (48, "cost *3* percent."), (51, "Small talk"), (53, "cost *10.*"),
- (55, "So Milo went"), (58, "full *stealth mode.*"),
- (61, "He *army-crawled*"), (63, "past his"), (65, "chatty teacher—"), (67, "down to *12.*"),
- (70, "Then he hid"), (73, "inside a"), (75, "*cardboard box*"), (77, "and shuffled"), (79, "past the crowd—"), (82, "down to *8.*"),
- (85, "*3 feet* from"), (88, "the exit doors."), (91, "Almost *free.*"),
- (93, "Until his"), (95, "best friend *Kevin*"), (98, "*ripped* the box"), (101, "clean off his head."),
- (105, "\"Everybody sing"), (107, "*happy birthday*"), (109, "to Milo!\""), (111, "It wasn't even"), (114, "*his* birthday."),
- (116, "*20 kids*"), (118, "stared and sang."), (121, "*6* percent."), (123, "*3* percent."), (125, "Flashing red"), (127, "at *1* percent."),
- (130, "Milo *sprinted*"), (132, "out the doors"), (135, "and skidded up"), (138, "to Maya's bench."),
- (141, "\"Hey Maya,"), (143, "sorry I'm—\""), (145, "*0* percent."),
- (147, "He shut down"), (150, "mid-sentence"), (151, "and froze solid"), (154, "like a *plastic statue.*"),
- (158, "Maya looked at him,"), (162, "laughed softly,"), (164, "and whispered,"), (166, "\"Honestly..."), (167, "*same.*\""),
- (168, "One second later,"), (171, "her badge"), (173, "hit *0* too—"), (176, "and she stiffly"), (179, "*tipped sideways*"), (181, "right beside him."),
- (184, "*0 words* spoken."), (187, "*Best hangout* ever."),
+ (0, "In this town,"), (3, "every chest has"), (6, "a *1-in-137,500*"), (16, "chance of dropping"), (19, "the *Pirate Token.*"),
+ (22, "Whoever finds it"), (25, "gets the entire store"), (29, "for *free.*"),
+ (31, "See *that guy?*"), (34, "His squad is"), (37, "getting *jumped*"), (39, "right behind him."),
+ (42, "He doesn't care—"), (45, "he's still"), (47, "opening chests"), (49, "in the *storm.*"),
+ (52, "My name is *Milo,*"), (56, "and if one"), (59, "teammate pulls it,"), (62, "the whole"), (64, "*squad* wins."),
+ (66, "So nobody"), (68, "*fights* anymore."),
+ (70, "We're basically"), (72, "*coal miners.*"),
+ (74, "*Rich kids*"), (76, "demolish whole"), (78, "*skyscrapers*"), (79, "just to break"), (82, "chests faster."),
+ (84, "My neighbor"), (86, "opened *50,000,*"), (89, "got *nothing,*"),
+ (91, "and now yells"), (94, "that everyone"), (96, "who owns it"), (99, "is a *paid actor.*"),
+ (103, "My *grandma*"), (105, "tried once,"), (107, "pulled a *loading screen,*"),
+ (111, "and said her *knees*"), (115, "don't do"), (117, "those odds."),
+ (119, "And me?"), (121, "*4 days* straight"), (124, "with my squad—"), (127, "*40,000* chests,"), (130, "*0* tokens."),
+ (132, "Meanwhile,"), (133, "my turtle *Kevin*"), (136, "just chewed"), (138, "on *rocks.*"),
+ (140, "Then came"), (142, "the final"), (144, "*Treasure Hour.*"),
+ (146, "We ran routes"), (149, "until *2 minutes* left."),
+ (153, "*Nothing.*"),
+ (154, "Finally,"), (155, "my whole squad"), (158, "*snapped,*"), (159, "gave up,"),
+ (161, "and *left* the party."),
+ (165, "*3 seconds*"), (167, "after they left,"), (170, "*Kevin* tripped"), (172, "into one"), (174, "*rusty* leftover chest"), (177, "in the storm."),
+ (180, "*Pop.*"),
+ (181, "Out floated"), (183, "the glowing"), (185, "*Pirate Token.*"),
+ (187, "Now I own"), (190, "the *entire store,*"),
+ (193, "Kevin has a"), (196, "*golden bandana*—"),
+ (198, "and my squad"), (201, "*blocked* my number."),
 ]
-NUM = {'0': 'zero', '3': 'three', '6': 'six', '8': 'eight', '10': 'ten', '12': 'twelve', '18': 'eighteen', '20': 'twenty', '1': 'one'}
-assert len(W) == 190, len(W)
+NUM = {'1-in-137500': 'one in one hundred thirty seven thousand five hundred', '50000': 'fifty thousand',
+       '40000': 'forty thousand', '4': 'four', '0': 'zero', '2': 'two', '3': 'three'}
+assert len(W) == 204, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):
@@ -57,12 +64,12 @@ print(len(out), 'chunks; shortest', min(e - s for s, e, _ in out))
 
 # word-for-word check: caption words == spoken words (digits mapped back to words)
 import re
-def norm(x): return re.sub(r"[^a-z0-9'-]", '', x.lower())
+def norm(x): return re.sub(r"[^a-z0-9'-]", '', x.lower()).strip('-')
 capw = []
 for i, txt in C:
     for w in txt.replace('*', '').replace('—', ' ').replace('...', ' ').split():
-        w = norm(w)
-        if w: capw.append(NUM.get(w, w))
+        w = norm(w).replace(',', '')
+        if w: capw.extend(NUM.get(w, w).split())
 spw = [norm(w['w']) for w in W]
 assert capw == spw, [(a, b) for a, b in zip(capw, spw) if a != b][:5]
 print('caption words == spoken words:', len(capw))

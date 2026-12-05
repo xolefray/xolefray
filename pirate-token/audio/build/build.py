@@ -276,6 +276,20 @@ def align_all(force=False):
             while j - 1 > int(prv * 200) and db5[j - 1] > -50:
                 j -= 1
             res[i][0] = j / 200
+        # a quiet run (>= 60 ms below -45 dB) inside the first half of the word = the aligner gave a breath /
+        # pause to this word (e.g. "screen, [breath] and"): start after the run
+        f = int(round(res[i][0] * 200))
+        lim = int((res[i][0] + 0.5 * (res[i][1] - res[i][0])) * 200)
+        run, last = 0, None
+        for j in range(f, lim):
+            run = run + 1 if db5[j] < -45 else 0
+            if run >= 12:
+                last = j
+        if last is not None and NW[i][0] in 'aeiou':       # vowel-initial words only (never a soft f/s/p onset)
+            j = last
+            while j < int(res[i][1] * 200) - 4 and db5[j] < -45:
+                j += 1
+            res[i][0] = j / 200
         nxt = res[i + 1][0] if i + 1 < NWORD else len(db5) / 200
         j = int(res[i][1] * 200)
         if j < len(db5) and db5[j] > -40:
@@ -362,7 +376,8 @@ def ws(word, shot, nth=0):
 I_NOTHING = ws('nothing', 5)
 I_POP = SHOT_FIRST[8]
 I_BLOCKED = find_seq(['and', 'my', 'squad', 'blocked'])
-PUNCH = {I_NOTHING: 0.26, I_POP: 0.26, I_BLOCKED: 0.26}
+PUNCH = {I_NOTHING: 0.26, I_POP: 0.26, I_BLOCKED: 0.26,
+         I_POP + 1: 0.48}       # hold after "Pop." so the S09 b1 pop/light-column beat lasts >= 0.7 s
 HOLE = 0.20          # S08 -> S09: exactly 0.2 s of dead silence (all buses) right before "Pop."
 HOLE_GUARD = 0.012   # the hole ends 12 ms before the aligned onset of "Pop" (plosive burst may start early)
 
@@ -381,7 +396,7 @@ def boundary_class(i):
     return 'in', 0.08
 
 
-def silence_runs(db, a, b, th=-50.0, minlen=4):
+def silence_runs(db, a, b, th=-46.0, minlen=4):
     f0, f1 = int(a * 100), int(b * 100)
     sil = db[f0:f1] < th
     runs, k = [], 0
@@ -1967,8 +1982,8 @@ def prepare(T):
     T['t_bonks'] = [fe[ws('jumped', 0)] - 0.02, fe[ws('behind', 0)] - 0.03, fe[ws('him', 0)] + 0.03]
     # S06 b2 smashes: four hits spread across "We ran routes until two minutes left."
     b2, b3 = beat_t(fs, 5, 2), T['t_nothing']
-    T['t_smash'] = [fe[ws('we', 5)] - 0.02, fe[ws('routes', 5)] - 0.02, fe[ws('two', 5)] - 0.02,
-                    fe[ws('left', 5)] + 0.02]
+    T['t_smash'] = [fe[ws('we', 5)] - 0.02, fe[ws('routes', 5)] - 0.02, fe[ws('until', 5)] - 0.02,
+                    fe[ws('minutes', 5)] - 0.02]
     # S07 b1 pickaxe drops
     T['t_drop'] = [fe[ws('squad', 6)] - 0.02, fe[ws('snapped', 6)] + 0.0, fe[ws('up', 6)] + 0.01]
     T['t_slam'] = fe[ws('odds', 3)] + 0.10
@@ -2181,10 +2196,10 @@ def placements(T, S):
           ('sfx_s01_odds', 'odds', fs[ws('one', 0)], -12, 'pk'),
           ('sfx_s01_clink2', 'clink_b', T['t_clink'][1], -4, 'pk'),
           ('sfx_s01_free', 'chaching', fs[ws('free', 0)], -6, 'pk'),
-          ('sfx_s01_bonk1', 'bonk', T['t_bonks'][0], -7, 'pk'),
-          ('sfx_s01_bonk2', 'bonk', T['t_bonks'][1], -8, 'pk'),
-          ('sfx_s01_bonk3', 'bonk', T['t_bonks'][2], -7, 'pk'),
-          ('sfx_s01_clink3', 'clink_c', T['t_clink'][2], -3, 'pk'),
+          ('sfx_s01_bonk1', 'bonk', T['t_bonks'][0], -9, 'pk'),
+          ('sfx_s01_bonk2', 'bonk', T['t_bonks'][1], -11, 'pk'),
+          ('sfx_s01_bonk3', 'bonk', T['t_bonks'][2], -9, 'pk'),
+          ('sfx_s01_clink3', 'clink_c', T['t_clink'][2], -5, 'pk'),
           ('sfx_s01_puff', 'flop', T['t_clink'][2] + 0.16, -10, 'pk')]
     P += [('sfx_s02_steps', 'plod', st[1] + 0.1, -15, 'pk'),
           ('sfx_s02_clink', 'squadclink', fs[ws('coal', 1)], -1, 'pk'),
@@ -2194,23 +2209,23 @@ def placements(T, S):
           ('sfx_s03_rain', 'chestrain', T['t_crash'] + 0.5, -7, 'pk'),
           ('sfx_s03_scribble', 'scribble', fs[ws('paid', 2)], -5, 'pk')]
     P += [('sfx_s04_open', 'chestopen', fe[ws('once', 3)] + 0.02, -7, 'pk'),
-          ('sfx_s04_loading', 'trombone', fs[ws('loading', 3)], -6, 'pk'),
+          ('sfx_s04_loading', 'trombone', fs[ws('loading', 3)], -8, 'pk'),
           ('sfx_s04_toss', 'snatch', fs[ws('knees', 3)], -10, 'pk'),
           ('sfx_s04_slam', 'slam', T['t_slam'], -2, 'pk'),
           ('sfx_s04_clatter', 'clatter', T['t_slam'] + 0.16, -10, 'pk')]
     P += [('sfx_s05_counter', 'counter', fs[ws('forty', 4)], -9, 'pk'),
           ('sfx_s05_stamp', 'stamp', fs[ws('zero', 4)], -4, 'pk'),
           ('sfx_s05_crunch', 'crunch', T['t_crunch'], -2, 'pk')]
-    P += [('sfx_s06_timer', 'timer', fs[ws('final', 5)], -5, 'pk'),
+    P += [('sfx_s06_timer', 'timer', fs[ws('final', 5)] - 0.03, -7, 'pk'),
           ('sfx_s06_clock', 'clock', fs[ws('final', 5)], -9, 'pk')]
     for k in range(4):
         P.append((f'sfx_s06_smash{k + 1}', f'smash{k + 1}', T['t_smash'][k], -4, 'pk'))
     P += [('sfx_s06_deflate', 'deflate', fe[I_NOTHING] + 0.25, -13, 'pk')]
     for k in range(3):
-        P.append((f'sfx_s07_drop{k + 1}', f'drop{k + 1}', T['t_drop'][k], -7, 'pk'))
+        P.append((f'sfx_s07_drop{k + 1}', f'drop{k + 1}', T['t_drop'][k], -9 if k else -7, 'pk'))
     for k in range(3):
         P.append((f'sfx_s07_leave{k + 1}', 'leave', T['t_leave'][k], -5, 'pk'))
-    P += [('sfx_s07_wind', 'wind', T['t_leave'][0], -18, 'rms')]
+    P += [('sfx_s07_wind', 'wind', T['t_leave'][0], -15, 'rms')]
     P += [('sfx_s08_waddle', 'waddle', st[7] + 0.15, -17, 'pk'),
           ('sfx_s08_trip', 'snatch', fs[ws('tripped', 7)], -13, 'pk'),
           ('sfx_s08_bonk', 'softbonk', T['t_bonk'], -3, 'pk')]
@@ -2218,7 +2233,7 @@ def placements(T, S):
     P += [('sfx_s09_pop', 'pop', tp, -1, 'pk'),
           ('sfx_s09_blast', 'blast', tp + 0.01, -6, 'pk'),
           ('sfx_s09_shimmer', 'shimmer', T['t_pop'] + 0.35, -13, 'pk'),
-          ('sfx_s09_choir', 'choir', T['t_token'], -6, 'pk')]
+          ('sfx_s09_choir', 'choir', T['t_token'], -8, 'pk')]
     P += [('sfx_s10_chime', 'victory', beat_t(fs, 9, 1), -7, 'pk'),
           ('sfx_s10_bandana', 'bandana', fs[ws('bandana', 9)], -9, 'pk'),
           ('sfx_s10_bzzt', 'bzzt', fs[ws('blocked', 9)], -4, 'pk')]
@@ -2502,9 +2517,10 @@ def lands_on(T, c):
         return f'word "{WORDS[i][0]}" (#{i})'
     t = c['t']
     fs, fe = T['fs'], T['fe']
-    for i in range(NWORD):
-        if fs[i] - 0.02 <= t <= fe[i] + 0.02:
-            return f'{c["kind"]}, during "{WORDS[i][0]}" (#{i})'
+    hit = [i for i in range(NWORD) if fs[i] - 0.03 <= t <= fe[i] + 0.01]
+    if hit:
+        i = hit[-1]
+        return f'{c["kind"]}, on "{WORDS[i][0]}" (#{i}, {t - fs[i]:+.2f} s from its onset)'
     prev = [i for i in range(NWORD) if fe[i] < t]
     return f'{c["kind"]}, gap after "{WORDS[prev[-1]][0]}" (#{prev[-1]})' if prev else c['kind']
 

@@ -104,9 +104,11 @@ important in the top 160 / bottom 330 / right 130 px.
 ### S08 — "Three seconds after they left, Kevin tripped into one rusty leftover chest in the storm."
 - **b1** — same twilight spot, storm wind only. Low angle at kerb level (`STORM['alley']`): Kevin waddles slowly
   along the kerb toward a single battered RUSTY chest half-hidden behind a trash can at the foot of the purple
-  wall. Milo stands behind, tired, looking down at him. On `s08_trip` ("tripped") Kevin stumbles (front foot
-  catches the kerb) and bonks shell/head straight into the rusty chest on `s08_bonk` (soft bonk; chest rocks, lid
-  rattles). Then 0.2 s of dead silence, nothing moves. Tight push-in onto Kevin + chest. Kevin >= 300 px wide.
+  wall. Milo stands behind, tired, looking down at him. On `s08_trip` ("tripped") Kevin's front
+  foot catches the kerb edge; the stumble plays in SLOW turtle time over the 2.5 s to `s08_bonk` (he teeters on
+  the kerb, tips nose-down, slides/rolls stiffly forward like a dropped helmet, legs paddling uselessly, face
+  still blank) and bonks shell/head straight into the rusty chest exactly on `s08_bonk` (soft bonk; chest rocks,
+  lid rattles, small dust puff). Then dead silence to the cut (0.6 s): nothing moves at all. Tight push-in onto Kevin + chest. Kevin >= 300 px wide.
 
 ### S09 — "Pop. Out floated the glowing Pirate Token."
 - **b1** "Pop." — on `s09_pop`: the rusty lid flies open, a column of dazzling gold light blasts straight up

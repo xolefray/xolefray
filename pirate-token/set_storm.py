@@ -149,12 +149,12 @@ def _tex_veil():
     fold = 0.5 + 0.5 * np.sin(tp * 3 * u + 1.2 * np.sin(tp * u) + hb * 2.0)
     a = a * (0.86 + 0.14 * fold)
     k = _ss(0.0, 0.45, hb)[..., None]
-    base = np.array(PINK_HOT, float) * (1 - k) + np.array(VIOLET, float) * k
+    base = np.array(MAGENTA, float) * (1 - k) + np.array(VIOLET, float) * k
     top_k = _ss(0.45, 0.8, hb)[..., None]
-    base = base * (1 - top_k) + np.array((176, 110, 246), float) * top_k
+    base = base * (1 - top_k) + np.array((150, 96, 250), float) * top_k
     base = base * (0.9 + 0.12 * fold[..., None])
-    foot = np.exp(-hb / 0.03)[..., None]
-    base = base * (1 - foot) + np.array(WHITE_PINK, float) * foot
+    foot = np.exp(-hb / 0.02)[..., None]
+    base = base * (1 - foot) + np.array(PINK_HOT, float) * foot
     _TEX['veil'] = _rgba(base, a)
     return _TEX['veil']
 
@@ -461,54 +461,64 @@ def _r(v):
     return tuple(round(float(x), 3) for x in v)
 
 
-_ALLEY_Z = 12.4
+_ALLEY_Z = 12.9
 _ALLEY_X = round(wall_x(_ALLEY_Z) - 1.6, 2)
 
 STORM = {
+    # S01: the guy on the road inside the storm; the chest 1.9 in front of him (toward the hook camera)
     'guy': (39.5, 0.0, 6.4),
-    'guy_chest': (41.2, 0.0, 7.4),
-    'jumped': (38.0, 0.0, -0.6),
-    'edge_street': (26.4, 0.0, 4.6),
-    'edge_squad': [(27.6, 0.0, 8.0), (28.6, 0.0, 9.9), (27.4, 0.0, 11.4)],
+    'guy_chest': (40.0, 0.0, 8.25),
+    # his squad's fight cloud ~7 behind him (seen from hook_wide), on the sidewalk just inside the wall
+    'jumped': (36.4, 0.0, 0.6),
+    # S07: storm edge street (outside, twilight). Milo screen-left, squad screen-right (edge_medium)
+    'edge_street': (26.6, 0.0, 4.4),
+    'edge_squad': [(27.4, 0.0, 7.7), (28.4, 0.0, 9.6), (27.2, 0.0, 11.5)],
+    # S08/S09: far-side sidewalk at the wall's foot (sidewalk top y 0.08)
     'alley': (_ALLEY_X, 0.08, _ALLEY_Z),
-    'alley_trash': (_ALLEY_X - 0.6, 0.08, _ALLEY_Z - 1.55),
-    'alley_milo': (_ALLEY_X - 6.6, 0.08, 12.9),
-    'alley_kevin_from': (_ALLEY_X - 7.5, 0.08, 12.1),
-    'alley_kevin_hit': (_ALLEY_X - 2.75, 0.08, 12.3),
+    'alley_trash': (_ALLEY_X - 0.55, 0.08, 11.45),
+    'alley_milo': (_ALLEY_X - 2.9, 0.08, 13.75),
+    'alley_kevin_from': (_ALLEY_X - 9.0, 0.08, 12.75),
+    'alley_kevin_hit': (_ALLEY_X - 2.8, 0.08, 12.75),
 }
-STORM['jumped_spots'] = [(37.2, 0.0, -1.6), (39.4, 0.0, -0.2), (36.6, 0.0, 0.9)]
-STORM['edge_helmets'] = [(p[0] - 1.1, 0.0, p[2] - 0.3) for p in STORM['edge_squad']]
-STORM['alley_token'] = (_ALLEY_X - 2.4, 3.2, 11.0)
+STORM['jumped_spots'] = [(35.6, 0.0, -0.4), (37.4, 0.0, 0.2), (35.9, 0.0, 1.9)]
+STORM['edge_helmets'] = [(p[0] - 1.2, 0.0, p[2] - 0.2) for p in STORM['edge_squad']]
+STORM['alley_token'] = (_ALLEY_X - 3.9, 3.7, 12.0)
 STORM['yaw'] = {
-    'guy': 60.0, 'guy_chest': -30.0, 'jumped': -60.0, 'jumped_spots': [-40.0, -90.0, -20.0],
-    'edge_street': -100.0, 'edge_squad': [-80.0, -95.0, -110.0],
-    'alley': -110.0, 'alley_trash': 0.0, 'alley_milo': 100.0, 'alley_kevin_from': 90.0, 'alley_kevin_hit': 90.0,
+    'guy': 15.0, 'guy_chest': 38.0, 'jumped': 30.0, 'jumped_spots': [20.0, 60.0, 0.0],
+    'edge_street': -96.0, 'edge_squad': [-84.0, -96.0, -108.0],
+    'alley': -131.0, 'alley_trash': 0.0, 'alley_milo': 195.0, 'alley_milo_reverse': -146.0,
+    'alley_kevin_from': 90.0, 'alley_kevin_hit': 90.0,
 }
 
 CAMS = {
-    # S01 b1 hook: inside the storm, guy 3/4 swinging onto the chest, wall + its glow behind him
-    'hook_guy': {'pos': (47.6, 3.6, 13.6), 'target': (39.0, 3.4, 4.0), 'fov': 42},
+    # S01 b1 hook: inside the storm, guy 3/4 swinging onto the chest, the wall crossing behind him
+    'hook_guy': {'pos': (47.4, 3.7, 17.0), 'target': (39.2, 4.4, 5.0), 'fov': 40},
     # S01 b3: wider, guy in the foreground third, squad being tossed ~7 behind him, the wall behind them
-    'hook_wide': {'pos': (51.0, 4.6, 15.0), 'target': (37.5, 4.2, 1.0), 'fov': 46},
+    'hook_wide': {'pos': (48.6, 4.2, 18.8), 'target': (37.6, 3.8, 2.8), 'fov': 44},
     # S07: medium wide on the road just outside the wall; Milo left, squad right, wall glowing behind
     'edge_medium': {'pos': (2.0, 4.4, 8.0), 'target': (28.0, 4.6, 8.0), 'fov': 42},
-    # S08: kerb-level low angle along the far sidewalk: Kevin, trash can + rusty chest at the wall's foot
-    'alley_low': {'pos': (24.0, 0.9, 8.8), 'target': (31.0, 1.4, 12.4), 'fov': 42},
-    # S09 b1: the pop (tighter on Kevin + the chest)
-    'alley_pop': {'pos': (27.0, 1.3, 9.6), 'target': (31.6, 2.0, 12.6), 'fov': 44},
+    # S08: kerb-level low angle: Kevin waddles in from screen-right along the far sidewalk to the rusty chest
+    # (half-hidden by the trash can) at the wall's foot; Milo's legs behind him (face above frame)
+    'alley_low': {'pos': (24.0, 1.0, 5.0), 'target': (31.6, 1.2, 12.4), 'fov': 42},
+    # S08 push-in / S09 b1 pop: tight on Kevin + the chest, a little higher, room above for the light column
+    'alley_pop': {'pos': (27.4, 1.5, 8.0), 'target': (32.0, 2.1, 12.9), 'fov': 44},
+    # S09 b2 reverse: medium on Milo (pose yaw STORM['yaw']['alley_milo_reverse']), token floating between
+    'alley_reverse': {'pos': (25.6, 3.9, 6.6), 'target': (30.0, 3.9, 13.4), 'fov': 42},
     # S03 b2: the neighbour's lawn with the wall looming behind (looks +X / -Z across the lawn)
-    'lawn_backdrop': {'pos': (5.0, 4.0, 4.0), 'target': (20.0, 6.0, -6.0), 'fov': 46},
+    'lawn_backdrop': {'pos': (6.0, 4.2, 3.4), 'target': (30.0, 8.0, -8.0), 'fov': 44},
 }
+STORM['lawn'] = (23.6, 0.0, -4.6)          # S03 b2 neighbour stand point for CAMS['lawn_backdrop']
+STORM['yaw']['lawn'] = -70.0
 
 
 # ================================================================== TOWER
 TOWER_SECONDS = 1.5           # k = 1 is this many seconds after the tilt starts
 K_BREAK = 0.22                # k at which the tower breaks apart
-N_ST = 14                     # storeys
+N_ST = 12                     # storeys
 ST_H = 3.4                    # storey height
 TW, TD = 11.0, 11.0           # footprint
 G_TOWER = 75.0                # cartoon gravity for chunks
-G_CHEST = 42.0                # floatier gravity for chests
+G_CHEST = 60.0                # gravity for the flying chests
 
 WALL_C = (255, 214, 124)      # butter yellow
 WALL_C2 = (250, 196, 104)
@@ -522,13 +532,14 @@ TOWER = {
     'pos': (-72.0, 0.0, -9.0),          # base centre (ground)
     'size': (TW, N_ST * ST_H, TD),
     'height': N_ST * ST_H + 4.5,       # incl. rooftop tank / antenna
-    'street_spot': (-61.0, 0.0, 7.6),  # Vince stands here (road), facing the camera (yaw 60 -> toward +X/+Z)
+    'street_spot': (-42.3, 0.0, 9.1),  # Vince stands here (road), 3/4 toward CAMS['tower']
     'yaw': 0.0,                         # the tower front (balconies) faces +Z (the street)
 }
-TOWER['street_yaw'] = 62.0
-CAMS['tower'] = {'pos': (-50.0, 2.2, 14.6), 'target': (-66.0, 14.0, -4.0), 'fov': 54}
+TOWER['street_yaw'] = 48.0
+CAMS['tower'] = {'pos': (-36.0, 4.2, 15.5), 'target': (-62.0, 14.0, -4.2), 'fov': 68}
 TOWER['cam'] = CAMS['tower']
-TOWER['chest_center'] = (-62.4, 0.0, 6.4)     # centre of the chest landing zone (around Vince, never on him)
+TOWER['chest_center'] = (-48.0, 0.0, 8.6)     # centre of the chest landing zone (around Vince, never on him)
+TOWER['chest_axes'] = ((0.512, 0.0, -0.859), (-0.859, 0.0, -0.512))   # (screen-right, depth) of CAMS['tower']
 
 
 def tower_time(k):
@@ -635,7 +646,7 @@ def _tilt_m(k):
     bx, by, bz = TOWER['pos']
     u = _smooth(k / K_BREAK) if K_BREAK > 0 else 1.0
     shudder = math.sin(k * 95.0) * 0.9 * (1 - u) * min(1.0, k / 0.04)
-    ang = 7.0 * u + shudder                     # leans toward the street (+Z)
+    ang = 10.0 * u + shudder                     # leans toward the street (+Z)
     lean_roll = 2.5 * u
     return trans(bx, by, bz + TD / 2) @ rot_x(ang) @ rot_z(-lean_roll) @ trans(0, 0, -TD / 2)
 
@@ -655,8 +666,8 @@ def _piece_motion(i, side, r, k):
     # per-piece launch: lower pieces collapse first (cartoon pancake), outward toward the street + sideways
     delay = 0.02 * i + 0.05 * r[0]
     s = max(0.0, tau - delay)
-    vx = side * (1.5 + 2.5 * r[1]) + (r[2] - 0.5) * 1.5
-    vz = 2.0 + 0.55 * i * (0.8 + 0.6 * r[3])
+    vx = side * (0.8 + 1.6 * r[1]) + (r[2] - 0.5) * 1.0
+    vz = 1.2 + 0.4 * i * (0.8 + 0.6 * r[3])
     vy = 1.0 + 1.5 * r[4]
     # rest pose: piece lying in the rubble heap
     tumble = (70.0 + 30.0 * r[5]) * (1 if r[6] < 0.5 else -1) if i > 0 else 10.0 * (r[5] - 0.5)
@@ -674,7 +685,7 @@ def _piece_motion(i, side, r, k):
     y = p0[1] + vy * sl - 0.5 * G_TOWER * sl * sl
     u = sl / t_land if t_land > 1e-6 else 1.0
     ue = u * u
-    pitch0 = 7.0
+    pitch0 = 10.0
     pitch = pitch0 + (rest_pitch - pitch0) * ue
     roll = -2.5 * (1 - ue) + tumble * ue
     yaw = side * 12.0 * r[2] * ue
@@ -780,23 +791,25 @@ def _chest_path(seed, i):
     rng = np.random.default_rng([int(seed), int(i)])
     r = rng.random(11)
     bx, _, bz = TOWER['pos']
-    launch = 0.05 + 0.75 * r[0]                         # seconds after the break
+    launch = 0.4 * r[0]                                 # seconds after the break
     sx = bx + (r[1] - 0.5) * (TW - 1.5)
-    sy = 10.0 + 30.0 * r[2]
+    sy = 8.0 + 22.0 * r[2]
     sz = bz + TD / 2 + 2.5 + 2.0 * r[2]                 # roughly the tilted front face
     cx, _, cz = TOWER['chest_center']
     vxs, _, vzs = TOWER['street_spot']
-    ang = 2 * math.pi * r[3]
-    rad = 2.2 + 7.0 * math.sqrt(r[4])
-    lx, lz = cx + math.cos(ang) * rad, cz + math.sin(ang) * rad * 0.75
-    vy0 = 3.0 + 7.0 * r[5]
+    (ax, _, az), (bx2, _, bz2) = TOWER['chest_axes']
+    u = (r[3] - 0.5) * 9.0                              # across the frame
+    w = -2.0 + 9.0 * r[4]                               # depth (away from the camera)
+    lx = cx + u * ax + w * bx2
+    lz = cz + u * az + w * bz2
+    vy0 = 4.0 + 6.0 * r[5]
     T = (vy0 + math.sqrt(vy0 * vy0 + 2 * G_CHEST * sy)) / G_CHEST
     vx, vz = (lx - sx) / T, (lz - sz) / T
     e = 0.32 + 0.12 * r[6]
     v_imp = vy0 - G_CHEST * T                           # negative
     b1 = 2 * e * (-v_imp) / G_CHEST
     b2 = e * b1
-    hx, hz = 0.35 * vx, 0.35 * vz
+    hx, hz = 0.2 * vx, 0.2 * vz
     # bounce landing spots; keep the whole path off Vince (deterministic radial push, no extra draws)
     pts = [(lx, lz), (lx + hx * b1, lz + hz * b1), (lx + hx * b1 + 0.5 * hx * b2, lz + hz * b1 + 0.5 * hz * b2)]
     push = 0.0
@@ -810,7 +823,7 @@ def _chest_path(seed, i):
         lx += dx / n * push
         lz += dz / n * push
         vx, vz = (lx - sx) / T, (lz - sz) / T
-        hx, hz = 0.35 * vx, 0.35 * vz
+        hx, hz = 0.2 * vx, 0.2 * vz
     turns_p = (1 + int(r[7] * 2)) * (1 if r[8] < 0.5 else -1)    # whole flips -> lands upright
     turns_r = int(r[9] * 2) * (1 if r[8] >= 0.5 else -1)
     yaw0 = 360.0 * r[10]

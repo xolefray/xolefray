@@ -131,9 +131,9 @@ def sec_pick():
         for ph in (0.0, 0.3, 0.42, 0.5, 0.6):
             p = T.swing_pose({'pos': (0, 0, 0), 'yaw': 0, 'face': 'deadpan'}, ph)
             tip = T.swing_tip(st, p)
-            it = ground() + kid(st, p) + T.prop('chest_gold', pos=(0, 0, 3.0), glow=0.0)
+            it = ground() + kid(st, p) + T.prop('chest_gold', pos=(0, 0, 3.85), glow=0.0)
             it += P.prop('diamond', pos=tip, scale=0.25)
-            cmv = cam((12.5, 4.0, 3.5), (0, 3.0, 1.2), 40) if st == 'blondie' else cam((5.5, 4.6, 11), (0, 3.0, 1.0), 40)
+            cmv = cam((12.5, 4.0, 3.5), (0, 3.0, 1.2), 40) if st == 'blondie' else cam((6.5, 4.4, 12.5), (0, 3.0, 1.5), 40)
             ims.append(render({'cam': cmv, 'items': it, **L}, '%s swing %.2f tip y%.2f z%.2f' % (st, ph, tip[1], tip[2])))
     contact(ims, 'sheet_pick', cols=4)
 
@@ -171,7 +171,7 @@ def sec_pile(times=None):
     ims.append(render({'cam': cam((hc[0] + 2.0, hc[1] + 0.6, hc[2] + 9.0), (hc[0], hc[1] - 1.0, hc[2]), 38),
                        'items': items, **L}, 'milo waist-deep', times=times))
     kh = C.turtle_head(kp)
-    ims.append(render({'cam': cam((kh[0] + 0.8, kh[1] + 0.2, kh[2] + 5.0), (kh[0], kh[1] + 0.3, kh[2] - 2), 40),
+    ims.append(render({'cam': cam((kh[0] + 1.6, kh[1] - 0.2, kh[2] + 7.5), (kh[0] + 1.2, kh[1] + 1.2, kh[2] - 2), 40),
                        'items': items, **L}, 'kevin on pile', times=times))
     ims.append(render({'cam': cam((0, 2.0, 18), (0, 4.4, 0), 40), 'items': items, **L}, 'pile low', times=times))
     contact(ims, 'sheet_pile', cols=5)
@@ -187,7 +187,7 @@ def sec_bandana():
              ({'pos': (0, 0, 0), 'head_pitch': 25, 'walk': 0.3}, 'pitch25 walk')]
     for p, lab in poses:
         it = ground() + C.turtle_items(p) + T.kevin_bandana(p, t=0.6)
-        ims.append(render({'cam': cam((1.6, 1.8, 6.0), (0, 1.0, 1.0), 34), 'items': it, **L}, 'bandana ' + lab))
+        ims.append(render({'cam': cam((2.4, 2.2, 7.0), (0, 1.0, 1.0), 34), 'items': it, **L}, 'bandana ' + lab))
     p = {'pos': (0, 0, 0), 'chew': 0.1}
     it = ground() + C.turtle_items(p) + T.kevin_bandana(p, t=0.6)
     ims.append(render({'cam': cam((-4, 2.6, -3.0), (0, 1.1, 0.8), 34), 'items': it, **L}, 'bandana back'))
@@ -258,9 +258,32 @@ def sec_holo3():
     L = STORM_LOOK(c)
     for k in range(3):
         tt = 2.0 + k / 30
-        ims.append(render({'cam': cam((0, 2.4, 5.2), c, 35), 'items': ground() + T.prop('token', pos=c, rot=(tt * 40, 0, 0), t=tt, holo=True, glow=0.8),
+        ims.append(render({'cam': cam((0, 2.4, 5.2), c, 35), 'items': ground() + T.prop('token', pos=c, rot=(tt * 12, 0, 0), t=tt, holo=True, glow=0.8),
                            **L}, 'holo t%.3f' % tt))
     contact(ims, 'sheet_holo3', cols=3)
+
+
+def sec_final():
+    """1080x1920 hero stills (run with --big)."""
+    c = (0, 2.4, 0)
+    L = STORM_LOOK(c)
+    fr = {'cam': cam((0, 2.6, 7.2), c, 35), 'items': ground() + T.prop('token', pos=c, rot=(22, 0, 0), t=1.3, glow=0.9, rays=0.8), **L}
+    render(fr, 'FINAL token', 'final_token')
+    fr = {'cam': cam((0, 2.6, 7.2), c, 35), 'items': ground() + T.prop('token', pos=c, rot=(18, 0, 0), t=2.2, holo=True, glow=0.8, cone=1.0), **L}
+    render(fr, 'FINAL holo', 'final_holo')
+    top = T.pile_top(**PILE)
+    mp = {'pos': top['milo'][0], 'yaw': 0, 'face': 'dizzy', 'arm_l': (20, 30), 'arm_r': (30, 25)}
+    kp = {'pos': top['kevin'][0], 'yaw': 0, 'chew': 0.3, 'rock': 'rock'}
+    items = ground(col=(140, 190, 110)) + T.chest_pile(**PILE) + A.avatar_items('milo', mp) + C.turtle_items(kp)
+    for i, q in enumerate(top['loot'][:5]):
+        items += P.prop('rock' if i % 2 else 'pebble', pos=q, rot=(i * 40, 0, 0))
+    fr = {'cam': cam((0, 6.0, 30), (0, 3.6, 0), 36), 'items': items, **look('day', center=(0, 3, 0), radius=20)}
+    ts = []
+    render(fr, 'FINAL pile', None, ts)
+    render(fr, 'FINAL pile', 'final_pile', ts)
+    print('pile frame', ts)
+    for tt in (0.15, 0.6):
+        render(pop_frame(tt), 'FINAL pop t%.2f' % tt, 'final_pop_%03d' % int(tt * 100))
 
 
 if __name__ == '__main__':
@@ -270,3 +293,4 @@ if __name__ == '__main__':
         t0 = time.time()
         globals()['sec_' + s]()
         print(s, 'done %.1fs' % (time.time() - t0))
+

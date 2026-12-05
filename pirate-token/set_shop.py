@@ -5,7 +5,7 @@ CONTRACT (names fixed by briefs/BRIEF.md)
     shop_exterior(t=0.0, tag_scale=1.0, tag=True) -> [items]
         Fresh list every call: cached static building + the price tag group (price_tag(tag_scale, t)) + the
         slowly turning sunburst behind it (pure function of t). tag=False leaves the tag out (then add your own
-        price_tag(...) for a custom bounce).  ~300 items.  Use with set_town.town_items() + world.town_sky().
+        price_tag(...) for a custom bounce).  ~220 items.  Use with set_town.town_items() + world.town_sky().
     price_tag(scale=1.0, t=0.0, roll=None) -> [items]
         Just the giant yellow "$0 / FREE" tag on the roof sign, scaled about its own centre SHOP['tag'].
         scale = the bounce (e.g. 1.0 -> 1.28 -> 0.92 -> 1.0 over ~0.35 s for the bounce-stamp on s01_free);
@@ -19,7 +19,7 @@ CONTRACT (names fixed by briefs/BRIEF.md)
         Item k is on its shelf iff keep[k] < stock (keep[k] fixed per item index, one RNG per item), so values
         between interpolate deterministically and 0 < a < b keeps a subset of b.  Results are cached per
         (rounded stock) except for the swinging tags (cheap, rebuilt per t).
-        ~650 items at stock 1, ~330 at stock 0.
+        ~645 items at stock 1, ~355 at stock 0.  Item dicts are shared with the cache: never mutate them.
     SHOP        landmarks (world xyz) + SHOP['yaw'][name] (yaw 0 faces +Z)
     CAMS        suggested cameras {'pos','target','fov'}: 'ext_hero', 'ext_wide', 'ext_side', 'ext_top',
                 'int_wide', 'int_medium', 'int_kevin'
@@ -85,12 +85,12 @@ LEAF = (80, 186, 84)
 # interior palette
 IN_WALL = (255, 238, 204)          # warm cream walls
 IN_BACK = (86, 194, 202)           # shelf backboards: calm teal (contrast with caramel hair / red hoodie)
-IN_BACK_L = (150, 226, 230)        # clean patch where an item stood
+IN_BACK_L = (196, 242, 240)        # clean patch where an item stood
 IN_SHELF = (252, 250, 246)         # white shelf boards / uprights
 IN_EDGE = (255, 186, 70)           # warm orange shelf lips
 IN_PEG = (240, 210, 160)
 FLOOR_A = (255, 240, 214)
-FLOOR_B = (255, 216, 178)
+FLOOR_B = (252, 222, 192)
 
 LOOT_COLS = [(255, 82, 96), (70, 150, 255), (90, 210, 110), (186, 104, 250), (255, 160, 40), (40, 200, 210),
              (255, 110, 190), (255, 214, 40)]
@@ -236,7 +236,7 @@ def _tex_tag():
     d.rectangle((0, 0, W - 1, H - 1), outline=_c4(INK), width=22)
     d.rectangle((26, 26, W - 27, H - 27), outline=_c4((255, 240, 150)), width=8)
     # $0
-    px = _fit_px('$0', 640, 330, 420)
+    px = _fit_px('$0', 760, 370, 460)
     _text(d, (W * 0.5 + 6, 214 + 8), '$0', px, (150, 20, 34))                   # drop shadow
     _text(d, (W * 0.5, 214), '$0', px, RED, outline=INK, ow=14)
     # FREE ribbon
@@ -651,6 +651,9 @@ SD = 1.4                          # shelf depth
 BOARD_T = 0.18
 
 
+HEADER_Y = 11.05                  # interior header sign centre (sits in the 170-470 px strip of int_medium)
+
+
 def _room_shell():
     g = _G()
     zc = (RZ_BACK + RZ_FRONT) / 2
@@ -659,7 +662,7 @@ def _room_shell():
     nx, nz = 12, int(round(L / (2 * RX) * 12))
     g.tbox((2 * RX + 1, 0.2, L + 1), (0, -0.1, zc), FLOOR_A, {'top': _tex_floor(nx, nz)}, ('shop_floor', nx, nz),
            cast=False)
-    g.box((2 * RX + 1, 0.3, L + 1), (0, CEIL + 0.15, zc), (250, 250, 246), bevel=False, cast=False)
+    g.box((2 * RX + 1, 0.3, L + 1), (0, CEIL + 0.15, zc), (253, 249, 240), bevel=False, cast=False, emit=0.5)
     # walls (no casting: the shadow map only sees shelves, props, characters)
     g.box((0.4, CEIL, L + 1), (-RX - 0.2, CEIL / 2, zc), IN_WALL, bevel=False, cast=False)
     g.box((0.4, CEIL, L + 1), (RX + 0.2, CEIL / 2, zc), IN_WALL, bevel=False, cast=False)
@@ -676,8 +679,8 @@ def _room_shell():
             g.box((3.2, 0.08, 2.0), (x, CEIL - 0.05, z), (255, 252, 236), bevel=False, emit=0.9, unlit=True,
                   cast=False)
     # header sign across the back wall (above the shelving)
-    g.box((13.6, 2.4, 0.3), (0, 10.35, RZ_BACK + 0.2), INK, bevel=True, cast=False)
-    g.tbox((13.2, 2.0, 0.3), (0, 10.35, RZ_BACK + 0.35), MAGENTA, {'front': _tex_header()}, 'shop_header',
+    g.box((13.6, 2.4, 0.3), (0, HEADER_Y, RZ_BACK + 0.2), INK, bevel=True, cast=False)
+    g.tbox((13.2, 2.0, 0.3), (0, HEADER_Y, RZ_BACK + 0.35), MAGENTA, {'front': _tex_header()}, 'shop_header',
            emit=0.15, cast=False)
     return g.items
 
@@ -780,7 +783,9 @@ def _hang_pickaxe(g, col, r):
 
 def _cape(g, col, r):
     """Cape on a hanger hanging from the rail. Origin = rail contact point (top of the hook)."""
-    g.box((1.35, 2.25, 0.12), (0, -1.55, 0), col)
+    g.box((1.2, 1.2, 0.12), (0, -1.05, 0), col)                       # shoulders
+    g.box((1.6, 1.25, 0.12), (0, -2.15, -0.01), col)                  # flared skirt
+    g.box((1.64, 0.18, 0.15), (0, -2.75, 0.0), GOLD, emit=0.2)          # gold hem
     g.box((1.45, 0.3, 0.2), (0, -0.45, 0.02), _shade(col, 0.8))
     g.sph(0.12, (0, -0.48, 0.14), GOLD, emit=0.3)
     g.box((0.08, 1.5, 0.08), (0, -2.0, 0.08), _shade(col, 0.88), bevel=False)   # fold line
@@ -950,7 +955,7 @@ def _stock_items(stock):
                 u.box((s['w'] * 0.85, 0.02, SD * 0.62), (s['x'], s['y'] + 0.012, s['z']), (255, 255, 252),
                       bevel=False, decal=True, cast=False, alpha=0.75)
                 u.box((s['w'] * 0.9, s['h'] * 0.9, 0.02), (s['x'], s['y'] + s['h'] * 0.48, 0.13), IN_BACK_L,
-                      bevel=False, decal=True, cast=False)
+                      bevel=False, decal=True, cast=False, emit=0.3)
         elif s['kind'] == 'cape':
             hg = u.sub(trans(s['x'], s['y'], s['z']))
             if here:
@@ -964,7 +969,7 @@ def _stock_items(stock):
                 (_hang_sword if s['type'] == 'sword' else _hang_pickaxe)(hg, s['col'], None)
             elif stock < 1.0:
                 hg.box((0.5 if s['type'] == 'sword' else 1.7, 1.9 if s['type'] == 'sword' else 2.0, 0.02),
-                       (0, 0.3, -0.2), IN_BACK_L, bevel=False, decal=True, cast=False)
+                       (0, 0.3, -0.2), IN_BACK_L, bevel=False, decal=True, cast=False, emit=0.3)
     items = g.items
     # display case: hero crown (kit prop) while stock >= 0.5, else an empty case with a dust ring
     if stock > 0.62:
@@ -985,15 +990,20 @@ def _stock_items(stock):
     return items
 
 
+SOLD_C = (-3.75, 6.6, RZ_BACK + SD + 0.3)
+
+
 def _sold_out_sign():
     """SOLD OUT sign hanging crooked from the header (one string snapped)."""
     g = _G()
-    M = mat_trs((4.6, 8.75, RZ_BACK + 0.9), (0, 0, -13.0))
+    # hangs off the front of the left shelf unit's top (y 8.6), in front of the lonely empty hanger;
+    # the right string has snapped so it hangs crooked
+    M = mat_trs(SOLD_C, (0, 0, -14.0))
     s = g.sub(M)
-    s.box((3.2 + 0.2, 1.0 + 0.2, 0.12), (0, 0, -0.04), INK, bevel=True, cast=False)
-    s.tbox((3.2, 1.0, 0.14), (0, 0, 0), RED, {'front': _tex_sold_out()}, 'shop_sold', cast=False, emit=0.1)
-    s.box((0.06, 1.25, 0.06), (-1.3, 1.1, 0.0), INK, rot=(0, 0, 13.0), bevel=False, cast=False)   # intact string
-    s.box((0.06, 0.4, 0.06), (1.35, 0.68, 0.0), INK, rot=(0, 0, 40.0), bevel=False, cast=False)   # snapped end
+    s.box((2.8 + 0.16, 0.88 + 0.16, 0.1), (0, 0, -0.04), INK, bevel=True, cast=False)
+    s.tbox((2.8, 0.88, 0.12), (0, 0, 0), RED, {'front': _tex_sold_out()}, 'shop_sold', cast=False, emit=0.12)
+    s.box((0.05, 1.9, 0.05), (-1.05, 1.35, 0.0), INK, rot=(0, 0, 14.0), bevel=False, cast=False)   # intact string
+    s.box((0.05, 0.35, 0.05), (1.25, 0.55, 0.0), INK, rot=(0, 0, 40.0), bevel=False, cast=False)   # snapped end
     return g.items
 
 
@@ -1017,7 +1027,7 @@ def _tags(stock, t):
 
 def _danglers():
     g = _G()
-    for k, (x, z) in enumerate(((-5.6, -304.5), (5.6, -304.5), (-6.5, -295.0), (6.5, -295.0))):
+    for k, (x, z) in enumerate(((-6.6, -302.5), (6.6, -302.5), (-6.5, -294.0), (6.5, -294.0))):
         g.box((0.03, 1.1, 0.03), (x, CEIL - 0.55, z), INK, bevel=False, cast=False)
         g.quad((1.3, 1.3), (x, CEIL - 1.75, z), _tex_dangler(), 'shop_dangler', rot=(8.0 * (k - 1.5), 0, 0),
                cast=False)
@@ -1063,13 +1073,13 @@ SHOP['yaw'] = {'front': 0.0, 'door': 0.0, 'sign': 0.0, 'token_spot': 0.0, 'milo'
 CAMS = {
     # S01 b2: sign + token spot big; storefront + awning at the bottom (from the back road)
     'ext_hero': {'pos': (-20.0, 10.0, -34.0), 'target': (-20.2, 15.0, -56.0), 'fov': 68},
-    'ext_wide': {'pos': (-12.0, 6.0, -30.5), 'target': (-20.5, 9.0, -60.0), 'fov': 56},
-    'ext_side': {'pos': (-5.0, 4.0, -45.0), 'target': (-21.0, 8.5, -60.0), 'fov': 56},
+    'ext_wide': {'pos': (-13.0, 6.0, -28.0), 'target': (-20.5, 12.5, -60.0), 'fov': 62},
+    'ext_side': {'pos': (-3.0, 5.0, -42.0), 'target': (-21.0, 13.0, -60.0), 'fov': 64},
     'ext_top': {'pos': (-20.0, 120.0, -62.0001), 'target': (-20.0, 0.0, -62.0), 'fov': 40},
     # S10 interior (all inside the room)
     'int_wide': {'pos': (0.6, 6.0, -284.0), 'target': (0.6, 4.6, -300.0), 'fov': 65},
     'int_medium': {'pos': (0.4, 4.8, -286.0), 'target': (0.4, 4.6, -300.0), 'fov': 59},
-    'int_kevin': {'pos': (-0.2, 2.0, -288.5), 'target': (-1.0, 1.6, -298.0), 'fov': 40},
+    'int_kevin': {'pos': (-1.7, 1.9, -289.0), 'target': (-1.2, 1.5, -298.0), 'fov': 40},
 }
 
 SHOP_SKY = {'top': (255, 244, 222), 'horizon': (255, 240, 214), 'bottom': (255, 236, 206), 'stars': 0.0}
