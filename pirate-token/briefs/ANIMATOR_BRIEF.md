@@ -79,23 +79,51 @@ SHOTS = {'S01': s01, 'S02': s02, ...}  # one entry per shot you own
    constants in `world.py` (GUY, GUY_SQUAD, SQUAD, RICH); each act prompt lists the state at its start and end.
 10. PERFORMANCE: keep each setup <= 0.9 s per 1080x1920 frame; include only what the camera can see (the town is ~750 items, the storm wall and chest piles add more).
 
-## Required working loop (this is where quality comes from)
+## Required working loop (this is where quality comes from; numbers first, pictures second)
+Put every camera and placement in a MODULE-LEVEL constant (CAM_S04_A, MILO_S04, ...) so the director can nudge a
+frame without resuming you. Put what you measure in `fr['_dbg']` (faces as `probe.face_px(cam, style, pose)`,
+key props / cards as `(x, y, size_px)`); the renderer ignores that key.
 For each shot:
- a. Block the setups with cameras and key poses; render ONE still per setup at half scale; OPEN it; fix framing.
- b. Animate; render a contact sheet with
-    `python3 /home/user/xolefray/pirate-token/tools/preview.py S04 --step 0.2 --scale 0.25 --cols 10 --out /home/user/xolefray/pirate-token/tests/anim_<act>/s04_p1.png`
+ a. Block the setups with cameras and key poses, then run
+    `python3 /home/user/xolefray/pirate-token/tools/probe.py S04`
+    It prints, at the cut and at every cue, the item count and each measured face / prop with FLAGS (in the caption
+    band, outside the safe area). It renders nothing and costs almost nothing to read: fix the numbers until the
+    pre-flight list below passes BEFORE you open any picture.
+ b. Animate; render ONE contact sheet per pass with
+    `python3 /home/user/xolefray/pirate-token/tools/preview.py S04 --step 0.3 --scale 0.25 --cols 10 --out /home/user/xolefray/pirate-token/tests/anim_<act>/s04_p1.png`
     (it composes overlays and captions exactly as the final film does), OPEN it with the Read tool and critique it
     like a film director: Is the subject big and clear? Is anything hidden, cropped, tiny, or inside the caption
     band? Is every card readable and inside the safe zone? Does each beat read without the narration? Does the
     joke land on the cue? Is there dead time?
- c. Fix and repeat. At least 3 full passes per shot. On the last pass also render full-size stills
-    (`python3 /home/user/xolefray/pirate-token/tools/still.py <global_time> out.png`) at each major cue and check
-    details (faces, props in hands, helmets on heads, clipping, floating feet, z-fighting, limbs through walls/lockers).
- d. Look at 3-4 CONSECUTIVE frames (1/30 s apart) of any busy moment (fight cloud, chest rain, sparks, dust, beams) to make sure nothing
-    reshuffles or pops between frames.
- e. Print for each setup: item count, warm render time, measured face height and head position in px.
-Do not render video. Other animators share the 4 CPU cores.
+ c. Fix and repeat: 3 sheet passes per shot is the norm, 4 the limit. Do not open single stills while blocking
+    (use probe). On the LAST pass only, render full-size stills
+    (`python3 /home/user/xolefray/pirate-token/tools/still.py <global_time> out.png`) at the 3-5 biggest cues of
+    the act, put them side by side in one half-scale image, and open that one image to check details (faces, props
+    in hands, helmets on heads, clipping, floating feet, limbs through walls).
+ d. One strip of 4-6 CONSECUTIVE frames (1/30 s apart) of each busy moment (fight cloud, chest rain, sparks, beams)
+    to make sure nothing reshuffles or pops between frames. Also one strip across any pose change that is not on
+    a sound cue (film 8 shipped a one-frame arm snap that only the stability audit found).
+ e. `python3 tools/probe.py S04 --time` once at the end for warm render times.
+Do not render video. Other animators share the 4 CPU cores. Aim to finish an act in about 100 tool calls.
 
-## Final report
-Per shot: the setups (with which cue starts each), what happens on each sound cue, measured face sizes, sheet
-paths. Then an honest list of weak spots, ordered worst first, and anything you could not do as directed and why.
+## Pre-flight list (every item was a director fix note on an earlier film; pass it before you report)
+ 1. Frame 0 of the film and the first frame of every setup: the subject is big, low enough that the bottom third is
+    not empty road or floor (feet around y 1500-1560 for a standing figure), and nothing pokes past x 60-950.
+ 2. Nothing but plain background in the caption band y 480-700: no face, no hair bun or hat top, no sign lettering,
+    no price tag, no card. A character's hair top sits at y >= 730.
+ 3. Head block >= 180 px for whoever the line is about; >= 150 px for each member of a group; >= 120 px in a wide.
+ 4. A group of four does not fit side by side with big faces (four helmets fill the 9:16 width at ~118 px faces):
+    stagger them in depth or split the beat into two setups. No body, arm, pickaxe or held prop across a face.
+ 5. The background says where we are: a sunny beat shows blue sky and houses, a golden-hour beat shows the gold
+    sky; the storm wall fills the background only in storm beats.
+ 6. A beat longer than ~3 s gets a HARD change inside it (cut to a closer setup on a sound cue, zoom punch).
+ 7. No object or character is cut by the frame edge unless it is meant to be (no half trash can, no arm chunk).
+ 8. Cards sit low (centre y ~1390-1470, bottom <= 1600) and hide only legs, floor or chests, never the thing the
+    line is about. Thrown or flying props travel through open frame, not behind bodies or through the band.
+ 9. Rays, glows and flashes sit behind or beside faces, never on them.
+10. THE LAST FRAME OF THE FILM is the picture he posts under: main face >= 400 px, sidekick fully visible, card low.
+
+## Final report (at most 25 lines; the director reads the weak spots, not the headline)
+Per shot ONE line: the setups with the cue that starts each, and the probe line for the main face. Then the
+pre-flight items you could NOT meet and why, then weak spots worst first, then the paths of your final sheet and
+stills image. No step-by-step history.
