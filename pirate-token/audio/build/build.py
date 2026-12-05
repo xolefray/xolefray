@@ -1565,3 +1565,405 @@ def window(n, a, b, fin, fout):
         g[i1:min(n, i1 + k)] = np.linspace(1, 0, k)[:min(n, i1 + k) - i1]
     return g
 
+
+# =====================================================================================================
+# 8. MIX + MASTER
+# =====================================================================================================
+def env_follow(x, att, rel):
+    hop = SR // 1000
+    n = len(x) // hop + 1
+    xs = pad_to(np.abs(x), n * hop).reshape(n, hop).max(1)
+    a_a, a_r = np.exp(-1 / (att * 1000)), np.exp(-1 / (rel * 1000))
+    y = np.zeros(n)
+    v = 0.0
+    for i in range(n):
+        c = xs[i]
+        v = a_a * v + (1 - a_a) * c if c > v else a_r * v + (1 - a_r) * c
+        y[i] = v
+    return np.repeat(y, hop)[:len(x)]
+
+
+def voice_activity(vo, lookahead=0.02):
+    hop = 480
+    n = len(vo) // hop + 1
+    r = np.sqrt((pad_to(vo, n * hop).reshape(n, hop) ** 2).mean(1)) + 1e-9
+    db = 20 * np.log10(r / (np.max(r)))
+    act = (db > -38).astype(float)
+    act = maximum_filter1d(act, 3)
+    a = np.repeat(act, hop)[:len(vo)]
+    sh = nsamp(lookahead)
+    return np.concatenate([a[sh:], np.zeros(sh)])
+
+
+def smooth_gate(a, att, rel):
+    return env_follow(a, att, rel)
+
+
+def compress(x, th_db, ratio, att=0.004, rel=0.08, knee=6.0):
+    e = env_follow(x, att, rel)
+    edb = 20 * np.log10(e + 1e-9)
+    over = edb - th_db
+    gr = np.where(over <= -knee / 2, 0, np.where(over >= knee / 2, over * (1 / ratio - 1),
+                                                 (1 / ratio - 1) * (over + knee / 2) ** 2 / (2 * knee)))
+    return x * 10 ** (gr / 20), gr
+
+
+def tp_db(s):
+    o = resample_poly(s, 4, 1, axis=0)
+    return 20 * np.log10(np.max(np.abs(o)) + 1e-12)
+
+
+def limit_tp(s, ceil_db, W=192):
+    lin = 10 ** (ceil_db / 20)
+    o = resample_poly(s, 4, 1, axis=0)
+    pk = np.abs(o).max(1) if o.ndim == 2 else np.abs(o)
+    m = len(s)
+    pks = pad_to(pk, 4 * m)[:4 * m].reshape(m, 4).max(1)
+    req = np.minimum(1.0, lin / np.maximum(pks, 1e-12))
+    g1 = minimum_filter1d(req, 2 * W + 1)
+    g2 = uniform_filter1d(g1, 2 * W + 1)
+    g2 = np.minimum(g2, req)
+    return s * (g2[:, None] if s.ndim == 2 else g2), g2
+
+
+def carve(x_st, act, depth=0.9, overall=0.3):
+    """dip 1-4 kHz (~-20 dB) and the whole bus by ~3 dB wherever the voice is talking"""
+    k = smooth_gate(act, 0.008, 0.10)
+    band = sosfiltfilt(bq('band', [900, 4500], 2), x_st, axis=0)
+    out = x_st - (depth * k)[:, None] * band
+    out *= (1 - overall * k)[:, None]
+    return out
+
+
+def hole_bounds(T):
+    p = T['t_pop']
+    return p - HOLE - HOLE_GUARD, p - HOLE_GUARD
+
+
+def mix_all(T, S, MUS, P):
+    END = T['END']
+    n = nsamp(END)
+    vo = pad_to(T['voice'], n).copy()
+    vo[nsamp(T['freeze']):] = 0
+    vo = hp(vo, 70, 2)
+    vo = vo + 0.15 * bp(vo, 2500, 5500)          # presence lift for phone speakers
+    vo, gr_v = compress(vo, -20, 2.5, 0.003, 0.1)
+    act = voice_activity(vo)
+    v_peak = np.max(np.abs(vo))
+    v_rms = np.sqrt(np.mean(vo[act > 0.5] ** 2))
+    # ---- SFX bus ----
+    sfx = np.zeros((n + nsamp(6), 2))
+    rows = []
+    for cid, key, t, gdb, mode in P:
+        s = S[key]
+        t_on = t - S['_pre'].get(key, 0.0)
+        if mode == 'pk':
+            g = v_peak * 10 ** (gdb / 20) / (np.max(np.abs(s)) + 1e-12)
+        else:
+            nzs = s[np.abs(s).max(1) > 1e-3 * np.abs(s).max()]
+            g = v_rms * 10 ** (gdb / 20) / (np.sqrt(np.mean(nzs ** 2)) + 1e-12)
+        add_at(sfx, s, t_on, g)
+        rows.append((cid, key, t_on, t, gdb, mode, g))
+    sfx = sfx[:n]
+    sfx = carve(sfx, act)
+    # ---- music bus: static voice pocket + sidechain duck ----
+    mus = MUS[:n].copy()
+    mus = mus - 0.3 * bp(mus, 1200, 4000, 2)
+    mus = carve(mus, act, depth=0.6, overall=0.0)
+    duck_ctl = smooth_gate(act, 0.015, 0.29)
+    duck = 10 ** (-6 * duck_ctl / 20)
+    mus_d = mus * duck[:, None]
+    # reference: the S01-S05 town theme sits MUS_REL dB under the voice while talking
+    sp = act > 0.5
+    sp[nsamp(T['starts'][5]):] = False
+    m_rms = np.sqrt(np.mean((mus_d[sp] ** 2).mean(1)))
+    MUS_REL = -17.0
+    mg = v_rms * 10 ** (MUS_REL / 20) / m_rms
+    mus_d *= mg
+    # ---- the S08/S09 hole: exactly 0.2 s of TOTAL silence ending 12 ms before "Pop" (all buses) ----
+    h0, h1 = hole_bounds(T)
+    a0, a1 = nsamp(h0), nsamp(h1)
+    g = np.ones(n)
+    g[a0 - nsamp(0.02):a0] = np.linspace(1, 0, nsamp(0.02))
+    g[a0:a1] = 0
+    sfx *= g[:, None]
+    mus_d *= g[:, None]
+    seg = vo[a0:a1]
+    log(f'S08/S09 hole: voice max {20 * np.log10(np.max(np.abs(seg)) / v_peak + 1e-12):.1f} dB re peak')
+    assert np.max(np.abs(seg)) < 10 ** (-50 / 20) * v_peak, 'speech inside the hole'
+    vo[a0:a1] = 0.0
+    # ---- clean ending exactly at END (the held chord fades over the last 0.35 s) ----
+    tail = np.ones(n)
+    i0 = nsamp(END - 0.35)
+    tail[i0:] = np.linspace(1, 0, n - i0) ** 2
+    sfx *= tail[:, None]
+    mus_d *= tail[:, None]
+    voice_st = np.stack([vo, vo], 1)
+    mix = voice_st + mus_d + sfx
+    # ---- master: loudness to -14 LUFS, true-peak limit ----
+    meter = pyln.Meter(SR)
+    gain = 1.0
+    for it in range(8):
+        L = meter.integrated_loudness(mix * gain)
+        gain *= 10 ** ((-14.0 - L) / 20)
+        lim, g2 = limit_tp(mix * gain, -1.7)
+        L2 = meter.integrated_loudness(lim)
+        if abs(L2 + 14.0) < 0.02:
+            break
+        gain *= 10 ** ((-14.0 - L2) / 20)
+    out, g2 = limit_tp(mix * gain, -1.7)
+    k = 0
+    while tp_db(out) > -1.55 and k < 20:
+        out *= 0.995
+        k += 1
+    out[-1] = 0
+    gl = g2[:, None] * 0.995 ** k
+    return dict(out=out, vo=voice_st * gain * gl, mus=mus_d * gain * gl, sfx=sfx * gain * gl, act=act, rows=rows,
+                v_peak=v_peak, v_rms=v_rms, gain=gain, lim_g=g2, mg=mg, gr_v=gr_v, gate=g * tail)
+
+
+# =====================================================================================================
+# OUTPUTS + CHECKS
+# =====================================================================================================
+def write_outputs(T, C, MX):
+    END = T['END']
+    n = nsamp(END)
+    out = MX['out']
+    assert len(out) == n
+    sf.write(ROOT + '/final_mix.wav', out.astype(np.float32), SR, subtype='PCM_24')
+    sf.write(ROOT + '/narration_final.wav', MX['vo'].astype(np.float32), SR, subtype='PCM_24')
+    sf.write(ROOT + '/music_only.wav', MX['mus'].astype(np.float32), SR, subtype='PCM_24')
+    sf.write(ROOT + '/sfx_only.wav', MX['sfx'].astype(np.float32), SR, subtype='PCM_24')
+    fs, fe = T['fs'], T['fe']
+    words = [{'w': WORDS[i][0], 's': round(fs[i], 3), 'e': round(fe[i], 3), 'shot': SHOT_IDS[SHOT_OF[i]],
+              'beat': BEAT_OF[i], 'i': i} for i in range(NWORD)]
+    json.dump(words, open(ROOT + '/words.json', 'w'), indent=0)
+    shots = [{'id': s['id'], 'start': round(s['start'], 6), 'end': round(s['end'], 6), 'line': s['line']}
+             for s in T['shots']]
+    json.dump({'fps': FPS, 'end': round(END, 6), 'shots': shots}, open(ROOT + '/cuts.json', 'w'), indent=1,
+              ensure_ascii=False)
+    json.dump([{'id': c['id'], 't': c['t'], 'shot': c['shot']} for c in C], open(ROOT + '/cues.json', 'w'), indent=1)
+    h0, h1 = hole_bounds(T)
+    with open(ROOT + '/SHOTLIST.md', 'w') as f:
+        f.write('# SHOTLIST (audio timeline, generated by audio/build/build.py)\n\n')
+        f.write(f'END = {END:.4f} s ({round(END * FPS)} frames @ {FPS} fps). Cuts are on the 1/30 s grid; beat, word '
+                f'and SFX cues are exact times (snap them yourself). freeze = {T["freeze"]:.3f} (last word end + '
+                f'0.15 s; hold that frame to END). Dead silence (all audio) before the S09 pop: {h0:.3f}-{h1:.3f}. '
+                f'Music hard-cuts to silence + storm wind at s07_leave1 = {T["t_leave"][0]:.3f}.\n\n')
+        f.write('Cue naming: `sNN_bK` = beat K starts (first word); named cues from DIRECTION.md (`s01_clink1`, '
+                '`s03_crash`, ...); `sfx_*` = where each sound effect starts (most named cues have an sfx_ twin at '
+                'the same time); `freeze` = hold frame.\n\n')
+        f.write('| shot | start | end | dur | frames |\n|---|---|---|---|---|\n')
+        for s in T['shots']:
+            f.write(f'| {s["id"]} | {s["start"]:.3f} | {s["end"]:.3f} | {s["end"] - s["start"]:.3f} | '
+                    f'{round(s["start"] * FPS)}-{round(s["end"] * FPS) - 1} |\n')
+        f.write('\n')
+        for k, s in enumerate(T['shots']):
+            f.write(f'## {s["id"]}  {s["start"]:.3f} -> {s["end"]:.3f}  ({s["end"] - s["start"]:.3f} s, '
+                    f'frames {round(s["start"] * FPS)}-{round(s["end"] * FPS) - 1})\n')
+            f.write(f'> {s["line"]}\n\n')
+            bl = BEATS[k]
+            bs = [fs[i] for _, i, _ in bl] + [s['end']]
+            f.write('Beats: ' + ' · '.join(f'b{b} {bs[j]:.3f} ({bs[j + 1] - bs[j]:.2f} s)'
+                                          for j, (b, i, q) in enumerate(bl)) + '\n\n')
+            f.write('| cue | time | in-shot | frame | lands on |\n|---|---|---|---|---|\n')
+            for c in C:
+                if c['shot'] != s['id']:
+                    continue
+                f.write(f'| {c["id"]} | {c["t"]:.3f} | +{c["t"] - s["start"]:.3f} | {int(c["t"] * FPS)} | '
+                        f'{lands_on(T, c)} |\n')
+            f.write('\n')
+        f.write('## Sound list (cue -> sound -> source)\n\n| cue | t | sound | level | source |\n|---|---|---|---|---|\n')
+        for cid, key, t, gdb, mode in T['P']:
+            f.write(f'| {cid} | {t:.3f} | {key} | {gdb:+d} dB {mode} | {SOURCE.get(key, "?")} |\n')
+        f.write('\n## Music sections\n\n| section | start | end | source |\n|---|---|---|---|\n')
+        for nm_, a, b, src in T['music_sections']:
+            f.write(f'| {nm_} | {a:.3f} | {b:.3f} | {src} |\n')
+
+
+def lands_on(T, c):
+    if c.get('idx') is not None:
+        i = c['idx']
+        if c['kind'] == 'beat':
+            return 'beat: "' + ' '.join(w[0] for w in WORDS[i:i + 5]) + ' ..."'
+        return f'word "{WORDS[i][0]}" (#{i})'
+    t = c['t']
+    fs, fe = T['fs'], T['fe']
+    for i in range(NWORD):
+        if fs[i] - 0.02 <= t <= fe[i] + 0.02:
+            return f'{c["kind"]}, during "{WORDS[i][0]}" (#{i})'
+    prev = [i for i in range(NWORD) if fe[i] < t]
+    return f'{c["kind"]}, gap after "{WORDS[prev[-1]][0]}" (#{prev[-1]})' if prev else c['kind']
+
+
+def run_checks(T, C, MX, P, S):
+    END = T['END']
+    out = MX['out']
+    log('\n================ CHECKS ================')
+    meter = pyln.Meter(SR)
+    log(f'final_mix: integrated {meter.integrated_loudness(out):.2f} LUFS, true peak {tp_db(out):.2f} dBTP (4x), '
+        f'samples {len(out)} = END {END} s -> {nsamp(END)} ({"OK" if len(out) == nsamp(END) else "MISMATCH"}), '
+        f'duration {len(out) / SR:.4f} s')
+    gl = 20 * np.log10(MX['lim_g'] + 1e-12)
+    log(f'limiter: max GR {gl.min():.2f} dB, {np.mean(gl < -1) * 100:.2f}% samples >1 dB GR, '
+        f'{np.mean(gl < -3) * 100:.2f}% >3 dB; voice comp max GR {np.min(MX["gr_v"]):.1f} dB; music gain '
+        f'{20 * np.log10(MX["mg"]):.1f} dB')
+    act = MX['act'] > 0.5
+    vrms = np.sqrt(np.mean(MX['vo'].mean(1)[act] ** 2))
+    log(f'voice speech RMS {20 * np.log10(vrms):.1f} dBFS')
+    # music vs voice while talking, per shot
+    mus = MX['mus'].mean(1)
+    log('music RMS re voice RMS while talking, per shot (target -16..-18 in S01-S06):')
+    for k, s in enumerate(T['shots']):
+        i0, i1 = nsamp(s['start']), nsamp(s['end'])
+        m = act[i0:i1]
+        if m.sum() > 0:
+            mr = np.sqrt(np.mean(mus[i0:i1][m] ** 2)) + 1e-12
+            vr = np.sqrt(np.mean(MX['vo'].mean(1)[i0:i1][m] ** 2))
+            log(f'  {s["id"]}: {20 * np.log10(mr / vr):6.1f} dB')
+    log('\nshot   start    end     dur   beats (id start dur)')
+    short = []
+    for k, s in enumerate(T['shots']):
+        bl = BEATS[k]
+        bs = [T['fs'][i] for _, i, _ in bl] + [s['end']]
+        items = []
+        for j, (b, i, q) in enumerate(bl):
+            d = bs[j + 1] - bs[j]
+            items.append(f'b{b} {bs[j]:.2f} {d:.2f}{"!" if d < 0.7 else ""}')
+            if d < 0.7:
+                short.append((s['id'], b, round(d, 3)))
+        log(f'{s["id"]}  {s["start"]:7.3f} {s["end"]:7.3f} {s["end"] - s["start"]:5.2f}  ' + ' | '.join(items))
+    log('beats shorter than 0.7 s: ' + (str(short) if short else 'none'))
+    w = nsamp(0.5)
+    nwin = int(np.ceil(len(out) / w))
+    rms = [20 * np.log10(np.sqrt(np.mean(out[i * w:(i + 1) * w] ** 2)) + 1e-9) for i in range(nwin)]
+    log('\nRMS dBFS per 0.5 s window (row = 10 s):')
+    for r0 in range(0, nwin, 20):
+        log(f'{r0 * 0.5:6.1f}s ' + ' '.join(f'{v:4.0f}' for v in rms[r0:r0 + 20]))
+    log(f'0.5 s windows below -40 dBFS: {[(round(i * 0.5, 1), round(v, 1)) for i, v in enumerate(rms) if v < -40]}')
+    w2 = nsamp(0.05)
+    h0, h1 = hole_bounds(T)
+    fine = [round(i * 0.05, 2) for i in range(len(out) // w2)
+            if 20 * np.log10(np.sqrt(np.mean(out[i * w2:(i + 1) * w2] ** 2)) + 1e-9) < -60]
+    log(f'50 ms windows below -60 dBFS: {fine}  (intended: hole {h0:.3f}-{h1:.3f})')
+    hole = out[nsamp(h0):nsamp(h1)]
+    log(f'hole length {h1 - h0:.3f} s, max |sample| = {np.max(np.abs(hole)):.2e}; next cut {T["starts"][8]:.3f}, '
+        f'pop {T["t_pop"]:.3f}')
+    log('\npayoff -> next cut:')
+    for k, (nm_, fn, need) in sorted(PAYOFF.items()):
+        t = fn(T['fs'], T['fe'])
+        gap = T['starts'][k + 1] - t
+        log(f'  {nm_:12s} at {t:8.3f}  next cut {T["starts"][k + 1]:8.3f}  gap {gap:.3f} s (need {need}) '
+            f'{"OK" if gap >= need - 1e-6 else "SHORT"}')
+    vo = MX['vo'].mean(1)
+    vpk = np.max(np.abs(vo))
+    log('\nSFX in the master: peak re narration peak (dB), voice overlap %, and in the first 300 ms: sfx 1-4k energy '
+        're voice 1-4k (dB, should be < -6 while talking)')
+    vb = bp(vo, 1000, 4000)
+    for cid, key, t_on, t, gdb, mode, g in sorted(MX['rows'], key=lambda r: r[2]):
+        s = S[key]
+        i0 = max(0, nsamp(t_on))
+        i1 = min(len(vo), i0 + len(s))
+        alone = np.zeros((len(out), 2))
+        add_at(alone, s, t_on, g * MX['gain'])
+        alone = carve(alone[i0:i1], MX['act'][i0:i1]) * MX['gate'][i0:i1, None]
+        pk = 20 * np.log10(np.max(np.abs(alone)) / vpk + 1e-12)
+        ov = MX['act'][i0:i1].mean()
+        j0 = max(i0, nsamp(t))
+        j1 = min(i1, j0 + nsamp(0.3))
+        a_ = bp(alone[j0 - i0:j1 - i0].mean(1), 1000, 4000)
+        ev = np.mean(vb[j0:j1] ** 2)
+        ratio = 10 * np.log10((np.mean(a_ ** 2) + 1e-14) / (ev + 1e-14)) if ev > 1e-9 else float('nan')
+        log(f'  {cid:20s} {t:7.2f}  {gdb:+4.0f}{mode:>3s}  pk {pk:+6.1f}  ov {ov * 100:3.0f}%  band {ratio:+6.1f}')
+    return rms
+
+
+def alignment_energy_check(T):
+    """per-word energy on the FINAL narration: no word on silence, no loud gaps"""
+    vo = T['voice']
+    db = env_db(vo, 240)
+    fs, fe = T['fs'], T['fe']
+    bad = []
+    for i in range(NWORD):
+        a, b = int(fs[i] * 200), max(int(fe[i] * 200), int(fs[i] * 200) + 1)
+        if db[a:b].max() < -40:
+            bad.append(('SILENT', WORDS[i][0], round(fs[i], 2)))
+        if db[a:a + 6].max() < -45:
+            bad.append(('QUIET_ONSET', WORDS[i][0], round(fs[i], 2), round(float(db[a:a + 6].max()), 1)))
+        if i < NWORD - 1 and fs[i + 1] - fe[i] > 0.03:
+            g = db[int(fe[i] * 200) + 1:int(fs[i + 1] * 200)]
+            if len(g) and g.max() > -35:
+                bad.append(('LOUDGAP', WORDS[i][0], WORDS[i + 1][0], round(fe[i], 2), round(float(g.max()), 1)))
+    # beat starts: a clear onset (energy rise) at every beat's first word
+    weak = []
+    for k in range(NSHOT):
+        for b, idx, q in BEATS[k]:
+            a = int(fs[idx] * 200)
+            pre = db[max(0, a - 8):a].mean() if a > 0 else -100
+            post = db[a:a + 10].max()
+            if post - pre < 10:
+                weak.append((SHOT_IDS[k], b, WORDS[idx][0], round(float(pre), 1), round(float(post), 1)))
+    log(f'\nper-word energy check on the final narration: {len(bad)} issues {bad}')
+    log(f'beat-onset check (rise >= 10 dB from the 40 ms before): {len(weak)} weak {weak}')
+    return bad, weak
+
+
+def band_snr(T, MX):
+    vb = bp(MX['vo'].mean(1), 1000, 4000)
+    bb = bp((MX['mus'] + MX['sfx']).mean(1), 1000, 4000)
+    act = MX['act'] > 0.5
+    st = T['starts']
+    log('\nvoice-band (1-4 kHz) speech-to-background ratio per shot during speech (dB), worst 100 ms window:')
+    for k in range(NSHOT):
+        i0, i1 = nsamp(st[k]), nsamp(T['shots'][k]['end'])
+        m = act[i0:i1]
+        ev = np.mean(vb[i0:i1][m] ** 2)
+        eb = np.mean(bb[i0:i1][m] ** 2) + 1e-14
+        worst, wt_ = 99, 0
+        w = nsamp(0.1)
+        for j in range(i0, i1 - w, w):
+            if act[j:j + w].mean() > 0.8:
+                r = 10 * np.log10(np.mean(vb[j:j + w] ** 2) / (np.mean(bb[j:j + w] ** 2) + 1e-14))
+                if r < worst:
+                    worst, wt_ = r, j / SR
+        log(f'  {SHOT_IDS[k]}: {10 * np.log10(ev / eb):5.1f} dB   worst {worst:5.1f} dB at {wt_:.2f}')
+
+
+def run_rest(T):
+    prepare(T)
+    S = make_sfx(T)
+    log('sfx built: ' + ', '.join(k for k in S if not k.startswith('_')))
+    MUS = build_music(T)
+    P = placements(T, S)
+    T['P'] = P
+    C = build_cues(T, P, S)
+    MX = mix_all(T, S, MUS, P)
+    write_outputs(T, C, MX)
+    run_checks(T, C, MX, P, S)
+    alignment_energy_check(T)
+    band_snr(T, MX)
+    log('\ncues:')
+    for c in C:
+        log(f'  {c["id"]:20s} {c["t"]:8.3f}  {c["shot"]}  {lands_on(T, c)}')
+
+
+def main():
+    realign = '--realign' in sys.argv
+    T = stage_timeline(realign)
+    log('\nGAPS (boundary, kind, natural final s, target final s, action), non-trivial boundaries:')
+    for g in T['glog']:
+        if g[1] != 'in' or g[4] not in ('cut',):
+            log(f'  {NW[g[0]]:>12s} | {NW[g[0] + 1]:<12s} {g[1]:5s} {g[2]:.3f} -> {g[3]:.3f} {g[4]}')
+    log('payoff hold extras (final s): ' + ', '.join(f'{NW[k]}: +{v:.3f}' for k, v in T['extra'].items()))
+    log(f'END {T["END"]:.4f}  freeze {T["freeze"]:.3f}')
+    for k in range(NSHOT):
+        s = T['shots'][k]
+        log(f'{s["id"]} {s["start"]:7.3f}-{s["end"]:7.3f} ({s["end"] - s["start"]:.2f}) ' +
+            ' '.join(f'{WORDS[i][0]}@{T["fs"][i]:.2f}' for i in range(SHOT_FIRST[k], SHOT_LAST[k] + 1)))
+    if '--timeline' in sys.argv:
+        return
+    run_rest(T)
+
+
+if __name__ == '__main__':
+    main()

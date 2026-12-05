@@ -106,7 +106,7 @@ def _text_spr(txt, px, k, weight=900, fill=WHITE, grad=None, outline=INK, sw=0.1
         s_ = max(1, int(round(sw * f.size)))
         m = _render_block([[[(txt, False)]]], f, s_, f.size)
         spr = _compose_text(m, fill=fill, outline=outline, shadow=shadow,
-                            fill_grad=_freeze(grad) and list(grad))
+                            fill_grad=list(grad) if grad else None)
         return spr, m['anchor'], float(f.getlength(txt))
     return _cache_get(key, calc)
 
@@ -155,12 +155,12 @@ def _blit(img, spr, X, Y, sx=1.0, sy=1.0, rot=0.0, alpha=1.0):
     return img
 
 
-def _panel(W, H, rad, k, body, rim=WHITE, rim_w=12.0, edge=INK, edge_w=5.0, dy=12.0, m=36.0):
+def _panel(W, H, rad, k, body, rim=WHITE, rim_w=12.0, edge=INK, edge_w=5.0, dy=12.0, m=36.0, sh_inset=0.0):
     """Rounded card: soft drop shadow, dark outer edge, rim (solid colour or gradient stops),
     gradient body. The canvas is symmetric so the card centre is the canvas centre.
     Returns (RGBA sprite, (ox, oy) canvas px of the card top-left, inner-body L mask)."""
     key = ('panel', W, H, rad, round(k, 4), _freeze(body), _freeze(rim), rim_w, _freeze(edge), edge_w,
-           dy, m)
+           dy, m, sh_inset)
 
     def calc():
         cw = int(round((W + 2 * m) * k))
@@ -175,7 +175,8 @@ def _panel(W, H, rad, k, body, rim=WHITE, rim_w=12.0, edge=INK, edge_w=5.0, dy=1
         cv = Image.new('RGBA', (BW, BH), (0, 0, 0, 0))
         # soft drop shadow, offset down
         sh = Image.new('L', (BW, BH), 0)
-        ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + dy * s, x1, y1 + dy * s], R, fill=150)
+        ImageDraw.Draw(sh).rounded_rectangle([x0 + sh_inset * s, y0 + dy * s, x1 - sh_inset * s, y1 + dy * s],
+                                             R, fill=150)
         sh = sh.filter(ImageFilter.GaussianBlur(max(1.0, 9 * s)))
         cv.paste((8, 4, 30, 255), (0, 0), sh)
         # dark outer edge
@@ -265,8 +266,7 @@ def _coin_icon(S, k, bones=False):
         SK = (46, 28, 12, 255)
         GD = (255, 222, 110, 255)
         d.ellipse(E(-0.23 * S, -0.30 * S, 0.23 * S, 0.12 * S), fill=SK)
-        d.rounded_rectangle([Pt(-0.13 * S, 0.02 * S)[0], Pt(0, -0.3 * S)[1] + 0, Pt(0.13 * S, 0.24 * S)[0],
-                             Pt(0, 0.24 * S)[1]], int(0.05 * S * s), fill=SK)
+        d.rounded_rectangle(E(-0.13 * S, 0.02 * S, 0.13 * S, 0.24 * S), int(0.05 * S * s), fill=SK)
         d.ellipse(E(-0.13 * S, -0.13 * S, -0.04 * S, -0.02 * S), fill=GD)
         d.ellipse(E(0.04 * S, -0.13 * S, 0.13 * S, -0.02 * S), fill=GD)
         d.polygon([Pt(0, 0.02 * S), Pt(-0.04 * S, 0.10 * S), Pt(0.04 * S, 0.10 * S)], fill=GD)
@@ -330,7 +330,7 @@ def _no_icon(k):
 def _stamp_spr(text, px, k):
     """Red 'BLOCKED' stamp: tinted box with a red border and red bold text."""
     def calc():
-        spr, anc, tw = _text_spr(text, px, k, fill=(226, 28, 48), outline=WHITE, sw=0.12, shadow=None)  # noqa
+        spr, anc, tw = _text_spr(text, px, k, fill=(226, 28, 48), outline=WHITE, sw=0.12, shadow=None)
         bw = tw + 46 * k
         bh = px * k * 1.25 + 22 * k
         m = 10 * k
@@ -344,7 +344,7 @@ def _stamp_spr(text, px, k):
 
 
 # ----------------------------------------------------------------- counter
-_CNT_W, _CNT_H = 820, 300
+_CNT_W, _CNT_H = 812, 300   # 820 in the brief; 812 keeps edge + shadow inside x 950
 
 
 def _draw_counter(img, ov, k, t):
@@ -354,7 +354,7 @@ def _draw_counter(img, ov, k, t):
     stamp_at = float(ov.get('stamp_at', 1.1))
     W, H = _CNT_W, _CNT_H
     base, (ox, oy), _ = _panel(W, H, 46, k, body=((0, (40, 50, 112)), (0.5, (18, 24, 66)), (1, (10, 12, 38))),
-                               rim=WHITE, rim_w=12, edge=INK, edge_w=5, dy=12, m=36)
+                               rim=WHITE, rim_w=12, edge=INK, edge_w=3, dy=12, m=36, sh_inset=10)
     c = base.copy()
 
     def P(x, y):
@@ -369,13 +369,13 @@ def _draw_counter(img, ov, k, t):
     lab1 = _text_spr('CHESTS OPENED', lab_px, k)
     lab2 = _text_spr('TOKENS', lab_px, k)
     _put_c(c, _chest_icon(k), *P(86, R1))
-    _put_c(c, _coin_icon(52, k), *P(86, R2))
+    _put_c(c, _coin_icon(60, k), *P(86, R2))
     _put_text(c, lab1, *P(150, R1), align='l')
     _put_text(c, lab2, *P(150, R2), align='l')
 
     lab1_w = lab1[2] / k
-    num_px = _fit(f"{chests:,}", 96, 790 - 150 - lab1_w - 26, k)
-    right_x = P(790, 0)[0]
+    num_px = _fit(f"{chests:,}", 96, 772 - 150 - lab1_w - 26, k)
+    right_x = P(772, 0)[0]
 
     u = min(1.0, t / 0.9)
     val = int(round(chests * (1.0 - (1.0 - u) ** 3)))
@@ -403,9 +403,9 @@ def _timer_canvas(label, txt, hot, k):
     def calc():
         lab_px = _fit(label, 70, 260, k)
         lab_w = _text_spr(label, lab_px, k)[2] / k
-        dpx = _fit('00:00', 130, 800 - 104 - 20 - 14 - lab_w, k)
-        box_w = _font(dpx * k, 900).getlength('00:00') / k
-        total = 104 + 20 + lab_w + 14 + box_w
+        dpx = _fit('00:00', 130, 760 - 104 - 20 - 26 - lab_w, k)
+        box_w = _font(dpx * k, 900).getlength('00:00') / k + 2 * 0.15 * dpx   # + digit outline both sides
+        total = 104 + 20 + lab_w + 26 + box_w
         cw = int(round((total + 170) * k))
         ch = int(round(300 * k))
         c = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
@@ -418,8 +418,6 @@ def _timer_canvas(label, txt, hot, k):
         glow_col = (255, 80, 40) if hot else (255, 186, 40)
         dig = _text_spr(txt, dpx, k, grad=grad, outline=ol, sw=0.15)
         # soft glow from the digits' alpha
-        A = Image.new('L', (cw, ch), 0)
-        _alpha_over(Image.new('RGBA', (cw, ch), (0, 0, 0, 0)), dig[0], 0, 0)  # no-op guard
         layer = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
         _put_text(layer, dig, dxc, cy0, align='c')
         a = layer.getchannel('A')
@@ -575,7 +573,7 @@ def _draw_blocked(img, ov, k, t):
 
 
 # ----------------------------------------------------------------- banner
-_BAN_W, _BAN_H = 820, 250
+_BAN_W, _BAN_H = 812, 250   # 820 in the brief; 812 keeps edge + shadow inside x 950
 _PURPLE = ((0, (118, 56, 196)), (0.45, (66, 30, 136)), (1, (24, 28, 96)))
 _GOLD_RIM = ((0, (255, 246, 180)), (0.35, (255, 205, 70)), (0.7, (230, 150, 30)), (1, (160, 90, 16)))
 
@@ -584,10 +582,10 @@ def _draw_banner(img, ov, k, t):
     cx, cy = (float(v) for v in ov.get('xy', (540, 1250)))
     title = str(ov.get('title', 'PIRATE TOKEN')).upper()
     sub = ov.get('sub', '1 IN 137,500')
-    W = min(860.0, float(ov.get('width', _BAN_W)))
+    W = min(812.0, float(ov.get('width', _BAN_W)))
     H = _BAN_H
     base, (ox, oy), inner = _panel(W, H, 46, k, body=_PURPLE, rim=_GOLD_RIM, rim_w=10, edge=(40, 16, 6),
-                                   edge_w=4, dy=14, m=40)
+                                   edge_w=3, dy=14, m=40, sh_inset=10)
     c = base.copy()
 
     def P(x, y):
