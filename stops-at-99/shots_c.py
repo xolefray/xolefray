@@ -446,8 +446,8 @@ def s09(t, g):
 VEND = FD.FOOD['vending']
 VEND_YAW = FD.FOOD['yaw']['vending']
 STU = FD.FOOD['vend_guy_side']
-CAM_S10_VEND = {'pos': (0.8, 4.6, 16.5), 'target': (0.8, 3.8, 0.9), 'fov': 44}
-CAM_S10_FLOOD = {'pos': (8.0, 9.5, 21.0), 'target': (-5.0, 5.0, 5.0), 'fov': 52}
+CAM_S10_VEND = {'pos': (0.8, 4.6, 16.5), 'target': (0.8, 4.7, 0.9), 'fov': 44}
+CAM_S10_FLOOD = {'pos': (5.0, 10.0, 19.5), 'target': (-2.0, 7.4, 6.0), 'fov': 50}
 FLOOD_X = FD.FOOD['flood_x']
 S10_FLOOD_CUT = 1.0                     # s after s10_boom
 S10_FLOOD_DUR = 1.25                    # chip_flood k 0 -> 1
@@ -473,7 +473,7 @@ LIFT_YAW = 70.0
 ARM_OFF = (-1.5, 0.0, -3.5)             # world drift added to the arms during their flight (lands them behind him)
 CAM_S10_STAND = {'pos': (32.6, 7.0, 2.2), 'target': (24.0, 5.4, -1.6), 'fov': 50}
 STAND_CUT = 0.55                        # s after s10_clang: hard cut to the standing medium
-CAM_S10_FINAL = {'pos': (31.52, 9.0, 1.24), 'target': (24.09, 4.8, -1.74), 'fov': 52}
+CAM_S10_FINAL = {'pos': (31.52, 9.0, 1.24), 'target': (24.12, 4.8, -1.83), 'fov': 52}
 CAM_S10_B4 = {'pos': (30.9, 7.8, 1.2), 'target': (24.0, 5.2, -1.5), 'fov': 48}
 ARM_TIME_SCALE = 0.7
 
@@ -538,7 +538,7 @@ def _s10_flood(g):
     z = lerp(1.5, 10.5, k)
     y = FD.flood_height(STU_RIDE_X, z, k, FLOOD_X[0], FLOOD_X[1])
     bob = 0.15 * math.sin(2 * math.pi * 1.6 * g)
-    pose = A.lie_back({'pos': (STU_RIDE_X, y + 0.2 + bob, z), 'yaw': 42.0})
+    pose = A.lie_back({'pos': (STU_RIDE_X, y + 0.9 + bob, z), 'yaw': 30.0})
     pose.update(arm_l=(95 + 10 * math.sin(9 * g), 20), arm_r=(95 + 10 * math.sin(9 * g + 1.3), 20), face='laugh',
                 head_pitch=-35, leg_l=(20, 10), leg_r=(35, 10))
     items += A.avatar_items('stu5', pose)
