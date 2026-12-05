@@ -464,7 +464,7 @@ def place_by_face(cam, sx, size):
 
 
 # Milo sits in the foreground; the three slump behind him, each in his own patch of frame
-S06_B3_FACE = (('milo', (250, 190)), ('stu10', (530, 123)), ('stu6', (790, 124)), ('carry1', (885, 132)))
+S06_B3_FACE = (('milo', (250, 190)), ('stu10', (530, 123)), ('stu6', (790, 124)), ('carry1', (862, 132)))
 B3_KIDS = {st: place_by_face(S06_B3_CAM, *v) for st, v in S06_B3_FACE}
 
 # the open empty chests: screen spots (chest base px) on the open road in front of the three -> ground points
@@ -558,11 +558,11 @@ LEAVES = ('s07_leave1', 's07_leave2', 's07_leave3')
 S07_CAM1 = {'pos': (8.0, 7.6, 4.0), 'target': (28.0, 3.8, 6.5), 'fov': 38}
 # Milo screen-left; the three in a shallow receding diagonal (~2.4 apart), placed by face position / size so
 # no helmet covers the next face
-MILO7 = place_by_face(S07_CAM1, 165, 205)
-SQ7 = [place_by_face(S07_CAM1, 445, 172), place_by_face(S07_CAM1, 630, 162), place_by_face(S07_CAM1, 808, 155)]
+MILO7 = place_by_face(S07_CAM1, 193, 205)
+SQ7 = [place_by_face(S07_CAM1, 445, 172), place_by_face(S07_CAM1, 630, 162), place_by_face(S07_CAM1, 795, 155)]
 S07_ALONE = CUE['s07_leave3'] + 0.3      # hard cut: Milo alone, slow deflated push-in
-S07_CAM_A0 = {'pos': add(MILO7, (-13.8, 7.5, -4.0)), 'target': add(MILO7, (2.8, 3.7, 2.6)), 'fov': 37}
-S07_CAM_A1 = {'pos': add(MILO7, (-12.1, 7.0, -3.4)), 'target': add(MILO7, (2.8, 3.8, 2.6)), 'fov': 34}
+S07_CAM_A0 = {'pos': add(MILO7, (-13.8, 7.5, -4.0)), 'target': add(MILO7, (2.8, 3.7, 2.6)), 'fov': 33.5}
+S07_CAM_A1 = {'pos': add(MILO7, (-12.1, 7.0, -3.4)), 'target': add(MILO7, (2.8, 3.8, 2.6)), 'fov': 35.5}
 SIDE = 'l'                        # teammates carry on the LEFT shoulder: the arm stays on the far side of camera
 
 
@@ -572,11 +572,15 @@ def _sq_yaw(i):
 
 # landing spots: the open road in front of the three, right of Milo (screen px at frame start)
 PICK_XY = ((560, 1650), (760, 1610), (940, 1570))
+PICK0_ALONE_XY = (830, 1560)
 
 
 def _pick_rest(i):
     """Where teammate i's thrown pickaxe lies (pos, rot) on the road: in front of him, toward the camera side."""
-    rest = add(ground_at(S07_CAM1, *PICK_XY[i]), (0.0, 0.2, 0.0))
+    if i == 0:      # carry1's lands where it also reads in the alone shot, on the road at Milo's right
+        rest = add(ground_at(S07_CAM_A0, *PICK0_ALONE_XY), (0.0, 0.2, 0.0))
+    else:
+        rest = add(ground_at(S07_CAM1, *PICK_XY[i]), (0.0, 0.2, 0.0))
     return rest, (_sq_yaw(i) + (70, 10, 110)[i], 0.0, 90.0)
 
 
@@ -675,13 +679,27 @@ def _thrown_pick(i, g):
     return items
 
 
-def _helmet_spot(i):
+# where the dropped helmets come to rest: chosen in the alone shot's frame (to Milo's right, clear of him)
+# helmets: drop at the feet, then two of them roll off down the road and settle where the alone shot sees
+# them, to Milo's right (rest spots chosen in the alone shot's opening frame; None = stays where it lands)
+HELMET_REST_XY = ((745, 1195), (770, 1385), (600, 1160))
+ROLL_T = 0.55
+
+
+def _helmet_land(i):
     p = SQ7[i]
     return (p[0] + 0.2, 0.0, p[2] + 1.0)
 
 
+def _helmet_spot(i):
+    """Final resting point of teammate i's helmet."""
+    xy = HELMET_REST_XY[i]
+    return ground_at(S07_CAM_A0, *xy) if xy else _helmet_land(i)
+
+
 def _helmet_items(i, g):
-    """Teammate i's helmet after he has left: drops straight down, lands in front of his feet, rocks."""
+    """Teammate i's helmet after he has left: drops straight down at his feet, bounces, rolls off down the
+    road (0, 1) and rocks to rest."""
     cue = CUE[LEAVES[i]]
     dt = g - cue - 0.15
     if dt < 0:
@@ -689,18 +707,25 @@ def _helmet_items(i, g):
     q = _sq_pose(i, cue + 0.15)
     M0 = np.asarray(PT.helmet_m(SQUAD[i], q))
     p0 = tuple(float(v) for v in M0[:3, 3])
-    land = _helmet_spot(i)
+    land = _helmet_land(i)
+    rest = _helmet_spot(i)
     gr = 30.0
     fall = math.sqrt(2 * max(0.01, p0[1] - land[1]) / gr)
     yaw = _sq_yaw(i) + (10, -20, 30)[i]
+    dist = math.hypot(rest[0] - land[0], rest[2] - land[2])
     if dt < fall:
         u = dt / fall
         p = (lerp(p0[0], land[0], u), p0[1] - 0.5 * gr * dt * dt, lerp(p0[2], land[2], u))
         rock = 6 * u
     else:
-        p = land
         du = dt - fall
-        rock = 16 * math.exp(-du * 3.0) * math.cos(du * 12)
+        k = ease_out(du / ROLL_T) if dist > 0.01 else 1.0
+        hop = 0.35 * abs(math.sin(du * 11)) * math.exp(-du * 6) if du < ROLL_T else 0.0
+        p = add(lerp(land, rest, k), (0, hop, 0))
+        spin = 260 * k if dist > 0.01 else 0.0           # it tumbles on its rim as it rolls
+        yaw = yaw + spin
+        rest_t = max(0.0, du - (ROLL_T if dist > 0.01 else 0.0))
+        rock = 16 * math.exp(-rest_t * 3.0) * math.cos(rest_t * 12)
     items = PT.prop('helmet', pos=p, rot=(yaw, 0, rock), lamp=0.3)
     if dt >= fall and dt - fall < 0.6:
         items += P.puff(add(land, (0, 0.15, 0)), 0.8, dt - fall, color=(200, 180, 210))
@@ -742,8 +767,9 @@ def _milo7(g):
     if g >= S07_ALONE:
         # deflated: the pickaxe slides off his shoulder and hangs from one hand
         q['yaw'] = yaw_to(MILO7, S07_CAM_A1['pos']) + 26
-        q['arm_r'] = (5.0, 8.0)
-        q['arm_l'] = (3.0, 5.0)
+        q['arm_r'] = (3.0, 5.0)
+        q['arm_l'] = (5.0, 8.0)             # pickaxe on the far-left hand: the road to his right stays clear
+        q['prop_l'] = q.pop('prop_r')
     if g >= l3 + 0.3:
         u = smooth((g - (l3 + 0.3)) / 0.4)
         q['face'] = 'bored' if u > 0.5 else 'stunned'
