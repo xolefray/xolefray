@@ -128,6 +128,11 @@ _EXPR = {
     'pinpoint': ('pin', 'tiny_o', 'up_high'),     # tiny pupils, shock
     'soft_smile': ('oval', 'small_smile', 'soft_up'),
     'sly_grin': ('smug', 'grin', 'smug'),
+    # 99% film: lip-sync mouths for the "AH! ALMOST" clip (all with the scream eyes, so only the mouth changes)
+    'lip_ah': ('scream', 'lip_ah', 'up_high'),    # wide open vowel (AH / AL), honours 'mouth' 0..1
+    'lip_o': ('scream', 'lip_o', 'up_high'),      # round O (the "-O-" of almost), honours 'mouth'
+    'lip_m': ('scream', 'lip_m', 'up_high'),      # lips pressed shut (M)
+    'lip_s': ('scream', 'lip_s', 'up_high'),      # teeth together (S / T)
 }
 # back-compat tables (old code read these)
 _EYES = {k: v[0] for k, v in _EXPR.items()}
@@ -706,6 +711,20 @@ def _mouth(canvas, kind, amount=0.6):
     elif kind == 'sing':         # big round open singing mouth
         poly = _ell_pts(cx, cy + 6, 27, 34, 40)[:-1]
         _open_mouth(canvas, poly, teeth_top=0.12, tongue=(cx, cy + 30, 18, 11))
+    elif kind == 'lip_ah':
+        a = max(0.0, min(1.0, amount))
+        rx, ry = 30 + 7 * a, 12 + 32 * a
+        poly = _ell_pts(cx, cy + 10, rx, ry, 36, wob=0.03, wf=7)[:-1]
+        _open_mouth(canvas, poly, teeth_top=0.14, tongue=(cx, cy + 10 + ry * 0.68, rx * 0.62, ry * 0.3) if a > 0.3 else None)
+    elif kind == 'lip_o':
+        a = max(0.0, min(1.0, amount))
+        rx, ry = 14 + 6 * a, 15 + 13 * a
+        _open_mouth(canvas, _ell_pts(cx, cy + 8, rx, ry, 32)[:-1])
+    elif kind == 'lip_m':
+        _thick(d, [(104, cy + 6), (116, cy + 9), (128, cy + 7), (140, cy + 9), (152, cy + 6)], 9)
+    elif kind == 'lip_s':
+        poly = [(90, cy - 2), (166, cy - 2), (162, cy + 18), (94, cy + 18)]
+        _open_mouth(canvas, poly, teeth_top=1.0, inner=WHITE, tooth_lines=6)
     elif kind == 'tiny_o':
         _open_mouth(canvas, _ell_pts(cx, cy + 2, 9, 12, 28)[:-1])
     else:

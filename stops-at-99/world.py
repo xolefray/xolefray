@@ -204,9 +204,54 @@ def yell(g):
     return float(env[i] * (1 - k) + env[i + 1] * k)
 
 
+# ---- lip sync for the meme clip (v3, Brian: "make the mouths match").  Syllable boundaries measured from the clip
+# itself (20 ms band energies: vowels = low/mid band, M = mid-band dip, ST = high-band hiss), seconds from the clip
+# start: (start, mouth kind, open amount at start, open amount at end).  The mouth leads the sound by LIP_LEAD.
+LIP_LEAD = 0.03
+_LIPS = (
+    (1.00, 'lip_ah', 1.00, 0.90),        # AH!  (0.93 s scream)
+    (1.93, 'lip_ah', 0.80, 0.55),        # AL-
+    (2.13, 'lip_m', 0.0, 0.0),           # -M-
+    (2.20, 'lip_o', 1.00, 0.60),         # -O-
+    (2.42, 'lip_s', 0.0, 0.0),           # -ST
+    (2.57, 'lip_ah', 0.80, 0.55),        # AL-
+    (2.73, 'lip_m', 0.0, 0.0),
+    (2.80, 'lip_o', 1.00, 0.60),
+    (3.03, 'lip_s', 0.0, 0.0),
+    (3.15, 'lip_ah', 0.80, 0.55),        # AL-
+    (3.27, 'lip_m', 0.0, 0.0),
+    (3.35, 'lip_o', 1.00, 0.60),
+    (3.53, 'lip_s', 0.0, 0.0),
+    (3.68, 'lip_m', 0.0, 0.0),           # the last word is over: mouth shut to the end of the clip
+    (3.80, None, 0.0, 0.0),
+)
+
+
+def viseme(g):
+    """(mouth kind, open amount) for the clip syllable sounding at global time g, or None outside the yelled words."""
+    for d in _meme().get('drops', []):
+        u = g - d['start'] + LIP_LEAD
+        if _LIPS[0][0] <= u < _LIPS[-1][0]:
+            for (t0, kind, a0, a1), nxt in zip(_LIPS, _LIPS[1:]):
+                if t0 <= u < nxt[0]:
+                    k = (u - t0) / (nxt[0] - t0)
+                    return kind, a0 + (a1 - a0) * k
+    return None
+
+
 def yell_face(g, open_='scream', shut='strain', th=0.38):
-    """Face name for a character yelling the meme clip: `open_` while a syllable is loud, `shut` between words."""
+    """Face name for a character yelling the meme clip: the lip-sync mouth for the syllable sounding at g
+    ('lip_ah' / 'lip_m' / 'lip_o' / 'lip_s', same eyes throughout); outside the words `shut` (or `open_` if loud)."""
+    v = viseme(g)
+    if v:
+        return v[0]
     return open_ if yell(g) >= th else shut
+
+
+def yell_mouth(g):
+    """Mouth-open amount 0..1 to pass as pose['mouth'] with yell_face(g) (None outside the yelled words)."""
+    v = viseme(g)
+    return v[1] if v else None
 
 
 def yell_shake(g, amp=1.0, f=23.0):

@@ -442,7 +442,7 @@ def _s04_drop(g):
         face, mouth, shk = ('strain' if t0 < 0.25 else 'shocked'), None, 0.4
     else:
         gasp = 1.0
-        face, mouth, shk = world.yell_face(g), yl, 1.0
+        face, mouth, shk = world.yell_face(g), world.yell_mouth(g), 1.0
     k = _drop_k(g)
     cam = cam_lerp(CAM_S04_FACE, CAM_S04_FACE_END, smooth(t0 / (CUE['drop2_end'] - CUE['drop2'])))
     lurch = sum(0.035 * punch(g - CUE['drop2' + w], 3 * F) for w in ('_w2', '_w3', '_w4'))
@@ -772,7 +772,7 @@ def _milo_drop(g):
     if te >= 0:
         face = 'stunned'
     elif tw >= 0:
-        face, mouth = world.yell_face(g), world.yell(g)
+        face, mouth = world.yell_face(g), world.yell_mouth(g)
     elif tb >= 0:
         face = 'panic' if t0 < 0.2 else 'shocked'
     else:

@@ -279,7 +279,7 @@ def _s01_drop(t, g):
     cam = cam_toward(_cam_yell(), BAKER_HC1, CAM_S01_Y_STEP * steps + 0.02 * smooth(tw / 1.0))
     lurch = sum(punch(g - CUE[c]) for c in ('drop1_w2', 'drop1_w3', 'drop1_w4'))
     if te < 0:
-        pose = _baker(rig, face=world.yell_face(g), mouth=world.yell(g), sweat=3, head_pitch=S01_YELL_PITCH,
+        pose = _baker(rig, face=world.yell_face(g), mouth=world.yell_mouth(g), sweat=3, head_pitch=S01_YELL_PITCH,
                       look=(-0.3, 0.2))
         pose['bend'] = pose.get('bend', 0) + 3.0 * lurch
         sx, sy = world.yell_shake(g, 0.05)
