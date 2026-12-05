@@ -2870,7 +2870,7 @@ def placements(T, S):
           ('sfx_s05_blip', 'blip', ev['s05_drop'], -6, 'pk', None),
           ('sfx_s05_crash', 'crash', ev['s05_crash'], -1, 'pk', None),
           ('sfx_s05_plush', 'plush', beat_t(fs, 4, 3) + 0.05, -12, 'pk', None),
-          ('sfx_s05_whistle', 'whistle', ev['s05_whistle'], -13, 'pk', st[5])]
+          ('sfx_s05_whistle', 'whistle', ev['s05_whistle'], -18, 'pk', st[5])]
     P += [('sfx_s06_three', 'whoosh_s', ev['s06_three'] - 0.05, -16, 'pk', None),
           ('sfx_s06_whoosh', 'slowmo', ev['s06_whoosh'] - 0.15, -6, 'pk', None),
           ('sfx_s06_slam', 'rimhit', ev['s06_slam'], -5, 'pk', None),
@@ -2891,7 +2891,7 @@ def placements(T, S):
           ('sfx_s09_zoomout', 'whoosh_big', ev['s09_shatter'] + 0.05, -10, 'pk', None)]
     P += [('sfx_s10_boom', 'boom', ev['s10_boom'], -1, 'pk', None),
           ('sfx_s10_chips', 'chips', ev['s10_boom'] + 0.15, -7, 'pk', None),
-          ('sfx_s10_achoo', 'achoo', ev['s10_achoo'], -4, 'pk', None),
+          ('sfx_s10_achoo', 'achoo', ev['s10_achoo'], -7, 'pk', None),
           ('sfx_s10_clang', 'clang', ev['s10_clang'], -1, 'pk', None),
           ('sfx_s10_pop1', 'pop', ev['s10_pop1'], -2, 'pk', None),
           ('sfx_s10_pop2', 'pop2', ev['s10_pop2'], -2, 'pk', None),

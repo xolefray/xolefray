@@ -97,7 +97,7 @@ def sec_cake():
 
 # ------------------------------------------------------------------ 2. vending
 def guy_pose(t):
-    p = {'pos': F.FOOD['vend_guy_side'], 'yaw': F.FOOD['yaw']['vend_guy_side'], 'arm_l': (92, -6), 'arm_r': (92, -6),
+    p = {'pos': F.FOOD['vend_guy_side'], 'yaw': F.FOOD['yaw']['vend_guy_side'], 'arm_l': (90, 0), 'arm_r': (90, 0), 'head_yaw': -35,
          'bend': 12 + 6 * math.sin(2 * math.pi * 6.3 * t), 'face': 'angry' if 'angry' in A.EXPRESSIONS else 'strain',
          'sweat': 2, 'leg_l': (14, 0), 'leg_r': (-10, 0)}
     return p
@@ -144,7 +144,7 @@ def sec_sneeze():
     base = A.avatar_items(SNEEZER, sp) + F.cobwebbed(SNEEZER, sp, t=0.4) + nest
     ims.append(render(F.CAMS['sneezer'], base, 'sneezer cobwebbed', F.FOOD['sneezer']))
     hc = A.head_center(SNEEZER, sp)
-    close = {'pos': (hc[0] - 0.9, hc[1] - 0.3, hc[2] + 4.6), 'target': (hc[0], hc[1] - 0.7, hc[2]), 'fov': 40}
+    close = {'pos': (hc[0] - 1.2, hc[1] - 0.4, hc[2] + 6.6), 'target': (hc[0] + 0.2, hc[1] - 1.0, hc[2]), 'fov': 40}
     ims.append(render(close, base, 'cobwebs close (s02_2021 punch)', F.FOOD['sneezer']))
     side = dict(sp, yaw=sp['yaw'] + 70)
     ims.append(render(F.CAMS['sneezer'], A.avatar_items(SNEEZER, side) + F.cobwebbed(SNEEZER, side, t=1.0),

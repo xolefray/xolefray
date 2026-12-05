@@ -1091,22 +1091,28 @@ def cobwebbed(style, pose, t=0.0, spider=True):
         dn = _v(A._pt(Ab, sign * 0.52, -1.0, 0.53))
         out.append(_web_quad(dn, a0 - a1, a1 - dn, 'corner', 0.9))
         # strands: head -> shoulder tip (sagging), and one across the arm
-        out += P.rope(head + _v((0, 0, 0.02)), tip + _v((0, 0, 0.02)), sag=0.35, color=(236, 238, 244), thick=0.014,
-                      segments=6)
-        out += P.rope(_v(A._pt(Hm, sign * 0.55, 0.45, 0.0)), _v(A._pt(Ab, sign * 0.5, -0.6, 0.0)), sag=0.3,
-                      color=(226, 228, 236), thick=0.012, segments=6)
-    for it in out:
-        if it.get('kind') == 'cyl':
-            it['cast'] = False
-            it['emit'] = 0.3
+        out += _strand(head + _v((0, 0, 0.02)), tip + _v((0, 0, 0.02)), 0.35, 0.016)
+        out += _strand(_v(A._pt(Hm, sign * 0.55, 0.45, 0.0)), _v(A._pt(Ab, sign * 0.5, -0.6, 0.0)), 0.3, 0.013)
     if spider:
         Ab = A._arm_base(p, 'r')
-        top = _v(A._pt(Ab, 0.52, -0.9, 0.45))
-        L = 1.0 + 0.06 * math.sin(t * 2.0)
+        cands = [_v(A._pt(Ab, x, -1.3, z)) for (x, z) in ((0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5))]
+        top = min(cands, key=lambda c: c[1])
+        L = 1.1 + 0.06 * math.sin(t * 2.0)
         sp = top + _v((0.04 * math.sin(t * 1.7), -L, 0.0))
-        out += [dict(c, cast=False) for c in P.rope(top, sp + _v((0, 0.12, 0)), color=(240, 240, 246), thick=0.008,
-                                                     segments=2)]
+        out += _strand(top, sp + _v((0, 0.1, 0)), 0.0, 0.01, n=1)
         out += _spider(sp, t)
+    return out
+
+
+def _strand(a, b, sag, r, n=5):
+    """Thin silk thread a -> b drooping by sag (n cylinders, no shadow)."""
+    a, b = _v(a), _v(b)
+    pts = [a + (b - a) * (j / n) + _v((0, -sag * math.sin(math.pi * j / n), 0)) for j in range(n + 1)]
+    out = []
+    for j in range(n):
+        Ms, L = _seg(pts[j], pts[j + 1])
+        out.append({'kind': 'cyl', 'radius': r, 'height': L + r, 'segments': 5, 'color': (240, 242, 248),
+                    'emit': 0.35, 'cast': False, 'm': Ms})
     return out
 
 
@@ -1385,13 +1391,13 @@ FOOD = {
     'baker': (-7.56, 0.0, -60.56),            # where cake_rig stands him at k=0 (approx; use rig['pose'])
     'vending': (2.5, SW_Y, 0.9),              # hero machine: Milo's sidewalk, back on the lawn edge, front z 1.9
     'vend_guy': (2.5, SW_Y, 2.85),            # stand point in front of the machine (yaw 180 = facing it)
-    'vend_guy_side': (0.15, SW_Y, 2.35),      # beside its left front corner, gripping the side (yaw 130)
+    'vend_guy_side': (-1.0, SW_Y, 0.05),      # at its left side, gripping the side panel (yaw 90)
     'sneezer': (7.6, SW_Y, 1.5),              # 5.1 units +X along the sidewalk
     'vending2': (-16.5, SW_Y, 0.9),           # Grandma's sidewalk
     'vending3': (-27.0, SW_Y, 0.9),           # Grandma's sidewalk, west end
     'flood_x': (-34.0, 16.0),                 # chip_flood(x0, x1, ...) span used by CAMS['flood']
 }
-FOOD['yaw'] = {'picnic': 30.0, 'baker': -60.0, 'vending': 0.0, 'vend_guy': 180.0, 'vend_guy_side': 130.0,
+FOOD['yaw'] = {'picnic': 30.0, 'baker': -60.0, 'vending': 0.0, 'vend_guy': 180.0, 'vend_guy_side': 90.0,
                'sneezer': -35.0, 'vending2': 0.0, 'vending3': 0.0}
 
 
@@ -1411,7 +1417,7 @@ def sneeze_pose(pos=None, yaw=None, k=0.0):
     pos = FOOD['sneezer'] if pos is None else pos
     yaw = FOOD['yaw']['sneezer'] if yaw is None else yaw
     k = _clamp(k)
-    return {'pos': tuple(pos), 'yaw': yaw, 'bend': -12 + 36 * k, 'head_pitch': -32 + 46 * k,
+    return {'pos': tuple(pos), 'yaw': yaw, 'bend': -12 + 30 * k, 'head_pitch': -32 + 24 * k,
             'arm_r': (70 - 50 * k, 25 - 10 * k), 'arm_l': (20 - 5 * k, 10), 'face': 'eyes_shut' if k < 0.5 else 'scream',
             'flush': 0.6 * (1 - k), 'leg_l': (6 * k, 0), 'leg_r': (-6 * k, 0)}
 
@@ -1419,7 +1425,9 @@ def sneeze_pose(pos=None, yaw=None, k=0.0):
 def sneeze_origin(style, pose):
     """-> (pos, dir) for sneeze_gust: just in front of the face, along the face direction."""
     M, s = P._head_m(style, pose)
-    d = _unit(M[:3, 2])
+    d = _v(M[:3, 2]).copy()
+    d[1] = max(min(d[1], 0.1), -0.12)          # keep the blast roughly level (it travels down the street)
+    d = _unit(d)
     return tuple(float(v) for v in (M[:3, 3] + d * 0.75 * s - M[:3, 1] * 0.15 * s)), tuple(float(v) for v in d)
 
 
@@ -1434,13 +1442,13 @@ CAMS = {
     # the splat aftermath: baker with the empty tray + the heap across the table end and the grass
     'cake_splat': {'pos': (-24.0, 7.0, -41.0), 'target': (-12.5, 3.5, -57.5), 'fov': 54},
     # S02 b3: the red machine + a guy shaking it (stand him at FOOD['vend_guy_side'])
-    'vend': {'pos': (3.6, 4.3, 13.8), 'target': (2.0, 3.3, 0.9), 'fov': 40},
+    'vend': {'pos': (2.2, 4.3, 14.8), 'target': (1.6, 3.2, 0.9), 'fov': 42},
     # punch-in on the stuck bag behind the glass
     'vend_bag': {'pos': (1.75, 3.35, 5.2), 'target': (1.9, 3.05, 1.2), 'fov': 40},
     # S02 b4: the frozen sneezer + cobwebs (medium)
-    'sneezer': {'pos': (6.3, 4.4, 9.8), 'target': (7.5, 4.1, 1.5), 'fov': 40},
+    'sneezer': {'pos': (4.6, 4.97, 13.5), 'target': (7.6, 4.0, 1.5), 'fov': 44},
     # S10 b2: the ACHOO from the front-left: the gust blasts toward/past the camera down the street
-    'sneeze_gust': {'pos': (6.6, 4.0, 18.5), 'target': (3.1, 3.4, 4.5), 'fov': 50},
+    'sneeze_gust': {'pos': (0.0, 4.0, 22.0), 'target': (4.5, 4.5, 5.93), 'fov': 50},
     # S10 b1: street view of the chip mountain (far lawn, elevated)
     'flood': {'pos': (12.0, 11.0, 22.0), 'target': (-8.0, 4.0, 4.0), 'fov': 54},
 }

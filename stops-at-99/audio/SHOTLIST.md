@@ -270,7 +270,7 @@ Beats: b1 65.376 (3.72 s) · b2 69.093 (2.06 s) · b3 71.149 (3.00 s) · b4 74.1
 | sfx_s05_blip | 36.391 | blip | -6 dB pk | new (release click + bwoop) + film 6 s12_flop |
 | sfx_s05_crash | 39.529 | crash | -1 dB pk | new (glass_crash) |
 | sfx_s05_plush | 40.510 | plush | -12 dB pk | film 6: s12_flop x3 |
-| sfx_s05_whistle | 41.551 | whistle | -13 dB pk | new (whistled tune) |
+| sfx_s05_whistle | 41.551 | whistle | -18 dB pk | new (whistled tune) |
 | sfx_s06_three | 45.101 | whoosh_s | -16 dB pk | film 6: s13_snatch |
 | sfx_s06_whoosh | 46.318 | slowmo | -6 dB pk | new (slow-mo whoosh) |
 | sfx_s06_slam | 47.494 | rimhit | -5 dB pk | new (rim modes + ball bomp) |
@@ -291,7 +291,7 @@ Beats: b1 65.376 (3.72 s) · b2 69.093 (2.06 s) · b3 71.149 (3.00 s) · b4 74.1
 | sfx_s09_zoomout | 64.621 | whoosh_big | -10 dB pk | film 6: s01_whoosh |
 | sfx_s10_boom | 66.424 | boom | -1 dB pk | new (3 staggered booms: thud + blast + film 6 clank + glass) |
 | sfx_s10_chips | 66.574 | chips | -7 dB pk | new (crinkle grains) |
-| sfx_s10_achoo | 70.437 | achoo | -4 dB pk | new (formant ah-CHOO + wind blast) + film 6 s09_wind |
+| sfx_s10_achoo | 70.437 | achoo | -7 dB pk | new (formant ah-CHOO + wind blast) + film 6 s09_wind |
 | sfx_s10_clang | 72.118 | clang | -1 dB pk | film 6: shovel_clang + clank + thud |
 | sfx_s10_pop1 | 75.051 | pop | -2 dB pk | film 7: crisp_pop |
 | sfx_s10_pop2 | 75.211 | pop2 | -2 dB pk | film 7: crisp_pop (+11 % pitch) |

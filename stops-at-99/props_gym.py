@@ -12,92 +12,108 @@ CONTRACT (names fixed by briefs/BRIEF.md; same placement convention as props.pro
 
 PROPS (sizes in world units, avatar 5.2 tall; local frame: +Y up, front = +Z)
     bench       black pad on a red steel frame, pad top BENCH_TOP = 1.4, pad 1.3 wide x 3.9 long along local Z
-                (head end -Z, feet end +Z), + two red rack uprights at x = +-RACK_X (3.2), 5.5 tall, black feet,
-                steel J-hook cups on their +Z faces holding the bar line (y SEAT_Y = 3.79, z = Z_SH = -0.45).
-                origin = ground centre under the pad. kw squash=0..1 (pad compressed by 0.15 under the load).
-                ~40 items.
-    barbell     steel bar 9.6 long along local X (BAR_HALF 4.8, radius 0.13), knurled grip marks, thick sleeves,
-                2 black bumper plates per side (r 1.0, red rim, steel hub) + collars. origin = bar centre.
-                kw bend=0..1: comically bowed, the ENDS droop 0.95*bend (parabola, centre stays at the origin).
-                ~50 items.
-    pickup      toy pickup ~11.6 long (bumpers incl.) x 4.6 wide x 4.6 tall, front +Z. kw color=(r,g,b) (RED, BLUE
-                constants), wheel=deg (wheel spin). Chunky tyres r 1.0 in arch cut-outs, cab with light-blue
-                windows, hood + dark grille + headlights (emit), chrome bumpers, open bed with dark floor, red tail
-                lights, mirrors, door lines, under-chassis (frame rails, axles, tank) for low angles. No badges.
-                origin = ground centre. Belly (frame-rail bottom) at BELLY_Y = 0.85; cab roof at 4.6
-                (z -0.9..2.3). ~75 items.
+                (head end -Z, feet end +Z) + two red rack uprights at x = +-RACK_X (3.2), z = Z_SH + 0.45 (FEET side of
+                the bar line), 5.5 tall, black feet; steel J-hook cups on their -Z faces hold the bar line
+                (cup floor underside CUP_Y = 3.70, seat SEAT_Y = 3.79, z = Z_SH = -0.45). No top cross bar (the trucks
+                pass there). origin = ground centre under the pad. kw squash=0..1 (pad compressed by PAD_SQ 0.15).
+                50 items.
+    barbell     steel bar 9.6 long along local X (BAR_HALF 4.8, radius 0.13), knurl rings, thick sleeves, 2 black
+                bumper plates per side (r 1.02, red rim band, steel hub) + small red plate + collars. origin = bar
+                centre. kw bend=0..1: comically bowed, the ENDS droop 0.95*bend (parabola; bar_y(x, bend) = local
+                height of the axis). 33 items.
+    pickup      toy pickup ~11.7 long (bumpers incl.) x 4.6 wide x 4.6 tall, front +Z. kw color=(r,g,b) (RED, BLUE
+                constants), wheel=deg (spin). Chunky tyres r 1.0 in arch cut-outs with black flares, cab with light-
+                blue windows, hood bulge, dark grille + chrome bars, headlights (emit), chrome bumpers + blank plate,
+                open bed with dark floor, red tail lights, mirrors, door seams, side stripe, under-chassis (frame
+                rails, axles, tank, exhaust) for low angles. No badges. origin = ground centre. Belly (frame-rail
+                bottom) BELLY_Y = 0.85, cab roof TRUCK_ROOF = 4.6 (z -0.9..2.3). 111 items.
     day_sign    kraft-cardboard sign 1.7 x 1.15 on a wooden stake (top 2.45), hand-drawn black marker "DAY 4"
-                (kw text, drawn as marker strokes: only the characters 0-9, A-Z, space), tally marks, torn
-                corner, slight lean (kw lean=deg, default 4). Faces +Z. origin = ground point of the stake. 6 items.
-                Readable at 150 px wide (= 1.7 units on screen).
-    loose_arm   a detached avatar arm 1 x 2 x 1 (avatar arm texture: skin, red wristband, fist at -Y), shoulder
-                end at +Y with a tank-top-grey band and a round skin-tone peg (r 0.3). kw style='gymbro'.
-                origin = centre of the arm block. 4 items.
-    brick       ONE 2x4 studded toy brick 0.5 x 0.18 x 0.25 (long along X), 8 studs, kw color. origin = centre.
-                9 items. The castle is built from bricks at CASTLE_BRICK = 2.0 scale (1.0 x 0.36 x 0.5): use
-                prop('brick', scale=CASTLE_BRICK, color=LAST_BRICK_COLOR) for the kids' LAST brick (fits the slot).
-    brick_castle  kid's castle 4.6 wide x 4.6 tall (flag to 5.6) x 3.0 deep on a green baseplate, bright primary
-                bricks (one seeded RNG per brick), front gatehouse tower with a dark arched gate, two back corner
-                towers with crenellations + a red pennant. kw done=False: ONE empty slot at the top of the front
-                tower (right brick of the top course, studs of the course below showing); done=True fills it with
-                a yellow LAST_BRICK_COLOR brick. origin = ground centre, front +Z. CASTLE_SLOT = local centre of the
-                slot. ~330 items (cached; 1 extra brick when done).
-    drain       kerbside storm drain: concrete surround, dark iron frame + 7 bars over a black pit, kerb inlet
-                slot (dark opening + lintel) on the kerb face behind it, wet gutter streak. Sized to the set_town
-                KERB (kerb face at z = 3.0): place origin = grate centre at road level, (x, 0, 3.5), yaw 0 => the
-                inlet sits on the kerb face 0.5 behind (-Z). Grate 1.5 (x) x 0.9 (z); brick drop point = origin.
-                ~20 items.
+                (kw text, drawn as marker strokes: characters 0-9, A, D, S, Y, space), underline, 4 tally marks,
+                torn corner, staples, lean (kw lean=deg, default 4). Faces +Z. origin = ground point of the stake.
+                5 items. Readable at 150 px wide.
+    loose_arm   a detached avatar arm 1 x 2 x 1 (the avatar's own arm texture: skin + red wristband, fist end at -Y),
+                shoulder end at +Y with a tank-top-grey band and a round skin-tone peg (r 0.3). kw style='gymbro'
+                (string or style dict). origin = centre of the arm block. 4 items.
+    brick       ONE 2x4 studded toy brick 0.5 x 0.18 x 0.25 (long along X), 8 studs, kw color (default yellow
+                LAST_BRICK_COLOR). origin = centre. 9 items. The castle is built from bricks at CASTLE_BRICK = 2.0
+                scale (1.0 x 0.36 x 0.5): the kids' LAST brick = prop('brick', scale=CASTLE_BRICK) (fits the slot).
+    brick_castle  kid's castle 5.6 wide x 4.5 tall (pennants to 5.5) x 3.2 deep on a green studded baseplate: blue/
+                white walls, red/yellow back corner towers with crenels + red/blue pennants, red/white front
+                gatehouse (dark arched gate) crowned by a course of TWO yellow bricks: kw done=False -> the right
+                one is MISSING (obvious notch, red studs of the course below showing); done=True fills it.
+                One seeded RNG per brick picks its colour. origin = ground centre, front +Z (footprint x +-2.8,
+                z -1.85..1.35). CASTLE_SLOT = (0.5, 4.24, 0.75) local centre of the slot. 374 items (383 done),
+                cached per done (fresh dict copies returned).
+    drain       kerbside storm drain: concrete surround, dark iron frame + 7 bars + cross bar over a black unlit
+                pit, wet gutter streak, kerb inlet (dark slot + concrete lintel + jambs) 0.5 behind (-Z) on the kerb
+                face. Place origin = grate centre at road level (x, 0, 3.5) yaw 0 (set_town kerb face z = 3.0).
+                Grate 1.5 (x) x 0.9 (z). A brick dropped below y = 0 at the origin vanishes "into" it (the road
+                slab hides it). 16 items.
 
 THE BENCH GAG  bench_rig(pos, yaw, k, t, shake=0.0)
     Rig frame: origin = bench origin (ground under the pad); bench along local Z, lifter's head toward local -Z,
-    feet toward +Z; bar along local X over the shoulders (z = Z_SH). Use yaw 0 on the neighbour's lawn (feet toward
-    the street). Returns dict:
+    feet toward +Z (avatar.lie_back convention); bar along local X over the shoulders (z = Z_SH). In the film:
+    pos = GYM['bench'], yaw = GYM['yaw']['bench'] = 180 (head toward the street / camera). Returns dict:
         'items'      bench + rack + bowed barbell + RED pickup balanced crosswise on the bar crest (front toward the
-                     lifter's feet) + BLUE pickup reversed (yaw 180+7) on the red cab roof; NOT the lifter:
-                     items += avatar.avatar_items('gymbro', rig['pose'])
-        'pose'       lifter pose: flat on his back on the pad (pivot = hip back, pitch -90 + bridge), legs angled
-                     down to the grass either side of the bench end, BOTH ARMS STRAIGHT UP (world-vertical), fists
-                     around the bar at x = +-1.56 (the bar passes through the fist centres), face 'strain', sweat 3
-                     (2 at k=1). Override face/mouth/sweat/look freely (e.g. 'scream' + world.yell for drop2).
-        'bar'        world xyz of the bar centre;  'hooks' world xyz of the +X hook cup seat (the camera-side hook
-                     for CAMS); 'hooks_lr' both; 'gap_point' midpoint of the air gap under the +X hook (attach the
-                     bar99 'DAY 4' sticker here); 'gap' current gap in units; 'truck_top' world xyz above the blue
-                     truck; 'face' lifter head centre.
-    k = 0 STUCK: pad squashed 0.15, bar ends hang with their top exactly GAP = 0.35 below the hook cups (bow 1.0).
-    k = 1 RACKED: the lifter heaves (back bridges ~11 deg about the hips), pad springs back, bow relaxes to 0.6,
-          the bar ends sit in the cups. In between everything interpolates (smooth); drop2 jerks: k 0 -> 0.25 -> 0.
-    shake 0..1: tremble (bar + trucks rattle/rock, arms quiver) as a pure function of t (13 / 7.3 / 17 Hz).
-    Item count ~260 incl. the lifter (rig ~205 + avatar ~55); render 540x960 in the town ~0.15 s, 1080x1920 ~0.3 s.
+                     lifter's head = the street) + BLUE pickup reversed (yaw +187, bed toward the street) on the red
+                     cab roof. 305 items. NOT the lifter: items += avatar.avatar_items('gymbro', rig['pose']).
+        'pose'       lifter pose: flat on his back on the pad (pivot = hip back (0,2,-0.5), pitch -90 + bridge),
+                     legs angled down to the grass either side of the bench end (leg -66+bridge, splay 14), BOTH ARMS
+                     STRAIGHT UP (world-vertical: arm fwd 90 + bridge), the bar runs through both fist centres
+                     (x = +-1.56), head_yaw -75 (face turned toward the rig's -X side = the driveway / camera side at
+                     yaw 180), face 'strain', sweat 3 (2 at k=1). Override face/mouth/sweat/look freely ('scream' +
+                     world.yell for drop2). For an upside-down face from the head end set head_yaw 0, head_pitch -30.
+        'bar'        world xyz of the bar centre; 'hooks' world xyz of the local -X hook seat (= world +X at yaw 180,
+                     the camera-side hook in every CAM); 'hooks_lr' both; 'gap_point' / 'gap_points' midpoint of the
+                     air gap under that hook (put the bar99 'DAY 4' sticker here); 'gap' current air gap (0.35 .. 0);
+                     'truck_top' world xyz above the blue truck; 'face' lifter head centre.
+    k = 0 STUCK: pad squashed 0.15, bow 1.0, the bar-end top sits exactly GAP = 0.35 below the hook cup underside.
+    k = 1 RACKED: the lifter heaves (back bridges 10.8 deg about the hips, solved numerically once), pad springs back,
+          bow relaxes to 0.6, the bar sits in the cups. Smooth in between; drop2 "almost" jerks: k 0 -> 0.25 -> 0.
+    shake 0..1: tremble (bar + trucks rock, arms quiver) as a pure function of t (13 / 7.3 / 5.1 / 17 Hz).
+    Frame cost in the town (town ~753 + rig 305 + lifter ~19 + sign): 1082 items, ~0.2 s at 540x960 and
+    ~0.5 s at 1080x1920 (shared machine).
 
 AFTER (S10)
-    stand_after(pos, yaw) -> pose  : beside the racked bar on the driveway side (+X), in front of the plates, facing
-                                     the street turned 12 deg toward the camera, face 'smug', arms relaxed.
-    flex_pose(pose, k=1.0) -> pose : both rigid arms raised in a V (FLEX = (18, 118)), face 'laugh' at k=1.
-    arms_off(style, pose, t, slope_dir) -> items
+    stand_after(pos, yaw) -> pose  : standing beside the racked bar on the driveway (rig local (-5.4, 0, Z_SH-2.4)
+                                     -> world (24.0, 0, -2.75)), in front of the plates, facing the street turned
+                                     14 deg toward CAMS['after'], face 'smug', arms relaxed.
+    flex_pose(pose, k=1.0) -> pose : both rigid arms raised in a V (FLEX = (18, 118)), face 'laugh' at k=1 (unless a
+                                     non-smug face is already set).
+    arms_off(style, pose, t, slope_dir, fx=True) -> items
         pose = the body pose at the pop (e.g. flex_pose(stand_after(...))). t = seconds since pop 1 (s10_pop1).
-        The RIGHT arm pops at t = 0, the LEFT at t = POP2 = 0.16 (s10_pop2). Body pose keys: t < POP2:
-        'no_arm_r': True; t >= POP2: 'no_arms': True  (arms_pose_keys(t) returns that dict).
-        Each arm jumps up/out off its shoulder (pop burst + puff), spins, lands ~0.55 s later (dust puff),
-        bounces once, then ROLLS end-over-side along slope_dir (unit xz, e.g. GYM['driveway_dir'] = toward the
-        street) as a tumbling square log (centre bobs), slowing down; ~1.6 units by t=1.0, ~4.5 by t=2.5,
-        ~6.5 by t=5. Deterministic pure function of t. ~6 items (+ fx sprites while they last).
-        Uses props billboards: call props.set_camera(cam) once per frame first.
+        The RIGHT arm pops at t = 0, the LEFT at t = POP2 = 0.16 (s10_pop2). Body pose keys: arms_pose_keys(t)
+        -> {} before 0, {'no_arm_r': True} until POP2, then {'no_arms': True}.
+        Each arm leaves its shoulder exactly where the avatar drew it (pop burst + puff at the shoulder), flies up
+        and slightly forward while slerping into a horizontal log, lands at ~0.55-0.65 s (dust puff) at the
+        lifter's feet line, bounces once (~0.15 s), then ROLLS along slope_dir (unit xz; GYM['driveway_dir'] =
+        toward the street) as a tumbling square log (centre bobs), slowing: ~1 unit of roll by t=1.4, ~2.5 by
+        t=2.4, ~5 max. From GYM['lifter_stand'] both land on the driveway (x ~22.0 and ~26.1). Deterministic pure
+        function of t. 4 items per arm + fx sprites (~50 items at t=0.3, 8 after t ~1.5).
+        Uses props billboards: call props.set_camera(cam) once per frame first; fx=False drops the sprites.
 
-LANDMARKS (set_town, checked against house/garage/mailbox/trees/hedge by render)
-    GYM['bench'] (18.6, 0, -5.0) yaw 0 : rig origin on the neighbour's lawn between his front path (x 13.2..15.4)
-              and the driveway (x 22..28). Trucks span x 16.3..20.9, z -10.6..0.6; plates reach x 23.4 (over the
-              driveway edge, 3 units up); house front z -12.
-    'lifter_stand' = stand_after(GYM['bench'], 0)['pos'] (22.6, 0, -2.85) on the driveway.
-    'sign' (15.3, 0, -1.2) yaw 18 ;  'driveway_top' (25, 0.07, -10.5) ;  'driveway_dir' (0, 0, 1) (toward the street,
-    the arms roll this way; the driveway ends at the sidewalk z 0.5, the road kerb at z 2.7).
-    'drain' (-40.5, 0, 3.5) yaw 0 (grate in the road gutter, inlet on the kerb face) ; 'castle' (-43.4, 0.08, 1.45)
-    yaw 0 on the hero sidewalk ; 'kids' [(-40.4, 0.08, 1.4) yaw -25 (richkid1, beside the drain), (-46.6, 0.08, 1.7)
-    yaw 20 (richkid2)];  'brick_fall' = drain grate centre.
-CAMS: see the dict at the bottom ('bench_wide', 'bench_gap', 'bench_face', 'after', 'drain', 'castle').
+LANDMARKS (checked by render against house, garage, path, mailbox, trees, hedges, lamp posts; see sheet_place.png)
+    GYM['bench'] (18.6, 0, -5.6) yaw 180: rig origin on the neighbour's lawn between his front path (x 13.2..15.4)
+              and the driveway (x 22..28). Bar line z -5.15; trucks span x 16.3..20.9, z -10.7..0.4 (3+ units up);
+              plates reach x 23.4 (over the driveway edge, 2.6+ units up); house front z -12.
+    'lifter_stand' (24.0, 0, -2.75) yaw 14 on the driveway.   'sign' (16.3, 0, -1.0) yaw 20 (lawn, front-left of
+    the stack in bench_wide).   'driveway_top' (25, 0.07, -10.5);  'driveway_dir' (0, 0, 1) (toward the street;
+    the driveway meets the sidewalk at z 0.5, the kerb at z 2.7).
+    'drain' (-40.5, 0, 3.5) yaw 0 (grate in the road gutter, inlet on the kerb face); 'brick_fall' = the same point.
+    'castle' (-43.4, 0.08, 1.45) yaw 0 on the hero sidewalk in front of the lavender lot;
+    'kids' [(-39.7, 0.08, 1.9) yaw -25 (richkid1, right of the castle, beside the drain), (-46.9, 0.08, 1.9) yaw 20
+    (richkid2, left)].  GYM['yaw'] holds the yaws ('kids' is a list).
+CAMS (verified at 540x960 + 1080x1920, tests/gym/sheet_*.png)
+    'bench_wide'  3/4 from the far sidewalk: whole stack + rack + lifter (face ~y 1320, near arm up to the bar) +
+                  DAY 4 sign (~y 1340), blue truck top ~y 500 (through the caption band, allowed).
+    'bench_gap'   between the truck and the driveway-side upright: hook cup above, bar sleeve 0.35 below it.
+    'bench_face'  driveway side at face level: sideways screaming face (~600 px) under the bar + truck belly.
+    'after'       S10: standing lifter (face ~y 760, ~220 px), plates/trucks behind-left, arms rolling y ~1350-1500.
+    'drain'       grate + kerb inlet big, castle corner top-left.   'castle' kids flanking the castle, drain bottom.
 
 Determinism: everything is a pure function of its inputs. The castle uses numpy default_rng([seed, i, salt]) per
-brick with a fixed number of draws; static lists (castle, bench, textures) are cached; every call returns a fresh
-list of fresh dicts (callers may mutate them).
+brick (2 draws, unconditional); the castle list and the sign texture are cached; every call returns fresh item
+dicts (callers may mutate them).
 """
 import math
 
@@ -749,7 +765,7 @@ def stand_after(pos, yaw):
     street turned 12 deg toward a camera on the +X side."""
     Mw = mat_trs(tuple(pos), (float(yaw), 0, 0))
     q = _xf(Mw, (-5.4, 0.0, Z_SH - 2.4))
-    return {'pos': (float(q[0]), float(pos[1]), float(q[2])), 'yaw': float(yaw) + 180.0 + 14.0, 'face': 'smug',
+    return {'pos': (float(q[0]), float(pos[1]), float(q[2])), 'yaw': (float(yaw) + 194.0) % 360.0, 'face': 'smug',
             'arm_l': (0.0, 6.0), 'arm_r': (0.0, 6.0)}
 
 
@@ -939,10 +955,10 @@ GYM['yaw'] = {'bench': 180.0, 'sign': 20.0, 'drain': 0.0, 'castle': 0.0, 'kids':
 GYM['lifter_stand'] = stand_after(GYM['bench'], GYM['yaw']['bench'])['pos']
 
 CAMS = {
-    'bench_wide': {'pos': (39.4, 2.3, 16.4), 'target': (18.7, 5.3, -5.15), 'fov': 42},
-    'bench_gap': {'pos': (21.35, 3.75, -1.5), 'target': (21.85, 3.5, -5.15), 'fov': 30},
-    'bench_face': {'pos': (22.0, 2.5, -3.0), 'target': (18.6, 2.4, -4.7), 'fov': 50},
-    'after': {'pos': (27.5, 2.5, 16.95), 'target': (23.7, 3.4, -2.75), 'fov': 36},
+    'bench_wide': {'pos': (36.6, 2.3, 12.6), 'target': (17.6, 6.6, -5.15), 'fov': 50},
+    'bench_gap': {'pos': (21.3, 3.8, -1.2), 'target': (21.85, 3.5, -5.15), 'fov': 36},
+    'bench_face': {'pos': (22.0, 2.4, -2.9), 'target': (18.6, 2.8, -4.7), 'fov': 52},
+    'after': {'pos': (27.8, 3.6, 19.0), 'target': (23.5, 2.9, -2.6), 'fov': 32},
     'drain': {'pos': (-40.3, 2.9, 7.0), 'target': (-40.5, 0.2, 3.2), 'fov': 44},
-    'castle': {'pos': (-37.0, 3.3, 10.6), 'target': (-43.4, 2.4, 1.4), 'fov': 50},
+    'castle': {'pos': (-37.4, 3.0, 12.9), 'target': (-42.9, 3.1, 1.5), 'fov': 58},
 }

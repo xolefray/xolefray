@@ -3,35 +3,37 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "In this town,"), (3, "every chest has"), (6, "a *1-in-137,500*"), (16, "chance of dropping"), (19, "the *Pirate Token.*"),
- (22, "Whoever finds it"), (25, "gets the entire store"), (29, "for *free.*"),
- (31, "See *that guy?*"), (34, "His squad is"), (37, "getting *jumped*"), (39, "right behind him."),
- (42, "He doesn't care—"), (45, "he's still"), (47, "opening chests"), (49, "in the *storm.*"),
- (52, "My name is *Milo,*"), (56, "and if one"), (59, "teammate pulls it,"), (62, "the whole"), (64, "*squad* wins."),
- (66, "So nobody"), (68, "*fights* anymore."),
- (70, "We're basically"), (72, "*coal miners.*"),
- (74, "*Rich kids*"), (76, "demolish whole"), (78, "*skyscrapers*"), (79, "just to break"), (82, "chests faster."),
- (84, "My neighbor"), (86, "opened *50,000,*"), (89, "got *nothing,*"),
- (91, "and now yells"), (94, "that everyone"), (96, "who owns it"), (99, "is a *paid actor.*"),
- (103, "My *grandma*"), (105, "tried once,"), (107, "pulled a *loading screen,*"),
- (111, "and said her *knees*"), (115, "don't do"), (117, "those odds."),
- (119, "And me?"), (121, "*4 days* straight"), (124, "with my squad—"), (127, "*40,000* chests,"), (130, "*0* tokens."),
- (132, "Meanwhile,"), (133, "my turtle *Kevin*"), (136, "just chewed"), (138, "on *rocks.*"),
- (140, "Then came"), (142, "the final"), (144, "*Treasure Hour.*"),
- (146, "We ran routes"), (149, "until *2 minutes* left."),
- (153, "*Nothing.*"),
- (154, "Finally,"), (155, "my whole squad"), (158, "*snapped,*"), (159, "gave up,"),
- (161, "and *left* the party."),
- (165, "*3 seconds*"), (167, "after they left,"), (170, "*Kevin* tripped"), (172, "into one"), (174, "*rusty* leftover chest"), (177, "in the storm."),
- (180, "*Pop.*"),
- (181, "Out floated"), (183, "the glowing"), (185, "*Pirate Token.*"),
- (187, "Now I own"), (190, "the *entire store,*"),
- (193, "Kevin has a"), (196, "*golden bandana*—"),
- (198, "and my squad"), (201, "*blocked* my number."),
+ (0, "In this town,"), (3, "everything stops"), (5, "at *99%.*"),
+ (8, "See that guy"), (11, "with the *10-tier cake?*"), (15, "*1 inch*"), (17, "from the table—"),
+ (20, "*AH!*"), (21, "*ALMOST,*"), (22, "*ALMOST,*"), (23, "*ALMOST!*"),
+ (24, "My name is *Milo,*"), (28, "and we're losing"), (31, "our *minds.*"),
+ (33, "Downloads"), (34, "*freeze* forever."),
+ (36, "Every vending machine"), (39, "snack gets stuck"), (42, "hanging by"), (44, "*one corner.*"),
+ (46, "That guy's been"), (49, "*mid-sneeze*"), (50, "since *2021.*"),
+ (52, "Finish one thing"), (55, "to a *100%,*"), (59, "and the curse"), (62, "*breaks.*"),
+ (63, "*Rich kids*"), (65, "dropped their last"), (68, "*Lego brick*"), (70, "down a *drain.*"),
+ (73, "My neighbor tried"), (76, "bench-pressing"), (77, "*2 pickup trucks*"), (80, "on his lawn—"),
+ (83, "he's been stuck"), (86, "*1 inch*"), (88, "from the rack"), (91, "for *4 days.*"),
+ (94, "*AH!*"), (95, "*ALMOST,*"), (96, "*ALMOST,*"), (97, "*ALMOST!*"),
+ (98, "*Claw machines*"), (100, "drop prizes"), (102, "at *99%* too."),
+ (106, "*Grandma* got annoyed,"), (109, "*kicked* the glass out,"), (113, "crawled inside,"),
+ (115, "and walked home"), (118, "with *40 giant*"), (121, "*teddy bears.*"),
+ (123, "So I tried"), (126, "dunking on a"), (129, "*3-foot* toddler hoop."),
+ (132, "I leaped"), (134, "like *Jordan,*"), (136, "and the ball"), (139, "just kept *spinning*"), (142, "on the rim—"),
+ (145, "*AH!*"), (146, "*ALMOST,*"), (147, "*ALMOST,*"), (148, "*ALMOST!*"),
+ (149, "It popped"), (151, "right out."), (153, "I *collapsed.*"),
+ (155, "*5 seconds* later,"), (158, "my turtle *Kevin*"), (161, "*chomped* the ball,"),
+ (164, "*belly-flopped*"), (165, "through the hoop,"), (168, "and *shattered*"), (170, "the backboard."),
+ (172, "*100%.*"), (175, "The curse"), (177, "*exploded*—"),
+ (178, "every vending machine"), (181, "*buried* Main Street"), (184, "in *3 years*"), (187, "of stuck chips,"),
+ (190, "that guy unleashed"), (193, "a *5-year sneeze,*"),
+ (196, "and my neighbor"), (199, "finally *racked*"), (201, "the trucks,"), (203, 'yelled *"lightweight,"*'),
+ (205, "and both of"), (208, "his *arms*"), (210, "*popped off*"), (212, "and rolled"), (214, "down the driveway."),
 ]
-NUM = {'1-in-137500': 'one in one hundred thirty seven thousand five hundred', '50000': 'fifty thousand',
-       '40000': 'forty thousand', '4': 'four', '0': 'zero', '2': 'two', '3': 'three'}
-assert len(W) == 204, len(W)
+NUM = {'99': ['ninety-nine percent'], '100': ['hundred percent', 'one hundred percent'], '10-tier': ['ten-tier'],
+       '1': ['one'], '2': ['two'], '4': ['four'], '40': ['forty'], '3-foot': ['three-foot'], '5': ['five'],
+       '3': ['three'], '5-year': ['five-year']}
+assert len(W) == 217, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):
@@ -43,6 +45,8 @@ for k, (i, txt) in enumerate(C):
     last_i = (C[k+1][0] - 1) if k + 1 < len(C) else len(W) - 1
     if k + 1 < len(C) and W[C[k+1][0]]['s'] < b:        # next chunk in the same shot
         e = W[C[k+1][0]]['s']
+        if W[C[k+1][0]].get('drop') and not W[i].get('drop'):   # narrator cut off by a meme drop: clear early
+            e = min(e, W[last_i]['e'] + 0.4)
     elif k + 1 == len(C):
         e = cuts['end']                                 # final caption holds through the freeze
     else:
@@ -65,11 +69,19 @@ print(len(out), 'chunks; shortest', min(e - s for s, e, _ in out))
 # word-for-word check: caption words == spoken words (digits mapped back to words)
 import re
 def norm(x): return re.sub(r"[^a-z0-9'-]", '', x.lower()).strip('-')
-capw = []
-for i, txt in C:
-    for w in txt.replace('*', '').replace('—', ' ').replace('...', ' ').split():
-        w = norm(w).replace(',', '')
-        if w: capw.extend(NUM.get(w, w).split())
 spw = [norm(w['w']) for w in W]
-assert capw == spw, [(a, b) for a, b in zip(capw, spw) if a != b][:5]
-print('caption words == spoken words:', len(capw))
+k = 0
+for i, txt in C:
+    assert k == i, (k, i, txt)
+    for w in txt.replace('*', '').replace('—', ' ').replace('...', ' ').split():
+        w = norm(w)
+        if not w:
+            continue
+        for alt in NUM.get(w, [w]):
+            a = alt.split()
+            if spw[k:k + len(a)] == a:
+                k += len(a); break
+        else:
+            raise AssertionError((i, txt, w, spw[k:k + 3]))
+assert k == len(spw), (k, len(spw))
+print('caption words == spoken words:', k)
