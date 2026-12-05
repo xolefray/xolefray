@@ -5,3 +5,6 @@ out/*.tmp
 tests/**/*.png
 __pycache__/
 *.pyc
+
+out/final.mp4
+out/video.mp4

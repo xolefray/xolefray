@@ -743,10 +743,11 @@ def _milo7(g):
     tl = g - CUT['S07'][0]
     up = overshoot(clamp((tl - 0.06) / 0.28), 0.15) * (1 - smooth((tl - 0.78) / 0.32))
     if up > 0:
-        if up > 0.25:                       # eager two-handed 'ready!' grip held up in front of his chest
+        if up > 0.02:                       # eager two-handed 'ready!' grip held up in front of his chest
+            ka = smooth(clamp(up / 0.7))    # arms ease between the hanging pose and the grip (no one-frame snap)
             q = PT.swing_pose(q, 0.0, side='r')
-            q['arm_l'] = (34.0 + 20 * up, -26.0)
-            q['arm_r'] = (34.0 + 20 * up, -26.0)
+            q['arm_l'] = lerp((6.0, 6.0), (34.0 + 20 * up, -26.0), ka)
+            q['arm_r'] = lerp((10.0, 8.0), (34.0 + 20 * up, -26.0), ka)
         q['face'] = 'smile_big' if up > 0.4 else 'hopeful'
         q['lift'] += 0.08 * up
         q['head_pitch'] = -6 * up
