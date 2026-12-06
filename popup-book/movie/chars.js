@@ -15,7 +15,7 @@
      blink        0..1 (1 = eyes closed)
      blush        0..1 extra blush
      kneel        0..1 drop onto one knee (proposal)
-     sit          0..1 sink down (seated behind a seat/table; legs hidden)
+     sit          0..1 sit down: the body lowers and the legs bend with the feet on the floor (give them a bench/seat)
      bob          px vertical offset (negative = up)
      flip         true = mirror (face the other way)
      prop         right-hand prop: 'phone' | 'ringbox' | 'popcorn' | 'sandwich' | 'bouquet' | 'heart' |
@@ -39,6 +39,7 @@
   const LEO = '#c79a62', LEO_DARK = '#5a2f14';
 
   /* ---------- shared human geometry ---------- */
+  const SIT_DROP = 42;                                             // how far the body lowers when seated (sit: 1)
   const H = { w: 130, h: 230, cx: 65, hipY: 142, hipL: 54, hipR: 76, shY: 88, shL: 41, shR: 89, neck: [65, 72], headC: [65, 44] };
 
   // irregular rosette (leopard spot) centred on x,y; seed makes the shape vary but stay deterministic
@@ -93,6 +94,15 @@
         <path d="M${x - 12} 230 Q${x - 13} 216 ${x} 215 Q${x + 13} 216 ${x + 13} 226 L${x + 13} 230 Z" fill="${o.shoes}" ${S}/>
         ${o.shoeSole ? `<path d="M${x - 12} 227 L${x + 13} 227" stroke="${o.shoeSole}" stroke-width="2.4"/>` : ''}
       </g>`;
+    const F = 230 - SIT_DROP;                                     // floor line (body-local) when fully seated
+    const sitLeg = x => `
+      <g>
+        <path d="M${x - 8.5} ${H.hipY + 6} L${x + 8.5} ${H.hipY + 6} L${x + 8} ${F - 12} L${x - 8} ${F - 12} Z" fill="${legFill}" ${S}/>
+        <rect x="${x - 10.5}" y="${H.hipY - 8}" width="21" height="24" rx="9" fill="${legFill}" ${S}/>
+        <path d="M${x - 5} ${H.hipY + 11} Q${x} ${H.hipY + 14} ${x + 5} ${H.hipY + 11}" fill="none" stroke="${INK}" stroke-width="1.2" opacity=".45"/>
+        <path d="M${x - 12} ${F} Q${x - 13} ${F - 14} ${x} ${F - 15} Q${x + 13} ${F - 14} ${x + 13} ${F - 4} L${x + 13} ${F} Z" fill="${o.shoes}" ${S}/>
+        ${o.shoeSole ? `<path d="M${x - 12} ${F - 3} L${x + 13} ${F - 3}" stroke="${o.shoeSole}" stroke-width="2.4"/>` : ''}
+      </g>`;
     const shortArm = o.shortSleeve && !o.bareArms;
     const arm = (x, part, flip) => `
       <g data-part="${part}">
@@ -106,6 +116,7 @@
       <g data-part="root"><g data-part="body">
         <g data-part="hairBack">${c.hairBack || ''}</g>
         <g data-part="legs">${leg(H.hipL, 'legL')}${leg(H.hipR, 'legR')}</g>
+        <g data-part="sitLegs" style="display:none">${sitLeg(H.hipL)}${sitLeg(H.hipR)}</g>
         ${o.skirt || ''}
         <g data-part="torso">
           <path d="M40 89 Q40 79 49 78 L81 78 Q90 79 90 89 L88 ${o.longTop ? 152 : 148} L42 ${o.longTop ? 152 : 148} Z" fill="${o.shirt}" ${S}/>
@@ -166,7 +177,7 @@
 
   function humanPose(P, p) {
     const sit = p.sit || 0, kneel = p.kneel || 0;
-    const drop = (p.bob || 0) + kneel * 46 + sit * 58;
+    const drop = (p.bob || 0) + kneel * 46 + sit * SIT_DROP;
     P.root.setAttribute('transform', p.flip ? `translate(${H.w} 0) scale(-1 1)` : '');
     P.body.setAttribute('transform', `translate(0 ${drop.toFixed(2)}) rotate(${(p.lean || 0).toFixed(2)} 65 230)`);
     P.armL.setAttribute('transform', `rotate(${(p.armL || 0).toFixed(2)} ${H.shL} ${H.shY})`);
@@ -174,7 +185,10 @@
     const lk = (1 - 0.48 * kneel) * (1 - 0.2 * (p.liftL || 0)), rk = (1 - 0.62 * kneel) * (1 - 0.2 * (p.liftR || 0));
     P.legL.setAttribute('transform', `rotate(${(p.legL || 0).toFixed(2)} ${H.hipL} ${H.hipY}) translate(0 ${H.hipY}) scale(1 ${lk.toFixed(3)}) translate(0 ${-H.hipY})`);
     P.legR.setAttribute('transform', `rotate(${(-(p.legR || 0) - kneel * 8).toFixed(2)} ${H.hipR} ${H.hipY}) translate(0 ${H.hipY}) scale(1 ${rk.toFixed(3)}) translate(0 ${-H.hipY})`);
-    P.legs.style.opacity = sit > 0.5 ? 0 : 1;
+    const seated = sit > 0.5;                                     // seated: bent legs with the feet on the floor
+    P.legs.style.display = seated ? 'none' : '';
+    P.sitLegs.style.display = seated ? '' : 'none';
+    if (seated) P.sitLegs.setAttribute('transform', `translate(0 ${(SIT_DROP * (1 - sit)).toFixed(2)})`);
     P.head.setAttribute('transform', `rotate(${(p.head || 0).toFixed(2)} ${H.neck[0]} ${H.neck[1]})`);
     const bl = Math.min(1, Math.max(0, p.blink || 0));
     P.eyes.setAttribute('transform', `translate(${((p.look || 0) * 2.6).toFixed(2)} 46) scale(1 ${(1 - bl).toFixed(3)}) translate(0 -46)`);
@@ -451,6 +465,11 @@
       <rect x="3" y="6" width="54" height="40" rx="3" fill="#c9965c" ${S}/><path d="M3 18 H57 M30 6 V18" stroke="${INK}" stroke-width="2"/>
       <rect x="18" y="25" width="24" height="11" fill="#f7efdf" opacity=".9"/>`);
   defs.heart = propDef(50, 46, `<path d="M25 42 C-6 20 6 -4 25 12 C44 -4 56 20 25 42 Z" fill="#d9534a" ${S}/><path d="M13 14 Q17 9 22 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`);
+  defs.bench = propDef(250, 62, `
+      <path d="M22 16 L16 60 M228 16 L234 60" stroke="${INK}" stroke-width="9.4" stroke-linecap="round"/>
+      <path d="M22 16 L16 60 M228 16 L234 60" stroke="#8f5f36" stroke-width="6" stroke-linecap="round"/>
+      <path d="M20 40 H230" stroke="${INK}" stroke-width="5.4"/><path d="M20 40 H230" stroke="#8f5f36" stroke-width="2.6"/>
+      <rect x="4" y="4" width="242" height="13" rx="4" fill="#c9965c" ${S}/><path d="M10 9 H240" stroke="#e2b680" stroke-width="2" opacity=".8"/>`);
   defs.suitcase = propDef(56, 80, `
       <path d="M20 16 V8 Q20 4 24 4 H32 Q36 4 36 8 V16" fill="none" stroke="${INK}" stroke-width="3.2"/>
       <rect x="6" y="16" width="44" height="54" rx="6" fill="#5fb39b" ${S}/><path d="M6 34 H50 M6 52 H50" stroke="${INK}" stroke-width="1.6" opacity=".6"/>

@@ -118,8 +118,9 @@
   /* ---------------- ACT 'lunch' ---------------- */
   Movie.act('lunch', {
     cast: {
-      brian: { who: 'brian', outfit: 'vest', x: 250, y: 322 },
-      marlin: { who: 'marlin', outfit: 'vest', x: 402, y: 322 }
+      bench: { who: 'bench', x: 326, y: 322, d: 0.4 },             // they sit on a bench behind the table
+      brian: { who: 'brian', outfit: 'vest', x: 250, y: 326 },
+      marlin: { who: 'marlin', outfit: 'vest', x: 402, y: 326 }
     },
     frame(lt, C, cue, K) {
       const c = cue.caps;
