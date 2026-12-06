@@ -14,7 +14,7 @@
   const WIDE = new URLSearchParams(location.search).get('fmt') === 'wide';     // ?fmt=wide -> 1920x1080 landscape cut
   const FW = WIDE ? 1920 : 1080, FH = WIDE ? 1080 : 1920, FPS = 30;
   const TURN = 2.3, OPEN_DUR = 2.8, CLOSE_DUR = 2.8, FOLD = 0.75, RISE = 1.0;
-  const CAP_LEAD = 1.9, END_HOLD = 1.0, GAP = 0.14, COVER_HOLD = 3.0, BACK_HOLD = 4.5, END_CARD = 3.6;
+  const CAP_LEAD = 1.9, END_HOLD = 1.0, GAP = 0.14, COVER_HOLD = 3.0, BACK_HOLD = 7.0, END_CARD = 3.6;
   const CLOSED = { tilt: 12, ty: -10, zoom: 1.2 };
   const OPEN = { tilt: 36, ty: 70, zoom: 1 };
   const CAM = WIDE ? { full: 1.34, cover: 1.08, cx: 630, cy: 330, coverCy: 332, ax: 960, ay: 575 }
@@ -78,7 +78,7 @@
   };
 
   const acts = {};
-  let spreads, N, book, stage, leaves, sets, popRecs, castBySpread, T, titleEl, capEl, capFill, creditEl, lastCapKey = '', lastTitleKey = '';
+  let spreads, N, book, stage, leaves, sets, popRecs, castBySpread, T, titleEl, capEl, capFill, creditEl, heartsEl, lastCapKey = '', lastTitleKey = '';
   let cues = [];
 
   function act(id, def) { acts[id] = def; }
@@ -196,6 +196,7 @@
     last.end = last.fold = t.endCard.start + END_CARD;
     last.turn = last.fold + FOLD * 0.8;
     t.close = last.turn;
+    t.finale = t.close + CLOSE_DUR * 0.72;                       // the save-the-date card appears as the book shuts
     t.duration = Math.ceil((t.close + CLOSE_DUR + BACK_HOLD) * FPS) / FPS;
     t.leafTurn = [t.open];
     for (let j = 1; j < N; j++) t.leafTurn[j] = t.spreads[j - 1].turn;
@@ -213,6 +214,7 @@
       S.caps.forEach(c => { if (c.sfx) cues.push({ t: c.start, s: c.sfx, v: 0.55 }); });
     });
     cues.push({ t: t.endCard.start + 0.2, s: 'sparkle', v: 0.55 });
+    cues.push({ t: t.finale + 0.35, s: 'sparkle', v: 0.7, r: 0.9 });
     cues.sort((a, b) => a.t - b.t);
     return t;
   }
@@ -222,7 +224,15 @@
     capEl = document.createElement('div'); capEl.id = 'mv-cap';
     capEl.innerHTML = '<div class="mv-cap-in"><span class="mv-stroke"></span><span class="mv-fill"></span></div>';
     creditEl = document.createElement('div'); creditEl.id = 'mv-credit'; creditEl.innerHTML = window.FILM.credit || '';
-    document.getElementById('app').append(titleEl, capEl, creditEl);
+    // little paper hearts that drift up beside the closed book on the last frame
+    heartsEl = document.createElement('div'); heartsEl.id = 'mv-hearts';
+    const cols = ['#d9534a', '#f2a7b8', '#e9b44c', '#d9534a', '#9a8fc0', '#f2a7b8'];
+    heartsEl.innerHTML = [...Array(14)].map((_, i) => `<svg viewBox="-4 -4 58 54" style="width:${34 + (i * 37) % 30}px"><path d="M25 42 C-6 20 6 -4 25 12 C44 -4 56 20 25 42 Z" fill="${cols[i % cols.length]}" stroke="#fffdf6" stroke-width="4" stroke-linejoin="round"/></svg>`).join('');
+    document.getElementById('app').append(heartsEl, titleEl, capEl, creditEl);
+    const fin = window.FILM.finale;
+    const bd = document.querySelector('.back-date'), bm = document.querySelector('.back-mono');
+    if (fin && bd) bd.innerHTML = fin.cover;
+    if (fin && bm) bm.insertAdjacentHTML('beforebegin', '<svg class="back-heart" viewBox="0 0 50 46"><path d="M25 42 C-6 20 6 -4 25 12 C44 -4 56 20 25 42 Z" fill="none" stroke="#e9b44c" stroke-width="3" stroke-linejoin="round"/></svg>');
     capFill = capEl.querySelector('.mv-fill');
   }
 
@@ -312,6 +322,8 @@
         if (a > 0) { title = { chapter: S.s.chapter || '', title: S.s.title || '' }; top = a; }
       }
     });
+    const fin = window.FILM.finale, fk = fin ? clamp((t - T.finale) / 0.7) : 0;
+    if (fk > 0) { title = { chapter: fin.chapter, title: fin.title }; top = E.out(fk); }
     const tk = title ? title.chapter + '|' + title.title : '';
     if (tk !== lastTitleKey) { titleEl.innerHTML = title ? `<div class="mv-chap">${title.chapter}</div><div class="mv-ttl">${title.title}</div>` : ''; lastTitleKey = tk; }
     titleEl.style.opacity = title ? top.toFixed(3) : 0;
@@ -319,13 +331,34 @@
     // caption band
     let cap = null, ca = 0, end = false;
     for (const S of T.spreads) for (const c of S.caps) if (t >= c.start - 0.001 && t < c.end + 0.12) { cap = c; ca = Math.min(clamp((t - c.start) / 0.22), 1 - clamp((t - c.end) / 0.12)); }
-    if (!cap && t >= T.endCard.start) { cap = { t: window.FILM.endCard.t }; ca = clamp((t - T.endCard.start) / 0.4); end = true; }
+    let finale = false, pop = 1;
+    if (!cap && t >= T.endCard.start) {
+      const sw = T.finale + 0.25;                                  // "See you..." hands over to the big date
+      if (fin && t >= sw) { cap = { t: fin.date }; ca = clamp((t - sw) / 0.3); pop = 0.6 + 0.4 * E.back(clamp((t - sw) / 0.55)); finale = true; }
+      else { cap = { t: window.FILM.endCard.t }; ca = Math.min(clamp((t - T.endCard.start) / 0.4), fin ? 1 - clamp((t - (sw - 0.3)) / 0.3) : 1); }
+      end = true;
+    }
     const ck = cap ? cap.t : '';
     if (ck !== lastCapKey) { capEl.querySelector('.mv-stroke').innerHTML = ck; capFill.innerHTML = ck; lastCapKey = ck; }
     capEl.classList.toggle('end', end);
+    capEl.classList.toggle('finale', finale);
+    titleEl.classList.toggle('finale', fk > 0);
     capEl.style.opacity = cap ? ca.toFixed(3) : 0;
-    capEl.style.transform = `translateY(${((1 - ca) * 8).toFixed(1)}px)`;
-    creditEl.style.opacity = clamp((t - T.close - CLOSE_DUR * 0.7) / 0.8).toFixed(3);
+    capEl.style.transform = `translateY(${((1 - ca) * 8).toFixed(1)}px) scale(${pop.toFixed(3)})`;
+    // drifting hearts on the last frame (positions are a pure function of t)
+    const ht = t - T.finale;
+    heartsEl.style.opacity = clamp(ht / 0.8).toFixed(3);
+    if (ht > -0.1) [...heartsEl.children].forEach((h, i) => {
+      const side = i % 2, lane = (i * 53) % 100 / 100;
+      const x = side ? FW * (0.80 + 0.16 * lane) : FW * (0.04 + 0.16 * lane);
+      const span = FH * 0.62, y0 = FH * 0.86;
+      const ph = ((ht * (0.045 + 0.02 * ((i * 29) % 10) / 10)) + (i * 0.173) % 1) % 1;
+      const y = y0 - span * ph, sway = 16 * Math.sin(ht * 1.1 + i * 1.7);
+      const a = Math.min(1, ph * 6) * Math.min(1, (1 - ph) * 5);
+      h.style.transform = `translate(${(x + sway).toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(10 * Math.sin(ht * 0.9 + i)).toFixed(1)}deg)`;
+      h.style.opacity = a.toFixed(3);
+    });
+    creditEl.style.opacity = clamp((t - T.finale - 0.6) / 0.8).toFixed(3);
   }
 
   function render(t) {
@@ -393,6 +426,7 @@
     get cues() { return cues; },
     get timeline() { return T.spreads.map(S => ({ id: S.id, land: +S.land.toFixed(3), end: +S.end.toFixed(3), turn: +S.turn.toFixed(3), caps: S.caps.map(c => ({ t: strip(c.t), start: +(c.start - S.land).toFixed(2), end: +(c.end - S.land).toFixed(2) })) })); },
     get endCard() { return T.endCard; },
-    get close() { return T.close; }
+    get close() { return T.close; },
+    get finale() { return T.finale; }
   };
 })();

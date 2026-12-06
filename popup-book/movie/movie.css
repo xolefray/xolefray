@@ -46,3 +46,20 @@
 .wide #mv-cap.end .mv-cap-in{font-size:92px}
 .wide #mv-credit{top:1040px;font-size:23px;left:120px;right:120px}
 .movie .back-credits{display:none}
+
+/* the last frame: save-the-date card */
+#mv-hearts{position:absolute;inset:0;pointer-events:none;opacity:0}
+#mv-hearts svg{position:absolute;left:0;top:0;height:auto;filter:drop-shadow(0 2px 2px rgba(60,40,30,.25))}
+#mv-title.finale .mv-chap{font-size:58px}
+#mv-title.finale .mv-ttl{font-size:150px;color:#b23a32;text-shadow:0 4px 0 rgba(255,255,255,.85),0 0 28px rgba(255,255,255,.7)}
+#mv-cap.finale{top:1232px}
+#mv-cap.finale .mv-cap-in{font:700 158px/1 var(--title);letter-spacing:.02em}
+#mv-cap.finale .mv-stroke{-webkit-text-stroke:20px #2a1c14}
+.movie .back-heart{width:54px;height:50px;margin-bottom:2px}
+.movie .back-date{font:700 40px/1.1 var(--title);letter-spacing:.14em;color:#e9d3b3;margin-top:4px}
+.wide #mv-title.finale .mv-chap{font-size:40px}
+.wide #mv-title.finale .mv-ttl{font-size:104px}
+.wide #mv-cap.finale{top:884px}
+.wide #mv-cap.finale .mv-cap-in{font-size:114px}
+.wide #mv-cap.finale ~ #mv-credit{top:1048px;font-size:20px}
+.wide #mv-cap.finale .mv-stroke{-webkit-text-stroke:17px #2a1c14}

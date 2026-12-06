@@ -70,5 +70,7 @@ window.FILM = {
     ]
   },
   endCard: { t: 'See you February 6, 2027!' },
+  // the last frame, once the book has closed: a save-the-date card
+  finale: { chapter: 'Brian &amp; Marlin', title: 'Save the Date', date: 'February 6, 2027', cover: '02 &middot; 06 &middot; 2027' },
   credit: 'Music: &ldquo;Salut d&rsquo;Amour&rdquo; by Edward Elgar, performed by Emanuel Salvador &amp; Pau Casan (Wikimedia Commons, CC BY 3.0)'
 };
