@@ -153,7 +153,8 @@
       mV:    { who: 'marlin', outfit: 'vest',   x: 1070, y: 396 },
       bC:    { who: 'brian',  outfit: 'casual', x: 940,  y: 396 },
       bV:    { who: 'brian',  outfit: 'vest',   x: 940,  y: 396 },
-      heart: { who: 'heart',  x: 1005, y: 392 }
+      heart: { who: 'heart',  x: 1005, y: 392 },
+      kiss:  { who: 'bigheart',  x: 1010, y: 400 }               // covers the kiss
     },
     frame(lt, C, cue, K) {
       const c = cue.caps, seg = K.seg, back = K.ease.back;
@@ -212,7 +213,9 @@
       C.mV.at(mxW, 396).rise(vestR).pose(mp);
 
       /* the heart floats up above them at the kiss */
-      C.heart.at(1005, 392).rise(seg(lt, c[6] + 1.0, c[6] + 1.6, back)).lift(K.lerp(210, 310, seg(lt, c[6] + 1.0, c[6] + 4.0)));
+      /* a big heart pops up in front of their faces for the kiss; afterwards a little heart floats up above them */
+      K.kissHeart(C.kiss, lt, c[6] + 0.9, c[6] + 2.6, 1010, 3.4);
+      C.heart.at(1005, 392).rise(seg(lt, c[6] + 2.7, c[6] + 3.2, back)).lift(K.lerp(300, 330, seg(lt, c[6] + 2.7, c[6] + 4.4)));
     }
   });
 

@@ -465,6 +465,10 @@
       <rect x="3" y="6" width="54" height="40" rx="3" fill="#c9965c" ${S}/><path d="M3 18 H57 M30 6 V18" stroke="${INK}" stroke-width="2"/>
       <rect x="18" y="25" width="24" height="11" fill="#f7efdf" opacity=".9"/>`);
   defs.heart = propDef(50, 46, `<path d="M25 42 C-6 20 6 -4 25 12 C44 -4 56 20 25 42 Z" fill="#d9534a" ${S}/><path d="M13 14 Q17 9 22 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`);
+  // drawn at full size (not a scaled-up small heart) so its die-cut edge stays crisp: used to cover the kisses
+  defs.bigheart = propDef(200, 184, `<path d="M100 170 C-26 82 22 -18 100 46 C178 -18 226 82 100 170 Z" fill="#d9534a" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M100 158 C58 126 36 98 34 70" fill="none" stroke="#b83f37" stroke-width="8" stroke-linecap="round" opacity=".4"/>
+      <path d="M46 58 Q60 34 84 44" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/>`);
   defs.bench = propDef(250, 62, `
       <path d="M22 16 L16 60 M228 16 L234 60" stroke="${INK}" stroke-width="9.4" stroke-linecap="round"/>
       <path d="M22 16 L16 60 M228 16 L234 60" stroke="#8f5f36" stroke-width="6" stroke-linecap="round"/>

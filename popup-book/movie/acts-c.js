@@ -125,7 +125,8 @@
       bC: { who: 'brian', outfit: 'casual', x: 400, y: 396 },
       mC: { who: 'marlin', outfit: 'casual', x: 510, y: 396 },
       bW: { who: 'brian', outfit: 'wedding', x: 400, y: 396 },
-      mW: { who: 'marlin', outfit: 'wedding', x: 510, y: 396 }
+      mW: { who: 'marlin', outfit: 'wedding', x: 510, y: 396 },
+      kiss: { who: 'bigheart', x: 895, y: 400 }                      // covers the kiss
     },
     frame(lt, C, cue, K) {
       const c = cue.caps;
@@ -188,6 +189,7 @@
       C.bW.rise(fl).at(bx, 396).pose(bP);
       C.mC.rise(1 - fl).at(mx, 396).pose(mP);
       C.mW.rise(fl).at(mx, 396).pose(mP);
+      K.kissHeart(C.kiss, lt, c[4] + 1.2, c[4] + 2.5, (bx + mx) / 2, 3.8);
     }
   });
 
@@ -202,7 +204,8 @@
       mW: { who: 'marlin', outfit: 'wedding', x: 225, y: 396 },
       oliver: { who: 'oliver', x: 0, y: 400 },
       cherry: { who: 'cherry', scale: 1.15, x: 0, y: 400 },
-      heart:  { who: 'heart', x: 0, y: 392 }
+      heart:  { who: 'heart', x: 0, y: 392 },
+      kiss:   { who: 'bigheart', x: 0, y: 400 }                    // covers the kiss
     },
     frame(lt, C, cue, K) {
       const c = cue.caps, end = cue.endCard;
@@ -275,7 +278,8 @@
         bob: still && lt >= c[6] ? K.hop(lt, c[6] + 0.1, c[6] + 0.7, 10) : 0 });
 
       // a heart rises above the couple at c[4]
-      C.heart.rise(K.seg(lt, c[4], c[4] + 0.6)).at((bx + mx) / 2, 392).lift(K.lerp(210, 310, K.lin(lt, c[4], c[4] + 2.0)));
+      C.heart.rise(K.seg(lt, c[4], c[4] + 0.6)).at((bx + mx) / 2, 392).lift(K.lerp(210, 345, K.lin(lt, c[4], c[4] + 2.0)));
+      K.kissHeart(C.kiss, lt, c[7] + 0.2, c[7] + 1.6, (bx + mx) / 2, 3.8);
     }
   });
 })();

@@ -65,7 +65,16 @@
     trot: (t, speed) => window.Cast.trot(t, speed),
     wave: (lt, base = 140, amp = 18, speed = 1) => base + amp * Math.sin(lt * Math.PI * 2 * 1.1 * speed),
     hop: (lt, a, b, height = 14) => { const k = clamp((lt - a) / (b - a)); return -Math.sin(Math.PI * k) * height; },
-    osc: (lt, period = 2, amp = 1, phase = 0) => amp * Math.sin((lt / period + phase) * Math.PI * 2)
+    osc: (lt, period = 2, amp = 1, phase = 0) => amp * Math.sin((lt / period + phase) * Math.PI * 2),
+    // a big paper heart that pops up in FRONT of the couple's faces while they kiss (t0..t1) and pops away after.
+    // h = a cast entry { who: 'bigheart' }; cx = the point between them; size 3.4 covers two faces 70 px apart, 3.8 = 110 px
+    kissHeart: (h, lt, t0, t1, cx, size = 3.4, y = 400) => {
+      const on = lt > t0 - 0.35 && lt < t1 + 0.35;
+      const k = E.back(clamp((lt - (t0 - 0.35)) / 0.4)) * (1 - E.in(clamp((lt - t1) / 0.35)));
+      const sc = size / 4 * Math.max(0.04, k);                    // bigheart is drawn 4x the size of the small heart
+      h.at(cx, y).scale(sc).rise(on ? 1 : 0).lift(252 - 132 * sc).pose({ rot: 4 * Math.sin(lt * 2.6) });
+      return on;
+    }
   };
 
   const acts = {};
