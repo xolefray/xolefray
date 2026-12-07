@@ -46,7 +46,7 @@ window.FILM_LANG.es = {
       home: [
         'Con el paso del tiempo, seguimos', 'construyendo nuestra vida juntos.',
         'Con el tiempo nos fuimos a vivir juntos…', 'y cuando Marlin se mudó de su casa,', '¡sacó sus cosas a escondidas por la ventana!',
-        'Recibimos a Cherry, nuestro primer perro juntos,', 'y más adelante compramos nuestra propia casa.'
+        'Recibimos a Cherry, nuestra primera perrita juntos,', 'y más adelante compramos nuestra propia casa.'
       ],
       japan: [
         'Para nuestro segundo aniversario,', 'viajamos a Japón,', 'donde empezó otro capítulo inolvidable.',
@@ -70,7 +70,7 @@ window.FILM_LANG.es = {
       ]
     },
     endCard: { t: '¡Nos vemos el 6 de febrero de 2027!' },
-    finale: { chapter: 'Brian &amp; Marlin', title: 'Reserva la fecha', date: '6 de febrero de 2027', cover: '6 &middot; FEBRERO &middot; 2027' },
+    finale: { chapter: 'Brian &amp; Marlin', title: 'Aparta la fecha', date: '6 de febrero de 2027', cover: '6 &middot; FEBRERO &middot; 2027' },
     credit: 'Música: «Salut d’Amour» de Edward Elgar, interpretada por Emanuel Salvador y Pau Casan (Wikimedia Commons, CC BY 3.0)'
   },
   // chapter label + title shown above the book for each spread
@@ -85,7 +85,7 @@ window.FILM_LANG.es = {
     home: { chapter: 'Capítulo 7', title: 'Construyendo una vida' },
     japan: { chapter: 'Capítulo 8', title: '¡Japón!' },
     proposal: { chapter: 'Capítulo 9', title: 'La pregunta' },
-    date: { chapter: 'Capítulo 10', title: 'Reserva la fecha' },
+    date: { chapter: 'Capítulo 10', title: 'Aparta la fecha' },
     next: { chapter: 'Nuestra historia hasta ahora', title: 'Continuará…' }
   }
 };
