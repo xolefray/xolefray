@@ -9,12 +9,14 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
   const opt = (k, d) => { const i = args.indexOf(k); return i > 0 ? args[i + 1] : d; };
   const sheet = opt('--sheet', null), scale = parseFloat(opt('--scale', '0.5'));
   const book = args.includes('--book');     // crop each still to the book band (title + book + caption)
-  const specs = args.slice(1).filter((a, i, arr) => !a.startsWith('--') && !['--sheet', '--scale'].includes(arr[i - 1] || ''));
+  const specs = args.slice(1).filter((a, i, arr) => !a.startsWith('--') && !['--sheet', '--scale', '--lang'].includes(arr[i - 1] || ''));
   const b = await chromium.launch();
   const wide = args.includes('--wide');
   const p = await (await b.newContext({ viewport: wide ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 }, deviceScaleFactor: scale })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto('file://' + path.resolve(__dirname, '..', 'movie.html') + (wide ? '?fmt=wide' : ''));
+  const lang = opt('--lang', '');
+  const qs = [wide ? 'fmt=wide' : '', lang ? 'lang=' + lang : ''].filter(Boolean).join('&');
+  await p.goto('file://' + path.resolve(__dirname, '..', 'movie.html') + (qs ? '?' + qs : ''));
   await p.evaluate(() => document.fonts.ready);
   await p.evaluate(() => Promise.all([...document.images].map(i => i.decode().catch(() => {}))));
   const list = [];

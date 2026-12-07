@@ -63,3 +63,10 @@
 .wide #mv-cap.finale .mv-cap-in{font-size:114px}
 .wide #mv-cap.finale ~ #mv-credit{top:1048px;font-size:20px}
 .wide #mv-cap.finale .mv-stroke{-webkit-text-stroke:17px #2a1c14}
+
+/* Spanish cut: longer words */
+.lang-es #mv-cap.end .mv-cap-in{font-size:88px}
+.lang-es #mv-cap.finale .mv-cap-in{font-size:128px}
+.lang-es.wide #mv-cap.end .mv-cap-in{font-size:88px}
+.lang-es.wide #mv-cap.finale .mv-cap-in{font-size:108px}
+.lang-es .back-date{font-size:34px;letter-spacing:.1em}

@@ -35,6 +35,7 @@ node movie/tools/still.js /tmp/stills walmart@caps --book --sheet check   # prev
 node movie/tools/render.js /tmp/film --workers 4                           # vertical 1080x1920 -> video.mp4 (~25 min)
 node movie/tools/render.js /tmp/film-wide --workers 4 --wide               # landscape 1920x1080
 python3 movie/tools/mix.py /tmp/film                                       # music + sound effects -> movie.mp4
+node movie/tools/render.js /tmp/film-es --workers 4 --wide --lang es       # Spanish cut (movie/lang-es.js, signs-es.js)
 ```
 
 ## Edit it

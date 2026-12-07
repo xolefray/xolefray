@@ -9,7 +9,9 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const out = args[0]; fs.mkdirSync(out, { recursive: true });
 const WIDE = args.includes('--wide');
 const VP = WIDE ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 };
-const PAGE = 'file://' + path.resolve(__dirname, '..', 'movie.html') + (WIDE ? '?fmt=wide' : '');
+const LANG = opt('--lang', '');
+const QS = [WIDE ? 'fmt=wide' : '', LANG ? 'lang=' + LANG : ''].filter(Boolean).join('&');
+const PAGE = 'file://' + path.resolve(__dirname, '..', 'movie.html') + (QS ? '?' + QS : '');
 
 async function openPage() {
   const b = await chromium.launch();

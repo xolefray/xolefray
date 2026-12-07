@@ -11,7 +11,9 @@
 */
 (() => {
   'use strict';
-  const WIDE = new URLSearchParams(location.search).get('fmt') === 'wide';     // ?fmt=wide -> 1920x1080 landscape cut
+  const QS = new URLSearchParams(location.search);
+  const WIDE = QS.get('fmt') === 'wide';                           // ?fmt=wide -> 1920x1080 landscape cut
+  const LANG = QS.get('lang') || '';                               // ?lang=es -> Spanish cut (movie/lang-es.js + signs-es.js)
   const FW = WIDE ? 1920 : 1080, FH = WIDE ? 1080 : 1920, FPS = 30;
   const TURN = 2.3, OPEN_DUR = 2.8, CLOSE_DUR = 2.8, FOLD = 0.75, RISE = 1.0;
   const CAP_LEAD = 1.9, END_HOLD = 1.0, GAP = 0.14, COVER_HOLD = 3.0, BACK_HOLD = 7.0, END_CARD = 3.6;
@@ -82,6 +84,31 @@
   let cues = [];
 
   function act(id, def) { acts[id] = def; }
+
+  /* ---------------- language: captions, titles and the signs painted in the scenery ---------------- */
+  function applyLang() {
+    const L = LANG && window.FILM_LANG && window.FILM_LANG[LANG];
+    if (!L) return;
+    document.documentElement.lang = LANG; document.body.classList.add('lang-' + LANG);
+    window.FILM = Object.assign({}, window.FILM, L.film);
+    spreads.forEach(s => { const o = (L.spreads || {})[s.id]; if (o) Object.assign(s, o); });
+    // signs: { all: { 'English text': 'texto' | { t, s } | [first, second, ...] }, bySpread: { id: {...} } }; s = font scale
+    const SG = (window.FILM_SIGNS || {})[LANG] || {}, used = {};
+    const w = document.createTreeWalker(book, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      const key = n.nodeValue.replace(/\s+/g, ' ').trim(); if (!key) return;
+      const host = n.parentElement.closest('.popset, .face');
+      const id = host ? ([...host.classList].find(c => c.startsWith('sp-')) || '').slice(3) : '';
+      const local = (SG.bySpread || {})[id] || {};
+      let e = key in local ? local[key] : (SG.all || {})[key];
+      if (e == null) return;
+      if (Array.isArray(e)) { const uk = id + '|' + key; used[uk] = (used[uk] || 0) + 1; e = e[Math.min(used[uk], e.length) - 1]; }
+      if (typeof e === 'string') e = { t: e };
+      n.nodeValue = e.t;
+      if (e.s && e.s !== 1) { const el = n.parentElement, fs = parseFloat(getComputedStyle(el).fontSize); if (fs) el.style.fontSize = (fs * e.s).toFixed(2) + 'px'; }
+    });
+  }
 
   /* ---------------- film clean-up of the book's pieces ---------------- */
   function applyTweaks() {
@@ -412,7 +439,7 @@
     document.getElementById('area').style.cssText = `width:${FW}px;height:${FH}px`;
     leaves = [...book.querySelectorAll('.leaf')]; N = leaves.length;
     sets = [...book.querySelectorAll('.popset')];
-    applyTweaks(); collectPops(); buildCast(); buildOverlays();
+    applyTweaks(); applyLang(); collectPops(); buildCast(); buildOverlays();
     T = buildTimeline();
     render(0);
   }
