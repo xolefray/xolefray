@@ -4,11 +4,11 @@ like set_ss / set_city / toon.  Every faceted piece is an engine 'mesh' (cached 
 
 CONTRACT
     launchpad_items(t=0.0, lights=0.0) -> [items]   fresh list: cached pad + cradle bed + gantry tower + cables +
-                                    flood lights + hills + ground, and the animated bits (beacons).  ~520 items.
+                                    flood lights + hills + ground, and the animated bits (beacons).  ~290 items.
                                     lights 0..1 turns the flood-light banks on (glow).  Milo / satellite / tech /
                                     feather are NOT included (add them, see recipes).
     stadium_items(t=0.0, lights=1.0) -> [items]     the stadium bowl, crowd, giant floodlight masts, launch platform,
-                                    big bed, probe tripod.  ~600 items.  Milo / clamp / probe / workers NOT included.
+                                    big bed, probe launch arm.  ~490 items.  Milo / clamp / probe / workers NOT included.
     satellite_items(pos=(0,0,0), rot=(0,0,0), t=0.0, scale=1.0, m=None) -> items
                                     boxy gold-foil satellite, solar wings (span 4.6), dish + antenna.  Local frame:
                                     origin = centre of the bottom mount plate, +Y = dish / flight direction, wings
@@ -39,17 +39,21 @@ CONTRACT
     head_point(style, pose, x, y, dz=0.0) -> (x,y,z)  world point on the face surface (head-local x/y, toon units).
     LAUNCH, STADIUM   landmarks (see below);  MILO_BED_POSE, TECH_POSE, BLUEPRINT_POSE, MILO_STADIUM_POSE,
                       WORKER_POSE, MILO_BIG (style dict: milo with the big head), WORKER_STYLES, TECH_STYLE
-    CAMS   'pad_wide', 'pad_face', 'pad_launch', 'stadium_wide', 'stadium_valve', 'stadium_low'
+    CAMS   'pad_wide', 'pad_face', 'pad_launch' (top-down: the satellite blasts off toward the lens),
+           'pad_sky' (low, looking up: satellite shrinking into the sky by the tower), 'stadium_wide',
+           'stadium_valve' (top-down, rolled so his face is upright: wheel + workers + face), 'stadium_low'
     launch_look(center=None, radius=24)   bright day;  stadium_look(center=None, radius=40)  floodlit dusk.
 
 LAUNCHPAD  (around the origin; grass y 0, concrete pad top y 0.6, radius 18)
     Cradle bed along X (x -3.6..3.6), mattress top y 2.5.  Milo lies face-up, head toward -X:
         toon.avatar_items('milo', MILO_BED_POSE)          (= lie_back at LAUNCH['milo_bed'], yaw 90)
         satellite_items(m=LAUNCH['sat_m'], t=t) + head_strap('milo', MILO_BED_POSE)
-    Technician behind the bed (far side, faces the camera), right hand over the face:
-        toon.avatar_items(TECH_STYLE, TECH_POSE) + feather_to(LAUNCH['feather_grip'], LAUNCH['nose'], wiggle_t=t)
-    The gantry tower is behind-left (x -10, z -11), its swing arm and 3 umbilical cables reach the bed.
-    Launch: replace the satellite matrix with sat_launch(tt) (tt = s since ACHOO); cam 'pad_launch'.
+    Technician on the far side of the bed (-Z) beside Milo's chest, right hand over his chest:
+        toon.avatar_items(TECH_STYLE, TECH_POSE) + feather_to(LAUNCH['feather_grip'], LAUNCH['tickle'], wiggle_t=t,
+                                                              roll=-50)   (roll -50 = vane faces the pad_face cam)
+    The gantry tower is behind-left (x -10, z -11), its swing arm + umbilicals drop to a junction box.
+    Launch: replace the satellite matrix with sat_launch(tt) (tt = s since ACHOO); cams 'pad_launch' (tt 0..0.5)
+        and 'pad_sky' (tt 0.6..1.1).  fx_ss.puff(LAUNCH['nose'], tt, size=1.6) for the sneeze smoke.
     S06 blueprint: technician at LAUNCH['tech_bp'] (yaw LAUNCH['yaw']['tech_bp']) with BLUEPRINT_POSE;
         pos, rot = blueprint_hold(TECH_STYLE, pose); blueprint_items(pos, rot)  (cam: your own close-up).
 STADIUM  (around STADIUM['center'] = (1000, 0, 0))
@@ -57,9 +61,10 @@ STADIUM  (around STADIUM['center'] = (1000, 0, 0))
     (y 64).  Milo lies on the big bed, head toward -X, HEAD SCALE 2.6 (MILO_BIG):
         toon.avatar_items(MILO_BIG, MILO_STADIUM_POSE)
         clamp_items(m=STADIUM['clamp_m'], open=k, valve_angle=a)     (wheel toward +Z = the camera side)
-        probe_items(m=STADIUM['probe_m'], t=t)                         (sits in the tripod over his face)
+        probe_items(m=STADIUM['probe_m'], t=t)                         (in the cradle ring of the launch arm)
         for (p, yaw), st in zip(STADIUM['workers'], WORKER_STYLES):
-            toon.avatar_items(st, dict(WORKER_POSE, pos=p, yaw=yaw))   (hands on the wheel rim)
+            toon.avatar_items(st, dict(WORKER_POSE, pos=p, yaw=yaw))   (two at the wheel, one waiting behind)
+    Sprint away: run them toward STADIUM['run_to'][i] with toon.run / toon.flail.
     STADIUM['nose'] = blast origin; STADIUM['blast_dir'] = (0,1,0).
 CAVEATS
     The toon head has no nose: clamp_items(nose=True) adds one; the pad feather tip targets LAUNCH['nose'].
@@ -1261,7 +1266,7 @@ CAMS = {
                    'fov': 46},
     'pad_sky': {'pos': tuple(_H + np.array([4.4, 1.5, 1.3])), 'target': tuple(_H + np.array([-1.2, 12.0, -0.4])),
                 'fov': 62},
-    'stadium_wide': {'pos': tuple(SC + np.array([9.0, 15.0, 40.0])), 'target': tuple(SC + np.array([-1.0, 12.0, 0.0])),
+    'stadium_wide': {'pos': tuple(SC + np.array([14.0, 14.0, -42.0])), 'target': tuple(SC + np.array([-1.0, 5.0, 2.0])),
                      'fov': 58},
     'stadium_valve': {'pos': tuple(_SH + np.array([1.9, 12.0, 8.4])), 'target': tuple(_SH + np.array([1.1, 0.8, 1.9])),
                       'fov': 48, 'roll': -90},
