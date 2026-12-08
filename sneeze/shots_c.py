@@ -466,9 +466,11 @@ S08B_POS = (1005.0, 18.5, 1.5)        # the SKY's point of view: straight down o
 S08B_FOV = 52.0
 S08B_HXY = (540, 860)
 CAM_S08_VALVE = cam((1001.0, 18.0, 9.5), (999.5, 3.0, 2.7), 58, roll=-90)   # top-down, screen-up = his head
-S08D_POS = (1006.0, 7.0, -5.0)        # BOOM: from the feet side, his (normal) head low, the pillar going up
-S08D_HXY = (500, 880)
-S08D_FOV = 68.0
+S08D_POS = (999.5, 7.5, -12.5)        # BOOM: low 3/4, floor ring reads as a ring, stands behind
+S08D_HXY = (470, 940)
+S08D_FOV = 66.0
+BOOM_BIG_S = 0.3                      # giant head held this long into the blast, then snaps back
+BOOM_RING_R = 34.0
 BOOM_SHAKE_PX = 34
 BOOM_SHAKE_DUR = 8 * F
 PROBE_FRAC0, PROBE_FRAC1 = 0.08, 0.96
@@ -571,30 +573,55 @@ def _s08_c(g):
 
 
 def _s08_d(g):
-    """b4: BOOM."""
+    """b4: BOOM. Giant red head for BOOM_BIG_S, then it snaps back to normal mid-blast; white cone + puffs erupt
+    straight up from the nose carrying the probe; a floor-level white ring races across the stadium; workers tumble."""
     tb = g - CUE['fx_s08_boom']
-    st, p = _milo08(g, big=False, face='shocked', tilt=0.0)
+    ks = smooth((tb - BOOM_BIG_S) / (3 * F))
+    hs = lerp(L.STADIUM['head_scale'] * 1.06, 1.0, ks) if tb < BOOM_BIG_S + 3 * F else \
+        1.0 - 0.12 * math.exp(-(tb - BOOM_BIG_S - 3 * F) * 14) * math.cos((tb - BOOM_BIG_S) * 40)
+    st = dict(L.MILO_BIG, head_scale=hs)
+    _s, p = _milo08(g, face='eyes_squeeze' if ks < 0.5 else 'shocked', tilt=0.0,
+                    head_tint=0.9 * (1 - ks))
     p['blink'] = 0.0
+    nose = np.array(T.nose_point(st, p), float)
     items = L.stadium_items(g) + T.avatar_items(st, p)
-    # probe blasting up the pillar
-    yb = ST['probe_base'][1] + 6.0 * tb + 140.0 * tb * tb
-    if yb < 120:
-        Mp = trans(NOSE[0], yb, NOSE[2]) @ mat_trs((0, 0, 0), (40 * tb, 0, 0)) @ scale_m(1.5)
-        items += L.probe_items(m=Mp, t=g)
-    items += SN.jet(NOSE + np.array([0, 0.2, 0]), (0, 1, 0), tb, power=2.2, length=26.0 * ease_out(tb / 0.25),
-                    size=1.5, n=22, spread=0.07, rate=2.2, seed=5)
-    items += SN.shockwave_ring(NOSE + np.array([0, 0.8, 0]), (0, 1, 0), tb, radius_max=26.0, life=0.75)
-    items += SN.shockwave_ring(NOSE + np.array([0, 4.0, 0]), (0, 1, 0), tb - 0.06, radius_max=16.0, life=0.6, seed=2)
-    items.append(L.sprite(NOSE + np.array([0, 1.2, 0]), 9.0 * (1 - smooth(tb / 0.5)) + 2.0, (255, 255, 255),
-                          0.9 * (1 - smooth(tb / 0.6))))
-    c = aim(S08D_POS, T.head_center(st, p), S08D_FOV, S08D_HXY)
-    c = zoom(c, -0.12 * (1 - ease_out(tb / 0.3)))          # blown back a touch then settles
-    c = shake_px(c, tb, BOOM_SHAKE_PX, BOOM_SHAKE_DUR, freq=11.0, depth=12.0)
-    ov = [flash(tb, 'white', 1.0), fx('speed', tb, dir='up', strength=1.0 - smooth(tb / 0.7))]
-    fr = {'cam': c, 'items': items, **L.stadium_look(center=ST['milo'], radius=26), 'overlay': ov}
-    if tb < 0.12:
-        fr['post'] = dict(fr['post'], grade=(255, 255, 255))
-    fr['_dbg'] = {'milo': face_px(c, st, p), 'probe': pt_px(c, (NOSE[0], yb, NOSE[2]), 3.0)}
+    up = np.array([0.0, 1.0, 0.0])
+    yb = nose[1] + 3.0 + 12.0 * tb + 45.0 * tb * tb             # probe base, riding the top of the pillar
+    H = max(2.0, yb - nose[1] - 0.2)                          # pillar height
+    rad = 0.35 + 0.1 * H                                      # cone opens upward
+    items.append({'kind': 'cone', 'radius': rad, 'height': H, 'segments': 9, 'color': (255, 255, 255),
+                  'emit': 0.85, 'alpha': 0.92, 'cast': False, 'm': trans(*(nose + up * (H / 2))) @ rot_x(180)})
+    items.append({'kind': 'cone', 'radius': rad * 0.6, 'height': H * 0.9, 'segments': 9, 'color': (210, 236, 255),
+                  'emit': 1.0, 'alpha': 0.7, 'cast': False, 'm': trans(*(nose + up * (H * 0.45))) @ rot_x(180)})
+    items += SN.jet(nose + up * 0.3, (0, 1, 0), tb, power=2.4, length=H * 0.75, size=1.4, n=26, spread=0.08,
+                    rate=2.4, seed=5)
+    # probe riding the top of the pillar
+    Mp = trans(nose[0], yb, nose[2]) @ rot_y(200 * tb) @ scale_m(1.6)
+    items += L.probe_items(m=Mp, t=g)
+    # floor ring across the stadium + a second ring up the column
+    items += SN.shockwave_ring((nose[0], ST['plat_y'] + 0.3, nose[2]), (0, 1, 0), tb, radius_max=BOOM_RING_R,
+                               life=0.7)
+    items += SN.shockwave_ring(nose + up * 5.0, (0, 1, 0), tb - 0.05, radius_max=12.0, life=0.5, seed=2)
+    items.append(L.sprite(nose + up * 1.0, 5.0 * (1 - smooth(tb / 0.15)) + 2.5, (255, 255, 255),
+                          0.85 * (1 - smooth(tb / 0.25))))
+    # workers tumbling through the air, blown outward
+    for i, ((pos, yaw), wst) in enumerate(zip(ST['workers'], L.WORKER_STYLES)):
+        tr = g - CUE['w_clamp8'] + 0.12
+        d = np.array(ST['run_to'][i], float) - np.array(pos, float)
+        d /= np.linalg.norm(d)
+        q = np.array(pos, float) + d * (2.5 + 3.2 * tr + 16.0 * ease_out(tb / 0.5))
+        q[1] = ST['plat_y'] + 5.5 * math.sin(math.pi * clamp(tb / 0.75)) + 0.4
+        wp = T.flail({'pos': tuple(q), 'yaw': yaw + 140 * tb * (1 if i % 2 else -1), 'face': 'scream',
+                      'roll': (300 + 60 * i) * tb, 'pitch': -120 * tb, 'pivot': (0.0, 2.7, 0.0), 'ground': False},
+                     tb + i * 0.2, speed=3.0)
+        items += T.avatar_items(wst, wp)
+    c = aim(S08D_POS, T.head_center(L.MILO_BIG, p), S08D_FOV, S08D_HXY)
+    c = zoom(c, -0.1 * (1 - ease_out(tb / 0.3)))           # blown back a touch, then settles
+    c = shake_px(c, tb, BOOM_SHAKE_PX, BOOM_SHAKE_DUR, freq=11.0)
+    ov = [flash(tb, 'white', 0.95), fx('speed', tb, dir='up', strength=0.8 - 0.6 * smooth(tb / 0.7))]
+    fr = {'cam': c, 'items': items, **L.stadium_look(center=ST['milo'], radius=40), 'overlay': ov}
+    fr['_dbg'] = {'milo': face_px(c, st, p), 'probe': pt_px(c, (nose[0], yb, nose[2]), 3.0),
+                  'ring': pt_px(c, (nose[0] + BOOM_RING_R * 0.6, ST['plat_y'], nose[2]))}
     return fr
 
 
@@ -676,12 +703,12 @@ ICE_C = np.array([-3000.0, 0.0, 0.0])
 MILO09 = (float(ICE_C[0]), 0.0, float(ICE_C[2]))
 MILO09_YAW = 0.0
 BYST = 'mourner1'                      # old man with the fedora, from the funeral
-BYST_POS = (float(ICE_C[0]) + 3.5, 0.0, float(ICE_C[2]) - 5.5)
-BYST_YAW = -62.0                       # turned toward Milo
+BYST_POS = (float(ICE_C[0]) + 2.9, 0.0, float(ICE_C[2]) - 5.5)
+BYST_YAW = -48.0                       # turned toward Milo
 BYST_HAND = 'r'                        # the fist out front, toward the lens
 CUBE_PAD = 0.22
 CUBE_TOP_PAD = 0.16
-CUBE_W = 1.65                          # snug block so the bystander reads beside it in the close
+CUBE_W = 1.55                          # snug block so the bystander reads beside it in the close
 CAM_S09_EARTH = dict(S.CAMS['earth_ice'])
 S09B_POS = (ICE_C[0] + 2.0, 3.6, 17.0)     # ground wide
 S09B_FOV = 46.0
@@ -692,12 +719,14 @@ S09C_HXY = (340, 650)
 S09D_POS0 = (ICE_C[0] - 1.2, 4.9, 9.0)     # final push start ...
 S09D_POS1 = (ICE_C[0] - 1.0, 4.85, 6.2)   # ... and the freeze frame
 S09D_FOV = (40.0, 39.0)
-S09D_HXY0 = (370, 650)
-S09D_HXY1 = (290, 650)
-SKY09 = {'top': (6, 8, 30), 'horizon': (46, 66, 128), 'bottom': (40, 60, 120), 'stars': 1.0}
-LIGHT09 = {'dir': (0.45, -0.8, -0.55), 'ambient': 0.66, 'key': 0.5, 'color': (226, 238, 255),
-           'ambient_color': (190, 210, 255)}
-POST09 = {'bloom': 0.35, 'vignette': 0.22, 'grade': (236, 244, 255), 'saturation': 1.05}
+S09D_HXY0 = (400, 650)
+S09D_HXY1 = (380, 650)
+SKY09 = {'top': (3, 5, 22), 'horizon': (20, 32, 86), 'bottom': (18, 28, 78), 'stars': 1.0}
+LIGHT09 = {'dir': (0.45, -0.8, -0.55), 'ambient': 0.44, 'key': 0.78, 'color': (255, 252, 246),
+           'ambient_color': (140, 170, 255)}
+POST09 = {'bloom': 0.3, 'vignette': 0.26, 'grade': (255, 255, 255), 'saturation': 1.18}
+FROST09 = 0.6                          # cold tint, but tee / skin / hair still read
+CUBE_ALPHA = (0.08, 0.28, 0.24)        # front pane, back pane, side panes (kit: 0.26 / 0.5 / 0.42)
 
 _ICE_STATIC = None
 
@@ -781,8 +810,8 @@ def _faces(c, p, pb):
 
 
 def _milo09(g, face='deadpan', blink=0.0):
-    return {'pos': MILO09, 'yaw': MILO09_YAW, 'face': face, 'frost': 1.0, 'blink': blink,
-            'arm_l': (4, 8), 'arm_r': (4, 8), 'elbow_l': 6, 'elbow_r': 6}
+    return {'pos': MILO09, 'yaw': MILO09_YAW, 'face': face, 'frost': FROST09, 'blink': blink,
+            'arm_l': (0, 3), 'arm_r': (0, 3), 'elbow_l': 4, 'elbow_r': 4}
 
 
 def _cube09(p):
@@ -794,7 +823,7 @@ def _cube09(p):
 def _byst09(g):
     tb = g - CUE['fx_s09_blessyou']
     k = snap(tb, 4 * F, 0.15) if tb > 0 else 0.0
-    p = {'pos': BYST_POS, 'yaw': BYST_YAW, 'face': 'deadpan', 'frost': 1.0, 'arm_l': (2, 6), 'arm_r': (2, 6)}
+    p = {'pos': BYST_POS, 'yaw': BYST_YAW, 'face': 'deadpan', 'frost': FROST09, 'arm_l': (2, 6), 'arm_r': (2, 6)}
     if k > 0:
         p = T.thumbs_up(p, BYST_HAND, k=min(1.0, k))
         if k > 1.0:                                            # overshoot on the snap: arm a touch higher
@@ -809,13 +838,35 @@ def _byst09(g):
 
 def _ice_look(center=MILO09, radius=16):
     return {'sky': dict(SKY09), 'light': dict(LIGHT09), 'post': dict(POST09),
-            'shadows': {'strength': 0.32, 'radius': radius, 'soft': 1.3, 'center': tuple(center)}}
+            'shadows': {'strength': 0.5, 'radius': radius, 'soft': 1.3, 'center': tuple(center)}}
 
 
 def _ice_scene(g, p, pb, crack=0.0):
     pos, size = _cube09(p)
-    return list(_ice_static()) + T.avatar_items('milo', p) + T.avatar_items(BYST, pb) + \
-        SN.ice_cube(pos, size, crack=crack, seed=1)
+    cube = SN.ice_cube(pos, size, crack=crack, seed=1)
+    for i, a in enumerate((CUBE_ALPHA[0], CUBE_ALPHA[1], CUBE_ALPHA[2], CUBE_ALPHA[2])):
+        cube[i] = dict(cube[i], alpha=a)                         # less haze on the panes, edges stay bright
+    milo = T.avatar_items('milo', p)
+    if p.get('face') == 'smile':
+        milo = _smile(milo, p)
+    return list(_ice_static()) + milo + T.avatar_items(BYST, pb) + cube
+
+
+def _smile(items, p):
+    """Deadpan face with a small closed smile: the 'deadpan' line mouth swapped for a flat bar + two tiny
+    upturned corners (toon has no closed-smile mouth)."""
+    q = dict(p, face='deadpan')
+    out = [it for it in T.avatar_items('milo', q)
+           if not (it.get('kind') == 'box' and tuple(it.get('size', ())) == (0.09, 0.014, 0.012))]
+    hm = T.head_matrix('milo', q)
+    y = T.MOUTH_Y
+    ink = (52, 44, 50)
+
+    def bar(x, yy, w, roll):
+        z = T._front_z(yy) + 0.008
+        return T._flat(hm @ trans(x, yy, z) @ rot_z(roll), (w, 0.015, 0.012), ink, cast=False)
+    out += [bar(0, y, 0.066, 0), bar(-0.041, y + 0.007, 0.026, -32), bar(0.041, y + 0.007, 0.026, 32)]
+    return out
 
 
 def _hat_snow(pb):
@@ -873,7 +924,7 @@ def _s09_d(g):
     """push to the medium-close; deadpan smile; the frame at CUE['freeze'] is the final freeze."""
     tb = g - CUE['s09_b3']
     u = ease_out(tb / (CUE['freeze'] - CUE['s09_b3']))
-    p = _milo09(g, face='smug' if tb > 0.25 else 'deadpan')
+    p = _milo09(g, face='smile' if tb > 0.25 else 'deadpan')
     pb = _byst09(g)
     c = aim(lerp(S09D_POS0, S09D_POS1, u), T.head_center('milo', p), lerp(S09D_FOV[0], S09D_FOV[1], u),
             lerp(S09D_HXY0, S09D_HXY1, u))

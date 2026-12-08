@@ -62,13 +62,14 @@ S04C_OFF = (-3.5, 0.5, -1.9)
 S04C_FOV = 60.0
 S04C_HXY = (720, 600)
 # S04 D: exterior from the church steps toward the van and the treeline
-CAM_S04D_POS = (16.0, 3.4, 12.5)                # beside the church corner, looking out across the road
-CAM_S04D_AIM0 = (2.0, -0.5, 31.0)                # framing the van before it lifts
+CAM_S04D_POS = (30.0, 11.0, 30.0)                # side-on across the road: the van's lettered side faces us
+CAM_S04D_AIM0 = (1.5, 2.5, 27.6)                # van left of centre, church corner on the right                # framing the van before it lifts
 S04D_FOV = (54.0, 46.0)
+S04D_AIM_MIN_Y = 11.0
 S04D_LAG = 0.8                                 # camera follows the van with this much of its offset
 S04D_DELAY = 0.12                               # s after the cut the shockwave reaches the van
 VAN_K_MID = (19.6, 0.55)                        # (global s, k): the readable part of the arc ends here
-VAN_K_END = 0.95                                # k at s04_b4 (dropping behind the treeline)
+VAN_K_END = 0.80                                # k at s04_b4 (dropping behind the treeline)
 # S04 E: "Fuck." dead-still close-up
 S04E_OFF = (-0.35, 0.15, -4.3)
 S04E_FOV = 40.0
@@ -97,10 +98,10 @@ TECH_CROUCH = 0.8
 S05G_OFF = (6.5, 6.0, 1.6)
 S05G_FOV = 44.0
 S05G_HXY = (430, 950)
-CAM_S05E_POS = (-1.6, 3.9, 7.6)                # low side view: satellite rockets straight up
-S05E_FOV = 50.0
-S05E_HXY = (520, 880)
-S05E_FOLLOW = 0.75
+S05E_OFF = (5.0, 4.2, 0.8)                      # from his feet, 40 deg up: squeezed face upright, satellite exits the top
+S05E_FOV = 46.0
+S05E_HXY = (540, 900)
+S05E_FOLLOW = 0.0                               # camera holds on his face; the satellite leaves the top
 # S06 A / C: top-down close-up on the face
 S06_UP = 6.2                                    # camera height above the face
 S06A_FOV = 36.0
@@ -544,6 +545,8 @@ def _s04_van(g):
     pos, rot = C.van_tumble(k)
     vc = add(pos, (0.0, 1.2, 0.0))
     aim = lerp(CAM_S04D_AIM0, vc, S04D_LAG * smooth(tl / 0.3) if tl > 0 else 0.0)
+    if tl > 0.5:
+        aim = (aim[0], max(aim[1], S04D_AIM_MIN_Y), aim[2])        # never tilt down into the trees
     fov = lerp(S04D_FOV[0], S04D_FOV[1], smooth(tl / 1.5))
     cam = {'pos': CAM_S04D_POS, 'target': aim, 'fov': fov}
     cam = shake_screen(cam, tt - S04D_DELAY, px=24, dur=0.35)
@@ -750,11 +753,11 @@ def _s05_face(g):
 
 def _s05_launch(g):
     tt = g - CUE['fx_s05_sneeze_peak']
-    mp = bed_pose(g, 'scream', {'head_pitch': -10.0 * (1 - snap(tt, 3 * F, 0.3)), 'blink': 0.0})
+    mp = bed_pose(g, 'eyes_squeeze', {'head_pitch': -10.0 * (1 - snap(tt, 3 * F, 0.3)), 'blink': 0.0})
     hc = np.asarray(toon.head_center(MILO, mp), float)
     Ms = L.sat_launch(tt)
     sp = Ms[:3, 3]
-    cam = framed(CAM_S05E_POS, hc, S05E_FOV, S05E_HXY)
+    cam = framed(tuple(hc + np.array(S05E_OFF)), hc, S05E_FOV, S05E_HXY)
     # tilt up after the satellite
     tgt = np.asarray(cam['target'], float)
     rise = max(0.0, float(sp[1]) - float(hc[1]) - 2.0)
@@ -763,17 +766,21 @@ def _s05_launch(g):
     cam = shake_screen(cam, g - CUE['fx_s05_rocket'], px=12, dur=0.2, seed=2)
     tp = tech_idle(g, {'face': 'shocked', 'head_pitch': -20, 'pos': TECH_AWAY})
     items = L.launchpad_items(g) + pad_cast(g, mp, sat_m=Ms, strap=True, tech=tp)
-    items += SN.nostril_blast(MILO, mp, tt, power=1.3, length=6)
-    items += fx_ss.puff(L.LAUNCH['nose'], tt, size=1.3)
-    for j in range(1, 7):                       # smoke trail left behind the satellite
+    # nose blast without the travelling rings (they would sit over his face from this angle)
+    nz = np.asarray(toon.nose_point(MILO, mp, out=0.05), float)
+    fw = np.asarray(toon.face_forward(MILO, mp), float)
+    hs = toon.head_size(MILO, mp)
+    items += SN.jet(tuple(nz), tuple(fw), tt, power=1.3, length=7.0, size=0.5 * hs, seed=50, n=12, spread=0.18,
+                    rate=2.4)
+    for j in range(1, 7):                       # smoke trail left behind the satellite (above his head only)
         tj = tt - 0.07 * j
-        if tj > 0:
+        if tj > 0 and L.sat_launch(tj)[1, 3] > hc[1] + 2.2:
             pj = L.sat_launch(tj)[:3, 3]
-            items += fx_ss.puff(tuple(pj), 0.07 * j + 0.05, seed=20 + j, size=0.9 + 0.12 * j)
-    ov = [flash_ov(tt, alpha=0.9)]
+            items += fx_ss.puff(tuple(pj), 0.07 * j + 0.05, seed=20 + j, size=0.6 + 0.08 * j)
+    ov = [flash_ov(tt, alpha=0.7)]
     spx = pt_px(cam, sp, 60)
     if tt > 0.05:
-        ov.append(fx('speed', (spx[0], spx[1]), tt, dir='up', strength=0.8))
+        ov.append(fx('speed', (spx[0], spx[1]), tt, dir='up', strength=0.5))
     fr = {'cam': cam, 'items': items, **L.launch_look(radius=20), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px_any(cam, MILO, mp), 'sat': spx}
     return fr
