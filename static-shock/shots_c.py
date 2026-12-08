@@ -391,7 +391,7 @@ CAM_S08_CART_OFF = (0.3, 4.0, 15.5)            # camera offset from the cart ori
 CAM_S08_CART_AIM = (0.3, 2.7, 0.0)
 CAM_S08_CART_FOV = 50
 # b3: close on the hole + the copper lug
-CAM_S08_TAP = cam((HOLE[0] + 0.4, HOLE[1] + 0.1, HOLE[2] + 3.6), (HOLE[0] + 0.24, HOLE[1] - 0.45, HOLE[2]), 34)
+CAM_S08_TAP = cam((HOLE[0] + 0.4, HOLE[1] + 0.1, HOLE[2] + 6.5), (HOLE[0] + 0.3, HOLE[1] - 0.9, HOLE[2]), 38)
 # b4: low hero angle, bolt straight up
 CAM_S08_BOOM = cam((CART_STOP[0] + 4.0, 1.0, CART_STOP[2] + 17.0), (CART_STOP[0] + 0.5, 6.5, CART_STOP[2]), 64)
 # b5: space

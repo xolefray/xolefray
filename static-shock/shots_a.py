@@ -30,24 +30,25 @@ CAM_S01B = {'pos': (-0.9, 3.9, 12.6), 'target': (0.45, 2.75, 1.0), 'fov': 40}
 # S02 b1: angry close-up (snap zoom on the whoosh)
 MILO_S02A = {'pos': (CITY['pole_stand'][0], CITY['pole_stand'][1], CITY['pole_stand'][2]), 'yaw': 18.0}
 CAM_S02A = {'pos': (3.9, 4.7, 9.4), 'target': (2.85, 4.62, 1.9), 'fov': 52}
-S02A_FOV_END = 27.0
+S02A_FOV_END = 31.0
 S02A_HEAD_Y = 660            # screen y the head centre is held at through the snap zoom
 # S02 b2: profile-ish slap on the hero streetlight, full pole visible
 MILO_S02B = {'pos': CITY['pole_stand'], 'yaw': CITY['yaw']['pole_stand']}
-CAM_S02B = {'pos': (8.5, 4.6, 11.5), 'target': (4.0, 4.4, 1.9), 'fov': 52}
+CAM_S02B = {'pos': (9.5, 4.6, 10.8), 'target': (4.0, 4.4, 1.9), 'fov': 52}
 # S03 b1: A = close, the bolt erupts from his hands past the camera; B (from w_shoots) = over the shoulder, the
 # bolt crosses the street diagonally into the transformer
-CAM_S03A = {'pos': (10.29, 3.76, 4.48), 'target': (3.17, 3.26, 2.12), 'fov': 52.5}
+CAM_S03A = {'pos': (8.5, 4.0, -1.0), 'target': (3.6, 3.65, 2.2), 'fov': 48}
 CAM_S03A2 = {'pos': (-4.58, 6.5, -0.01), 'target': (5.4, 3.02, 4.16), 'fov': 66.3}
 MILO_S03A = {'pos': CITY['pole_stand'], 'yaw': 90.0}
 # S03 b2: blackout wide
-CAM_S03B = {'pos': (13.44, 1.4, 20.5), 'target': (2.63, 3.53, 0.51), 'fov': 34.5}
+CAM_S03B = {'pos': (-6.6, 7.6, -0.6), 'target': (5.6, 3.6, 4.6), 'fov': 72}   # wider over-the-shoulder: block + sky
 # S03 b3: cop grabs Milo's shoulder (night medium two-shot)
 MILO_S03C = {'pos': (CITY['pole_stand'][0] - 0.4, CITY['pole_stand'][1], 0.9), 'yaw': 8.0}
 COP_S03C = (CITY['pole_stand'][0] + 1.0, CITY['pole_stand'][1], 0.7)     # on Milo's right (+X, screen right)
 CAM_S03C = {'pos': (3.4, 4.5, 13.0), 'target': (3.0, 3.85, 0.8), 'fov': 38}
 # S03 b4: launch arc into the hedge, hold on the legs
-CAM_S03D = {'pos': (-5.0, 4.0, 5.0), 'target': (7.6, 3.6, 2.0), 'fov': 52}
+CAM_S03D = {'pos': (-29.66, 5.41, 14.58), 'target': (-21.98, 4.78, 11.81), 'fov': 20}   # telephoto down the sidewalk
+CAM_S03E = {'pos': (14.2, 4.2, 12.0), 'target': (12.0, 2.6, 0.9), 'fov': 44}   # the hedge, from "bush"
 COP_HEDGE = (12.4, 2.45, 0.95)        # cop body middle when stuck in the hedge (head down, legs up)
 COP_HEDGE_PITCH = 155.0
 
@@ -355,8 +356,10 @@ def _s01_xray(g):
         items += FX.puff(add(hc, (-0.35, 0.7 + 0.4 * ts, 0.1)), ts - 0.12, seed=6, size=0.4, color=(170, 170, 176))
     # look: day, darkened + cooled on skeleton frames so the bones pop
     if on:
-        L = blend(lk('day', p['pos']), lk('night', p['pos']), 0.88)
-        L['post'] = dict(L['post'], bloom=0.45, grade=(190, 215, 255))
+        L = lk('night', p['pos'])
+        L['sky'] = dict(L['sky'], top=(6, 14, 50), horizon=(20, 40, 100), bottom=(20, 40, 100), stars=0.0)
+        L['light'] = dict(L['light'], ambient=0.5, key=0.25)
+        L['post'] = dict(L['post'], bloom=0.45, grade=(120, 150, 215), vignette=0.35)
     else:
         L = lk('day', p['pos'])
     cam = dict(CAM_S01B)
@@ -366,7 +369,7 @@ def _s01_xray(g):
     ov = []
     if on and since is not None and since < 0.2:
         strong = abs(g - CUE['fx_s01_zap']) < 0.1 or abs(g - CUE['fx_s01_flash']) < 0.25 or abs(g - CUE['w_skeleton']) < 0.2
-        ov.append(flash_ov(since, alpha=0.8 if strong else 0.45))
+        ov.append(flash_ov(since, color=(150, 230, 255), alpha=0.42 if strong else 0.22))
     fr = {'cam': cam, 'items': items, **L, 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, SPK, p)}
     return fr
@@ -449,7 +452,7 @@ S03_OTS = 0.5      # the over-the-shoulder setup starts halfway between the crac
 
 
 def s03(t, g):
-    if g < CUE['fx_s03_powerdown']:
+    if g < CUE['fx_s03_transformer']:
         return _s03_bolt(g)
     if g < CUE['s03_b3']:
         return _s03_blackout(g)
@@ -480,8 +483,15 @@ def _s03_bolt(g):
     if tb >= 0:
         grow = ease_out(tb / (3 * F))
         b = lerp(hit, T, grow)
-        items += FX.bolt(hit, b, tb, seed=7, width=0.34, jag=1.15, branches=3, k=1.0)
-        items += FX.bolt(add(hit, (0, 0.2, 0)), b, tb + 0.5, seed=9, width=0.14, jag=1.6, branches=1, k=0.7)
+        close = g < lerp(CUE['fx_s03_crack'], CUE['w_hand'], S03_OTS)
+        if close:      # the bolt passes close to this camera: thin strands, small glow (no wash over the face)
+            main, brs = FX._bolt_pts(hit, b, 7, FX._step(tb), 1.15, 2)
+            items += FX._strand(main, 0.1, 1.0, FX.CYAN, glow_size=3.0, glow_alpha=0.15)
+            for bp in brs:
+                items += FX._strand(bp, 0.06, 0.9, FX.CYAN, taper=0.6, glow_size=3.0, glow_alpha=0.12)
+        else:
+            items += FX.bolt(hit, b, tb, seed=7, width=0.34, jag=1.15, branches=3, k=1.0)
+            items += FX.bolt(add(hit, (0, 0.2, 0)), b, tb + 0.5, seed=9, width=0.14, jag=1.6, branches=1, k=0.7)
         items += FX.arcs(hit, tb, seed=12, n=5, radius=0.9, k=1.0)
         if grow >= 1:
             items += FX.arcs(T, tb, seed=13, n=5, radius=1.1, k=1.0)
@@ -517,7 +527,7 @@ def _s03_blackout(g):
     kb = smooth((g - CUE['fx_s03_powerdown']) / (5 * F))                  # day -> night over 5 frames
     p = _slap_pose('shocked')
     a = smooth(tt / 0.25)
-    p.update(arm_l=lerp(p['arm_l'], (10, 12), a), arm_r=lerp(p['arm_r'], (10, 12), a), bend=0, yaw=lerp(90, 40, a),
+    p.update(arm_l=lerp(p['arm_l'], (10, 12), a), arm_r=lerp(p['arm_r'], (10, 12), a), bend=0, yaw=90.0,
              head_pitch=-6, blink=blink_at(tt, 9, 8.9))
     T = CITY['transformer']
     items = city('blackout' if kb >= 0.5 else 'day') + milo(p)
@@ -529,8 +539,9 @@ def _s03_blackout(g):
     items += FX.puff(add(T, (0, 0.4, 0)), tt - 0.05, seed=3, size=1.4, color=(120, 120, 130))
     items += FX.arcs(T, tt, seed=19, n=4, radius=1.0, k=1 - smooth(tt / 0.8))
     L = blend(lk('day', p['pos'], 30), lk('night', p['pos'], 30), kb)
-    if kb >= 1:
-        L['sky'] = dict(L['sky'], stars=0.7, top=(14, 26, 82), horizon=(46, 70, 150), bottom=(52, 76, 156))
+    if kb > 0:
+        N = _night(p['pos'], 30)
+        L = blend(lk('day', p['pos'], 30), N, kb)
     cam = dict(CAM_S03B)
     push = smooth((g - CUE['fx_s03_powerdown']) / 1.3)
     cam['fov'] = CAM_S03B['fov'] * (1 - 0.1 * push)
@@ -543,6 +554,8 @@ def _s03_blackout(g):
 
 def _night(center, radius=24):
     L = lk('night', center, radius)
+    L['light'] = dict(L['light'], ambient=0.62)
+    L['post'] = dict(L['post'], grade=(205, 215, 250), vignette=0.25)
     L['sky'] = dict(L['sky'], stars=0.7, top=(14, 26, 82), horizon=(46, 70, 150), bottom=(52, 76, 156))
     return L
 
@@ -631,8 +644,8 @@ def _cop_flight(g):
     end = COP_HEDGE
     x = lerp(start[0], end[0], u)
     z = lerp(start[2], end[2], u)
-    y = lerp(start[1], end[1], u) + 4.2 * 4 * u * (1 - u)
-    pitch = lerp(0.0, COP_HEDGE_PITCH + 360.0, u ** 0.9)
+    y = lerp(start[1], end[1], u) + 3.0 * 4 * u * (1 - u)
+    pitch = lerp(0.0, COP_HEDGE_PITCH + 360.0, smooth(u) ** 1.3)
     c = toon.plank({'yaw': 90.0, 'face': 'shocked'}, pitch=pitch, center=(x, y, z))
     return c, tl >= dur
 
@@ -664,16 +677,20 @@ def _s03_launch(g):
     if tb >= 0:
         items += _leaves(COP_HEDGE, tb)
         items += FX.puff(add(COP_HEDGE, (0, 0.4, 0.6)), tb, seed=9, size=1.1, color=(110, 190, 90))
-    L = _night(add(mp['pos'], (4, 0, 0)), 26)
-    cam = dict(CAM_S03D)
-    if tb >= 0:                                     # push in on the legs sticking out
-        k = smooth(tb / 0.4)
-        cam['target'] = lerp(CAM_S03D['target'], (COP_HEDGE[0] - 1.0, 3.0, COP_HEDGE[2]), k)
-        cam['fov'] = lerp(CAM_S03D['fov'], 34.0, k)
-    cam = multi_shake(cam, g, [(CUE['fx_s03_launch'], 0.12, 0.25, 0.3), (CUE['fx_s03_bush'], 0.3, 0.35, 1.2)])
+    hedge_cam = g >= CUE['w_bush']
+    L = _night(COP_HEDGE if hedge_cam else mp['pos'], 26)
+    if not hedge_cam:                               # same two-shot: the cop rockets out of frame, Milo deadpan
+        cam = dict(CAM_S03C)
+    else:
+        cam = dict(CAM_S03E)
+        if tb >= 0:                                 # push in on the legs sticking out
+            k = smooth(tb / 0.35)
+            cam['fov'] = lerp(CAM_S03E['fov'], 34.0, k)
+            cam['target'] = lerp(CAM_S03E['target'], add(COP_HEDGE, (-0.9, 1.3, 0.0)), k)
+    cam = multi_shake(cam, g, [(CUE['fx_s03_launch'], 0.15, 0.25, 0.3), (CUE['fx_s03_bush'], 0.3, 0.35, 1.2)])
     ov = []
-    if 0 <= tl < 0.5:
-        ov.append({'kind': 'fx', 'name': 'speed', 'xy': (520, 640), 't': tl, 'dir': 'radial', 'strength': 0.6})
+    if 0 <= tl < 0.35:
+        ov.append({'kind': 'fx', 'name': 'speed', 'xy': (700, 600), 't': tl, 'dir': 'radial', 'strength': 0.6})
     if 0 <= tb < 0.4:
         ov.append({'kind': 'fx', 'name': 'pop', 'xy': tuple(project(cam, COP_HEDGE)[:2]), 't': tb, 'size': 220})
     fr = {'cam': cam, 'items': items, **L, 'overlay': ov}

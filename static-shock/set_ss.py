@@ -1007,8 +1007,8 @@ def _sub_static(ground):
     g.box((2.0, 0.25, 2.0), (px, ty + 0.8, tz), YEL)
     _seg(g.items, (px - 0.9, ty, tz), (tx + 0.35, ty, tz), 0.3, COPPER, seg=14)
     _seg(g.items, (tx + 0.55, ty, tz), (tx + 0.25, ty, tz), 0.4, COPPER_D, seg=14)
-    _seg(g.items, (tx + 0.3, ty, tz), (tx + 0.05, ty, tz), 0.22, COPPER_L, seg=12, emit=0.4)
-    g.items.append({'kind': 'sphere', 'radius': 0.22, 'color': COPPER_L, 'emit': 0.5, 'm': trans(tx + 0.05, ty, tz)})
+    _seg(g.items, (tx + 0.3, ty, tz), (tx + 0.05, ty, tz), 0.22, (232, 124, 36), seg=12, emit=0.4)
+    g.items.append({'kind': 'sphere', 'radius': 0.17, 'color': (250, 150, 50), 'emit': 0.5, 'm': trans(tx + 0.05, ty, tz)})
     # massive cable: from the transformer bushing overhead, big droop, into the top of the tap
     pts = _bez((220.0, 8.0, 205.4), (221.0, 9.0, 212.0), (px, ty + 6.0, tz - 1.0), (px, ty + 0.9, tz), 12)
     for i, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
