@@ -7,10 +7,11 @@ glass facets, stone-block textures), same family as set_city.py / set_ss.py.
 CONTRACT
     church_items(t=0.0, broken=0.0, doors=0.0, casket=True, lid=0.0, door_t=None) -> [items]   fresh list:
             cached interior + window(broken) + doors(open) + casket on its stand (casket=False: you draw it
-            yourself with casket_items, e.g. when it flies) + flickering candle flames (t).  ~700 items.
+            yourself with casket_items, e.g. when it flies) + flickering candle flames (t).  ~615 items.
     church_mourners(t=0.0, cam=None, skip=None, styles=None, face='sad') -> [items]   toon mourners seated
             in every CHURCH['seats'] slot except Milo's (and any index in `skip`).  cam=camera dict -> seats
-            whose head is off-frame / behind the camera are culled (big saving in close shots).  ~29 items each.
+            whose head is off-frame / behind the camera are culled (big saving in close shots).  ~38 items each
+            (39 seats -> ~1480 items unculled).
     mourner_poses(t=0.0, skip=None, styles=None, face='sad') -> [(style, pose)]   the same, unbuilt (tweak them:
             e.g. heads turning toward Milo: pose['head_yaw'] = ...).
     mourner_styles() -> [style]          'mourner*' styles from toon.TOON_STYLES when they exist, else funeral-
@@ -29,14 +30,15 @@ CONTRACT
             swings both leaves INTO the church (0..100 deg).  t_kick = seconds since the kick -> wood splinters
             fly in from the seam (None = none).  door_kick(t) -> open value for a hard kick (overshoot + bounce).
     church_exterior_items(t=0.0, doors=0.0, van=True, t_kick=None) -> [items]   cached outside + doors + parked
-            SWAT van (van=False: draw your own, e.g. van_tumble).  Exterior ground y = -1.0.  ~900 items.
+            SWAT van (van=False: draw your own, e.g. van_tumble).  Exterior ground y = -1.0.  ~550 items (+ van).
     van_tumble(k) -> (pos, rot)          the van blown away from the church: k 0..1 arcs from EXT['van'] up over
             the treeline (end-over-end, 2 turns), lands beyond EXT['van_land'].  props_ss.prop('van', pos=, rot=).
     church_look(where='in', glass=1.0, center=None, radius=22, strength=None) -> look dict (sky/light/post/
             shadows[/fog]).  'in' = warm dim interior, key light streaming from the window (+ coloured shafts are
             geometry, in church_items); glass 0..1 scales the colour cast.  'out' = world.look('day').
     CHURCH, EXT                          landmarks (world xyz), see below
-    CAMS                                 nave_wide, milo_close, milo_medium, altar, doors, exterior_wide, facade
+    CAMS                                 nave_wide, milo_close, milo_medium, altar, doors, exterior_wide, van_close,
+                                         facade
 
 LAYOUT (Y up, floor y 0, one building; avatar 5.3 tall; mourners face -Z = toward the altar, yaw 180)
     Nave inner walls x = +-13, altar (window) wall z = -32, door wall z = +16; walls 14 tall, ridge y 24.
@@ -53,7 +55,8 @@ RECIPES
     Seated Milo:   toon.avatar_items('milo', milo_pose({'face': 'eyes_shut'}))   (= toon.sit(...) at the seat)
     Mourners:      church_mourners(t, cam=cam)   (+ church_items(t)); frame = {'cam': cam, 'items': ...,
                    **church_look('in', center=CHURCH['milo_seat'])}
-    Casket launch: church_items(t, broken=k, casket=False) + casket_items(pos, rot=(0, pitch, 0)); spin about
+    Casket launch: church_items(t, broken=k, casket=False) + casket_items(pos, rot=(90, -35, 0)) (yaw 90 = long axis
+                   along the flight, nose up); spin about
                    casket_center: build at pos, the origin is the bottom centre (lift pos by 1.05 when tumbling
                    if you want it to spin about its middle: pos_y = c_y - 1.05).  The hole is CHURCH['window_hole']
                    (path from CHURCH['casket'] up to it ~0.3 s).  At impact: broken 0 -> 0.45 over 2 frames +
@@ -62,13 +65,17 @@ RECIPES
                    few falling inward onto the chancel.
     Doors kicked:  church_items(t, doors=door_kick(t - t_kick), door_t=t - t_kick) + church_exterior_items(t,
                    doors=None) for the street seen through the doorway; SWAT spots CHURCH['swat'] (yaw 180).
-    Van blown:     church_exterior_items(t, van=False) + props_ss.prop('van', *van_tumble(k)) -> pos, rot;
+    Van blown:     pos, rot = van_tumble(k); church_exterior_items(t, van=False) + props_ss.prop('van', pos=pos, rot=rot);
                    CAMS['exterior_wide'] keeps the whole arc above y 1080.
     Looks:         interior church_look('in', ...); exterior church_look('out', center=EXT['van']).
 KNOWN CAVEATS
     Walls/roof never cast shadows (cast False) so the window key light reaches the nave.  The glass is emissive;
-    it reads bright even from outside.  Mourners in nave_wide: 39 x ~29 = ~1100 items (render ~0.5 s) - pass
-    cam= to cull.  Exterior + interior can be drawn together (same coordinates) e.g. for the doorway view.
+    it reads bright even from outside.  Mourners in nave_wide: 39 x ~38 = ~1480 items (frame ~2000 items,
+    0.46 s at 1080x1920) - pass cam= to cull.  Exterior + interior can be drawn together (same coordinates), e.g.
+    the doorway view; the exterior rear wall has an open window hole (sky shows through unless church_items is
+    drawn too).  altar cam: the casket lid top sits at y ~1250 (caption band) so window + casket both fit; the
+    casket rises out of it.  exterior_wide is a far wide (van ~70 px) so the whole van_tumble arc stays above
+    y 1080; use van_close for the van before the blast.  Lookdev: tests/church/lookdev.py -> views.png.
 """
 import math
 
@@ -1089,7 +1096,9 @@ def _interior_static():
         b = a + d * (y / -d[1])
         col = GLASS[[0, 4, 2, 6, 9, 5, 1][i]]
         _bseg(out, a, b, float(rng.uniform(1.0, 2.0)), col, d=0.4, blend='add', alpha=0.07, cast=False)
-    _quad(out, I4, (10.0, 14.0), (0.0, CH_Y + 0.03, -17.0), _floor_light(), 'floorlight', rot=(0, -90, 0),
+    _quad(out, I4, (10.0, 6.0), (0.0, CH_Y + 0.03, -23.0), _floor_light(), 'floorlight', rot=(0, -90, 0),
+          blend='add', alpha=0.55)
+    _quad(out, I4, (10.0, 8.0), (0.0, 0.03, -15.0), _floor_light(), 'floorlight', rot=(0, -90, 180),
           blend='add', alpha=0.55)
     _C['in'] = out
     return out
@@ -1414,7 +1423,7 @@ def _exterior_static():
             _conifer(out, x, z, s, i + 7)
     for i in range(8):                               # trees behind / beside the church
         x = (-1 if i % 2 else 1) * float(rng.uniform(30, 45))
-        z = float(rng.uniform(-50, 5))
+        z = float(rng.uniform(-70, -40))
         _round_tree(out, x, z, float(rng.uniform(1.3, 1.8)), i)
     for i, (x, z, sx, sy) in enumerate(((-120, 190, 90, 34), (-10, 230, 110, 46), (110, 200, 90, 38),
                                         (200, 160, 80, 30), (-210, 150, 80, 28), (40, -160, 120, 40))):
@@ -1473,9 +1482,10 @@ CAMS = {
     'nave_wide': {'pos': (5.5, 9.5, 15.0), 'target': (0.0, 6.0, -26.0), 'fov': 58},
     'milo_close': {'pos': (0.9, 4.45, _MH[2] - 5.6), 'target': (_MH[0], _MH[1] - 1.1, _MH[2]), 'fov': 36},
     'milo_medium': {'pos': (-0.6, 6.4, _MH[2] - 6.2), 'target': (_MH[0] + 0.9, _MH[1] - 1.9, _MH[2]), 'fov': 50},
-    'altar': {'pos': (0.7, 6.6, -8.5), 'target': (0.0, 8.2, -29.0), 'fov': 56},
+    'altar': {'pos': (0.6, 5.4, -6.0), 'target': (0.0, 7.8, -29.0), 'fov': 60},
     'doors': {'pos': (-1.5, 4.8, -7.0), 'target': (0.0, 4.6, DOOR_Z), 'fov': 50},
     'exterior_wide': {'pos': (48.0, 22.0, -10.0), 'target': (8.0, 4.0, 30.0), 'fov': 68},
+    'van_close': {'pos': (10.0, 7.5, 38.5), 'target': (-1.0, 2.4, 22.0), 'fov': 60},
     'facade': {'pos': (6.0, 5.0, 37.5), 'target': (0.0, 11.0, Z_FACADE), 'fov': 58},
 }
 

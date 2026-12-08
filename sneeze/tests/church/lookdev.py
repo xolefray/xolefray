@@ -56,7 +56,6 @@ def main():
     items = C.church_items(t, broken=0.45, casket=False) + C.church_mourners(t, cam) + milo()
     items += C.casket_items(cp, rot=(90, -35, 0))
     items += C.shards(0.12, dir=(0, 0.3, -1)) + C.shards(0.5, dir=(0, 0.2, 1), n=16, speed=6, seed=9, ground=0.95)
-    items += C.casket_items(C.CHURCH['casket'], lid=0.0)[:0]
     out.append(shot('altar_broken', cam, items, LI))
     items = C.church_items(t, broken=1.0, casket=True, lid=1.0)
     out.append(shot('altar_broken_full', cam, items, LI))
@@ -75,6 +74,8 @@ def main():
         pos, rot = C.van_tumble(k)
         items += props_ss.prop('van', pos=pos, rot=rot)
     out.append(shot('exterior_wide', cam, items, LO))
+    cam = cams['van_close']
+    out.append(shot('van_close', cam, C.church_exterior_items(t, doors=1.0) + C.church_items(t, doors=None), LO))
     cam = cams['facade']
     out.append(shot('facade', cam, C.church_exterior_items(t, doors=0.0), LO))
     os.system(f'python3 {ROOT}/tools/sheet.py {HERE}/views.png ' + ' '.join(out) + ' --cols 5 --scale 0.3 --labels')

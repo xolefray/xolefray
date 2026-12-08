@@ -50,8 +50,9 @@ def guides(im):
 SHOTS = {
     'pad_wide': lambda: (L.launchpad_items(t) + pad_cast(t), L.launch_look(radius=30)),
     'pad_face': lambda: (L.launchpad_items(t) + pad_cast(t), L.launch_look(radius=12)),
-    'pad_launch': lambda: (L.launchpad_items(t) + pad_cast(t, sat_tt=0.5, feather=False)
-                           + fx_ss.puff(L.LAUNCH['sat_on_face'], 0.3, size=2.0), L.launch_look(radius=20)),
+    'pad_launch': lambda: (L.launchpad_items(t) + pad_cast(t, sat_tt=0.28, feather=False)
+                           + fx_ss.puff(L.LAUNCH['nose'], 0.25, size=1.6), L.launch_look(radius=20)),
+    'pad_sky': lambda: (L.launchpad_items(t) + pad_cast(t, sat_tt=0.9, feather=False), L.launch_look(radius=20)),
     'stadium_wide': lambda: (L.stadium_items(t) + stadium_cast(t), L.stadium_look(radius=50)),
     'stadium_valve': lambda: (L.stadium_items(t) + stadium_cast(t), L.stadium_look(radius=20)),
     'stadium_low': lambda: (L.stadium_items(t) + stadium_cast(t, open_=1.0), L.stadium_look(radius=20)),
@@ -84,7 +85,7 @@ if not ONLY or 'blueprint' in ONLY:
 
 if not ONLY:
     W, H = 360, 640
-    sheet = Image.new('RGB', (W * 4, (H + 30) * 2), (20, 20, 24))
+    sheet = Image.new('RGB', (W * 4, (H + 30) * ((len(ims) + 3) // 4)), (20, 20, 24))
     d = ImageDraw.Draw(sheet)
     for i, (n, im) in enumerate(ims):
         x, y = (i % 4) * W, (i // 4) * (H + 30)

@@ -735,9 +735,9 @@ def clamp_items(pos=(0, 0, 0), rot=(0, 0, 0), open=0.0, valve_angle=0.0, scale=1
     g.strut((-gap - 0.04, -0.02, 0.24), (0.3, 0.0, 0.3), 0.06, RED, n=6)
     g.cbox((0.3, 0.28, 0.26), (0.36, 0, 0.27), RED_D, ch=0.05)              # pivot housing
     g.frus(8, 0.07, 0.07, 0.3, (0.36, 0, 0.27), STEEL, rot=(0, 0, 0))       # pivot pin (axis Y)
-    g.strut((0.45, 0.06, 0.3), (1.2, 0.12, 0.48), 0.085, RED, n=6)        # upper handle
+    g.strut((0.45, 0.02, 0.3), (1.2, 0.0, 0.48), 0.085, RED, n=6)         # upper handle
     g.strut((gap + 0.12, -0.04, 0.12), (0.4, -0.08, 0.2), 0.075, RED, n=6)
-    g.strut((0.45, -0.08, 0.22), (1.16, -0.18, 0.4), 0.085, RED, n=6)     # lower handle
+    g.strut((0.45, -0.1, 0.22), (1.16, -0.24, 0.4), 0.085, RED, n=6)      # lower handle
     g.strut((0.75, 0.05, 0.36), (0.8, -0.13, 0.3), 0.03, STEEL_D, n=5)    # release lever link
     g.cbox((0.26, 0.42, 0.3), (1.24, -0.03, 0.47), RED_D, ch=0.06)         # screw housing
     # threaded screw along +X out to the valve wheel
@@ -1170,18 +1170,34 @@ def _stadium_static():
     hx = S_HEAD[0] - SC[0]
     g.cbox((2.6, max(0.3, _HEAD_LOW - PLAT_Y + 0.05), 3.2), (hx - 0.3, (PLAT_Y + _HEAD_LOW + 0.05) / 2, 0),
            MATTRESS, ch=0.2)
-    # probe tripod over the face
+    # probe launch arm: a lattice post beyond the top of his head + a boom reaching over to a cradle ring
     pb = np.array(PROBE_BASE) - SC
-    ring = [pb + np.array([1.5 * math.cos(a), -0.1, 1.5 * math.sin(a)]) for a in (math.radians(200), math.radians(320), math.radians(80))]
-    feet = [pb + np.array([5.0 * math.cos(a), 0, 5.0 * math.sin(a)]) for a in (math.radians(200), math.radians(320), math.radians(80))]
-    for r_, f_ in zip(ring, feet):
-        f_[1] = PLAT_Y
-        if f_[2] > 0:
-            f_[0] -= 3.0
-        g.strut(f_, r_, 0.16, NASA_RED, n=6)
-        g.cbox((0.8, 0.3, 0.8), f_ + np.array([0, 0.15, 0]), STEEL_D)
-    for i in range(3):
-        g.strut(ring[i], ring[(i + 1) % 3], 0.12, NASA_RED_D, n=6)
+    post = np.array([pb[0] - 4.2, PLAT_Y, pb[2] - 1.2])
+    top_y = pb[1] + 1.4
+    g.cbox((1.6, 0.4, 1.6), post + np.array([0, 0.2, 0]), STEEL_D)
+    for dx in (-0.45, 0.45):
+        for dz in (-0.45, 0.45):
+            g.beam(post + np.array([dx, 0.3, dz]), np.array([post[0] + dx, top_y + 0.3, post[2] + dz]), 0.2, NASA_RED)
+    for i in range(int((top_y - PLAT_Y) / 1.2)):
+        y = PLAT_Y + 0.6 + i * 1.2
+        for (ax, az), (bx, bz) in (((-0.45, -0.45), (0.45, 0.45)), ((0.45, -0.45), (-0.45, 0.45))):
+            g.beam((post[0] + ax, y, post[2] + az), (post[0] + bx, y + 1.2, post[2] + bz), 0.1, NASA_RED_D)
+    g.cbox((1.3, 0.3, 1.3), (post[0], top_y + 0.45, post[2]), STEEL_D)
+    arm_a = np.array([post[0], top_y, post[2]])
+    arm_b = np.array([pb[0] - 0.9, top_y, pb[2] - 0.35])
+    for dy in (0.0, -0.7):
+        g.beam(arm_a + np.array([0, dy, 0]), arm_b + np.array([0, dy * 0.4, 0]), 0.2, NASA_RED)
+    for i in range(4):
+        u0, u1 = i / 4, (i + 1) / 4
+        pa = arm_a + (arm_b - arm_a) * u0 + np.array([0, 0.0, 0])
+        pb_ = arm_a + (arm_b - arm_a) * u1 + np.array([0, -0.7 + 0.42 * u1, 0])
+        g.beam(pa, pb_, 0.1, NASA_RED_D)
+    n = 10
+    for i in range(n):                                                  # cradle ring around the probe
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        r = 0.78 * PROBE_SCALE
+        g.strut((pb[0] + r * math.cos(a0), top_y - 0.35, pb[2] + r * math.sin(a0)),
+                (pb[0] + r * math.cos(a1), top_y - 0.35, pb[2] + r * math.sin(a1)), 0.09, STEEL_D, n=5)
     # service carts / crates on the platform
     for i, (x, z) in enumerate([(9.0, -8.0), (-9.5, -6.5), (7.5, 9.5)]):
         g.cbox((2.2, 1.4, 1.6), (x, PLAT_Y + 0.7, z), [YEL, STEEL, NASA_RED][i], ch=0.12)
@@ -1241,13 +1257,15 @@ CAMS = {
     'pad_wide': {'pos': (8.5, 4.6, 15.5), 'target': (-3.0, 6.6, -3.0), 'fov': 54},
     'pad_face': {'pos': tuple(_H + np.array([5.2, 6.2, -1.6])), 'target': tuple(_H + np.array([0.9, 0.2, -0.75])),
                  'fov': 44},
-    'pad_launch': {'pos': tuple(_H + np.array([4.4, 1.5, 1.3])), 'target': tuple(_H + np.array([-1.8, 9.0, -0.6])),
-                   'fov': 62},
+    'pad_launch': {'pos': tuple(_H + np.array([0.9, 13.0, -0.1])), 'target': tuple(_H + np.array([-0.4, 0.0, -0.1])),
+                   'fov': 46},
+    'pad_sky': {'pos': tuple(_H + np.array([4.4, 1.5, 1.3])), 'target': tuple(_H + np.array([-1.2, 12.0, -0.4])),
+                'fov': 62},
     'stadium_wide': {'pos': tuple(SC + np.array([9.0, 15.0, 40.0])), 'target': tuple(SC + np.array([-1.0, 12.0, 0.0])),
                      'fov': 58},
-    'stadium_valve': {'pos': tuple(_SH + np.array([8.5, 11.0, 3.4])), 'target': tuple(_SH + np.array([-0.2, 1.0, 1.8])),
-                      'fov': 50},
-    'stadium_low': {'pos': tuple(_SH + np.array([3.2, 0.2, -6.5])), 'target': tuple(_SH + np.array([-0.6, 7.5, 0.6])),
+    'stadium_valve': {'pos': tuple(_SH + np.array([1.9, 12.0, 8.4])), 'target': tuple(_SH + np.array([1.1, 0.8, 1.9])),
+                      'fov': 48, 'roll': -90},
+    'stadium_low': {'pos': tuple(_SH + np.array([4.0, 0.4, -9.0])), 'target': tuple(_SH + np.array([-0.5, 9.0, 0.0])),
                     'fov': 64},
 }
 
