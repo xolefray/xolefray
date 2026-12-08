@@ -465,7 +465,7 @@ S08A_CAM1 = cam((1018.0, 13.5, -11.5), (998.3, 3.4, 1.0), 42)
 S08B_POS = (1005.0, 18.5, 1.5)        # the SKY's point of view: straight down onto the face, probe toward the lens
 S08B_FOV = 52.0
 S08B_HXY = (540, 860)
-CAM_S08_VALVE = dict(L.CAMS['stadium_valve'])
+CAM_S08_VALVE = cam((1001.0, 18.0, 9.5), (999.5, 3.0, 2.7), 58, roll=-90)   # top-down, screen-up = his head
 S08D_POS = (1006.0, 7.0, -5.0)        # BOOM: from the feet side, his (normal) head low, the pillar going up
 S08D_HXY = (500, 880)
 S08D_FOV = 68.0
@@ -676,12 +676,12 @@ ICE_C = np.array([-3000.0, 0.0, 0.0])
 MILO09 = (float(ICE_C[0]), 0.0, float(ICE_C[2]))
 MILO09_YAW = 0.0
 BYST = 'mourner1'                      # old man with the fedora, from the funeral
-BYST_POS = (float(ICE_C[0]) + 3.3, 0.0, float(ICE_C[2]) - 5.5)
+BYST_POS = (float(ICE_C[0]) + 3.5, 0.0, float(ICE_C[2]) - 5.5)
 BYST_YAW = -62.0                       # turned toward Milo
 BYST_HAND = 'r'                        # the fist out front, toward the lens
 CUBE_PAD = 0.22
 CUBE_TOP_PAD = 0.16
-CUBE_W = 1.9                           # snug block so the bystander reads beside it in the close
+CUBE_W = 1.65                          # snug block so the bystander reads beside it in the close
 CAM_S09_EARTH = dict(S.CAMS['earth_ice'])
 S09B_POS = (ICE_C[0] + 2.0, 3.6, 17.0)     # ground wide
 S09B_FOV = 46.0
@@ -693,7 +693,7 @@ S09D_POS0 = (ICE_C[0] - 1.2, 4.9, 9.0)     # final push start ...
 S09D_POS1 = (ICE_C[0] - 1.0, 4.85, 6.2)   # ... and the freeze frame
 S09D_FOV = (40.0, 39.0)
 S09D_HXY0 = (370, 650)
-S09D_HXY1 = (305, 650)
+S09D_HXY1 = (290, 650)
 SKY09 = {'top': (6, 8, 30), 'horizon': (46, 66, 128), 'bottom': (40, 60, 120), 'stars': 1.0}
 LIGHT09 = {'dir': (0.45, -0.8, -0.55), 'ambient': 0.66, 'key': 0.5, 'color': (226, 238, 255),
            'ambient_color': (190, 210, 255)}
@@ -743,7 +743,7 @@ def _ice_static():
     return out
 
 
-def _snow(c, t, n=70, seed=7, k=1.0):
+def _snow(c, t, n=70, seed=7, k=1.0, avoid=()):
     """Wind-blown snow streaks in front of the camera (thin white slivers racing to screen right)."""
     if k <= 0:
         return []
@@ -766,9 +766,18 @@ def _snow(c, t, n=70, seed=7, k=1.0):
         M[:3, 1] = u
         M[:3, 2] = -f
         M[:3, 3] = p
+        sx, sy = project(c, tuple(p))[:2]
+        if any((sx - ax) ** 2 + (sy - ay) ** 2 < ar * ar for ax, ay, ar in avoid):
+            continue                                         # keep streaks off the faces
         out.append({'kind': 'box', 'size': (L_, 0.012 * dep ** 0.6, 0.01), 'color': (250, 252, 255), 'unlit': True,
                     'cast': False, 'alpha': 0.55 * k * q.uniform(0.5, 1.0), 'm': M @ rot_z(-8)})
     return out
+
+
+def _faces(c, p, pb):
+    a = face_px(c, 'milo', p)
+    b = face_px(c, BYST, pb)
+    return ((a[0], a[1], a[2] * 0.75), (b[0], b[1], b[2] * 0.75))
 
 
 def _milo09(g, face='deadpan', blink=0.0):
@@ -806,7 +815,7 @@ def _ice_look(center=MILO09, radius=16):
 def _ice_scene(g, p, pb, crack=0.0):
     pos, size = _cube09(p)
     return list(_ice_static()) + T.avatar_items('milo', p) + T.avatar_items(BYST, pb) + \
-        SN.ice_cube(pos, size, crack=crack, seed=1) + _hat_snow(pb)
+        SN.ice_cube(pos, size, crack=crack, seed=1)
 
 
 def _hat_snow(pb):
@@ -837,7 +846,7 @@ def _s09_b(g):
     pb = _byst09(g)
     c = aim(add(S09B_POS, (0.4 * smooth(tb / 0.9), -0.2 * smooth(tb / 0.9), -1.2 * smooth(tb / 0.9))),
             T.head_center('milo', p), S09B_FOV, S09B_HXY)
-    items = _ice_scene(g, p, pb) + _snow(c, g, 60)
+    items = _ice_scene(g, p, pb) + _snow(c, g, 60, avoid=_faces(c, p, pb))
     fr = {'cam': c, 'items': items, **_ice_look(radius=24)}
     fr['_dbg'] = {'milo': face_px(c, 'milo', p), 'byst': face_px(c, BYST, pb)}
     return fr
@@ -853,7 +862,7 @@ def _s09_c(g):
     c = aim(add(S09C_POS, (0.25 * smooth(tb / 2.0), 0.0, -0.7 * smooth(tb / 2.0))), T.head_center('milo', p),
             S09C_FOV, S09C_HXY)
     c = zoom(c, punch(g - CUE['fx_s09_blessyou'], 4 * F, 0.08))
-    items = _ice_scene(g, p, pb) + _snow(c, g, 50)
+    items = _ice_scene(g, p, pb) + _snow(c, g, 50, avoid=_faces(c, p, pb))
     fr = {'cam': c, 'items': items, **_ice_look(radius=14)}
     fr['_dbg'] = {'milo': face_px(c, 'milo', p), 'byst': face_px(c, BYST, pb),
                   'thumb': pt_px(c, T.hand_matrix(BYST, pb, BYST_HAND)[:3, 3], 0.25)}
@@ -868,7 +877,7 @@ def _s09_d(g):
     pb = _byst09(g)
     c = aim(lerp(S09D_POS0, S09D_POS1, u), T.head_center('milo', p), lerp(S09D_FOV[0], S09D_FOV[1], u),
             lerp(S09D_HXY0, S09D_HXY1, u))
-    items = _ice_scene(g, p, pb) + _snow(c, min(g, CUE['freeze']), 24, k=0.7)
+    items = _ice_scene(g, p, pb) + _snow(c, min(g, CUE['freeze']), 24, k=0.7, avoid=_faces(c, p, pb))
     fr = {'cam': c, 'items': items, **_ice_look(radius=12)}
     pos, size = _cube09(p)
     fr['_dbg'] = {'milo': face_px(c, 'milo', p), 'byst': face_px(c, BYST, pb),

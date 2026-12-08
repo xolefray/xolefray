@@ -47,9 +47,9 @@ TECH = L.TECH_STYLE
 # ================================================================== placements + cameras (director-tweakable)
 _MH = tuple(float(v) for v in toon.head_center(MB, C.milo_pose()))       # (3.1, 3.82, -7.69)
 # S04 A: inside, looking at the back doors
-CAM_S04A = {'pos': (0.3, 6.8, -3.4), 'target': (0.0, 3.9, 12.0), 'fov': 50}
+CAM_S04A = {'pos': (0.3, 6.8, -3.4), 'target': (0.0, 2.7, 12.0), 'fov': 50}
 S04A_PUNCH = 0.12                               # fov fraction removed by the w_doors punch
-SWAT_SPOTS = [(-0.8, 0.0, 12.4), (0.95, 0.0, 11.2), (-1.65, 0.0, 9.6), (1.6, 0.0, 8.3)]
+SWAT_SPOTS = [(-0.8, 0.0, 12.4), (0.95, 0.0, 11.2), (-1.4, 0.0, 9.6), (1.5, 0.0, 8.3)]
 SWAT_ENTER = [0.10, 0.0, 0.22, 0.14]            # s after the kick each one appears in the doorway
 SWAT_RUN = 0.42                                 # s from the doorway to the spot
 # S04 B/C: close on Milo (offset from his head, his head held at HXY)
@@ -60,9 +60,9 @@ S04_TINT = (0.35, 0.18)                         # head_tint at b2 start -> b4
 # S04 C: profile from the aisle for the blast (his face looks screen-left)
 S04C_OFF = (-3.5, 0.5, -1.9)
 S04C_FOV = 60.0
-S04C_HXY = (760, 600)
+S04C_HXY = (720, 600)
 # S04 D: exterior from the church steps toward the van and the treeline
-CAM_S04D_POS = (-6.5, 3.2, 17.8)
+CAM_S04D_POS = (-3.8, 3.2, 17.8)
 CAM_S04D_AIM0 = (1.0, 1.2, 29.6)                # framing the van before it lifts
 S04D_FOV = (56.0, 50.0)
 S04D_LAG = 0.88                                 # camera follows the van with this much of its offset
@@ -440,7 +440,7 @@ def _s04_doors(g):
         dbg[st] = head_px(cam, st, p)
     ov = []
     if tb >= 0:
-        ov.append(fx('pop', (540, 620), tb, size=200))
+        ov.append(fx('pop', (540, 380), tb, size=200))
     fr = {'cam': cam, 'items': items, **look_in(center=(0, 0, 10), radius=16), 'overlay': ov}
     fr['_dbg'] = dbg
     return fr
@@ -552,7 +552,7 @@ def _s04_van(g):
         items += fx_ss.puff(add(EXT['van'], (2.5, 0, -0.5)), tl - 0.1, seed=3, size=1.8)
     ov = []
     if tt < 0.2:
-        ov.append(flash_ov(tt, alpha=0.6))
+        ov.append(flash_ov(tt, alpha=0.35))
     vp = pt_px(cam, vc, 0)
     ov.append(fx('speed', (vp[0], vp[1]), tt, dir='radial', strength=max(0.0, 1 - tt / 0.8)))
     fr = {'cam': cam, 'items': items, **C.church_look('out', center=EXT['van'], radius=40), 'overlay': ov}
@@ -700,8 +700,9 @@ def _s05_face(g):
         face = 'eyes_squeeze' if a > 0.35 else 'shocked'
     mp = bed_pose(g, face, extra)
     tu = g - CUE['w_face5']
-    if g < CUE['s05_b4'] and tu > -0.1:
-        k = snap(tu + 0.1, 4 * F, 0.15)
+    kd = 1.0 - smooth((g - CUE['s05_b4']) / 0.2)          # thumb comes down as the feather arrives
+    if kd > 0 and tu > -0.1:
+        k = snap(tu + 0.1, 4 * F, 0.15) * kd
         ch = np.asarray(toon.head_center(MILO, mp), float) + np.array([1.35, 0.0, 0.05])
         q = toon.reach(mp, 'l', tuple(ch + np.array([0.0, 1.25 * k, 0.0])), MILO)
         q['hand_l'] = 'thumb' if k > 0.3 else 'fist'
