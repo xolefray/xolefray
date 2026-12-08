@@ -11,7 +11,7 @@ Project root: `/home/user/xolefray/sneeze` (ALWAYS absolute paths).
 2. `briefs/DIRECTION.md` — your shots, beat by beat (this is what you must put on screen) + the named cues.
 3. `briefs/API_SNEEZE_cast_props.md`, `briefs/API_SNEEZE_church.md`, `briefs/API_SNEEZE_launch_space.md` (new modules for THIS film) and `briefs/API_NOTES.md` (older kit digest: fx_ss, props_ss van, set_ss living room).
 4. `audio/SHOTLIST.md` — every cut, beat cue and sound cue with times.
-5. `tests/director/lookdev.py` — a WORKING example with the real cast, the new sets and props. Copy from it.
+5. `tests/church/lookdev.py`, `tests/launch/lookdev.py`, `tests/space/lookdev.py`, `tests/cast/sneeze_sheet.py`, `tests/props/sneeze_props_sheet.py` — WORKING examples with the real cast, sets and props. Copy from them.
 6. The docstrings of world.py, toon.py (THE CHARACTER RIG: use `import toon` for every person; never avatar.py/cast.py), props.py, props_ss.py, props_sn.py, fx_ss.py, set_church.py, set_launch.py, set_space.py, set_ss.py,
    set_sky.py, overlay.py, engine.py.
    Do NOT edit any of those files. If one has a bug that blocks you, work around it in your own file and report it.
