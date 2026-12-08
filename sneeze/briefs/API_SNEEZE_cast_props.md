@@ -4,6 +4,9 @@ Sheets: `tests/cast/sneeze_lineup.png` (front, 3/4, back), `sneeze_heads.png`, `
 `sneeze_poses.png` (script: `tests/cast/sneeze_sheet.py [lineup|faces|poses]`), and `tests/props/sneeze_props.png`
 (script: `tests/props/sneeze_props_sheet.py [tape mouth jets blast pepper clamp pollen ice]`).
 All toon.py changes are backward compatible: every old style and pose produces identical items (checked).
+The one exception is p3: its bald-man hair fringe was rebuilt as a band hugging the skull, because the old flat box
+read as a goggle strap from behind. The thumbs-up check sheet is `tests/cast/sneeze_thumbs.png`
+(script: `tests/cast/sneeze_thumbs.py`).
 
 ## toon.py: new styles
 - `milo_black`: Milo (same face and hair) in a black suit with a white shirt V, black tie, lapels and white cuffs.
@@ -31,7 +34,9 @@ All toon.py changes are backward compatible: every old style and pose produces i
 - `hand_l` / `hand_r`:
   - `None`: the normal mitt.
   - `'fist'`
-  - `'thumb'`: a fist with a thumb that always points body-up, whatever the wrist angle.
+  - `'thumb'`: a chunky thumbs-up fist, 1.22x the size of the mitt. Four curled-finger knuckle rolls sit on the
+    end facing away from the elbow. A short thick thumb comes off the upper side corner, points body-up and angles
+    slightly outward. It reads at about 40 px.
 - `twist_l` / `twist_r` (degrees): upper-arm twist. The IK uses it; leave it at 0 otherwise.
 
 ## toon.py: new expressions

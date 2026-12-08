@@ -27,7 +27,7 @@ def pad_cast(t, sat_tt=None, feather=True):
         items += L.satellite_items(m=L.sat_launch(sat_tt), t=t)
     items += toon.avatar_items(L.TECH_STYLE, L.TECH_POSE)
     if feather:
-        items += L.feather_to(L.LAUNCH['feather_grip'], L.LAUNCH['nose'], wiggle_t=t)
+        items += L.feather_to(L.LAUNCH['feather_grip'], L.LAUNCH['tickle'], wiggle_t=t, roll=-50)
     return items
 
 
@@ -76,7 +76,7 @@ if not ONLY or 'blueprint' in ONLY:
     pose = dict(L.BLUEPRINT_POSE, pos=L.LAUNCH['tech_bp'], yaw=L.LAUNCH['yaw']['tech_bp'])
     pos, rot = L.blueprint_hold(L.TECH_STYLE, pose)
     items = L.launchpad_items(t) + toon.avatar_items(L.TECH_STYLE, pose) + L.blueprint_items(pos, rot)
-    cam = {'pos': (pos[0] + 2.6, pos[1] + 0.2, pos[2] + 7.5), 'target': (pos[0] + 0.1, pos[1] - 0.9, pos[2]), 'fov': 40}
+    cam = {'pos': (pos[0] + 2.6, pos[1] + 1.0, pos[2] + 7.5), 'target': (pos[0] + 0.1, pos[1] + 0.2, pos[2]), 'fov': 40}
     im = R.render(dict(L.launch_look(center=L.LAUNCH['tech_bp'], radius=10), cam=cam, items=items))
     im.save(os.path.join(OUT, 'blueprint.png'))
     print('blueprint', len(items))

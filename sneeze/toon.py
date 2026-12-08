@@ -851,16 +851,59 @@ def _face_items(st, p, hm, plane_z=None):
 
 
 # ----------------------------------------------------------------- hair / hats
+def _fringe_geo():
+    """Bald-man horseshoe: a band following the skull round the back and sides (open at the front)."""
+    g = _GEO.get('fringe2')
+    if g is not None:
+        return g
+    ys = (-0.21, -0.11, 0.08)
+    H = HEAD_RINGS
+    rx = [float(np.interp(y, [r[0] for r in H], [r[1] for r in H])) for y in ys]
+    rz = [float(np.interp(y, [r[0] for r in H], [r[2] for r in H])) for y in ys]
+    arc = [(1, 0.0), (1, -0.55), (0.5, -1), (-0.5, -1), (-1, -0.55), (-1, 0.0)]
+    n, m = len(arc), len(ys)
+    V = []
+    for j in range(m):
+        for k in (0.985, 1.07):                         # inner (just under the skin), outer
+            for px, pz in arc:
+                V.append((px * rx[j] * k, ys[j], pz * rz[j] * k))
+    idx = lambda j, o, i: (j * 2 + o) * n + i
+    F, W = [], []
+    for j in range(m - 1):
+        for i in range(n - 1):
+            F.append([idx(j, 1, i), idx(j, 1, i + 1), idx(j + 1, 1, i + 1), idx(j + 1, 1, i)]); W.append('out')
+            F.append([idx(j, 0, i), idx(j + 1, 0, i), idx(j + 1, 0, i + 1), idx(j, 0, i + 1)]); W.append('in')
+    for i in range(n - 1):
+        F.append([idx(m - 1, 0, i), idx(m - 1, 1, i), idx(m - 1, 1, i + 1), idx(m - 1, 0, i + 1)]); W.append('up')
+        F.append([idx(0, 0, i), idx(0, 0, i + 1), idx(0, 1, i + 1), idx(0, 1, i)]); W.append('down')
+    for j in range(m - 1):
+        for i in (0, n - 1):
+            F.append([idx(j, 0, i), idx(j, 1, i), idx(j + 1, 1, i), idx(j + 1, 0, i)]); W.append('fwd')
+    Vn = np.asarray(V, float)
+    out = []
+    for f, w in zip(F, W):
+        P = Vn[f]
+        nrm = np.zeros(3)
+        for q in range(1, len(f) - 1):
+            nrm += np.cross(P[q] - P[0], P[q + 1] - P[0])
+        c = P.mean(axis=0)
+        rad = np.array([c[0], 0.0, c[2]])
+        want = {'out': rad, 'in': -rad, 'up': np.array([0.0, 1.0, 0.0]), 'down': np.array([0.0, -1.0, 0.0]),
+                'fwd': np.array([0.0, 0.0, 1.0])}[w]
+        out.append(list(f) if np.dot(nrm, want) > 0 else list(f[::-1]))
+    g = ('fringe2', Vn, out)
+    _GEO['fringe2'] = g
+    return g
+
+
 def _hair_items(st, hm, hs):
     out = []
     hair = st.get('hair')
     if hair and not st.get('hat'):
         kind, col = hair
         hi = _shade(col, 1.18)
-        if kind == 'bald':              # horseshoe fringe on the back and sides only
-            out.append(_flat(hm @ trans(0, 0.0, -0.29) @ rot_x(-8), (0.46, 0.2, 0.08), col))
-            for s in (-1, 1):
-                out.append(_flat(hm @ trans(s * 0.27, 0.02, -0.12) @ rot_y(s * 12), (0.06, 0.16, 0.26), col))
+        if kind == 'bald':              # horseshoe fringe hugging the back and sides of the skull
+            out.append(_mesh(_fringe_geo(), hm, col))
         elif kind == 'buzz':
             out.append(_mesh(_hair_cap_geo(1.025, 0.27, -0.12, 'buzz'), hm, col))
         else:
@@ -922,8 +965,8 @@ def _hair_items(st, hm, hs):
             out += _hood_items(st, hm, col)
         elif kind in ('fedora', 'hardhat', 'veil'):
             if st.get('hair') and st['hair'][0] != 'bald':
-                kc = 0.93 if kind == 'hardhat' else 1.04
-                out.append(_mesh(_hair_cap_geo(kc, 0.2, -0.14, 'under'), hm, st['hair'][1]))
+                out.append(_mesh(_hair_cap_geo(1.0 if kind == 'hardhat' else 1.04, 0.2, -0.14, 'under'), hm,
+                                 st['hair'][1]))
                 if st['hair'][0] in ('ponytail', 'long', 'bun') and kind == 'hardhat':
                     out += [it for it in _hair_items(dict(st, hat=None), hm, hs)[1:]]
             elif st.get('hair'):
@@ -938,10 +981,10 @@ def _hair_items(st, hm, hs):
                 out.append(_mesh(_loft(('fedbrim',), [(-0.012, 0.47, 0.49), (0.012, 0.47, 0.49)], shape=('ngon', 10)),
                                  hm @ trans(0, 0.23, -0.02) @ rot_x(-4), _shade(col, 1.15)))
             elif kind == 'hardhat':
-                out.append(_mesh(_loft(('hhdome',), [(0.14, 0.34, 0.37, 0, -0.01), (0.34, 0.33, 0.36, 0, -0.01),
-                                                     (0.52, 0.24, 0.27, 0, -0.01), (0.6, 0.1, 0.12, 0, -0.01)],
+                out.append(_mesh(_loft(('hhdome2',), [(0.14, 0.37, 0.4, 0, -0.01), (0.34, 0.36, 0.39, 0, -0.01),
+                                                      (0.52, 0.27, 0.3, 0, -0.01), (0.62, 0.12, 0.14, 0, -0.01)],
                                        shape=('ngon', 10)), hm, col))
-                out.append(_mesh(_loft(('hhbrim',), [(-0.02, 0.4, 0.43, 0, 0.0), (0.02, 0.4, 0.43, 0, 0.0)],
+                out.append(_mesh(_loft(('hhbrim2',), [(-0.02, 0.43, 0.46, 0, 0.0), (0.02, 0.43, 0.46, 0, 0.0)],
                                        shape=('ngon', 10)), hm @ trans(0, 0.16, 0.04) @ rot_x(-5), col))
             else:                       # veil: small tilted pillbox + sheer black mesh over the eyes
                 out.append(_mesh(_loft(('pillbox',), [(0.0, 0.17, 0.17), (0.12, 0.17, 0.17)], shape=('ngon', 8)),
@@ -1144,23 +1187,10 @@ def _build(st, p):
                                      shape=('ngon', 6)), a @ trans(0, -0.02, 0), st['pad']))
         hk = 1.15 if st.get('hands') else 1.0
         hv = p.get('hand_' + sd)
-        if hv in ('fist', 'thumb'):
+        if hv == 'thumb':
+            items += _thumb_fist(h, U, hands, hk, sd)
+        elif hv == 'fist':
             items.append(_mesh(_fist_geo(hk), h, hands))
-            if hv == 'thumb':           # thumb always sticks UP (body up), whatever the wrist orientation
-                Hr = _rigid(h)
-                up = U[:3, 1] / np.linalg.norm(U[:3, 1])
-                d = Hr[:3, :3].T @ up
-                d[1] = min(d[1], 0.25)              # never back into the forearm
-                d /= np.linalg.norm(d) + 1e-9
-                yv = -d
-                xv = np.cross(yv, [0.0, 0.0, 1.0] if abs(yv[2]) < 0.9 else [1.0, 0.0, 0.0])
-                xv /= np.linalg.norm(xv)
-                zv = np.cross(xv, yv)
-                B = np.eye(4)
-                B[:3, 0], B[:3, 1], B[:3, 2] = xv, yv, zv
-                base = np.array([0.0, -0.12 * hk, 0.0]) + d * 0.06 * hk
-                B[:3, 3] = base
-                items.append(_mesh(_limb_geo('thumb', 0.2 * hk, 0.05 * hk, 0.04 * hk, top=0.0), h @ B, hands))
         else:
             items.append(_mesh(_hand_geo(hk), h, hands))
         prop = p.get('prop_' + sd)
@@ -1211,6 +1241,48 @@ def _frost_item(it, k):
     a = 0.22 * k if tuple(c[:3]) == INK else 0.62 * k
     it['color'] = tuple(int(v + (w - v) * a) for v, w in zip(c[:3], ICE))
     return it
+
+
+def _thumb_fist(h, U, col, hk, side):
+    """Unmistakable thumbs-up: chunky faceted fist, 4 curled-finger rolls on the distal face (they face the
+    camera when the forearm points at it), short thick thumb off the upper inner corner pointing body-up."""
+    Hr = _rigid(h)
+    a = -Hr[:3, 1]                                  # distal: out of the fist, away from the elbow
+    up = U[:3, 1] / np.linalg.norm(U[:3, 1])
+    u = up - a * np.dot(up, a)
+    if np.linalg.norm(u) < 0.2:
+        u = Hr[:3, 2] - a * np.dot(Hr[:3, 2], a)
+    u /= np.linalg.norm(u)
+    w = np.cross(u, a)
+    body_x = U[:3, 0] / np.linalg.norm(U[:3, 0])
+    sgn = 1.0 if side == 'r' else -1.0
+    if np.dot(w, body_x) * sgn > 0:                 # w points toward the body midline (thumb side)
+        w = -w
+    k = 1.22 * hk
+    c = Hr[:3, 3] + a * (-0.05 * k) + Hr[:3, 1] * 0.0
+    B = np.eye(4)
+    B[:3, 0], B[:3, 1], B[:3, 2], B[:3, 3] = -w * sgn * sgn, u, a, c
+    if np.linalg.det(B[:3, :3]) < 0:
+        B[:3, 0] = -B[:3, 0]
+    S = scale_m(k)
+    out = [_mesh(_loft(('tfist',), [(-0.1, 0.07, 0.085), (-0.075, 0.09, 0.11), (0.07, 0.09, 0.11),
+                                    (0.095, 0.072, 0.088)], shape=('oct', 0.6, 0.6)), B @ S, col)]
+    roll = _loft(('troll',), [(-0.082, 0.034, 0.034), (0.082, 0.034, 0.034)], shape=('ngon', 6))
+    kn = _shade(col, 0.9)
+    for i, y in enumerate((-0.072, -0.026, 0.02, 0.064)):
+        out.append(_mesh(roll, B @ S @ trans(-0.004, y, 0.1) @ rot_z(90), kn if i % 2 else col))
+    tdir = np.array([0.0, 1.0, 0.0]) * 0.94 + np.array([-1.0, 0.0, 0.0]) * 0.34   # up, slightly outward
+    wx = np.dot(B[:3, 0], -w)                       # local x of the thumb side
+    tdir[0] *= -np.sign(wx) if wx != 0 else 1.0
+    tdir /= np.linalg.norm(tdir)
+    base = np.array([0.055 * np.sign(wx if wx else 1.0), 0.07, 0.03])
+    T4 = np.eye(4)
+    yv = -tdir
+    xv = np.cross(yv, [0.0, 0.0, 1.0]); xv /= np.linalg.norm(xv)
+    T4[:3, 0], T4[:3, 1], T4[:3, 2], T4[:3, 3] = xv, yv, np.cross(xv, yv), base
+    out.append(_mesh(_limb_geo('tthumb', 0.15, 0.05, 0.043, n=6, top=0.0), B @ S @ T4, col))
+    out.append(_mesh(_ico(), B @ S @ trans(*(base + tdir * 0.15)) @ scale_m(0.045), col))
+    return out
 
 
 def _fist_geo(k=1.0):

@@ -950,7 +950,7 @@ EXT = {
     'doors': (0.0, 0.0, DOOR_Z),
     'van': (1.5, GY, 29.6),                          # bottom centre, nose (cab) toward the church
     'van_yaw': 96.0,
-    'van_land': (6.0, GY + 2.0, 92.0),
+    'van_land': (-14.0, GY + 2.0, 96.0),
     'treeline_z': (40.0, 66.0),
     'tree_top_y': 17.0,
     'road_z': (ROAD_Z0, ROAD_Z1),
@@ -1394,7 +1394,7 @@ def _exterior_static():
         _mesh(out, gstone, trans(x, GY, z) @ rot_y(float(rng.uniform(-12, 12))) @ rot_z(float(rng.uniform(-6, 6))),
               _sh((170, 170, 176), float(rng.uniform(0.85, 1.05))))
     # hedge along the sidewalk (low, faceted)
-    for x in list(range(-90, -44, 4)) + list(range(10, 61, 4)):
+    for x in list(range(-90, -44, 4)) + list(range(44, 91, 4)):
         _blob(out, (x + 2.0, GY + 0.7, ROAD_Z0 - 3.4), 1.6, LEAF[(x // 4) % 3], (1.3, 0.55, 0.7))
     # treeline across the road
     rng = _rng(70, 2)
@@ -1430,7 +1430,7 @@ def van_tumble(k):
     p0 = np.array(EXT['van'], float)
     p1 = np.array(EXT['van_land'], float)
     p = p0 + (p1 - p0) * k
-    p[1] += 34.0 * 4 * k * (1 - k) + 1.5 * math.sin(math.pi * k)
+    p[1] += 26.0 * 4 * k * (1 - k)
     roll = -720.0 * k
     return tuple(p), (EXT['van_yaw'], 0.0, roll)
 
@@ -1471,11 +1471,11 @@ def church_look(where='in', glass=1.0, center=None, radius=22, strength=None):
 _MH = tuple(float(v) for v in toon.head_center('milo', milo_pose()))     # Milo's seated head centre
 CAMS = {
     'nave_wide': {'pos': (5.5, 9.5, 15.0), 'target': (0.0, 6.0, -26.0), 'fov': 58},
-    'milo_close': {'pos': (0.9, 4.45, _MH[2] - 5.6), 'target': (_MH[0], _MH[1] - 0.72, _MH[2]), 'fov': 36},
-    'milo_medium': {'pos': (-0.6, 6.4, _MH[2] - 6.2), 'target': (_MH[0] + 1.4, _MH[1] - 1.9, _MH[2]), 'fov': 50},
-    'altar': {'pos': (0.6, 5.0, -16.6), 'target': (0.0, 9.6, -31.0), 'fov': 60},
+    'milo_close': {'pos': (0.9, 4.45, _MH[2] - 5.6), 'target': (_MH[0], _MH[1] - 1.1, _MH[2]), 'fov': 36},
+    'milo_medium': {'pos': (-0.6, 6.4, _MH[2] - 6.2), 'target': (_MH[0] + 0.9, _MH[1] - 1.9, _MH[2]), 'fov': 50},
+    'altar': {'pos': (0.7, 6.6, -8.5), 'target': (0.0, 8.2, -29.0), 'fov': 56},
     'doors': {'pos': (-1.5, 4.8, -7.0), 'target': (0.0, 4.6, DOOR_Z), 'fov': 50},
-    'exterior_wide': {'pos': (-32.0, 5.0, 22.0), 'target': (6.0, 13.0, 44.0), 'fov': 60},
+    'exterior_wide': {'pos': (48.0, 22.0, -10.0), 'target': (8.0, 4.0, 30.0), 'fov': 68},
     'facade': {'pos': (6.0, 5.0, 37.5), 'target': (0.0, 11.0, Z_FACADE), 'fov': 58},
 }
 

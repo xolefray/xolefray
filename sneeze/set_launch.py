@@ -489,7 +489,7 @@ def head_point(style, pose, x, y, dz=0.0):
     return _pt(M, (x * k, y * k, (_front_z(y) + dz) * k))
 
 
-NOSE_Y = -0.085
+NOSE_Y = -0.095
 
 
 def sat_on_face(style, pose, scale=0.52):
@@ -586,8 +586,8 @@ def _feather_geo(length, bend, width=1.0):
     y0 = 0.16 * length          # bare quill
     V, F = [], []
 
-    def curve(u):               # bend of the shaft (x offset, z offset) along u 0..1
-        return bend * u * u * length * 0.5, 0.18 * length * u * u * 0.5
+    def curve(u):               # bend of the shaft (x offset, z arch) along u 0..1; the tip stays near the axis
+        return bend * 0.9 * math.sin(math.pi * 0.85 * u) * u, 0.1 * width * math.sin(math.pi * u)
 
     def add_tri(a, b, c):
         F.append([a, b, c])
@@ -630,7 +630,7 @@ def feather_items(pos, rot=(0, 0, 0), wiggle_t=0.0, length=3.2, m=None, width=1.
     out = [_mi(_feather_geo(length, bend, width), M, WHITE, rim=0.2)]
     g = G(M)
     g.strut((0, -0.12, 0), (0, 0.16 * length + 0.2, 0), 0.035, OFFWHITE, n=6, r1=0.03)
-    g.strut((0, 0.16 * length, 0.012 * length), (bend * 0.5 * length * 0.98, length * 0.99, 0.09 * length), 0.03,
+    g.strut((0, 0.16 * length, 0.04), (bend * 0.9 * math.sin(math.pi * 0.85) * 0.98, length * 0.99, 0.03), 0.03,
             (236, 232, 222), n=5, r1=0.008)
     return out + g.items
 
@@ -663,7 +663,7 @@ def blueprint_items(pos, rot=(0, 0, 0), size=(2.6, 1.8)):
     return g.items
 
 
-BLUEPRINT_POSE = {'arm_l': (112, -14), 'arm_r': (112, -14), 'elbow_l': 34, 'elbow_r': 34, 'face': 'excited',
+BLUEPRINT_POSE = {'arm_l': (84, -16), 'arm_r': (84, -16), 'elbow_l': 26, 'elbow_r': 26, 'face': 'excited',
                   'head_pitch': -4}
 
 
@@ -673,8 +673,8 @@ def blueprint_hold(style, pose):
     c = (a + b) / 2
     yaw = float(pose.get('yaw', 0.0))
     f = np.array([math.sin(math.radians(yaw)), 0.0, math.cos(math.radians(yaw))])
-    p = c + np.array([0.0, 0.72, 0.0]) + f * 0.14
-    return tuple(float(v) for v in p), (yaw, -6.0, 0.0)
+    p = c + np.array([0.0, -0.84, 0.0]) + f * 0.12        # sheet hangs from the two hands (top corners)
+    return tuple(float(v) for v in p), (yaw, -4.0, 0.0)
 
 
 # ================================================================ PROBE
@@ -719,20 +719,20 @@ def clamp_items(pos=(0, 0, 0), rot=(0, 0, 0), open=0.0, valve_angle=0.0, scale=1
     g = G(M)
     k = max(0.0, min(1.0, float(open)))
     if nose:
-        g.mesh(_hull(('nose',), [(-0.07, 0.1, -0.1), (0.07, 0.1, -0.1), (0, 0.13, 0.0), (-0.1, -0.11, -0.1),
-                                 (0.1, -0.11, -0.1), (-0.075, -0.12, 0.05), (0.075, -0.12, 0.05), (0, -0.07, 0.1)]),
+        g.mesh(_hull(('nose2',), [(-0.05, 0.08, -0.1), (0.05, 0.08, -0.1), (0, 0.1, 0.0), (-0.08, -0.09, -0.1),
+                                  (0.08, -0.09, -0.1), (-0.06, -0.1, 0.04), (0.06, -0.1, 0.04), (0, -0.06, 0.08)]),
                (0, 0, 0), skin)
     gap = 0.115 + 0.3 * k
     # jaws: chunky red blocks pinching the nose from both sides, grey serrated pads inside
     for s_ in (-1, 1):
         x = s_ * gap
         j = g.sub(trans(x, 0, 0.02) @ rot_y(s_ * 30 * k))
-        j.cbox((0.06, 0.24, 0.2), (-s_ * 0.0, 0, 0), (84, 88, 100), ch=0.015)
-        j.cbox((0.14, 0.3, 0.28), (s_ * 0.09, 0, 0.03), RED, ch=0.035)
+        j.cbox((0.05, 0.15, 0.18), (0, 0, 0), (84, 88, 100), ch=0.012)
+        j.cbox((0.13, 0.19, 0.26), (s_ * 0.085, 0, 0.03), RED, ch=0.03)
     # upper jaw bridge (from the -X jaw over the nose tip to the body) and the two handles
     lj = (-gap - 0.08, 0.0, 0.14)
-    g.strut(lj, (-gap - 0.04, 0.0, 0.26), 0.07, RED, n=6)
-    g.strut((-gap - 0.04, 0.0, 0.26), (0.3, 0.02, 0.3), 0.075, RED, n=6)
+    g.strut(lj, (-gap - 0.04, -0.02, 0.24), 0.055, RED, n=6)
+    g.strut((-gap - 0.04, -0.02, 0.24), (0.3, 0.0, 0.3), 0.06, RED, n=6)
     g.cbox((0.3, 0.28, 0.26), (0.36, 0, 0.27), RED_D, ch=0.05)              # pivot housing
     g.frus(8, 0.07, 0.07, 0.3, (0.36, 0, 0.27), STEEL, rot=(0, 0, 0))       # pivot pin (axis Y)
     g.strut((0.45, 0.06, 0.3), (1.2, 0.12, 0.48), 0.085, RED, n=6)        # upper handle
@@ -987,19 +987,21 @@ def _tech_pose():
     """Technician on the far side of the bed (-Z) beside Milo's shoulder, facing the bed, right arm bent forward
     over the face; the feather bridges hand -> nose."""
     hx, hy, hz = LAUNCH_HEAD
-    return {'pos': (hx + 0.9, PAD_Y, hz - 2.45), 'yaw': -22.0, 'arm_r': (62, -12), 'elbow_r': 52,
+    return {'pos': (hx + 2.0, PAD_Y, hz - 2.2), 'yaw': -28.0, 'arm_r': (48, -10), 'elbow_r': 64,
             'arm_l': (22, 6), 'elbow_l': 40, 'bend': 14, 'face': 'smug', 'head_pitch': 24, 'head_yaw': -10}
 
 
 TECH_POSE = _tech_pose()
 _NOSE = head_point('milo', MILO_BED_POSE, 0.0, NOSE_Y, 0.04)
+_TICKLE = tuple(np.array(_NOSE) + np.array([0.0, 0.06, -0.1]))
 _GRIP = tuple(toon.hand_matrix(TECH_STYLE, TECH_POSE, 'r')[:3, 3])
 LAUNCH = {
     'center': (0.0, 0.0, 0.0),
     'pad_y': PAD_Y,
     'milo_bed': MILO_BED,                       # Milo's 'pos' (feet end) for lie_back, yaw 90 -> head toward -X
     'head': LAUNCH_HEAD,                        # head centre when lying
-    'nose': _NOSE,                              # feather tip target / sneeze origin
+    'nose': _NOSE,                              # sneeze origin (nose point on the face)
+    'tickle': _TICKLE,                          # feather tip target (beside the nose, toward the tech)
     'sat_m': sat_on_face('milo', MILO_BED_POSE),
     'sat_on_face': tuple(sat_on_face('milo', MILO_BED_POSE)[:3, 3]),
     'tech': TECH_POSE['pos'],                   # technician feet (beside his face, far side of the bed)
@@ -1060,8 +1062,8 @@ def _workers():
     """Three workers around the valve wheel (wheel axis = world +Z here): two at the rim, one behind."""
     wx, wy, wz = _WHEEL
     r = WHEEL_R * float(np.linalg.norm(CLAMP_M[:3, 0]))
-    return [((wx - r - 1.25, PLAT_Y, wz + 0.25), 90.0), ((wx + r + 1.25, PLAT_Y, wz + 0.25), -90.0),
-            ((wx + 0.6, PLAT_Y, wz + 3.2), 200.0)]
+    return [((wx - r - 1.2, PLAT_Y, wz + 0.3), 90.0), ((wx + 0.2, PLAT_Y, wz + r + 1.25), 180.0),
+            ((wx - 1.6, PLAT_Y, wz + 3.4), 150.0)]
 
 
 def _mast(g, ang, lit):
@@ -1237,15 +1239,15 @@ _H = np.array(LAUNCH_HEAD)
 _SH = np.array(S_HEAD)
 CAMS = {
     'pad_wide': {'pos': (8.5, 4.6, 15.5), 'target': (-3.0, 6.6, -3.0), 'fov': 54},
-    'pad_face': {'pos': tuple(_H + np.array([3.2, 6.6, -0.6])), 'target': tuple(_H + np.array([0.15, 0.0, -0.75])),
+    'pad_face': {'pos': tuple(_H + np.array([5.2, 6.2, -1.6])), 'target': tuple(_H + np.array([0.9, 0.2, -0.75])),
                  'fov': 44},
-    'pad_launch': {'pos': tuple(_H + np.array([-2.6, -0.2, -3.2])), 'target': tuple(_H + np.array([1.4, 9.0, 1.7])),
+    'pad_launch': {'pos': tuple(_H + np.array([4.4, 1.5, 1.3])), 'target': tuple(_H + np.array([-1.8, 9.0, -0.6])),
                    'fov': 62},
-    'stadium_wide': {'pos': tuple(SC + np.array([16.0, 40.0, 78.0])), 'target': tuple(SC + np.array([-1.0, 8.0, 0.0])),
-                     'fov': 54},
-    'stadium_valve': {'pos': tuple(_SH + np.array([8.0, 9.0, 2.6])), 'target': tuple(_SH + np.array([0.0, 1.0, 2.2])),
+    'stadium_wide': {'pos': tuple(SC + np.array([9.0, 15.0, 40.0])), 'target': tuple(SC + np.array([-1.0, 12.0, 0.0])),
+                     'fov': 58},
+    'stadium_valve': {'pos': tuple(_SH + np.array([8.5, 11.0, 3.4])), 'target': tuple(_SH + np.array([-0.2, 1.0, 1.8])),
                       'fov': 50},
-    'stadium_low': {'pos': tuple(_SH + np.array([3.0, -0.4, -4.5])), 'target': tuple(_SH + np.array([-0.3, 9.0, 0.5])),
+    'stadium_low': {'pos': tuple(_SH + np.array([3.2, 0.2, -6.5])), 'target': tuple(_SH + np.array([-0.6, 7.5, 0.6])),
                     'fov': 64},
 }
 

@@ -71,7 +71,7 @@ def main():
     LO = C.church_look('out', radius=60)
     cam = cams['exterior_wide']
     items = C.church_exterior_items(t, van=False)
-    for k in (0.0, 0.25, 0.5, 0.75):
+    for k in (0.0, 0.2, 0.4, 0.6, 0.8):
         pos, rot = C.van_tumble(k)
         items += props_ss.prop('van', pos=pos, rot=rot)
     out.append(shot('exterior_wide', cam, items, LO))
