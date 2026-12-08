@@ -38,12 +38,16 @@ FRONT = 12              # directly in front of him
 # ================================================================== placements + cameras (director-tweakable)
 _MH = tuple(float(v) for v in toon.head_center(MILO, C.milo_pose()))       # (3.1, 3.82, -7.69)
 # S01 A: reverse wide from the chancel, pushing toward Milo (head held at S01A_HXY on screen)
-CAM_S01A_P0 = (-1.2, 8.1, -20.5)
-CAM_S01A_P1 = (-0.9, 7.6, -15.6)
-S01A_FOV = (54.0, 40.0)
-S01A_HXY0 = (640, 640)
-S01A_HXY1 = (600, 560)
-S01A_PUSH = 1.35                    # seconds of the ease-out push
+# frame 0: from behind the casket (lid + flower spray across the lower-middle, above the caption band), packed pews
+# behind; Milo in a gap (S01A_SKIP), the only head tilted back sniffing.  Push over the casket to him.
+CAM_S01A_P0 = (-1.0, 6.0, -30.5)
+CAM_S01A_P1 = (-0.6, 5.7, -16.2)
+S01A_FOV = (48.0, 36.0)
+S01A_HXY0 = (540, 560)
+S01A_HXY1 = (590, 560)
+S01A_PUSH = 1.3                    # seconds of the push (eased, already moving on frame 0)
+S01A_ARC = 2.2                      # extra camera height mid-push (clears the casket spray)
+S01A_SKIP = (4, FRONT)              # the two seats between the casket and Milo (keeps the gap open)
 # S01 B: snap-zoom close-up (offset from his head)
 S01B_OFF = (-0.9, 0.25, -4.6)
 S01B_FOV = (72.0, 49.0, 45.0)       # from, snapped, slow push end
@@ -51,8 +55,8 @@ S01B_HXY = (560, 600)
 # S01 C / S02 A: close two-shot (neighbour on screen left)
 S01C_OFF = (-1.2, 1.0, -6.4)
 S01C_FOV = 40.0
-S01C_HXY = (650, 560)
-THUMB_LOCAL = (-0.32, -0.22, 0.8)  # thumbs-up fist rel. to the left shoulder (body frame), as toon.thumbs_up
+S01C_HXY = (540, 560)
+THUMB_LOCAL = (-0.1, 0.12, 0.8)  # thumbs-up fist rel. to the left shoulder (body frame), as toon.thumbs_up
 PINCH_DX = -0.15                   # pinch fist offset to his right of the nose (x head sizes, world X)
 # S02 B: tight close for the slap
 S02B_OFF = (0.4, 0.15, -4.4)
@@ -61,7 +65,7 @@ S02B_HXY = (560, 620)
 # S02 C: medium, thumbs-up
 S02C_OFF = (0.5, 1.3, -6.0)
 S02C_FOV = 44.0
-S02C_HXY = (580, 470)
+S02C_HXY = (565, 470)
 # S03 A: inflate (camera pulls back as the head grows)
 S03A_OFF0 = (-0.9, 0.5, -6.2)
 S03A_OFF1 = (-2.6, 1.9, -10.5)
@@ -76,6 +80,10 @@ S03B_HXY = (540, 570)
 CAM_S03C = {'pos': (0.6, 5.0, -6.5), 'target': (0.0, 5.2, -29.0), 'fov': 62}
 # S03 D: closer on the window
 CAM_S03D = {'pos': (0.6, 8.0, -12.0), 'target': (0.0, 8.0, -31.0), 'fov': 60}
+CAM_S03C_OTS = (7.0, 8.0, -2.0)    # S03 b3 opener: over his shoulder, red head lower-right, jets lead to the casket
+S03C_OTS_FOV = 72.0
+S03C_OTS_HXY = (380, 760)
+S03C_OTS_DUR = 0.45
 CASKET_HOVER = (0.0, 6.8, -24.6)    # where the casket hangs on the jets before it rockets
 JET_SRC = ((-3.4, 2.2, -10.5), (4.2, 2.4, -10.5))   # jet streams entering the altar cam
 
@@ -319,16 +327,22 @@ def s01(t, g):
 
 
 def _s01_wide(g):
-    u = ease_out((g + 0.12) / (S01A_PUSH + 0.12), 2.6)      # frame 0 already moving
+    x0 = 0.07
+    u = (smooth((g + x0 * S01A_PUSH) / S01A_PUSH) - smooth(x0)) / (1 - smooth(x0))   # frame 0 already moving
     pos = lerp(CAM_S01A_P0, CAM_S01A_P1, u)
+    pos = add(pos, (0.0, S01A_ARC * math.sin(math.pi * clamp(u * 1.25)), 0.0))   # hop over the flower spray
     fov = lerp(S01A_FOV[0], S01A_FOV[1], u)
     pos = add(pos, (0.0, 0.0, 0.25 * clamp((g - S01A_PUSH) / 1.0)))   # keep drifting
-    p = base_milo(g, {'face': 'neutral', 'head_pitch': 4.0})
-    hc = toon.head_center(MILO, p)
+    # the hook: head tilted back, nose up, little sniffs (everyone else looks down)
+    sn = (g * 2.6) % 1.0
+    sniff = 4.0 * math.sin(math.pi * sn / 0.18) if sn < 0.18 else 0.0
+    p = base_milo(g, {'face': 'worried', 'head_pitch': -22.0 - sniff, 'look': (0.0, 0.5)})
+    hc = toon.head_center(MILO, C.milo_pose())
     cam = framed(pos, hc, fov, lerp(S01A_HXY0, S01A_HXY1, u))
-    items = C.church_items(g) + mourner_set(g, cam) + milo_items(p)
+    items = C.church_items(g) + mourner_set(g, cam, skip=S01A_SKIP) + milo_items(p)
     fr = {'cam': cam, 'items': items, **look_in(radius=20)}
-    fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'front': _seat_face(cam, FRONT, g)}
+    cx, cy, cz = CHURCH['casket']
+    fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'casket_lid': pt_px(cam, (cx, cy + 2.2, cz), 120)}
     return fr
 
 
@@ -393,7 +407,7 @@ def _s01_pinch(g):
         p['roll'] = vib(g, 0.6, 2.1)
     gl = _neigh_glance(g, CUE['w_pinch'] + 0.15, 3.0)
     gl2 = _neigh_glance(g, CUE['w_nose'] + 0.2, 3.0)
-    mods = {NEIGH: lambda q, i: lean_in(q, gl), 29: lambda q, i: glance(q, gl2, pitch=10.0)}
+    mods = {NEIGH: lambda q, i: glance(q, gl, pitch=6.0), 29: lambda q, i: glance(q, gl2, pitch=10.0)}
     tb = g - CUE['s01_b3']
     fov = S01C_FOV * (1 - 0.04 * smooth(tb / 1.4))
     cam, items = _two_shot(g, p, mods=mods, fov=fov)
@@ -460,7 +474,7 @@ def _s02_rip(g):
     if show_roll:
         p = _s02_left_hand(p, g)
     gl = _neigh_glance(g, CUE['s02_b1'] - 0.5, 0.6, 1.0)
-    mods = {NEIGH: lambda q, i: lean_in(q, gl), 29: lambda q, i: glance(q, gl, pitch=10.0)}
+    mods = {NEIGH: lambda q, i: glance(q, gl, pitch=6.0), 29: lambda q, i: glance(q, gl, pitch=10.0)}
     fov = S01C_FOV * (0.96 - 0.06 * smooth(tb / 1.7))       # tiny push
     cam, items = _two_shot(g, p, mods=mods, fov=fov, hit=(CUE['fx_s02_rip'], 0.05, 0.12))
     if show_roll:
@@ -525,7 +539,7 @@ def _s02_thumb(g):
     p['head_pitch'] += 4.0 * math.sin(math.pi * clamp((g - CUE['w_zero2']) / 0.25))
     fov = S02C_FOV * (1 - 0.06 * smooth(tb / 1.5))
     gl = _neigh_glance(g, CUE['s02_b3'] + 0.3, 3.0)
-    mods = {NEIGH: lambda q, i: lean_in(q, max(gl, 0.6)), 29: lambda q, i: glance(q, gl, pitch=10.0),
+    mods = {NEIGH: lambda q, i: glance(q, gl, pitch=6.0), 29: lambda q, i: glance(q, gl, pitch=10.0),
             ACROSS: lambda q, i: glance(q, _neigh_glance(g, CUE['w_escapes'] - 0.3, 3.0, 0.8))}
     cam, items = _two_shot(g, p, (1.0,), mods=mods, fov=fov, off=S02C_OFF, hxy=S02C_HXY)
     ov = []
@@ -535,7 +549,7 @@ def _s02_thumb(g):
         ov.append({'kind': 'fx', 'name': 'sparkle', 'xy': (hp[0], hp[1]), 't': tb - 0.2, 'size': 70, 'n': 2})
     fr = {'cam': cam, 'items': items, **look_in(), 'overlay': ov}
     hm = np.asarray(toon.hand_matrix(MILO, p, 'l'))
-    fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'thumb': pt_px(cam, hm[:3, 3], 50)}
+    fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'thumb': pt_px(cam, hm[:3, 3], 50), 'neigh': _seat_face(cam, NEIGH, g, mods)}
     return fr
 
 
@@ -585,6 +599,8 @@ def s03(t, g):
         return _s03_inflate(g)
     if g < CUE['s03_b3']:
         return _s03_jets(g)
+    if g < CUE['s03_b3'] + S03C_OTS_DUR:
+        return _s03_ots(g)
     if g < CUE['s03_b4']:
         return _s03_altar(g)
     return _s03_window(g)
@@ -735,6 +751,39 @@ def _altar_jets(g):
         L = float(np.linalg.norm(d)) * (0.95 * fade)
         out += SN.jet(src, tuple(d), tj, power=1.4, length=L, size=0.8, seed=31 + j, n=22, spread=0.07)
     return out
+
+
+def aimed_jets(p, g, target, power=1.7):
+    """both ear jets bent forward onto target (he aims them)."""
+    tj = g - CUE['fx_s03_jet']
+    hsz = toon.head_size(MILO, p)
+    out = []
+    for j, (e, d) in enumerate(toon.ear_points(MILO, p)):
+        v = np.array(target, float) - np.array(e, float)
+        L = float(np.linalg.norm(v))
+        dd = v / L + 0.45 * np.array(d)
+        out += SN.jet(e, tuple(dd), tj, power=power, length=L * 0.95, size=0.5 * hsz, seed=41 + j, n=20,
+                      spread=0.1)
+    return out
+
+
+def _s03_ots(g):
+    hs, tint = head_grow(g)
+    p = _s03_milo(g, hs, tint)
+    pos, rot, vis = casket_state(g)
+    cc = C.casket_center(pos, rot)
+    hc = toon.head_center(MILO, p)
+    cam = framed(CAM_S03C_OTS, hc, S03C_OTS_FOV * (1 - 0.04 * smooth((g - CUE['s03_b3']) / S03C_OTS_DUR)),
+                 S03C_OTS_HXY)
+    cam = shake(cam, g - CUE['s03_b3'], 0.10, 0.3, seed=6.0)
+    mods = {i: _heads_follow(g, cc) for i in range(40) if i not in (NEIGH, ACROSS)}
+    mods[NEIGH] = _lean_away(1.4, 1.0)
+    mods[ACROSS] = _lean_away(1.2, -1.0)
+    items, _ = _altar_items(g, cam, mods)
+    items += milo_items(p, 1.0) + aimed_jets(p, g, cc)
+    fr = {'cam': cam, 'items': items, **look_in(radius=20)}
+    fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'casket': pt_px(cam, cc, 200)}
+    return fr
 
 
 def _s03_altar(g):

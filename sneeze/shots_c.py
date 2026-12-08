@@ -191,9 +191,9 @@ def _rng(*k):
 # ================================================================== S07  the year-long sneeze (apartment)
 CHAIR = (-0.6, 0.0, -906.0)            # seat centre under his hips (Milo faces +Z, toward the camera)
 SEAT_Y = 1.6
-TABLE = (-0.6, 0.0, -903.1)            # little side table in front of his knees
-TABLE_TOP = 2.45
-PEPPER_POS = (-0.6, TABLE_TOP, -903.0)
+TABLE = (-0.2, 0.0, -903.1)            # little side table in front of his knees
+TABLE_TOP = 2.85
+PEPPER_POS = (-0.2, TABLE_TOP, -903.0)
 PEPPER_SCALE = 1.35
 CHAIR_COL = (196, 70, 62)
 TABLE_COL = (120, 84, 160)
@@ -204,18 +204,21 @@ N_CLICKS = 6
 CLICK_DT = 0.17                        # ratchet click spacing (sound: six clicks in ~1.1 s)
 
 # cameras (aimed so the head lands on the given screen point)
-S07A_POS = (2.6, 4.9, -896.0)
+S07A_POS = (1.3, 4.0, -896.5)
 S07A_FOV = (40.0, 35.0)               # slow push during b1
-S07A_HXY = (560, 560)
+S07A_HXY = (560, 470)
 S07B_POS = (1.2, 4.6, -900.8)
 S07B_FOV = 36.0
 S07B_HXY = (520, 600)
-CAM_S07_TIME = cam((0.4, 5.8, -888.5), (-0.2, 4.7, -909.0), 64)
-S07D_POS = (-5.0, 5.4, -896.5)
-S07D_FOV = 50.0
-S07D_HXY = (330, 690)                  # head centre (window to its right)
+S07C_POS = (-0.3, 5.6, -889.5)
+S07C_FOV = 64.0
+S07C_HXY = (490, 700)               # where the (b3 start) head centre lands
+S07C_REF = (CHAIR[0], 4.3, CHAIR[2])
+S07D_POS = (-4.6, 5.2, -892.5)
+S07D_FOV = 48.0
+S07D_HXY = (340, 760)                  # head centre (window to its right)
 S07E_POS = (0.1, 5.7, -896.0)
-S07E_FOV = 50.0
+S07E_FOV = 56.0
 S07E_HXY = (540, 640)
 
 POLLEN_OUT = ((LIV['window'][0] - 5.5, LIV['window'][0] + 5.5), (3.4, 8.0), (-916.3, -914.6))
@@ -262,8 +265,11 @@ def _apt_static():
     return _APT
 
 
-def _apt_items(t_cal=0.0, rate=0.0, month0=0):
-    return list(_apt_static()) + SS.calendar_items(t_cal, rate, month0)
+def _apt_items(t_cal=0.0, rate=0.0, month0=0, table=False):
+    it = list(_apt_static())
+    if not table:
+        it = it[:-3]                                       # the little table goes once the pepper is gone
+    return it + SS.calendar_items(t_cal, rate, month0)
 
 
 def _hs07(g):
@@ -356,7 +362,7 @@ def _s07_a(g):
     fov = lerp(S07A_FOV[0], S07A_FOV[1], u)
     c = aim(S07A_POS, T.head_center('milo', p), fov, S07A_HXY)
     c = zoom(c, punch(g - CUE['w_pepper'], 4 * F, 0.12))
-    items = _apt_items() + T.avatar_items('milo', p) + SN.pepper_pile(PEPPER_POS, k, target=tgt, scale=PEPPER_SCALE)
+    items = _apt_items(table=True) + T.avatar_items('milo', p) + SN.pepper_pile(PEPPER_POS, k, target=tgt, scale=PEPPER_SCALE)
     fr = {'cam': c, 'items': items, **_apt_look()}
     fr['_dbg'] = {'milo': face_px(c, 'milo', p), 'pepper': pt_px(c, PEPPER_POS, 0.6)}
     return fr
@@ -389,8 +395,7 @@ def _s07_c(g):
     nk, tf = _night_k(g)
     vib = 0.02 + 0.03 * smooth(tb / 1.5)
     p = _milo07(g, face='eyes_squeeze', vib=vib)
-    c = CAM_S07_TIME
-    c = cam(lerp(c['pos'], add(c['pos'], (0.0, -0.2, -1.4)), smooth(tb / 2.1)), c['target'], c['fov'])
+    c = aim(add(S07C_POS, (0.0, -0.2, -1.4 * smooth(tb / 2.1))), S07C_REF, S07C_FOV, S07C_HXY)
     c = zoom(c, punch(g - CUE['w_year7'], 4 * F, 0.12))
     rum = 4 + 6 * smooth(tb / 2.0)
     c = shake_px(c, (g * 7.3) % 0.25, rum, 1.0, freq=13.0)
@@ -409,10 +414,10 @@ def _s07_d(g):
     p = _milo07(g, face='eyes_squeeze', vib=0.04, head_yaw=-6)
     c = aim(add(S07D_POS, (0.5 * smooth(tb / 1.1), 0, -0.6 * smooth(tb / 1.1))), T.head_center('milo', p),
             S07D_FOV, S07D_HXY)
-    c = zoom(c, punch(g - CUE['w_hits'], 4 * F, 0.12))
+    c = zoom(c, punch(g - CUE['w_hits'], 4 * F, 0.07))
     c = shake_px(c, (g * 7.3) % 0.25, 7, 1.0, freq=13.0)
     tc = g - CUE['fx_s07_flips']
-    items = _apt_items(max(0.0, tc), 14.0, 0) + T.avatar_items('milo', p) + _clamp_items(p) + _night_window(nk)
+    items = _apt_items(0.0, 0.0, 0) + T.avatar_items('milo', p) + _clamp_items(p) + _night_window(nk)
     items += SN.pollen_clouds(g * 1.4, region=POLLEN_OUT, n=26, scale=1.15)
     items += SN.pollen_clouds(g * 1.1 + 3.0, region=POLLEN_IN, n=7, seed=29, scale=0.55)
     fr = {'cam': c, 'items': items, **_apt_look(radius=16)}
@@ -426,7 +431,7 @@ def _s07_e(g):
     p['look'] = (0.0, 0.0)
     pc = _milo07(CUE['s07_b5'], face='deadpan')          # camera solved once on the still pose
     c = aim(S07E_POS, T.head_center('milo', pc), S07E_FOV, S07E_HXY)
-    items = _apt_items(CUE['s07_b4'] - CUE['fx_s07_flips'], 14.0, 0) + T.avatar_items('milo', p) + _clamp_items(p)
+    items = _apt_items(0.0, 0.0, 0) + T.avatar_items('milo', p) + _clamp_items(p)
     items += SN.pollen_clouds(g * 1.4, region=POLLEN_OUT, n=26, scale=1.15)
     items += SN.pollen_clouds(g * 1.1 + 3.0, region=POLLEN_IN, n=7, seed=29, scale=0.55)
     fr = {'cam': c, 'items': items, **_apt_look(radius=12)}
@@ -455,21 +460,22 @@ _PR_REL = np.linalg.inv(_CL0) @ np.asarray(ST['probe_m'], float)      # probe re
 HEAD = np.array(ST['head'], float)
 NOSE = np.array(ST['nose'], float)
 TILT0 = 38.0                         # head_pitch before "aim" (chin toward the chest -> face toward camera/feet)
-S08A_CAM0 = cam((1009.0, 10.5, -30.0), (998.5, 4.2, 0.5), 52)
-S08A_CAM1 = cam((1006.6, 9.0, -24.0), (998.2, 4.4, 0.5), 50)
-S08B_POS = (996.2, 3.8, -10.5)        # side profile, low, from -Z: head + probe + sky
-S08B_FOV = 48.0
-S08B_HXY = (470, 900)
-CAM_S08_VALVE = cam((1001.0, 9.5, 17.0), (997.3, 3.6, 3.0), 46)
-S08D_POS = (1000.6, 2.6, -12.0)       # BOOM: low, looking up the pillar
-S08D_TGT = (997.6, 9.5, 0.0)
-S08D_FOV = 62.0
+S08A_CAM0 = cam((1021.0, 15.0, -14.0), (998.5, 3.2, 1.0), 46)     # high 3/4 from the feet side
+S08A_CAM1 = cam((1018.0, 13.5, -11.5), (998.3, 3.4, 1.0), 42)
+S08B_POS = (1005.0, 18.5, 1.5)        # the SKY's point of view: straight down onto the face, probe toward the lens
+S08B_FOV = 52.0
+S08B_HXY = (540, 860)
+CAM_S08_VALVE = dict(L.CAMS['stadium_valve'])
+S08D_POS = (1006.0, 7.0, -5.0)        # BOOM: from the feet side, his (normal) head low, the pillar going up
+S08D_HXY = (500, 880)
+S08D_FOV = 68.0
 BOOM_SHAKE_PX = 34
 BOOM_SHAKE_DUR = 8 * F
 PROBE_FRAC0, PROBE_FRAC1 = 0.08, 0.96
+PROBE_GLOW = 60.0                     # glow sprite on the tiny probe (world units at the galaxy)
 CAM_S08_GALAXY = dict(S.CAMS['galaxy'])
-CAM_S08_EARTH = dict(S.CAMS['earth_recoil'])
-RECOIL_MAX = 1.0
+CAM_S08_EARTH = dict(S.CAMS['earth_recoil'], target=add(S.CAMS['earth_recoil']['target'], (0.0, 10.0, 0.0)))
+RECOIL_MAX = 0.95
 
 
 def _milo08(g, big=True, tilt=0.0, face='excited', **kw):
@@ -480,7 +486,7 @@ def _milo08(g, big=True, tilt=0.0, face='excited', **kw):
 
 def _rig08(st, p, open_=0.0, valve=0.0, probe=True, t=0.0):
     """Big head + clamp + probe following the head (head_pitch)."""
-    M = L.clamp_on_nose(st, p)
+    M = L.clamp_on_nose(st, p, side=-1)       # side -1 = the STADIUM clamp_m frame (wheel on +Z)
     items = T.avatar_items(st, p) + L.clamp_items(m=M, open=open_, valve_angle=valve)
     if probe:
         items += L.probe_items(m=M @ _PR_REL, t=t)
@@ -579,10 +585,9 @@ def _s08_d(g):
                     size=1.5, n=22, spread=0.07, rate=2.2, seed=5)
     items += SN.shockwave_ring(NOSE + np.array([0, 0.8, 0]), (0, 1, 0), tb, radius_max=26.0, life=0.75)
     items += SN.shockwave_ring(NOSE + np.array([0, 4.0, 0]), (0, 1, 0), tb - 0.06, radius_max=16.0, life=0.6, seed=2)
-    items += _workers(g, 'run', 1.0, g - CUE['w_clamp8'] + 0.12)
     items.append(L.sprite(NOSE + np.array([0, 1.2, 0]), 9.0 * (1 - smooth(tb / 0.5)) + 2.0, (255, 255, 255),
                           0.9 * (1 - smooth(tb / 0.6))))
-    c = cam(S08D_POS, S08D_TGT, S08D_FOV)
+    c = aim(S08D_POS, T.head_center(st, p), S08D_FOV, S08D_HXY)
     c = zoom(c, -0.12 * (1 - ease_out(tb / 0.3)))          # blown back a touch then settles
     c = shake_px(c, tb, BOOM_SHAKE_PX, BOOM_SHAKE_DUR, freq=11.0, depth=12.0)
     ov = [flash(tb, 'white', 1.0), fx('speed', tb, dir='up', strength=1.0 - smooth(tb / 0.7))]
@@ -608,6 +613,9 @@ def _s08_e(g):
     tz = g - CUE['fx_s08_probe']
     c = zoom(c, punch(tz, 3 * F, 0.08))
     items = S.space_scene(g, 'galaxy', probe=_probe_k(g), spin=8.0 * tb)
+    ppos, _m = S.probe_path(_probe_k(g))
+    items.append(L.sprite(ppos, PROBE_GLOW, (255, 236, 190), 0.95))
+    items.append(L.sprite(ppos, PROBE_GLOW * 0.45, (255, 255, 255), 1.0))
     ov = [fx('speed', tz, dir='radial', strength=0.6 * (1 - smooth((tz - 0.3) / 0.4)))] if tz > 0 else []
     fr = {'cam': c, 'items': items, **S.SPACE_LOOK, 'overlay': ov}
     pos, _m = S.probe_path(_probe_k(g))
@@ -668,22 +676,24 @@ ICE_C = np.array([-3000.0, 0.0, 0.0])
 MILO09 = (float(ICE_C[0]), 0.0, float(ICE_C[2]))
 MILO09_YAW = 0.0
 BYST = 'mourner1'                      # old man with the fedora, from the funeral
-BYST_POS = (float(ICE_C[0]) + 2.6, 0.0, float(ICE_C[2]) - 5.5)
-BYST_YAW = -12.0
+BYST_POS = (float(ICE_C[0]) + 3.3, 0.0, float(ICE_C[2]) - 5.5)
+BYST_YAW = -62.0                       # turned toward Milo
+BYST_HAND = 'r'                        # the fist out front, toward the lens
 CUBE_PAD = 0.22
-CUBE_TOP_PAD = 0.3
+CUBE_TOP_PAD = 0.16
+CUBE_W = 1.9                           # snug block so the bystander reads beside it in the close
 CAM_S09_EARTH = dict(S.CAMS['earth_ice'])
-S09B_POS = (ICE_C[0] - 2.5, 3.6, 17.0)     # ground wide
+S09B_POS = (ICE_C[0] + 2.0, 3.6, 17.0)     # ground wide
 S09B_FOV = 46.0
 S09B_HXY = (470, 760)
-S09C_POS = (ICE_C[0] - 1.4, 4.7, 10.0)     # two-shot
+S09C_POS = (ICE_C[0] - 1.5, 4.7, 10.0)     # two-shot
 S09C_FOV = 40.0
-S09C_HXY = (400, 660)
-S09D_POS0 = (ICE_C[0] - 1.0, 4.9, 9.0)     # final push start ...
-S09D_POS1 = (ICE_C[0] - 0.55, 4.85, 6.2)   # ... and the freeze frame
+S09C_HXY = (340, 650)
+S09D_POS0 = (ICE_C[0] - 1.2, 4.9, 9.0)     # final push start ...
+S09D_POS1 = (ICE_C[0] - 1.0, 4.85, 6.2)   # ... and the freeze frame
 S09D_FOV = (40.0, 39.0)
-S09D_HXY0 = (420, 650)
-S09D_HXY1 = (400, 620)
+S09D_HXY0 = (370, 650)
+S09D_HXY1 = (305, 650)
 SKY09 = {'top': (6, 8, 30), 'horizon': (46, 66, 128), 'bottom': (40, 60, 120), 'stars': 1.0}
 LIGHT09 = {'dir': (0.45, -0.8, -0.55), 'ambient': 0.66, 'key': 0.5, 'color': (226, 238, 255),
            'ambient_color': (190, 210, 255)}
@@ -769,7 +779,7 @@ def _milo09(g, face='deadpan', blink=0.0):
 def _cube09(p):
     pos, size = SN.ice_cube_for('milo', p, pad=CUBE_PAD)
     top = T.head_peak('milo', p)[1] + CUBE_TOP_PAD
-    return pos, (size[0], top - pos[1], size[2])
+    return pos, (CUBE_W, top - pos[1], size[2])
 
 
 def _byst09(g):
@@ -777,11 +787,11 @@ def _byst09(g):
     k = snap(tb, 4 * F, 0.15) if tb > 0 else 0.0
     p = {'pos': BYST_POS, 'yaw': BYST_YAW, 'face': 'deadpan', 'frost': 1.0, 'arm_l': (2, 6), 'arm_r': (2, 6)}
     if k > 0:
-        p = T.thumbs_up(p, 'r', k=min(1.0, k))
+        p = T.thumbs_up(p, BYST_HAND, k=min(1.0, k))
         if k > 1.0:                                            # overshoot on the snap: arm a touch higher
-            f, a = p['arm_r']
-            p['arm_r'] = (f * k, a)
-        p['hand_r'] = 'thumb'
+            f, a = p['arm_' + BYST_HAND]
+            p['arm_' + BYST_HAND] = (f * k, a)
+        p['hand_' + BYST_HAND] = 'thumb'
     ms = tb if 0 < tb < 0.62 else -1
     if ms > 0:
         p['mouth'] = 0.45 * abs(math.sin(ms * 2 * math.pi * 3.2))
@@ -846,7 +856,7 @@ def _s09_c(g):
     items = _ice_scene(g, p, pb) + _snow(c, g, 50)
     fr = {'cam': c, 'items': items, **_ice_look(radius=14)}
     fr['_dbg'] = {'milo': face_px(c, 'milo', p), 'byst': face_px(c, BYST, pb),
-                  'thumb': pt_px(c, T.hand_matrix(BYST, pb, 'r')[:3, 3], 0.25)}
+                  'thumb': pt_px(c, T.hand_matrix(BYST, pb, BYST_HAND)[:3, 3], 0.25)}
     return fr
 
 
@@ -858,11 +868,11 @@ def _s09_d(g):
     pb = _byst09(g)
     c = aim(lerp(S09D_POS0, S09D_POS1, u), T.head_center('milo', p), lerp(S09D_FOV[0], S09D_FOV[1], u),
             lerp(S09D_HXY0, S09D_HXY1, u))
-    items = _ice_scene(g, p, pb) + _snow(c, min(g, CUE['freeze']), 40, k=0.8)
+    items = _ice_scene(g, p, pb) + _snow(c, min(g, CUE['freeze']), 24, k=0.7)
     fr = {'cam': c, 'items': items, **_ice_look(radius=12)}
     pos, size = _cube09(p)
     fr['_dbg'] = {'milo': face_px(c, 'milo', p), 'byst': face_px(c, BYST, pb),
-                  'thumb': pt_px(c, T.hand_matrix(BYST, pb, 'r')[:3, 3], 0.25),
+                  'thumb': pt_px(c, T.hand_matrix(BYST, pb, BYST_HAND)[:3, 3], 0.25),
                   'cube_top': pt_px(c, (pos[0], pos[1] + size[1], pos[2] + size[2] / 2))}
     return fr
 

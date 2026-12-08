@@ -47,7 +47,7 @@ TECH = L.TECH_STYLE
 # ================================================================== placements + cameras (director-tweakable)
 _MH = tuple(float(v) for v in toon.head_center(MB, C.milo_pose()))       # (3.1, 3.82, -7.69)
 # S04 A: inside, looking at the back doors
-CAM_S04A = {'pos': (0.3, 7.0, -4.2), 'target': (0.0, 3.9, 12.0), 'fov': 50}
+CAM_S04A = {'pos': (0.3, 6.8, -3.4), 'target': (0.0, 3.9, 12.0), 'fov': 50}
 S04A_PUNCH = 0.12                               # fov fraction removed by the w_doors punch
 SWAT_SPOTS = [(-0.8, 0.0, 12.4), (0.95, 0.0, 11.2), (-1.65, 0.0, 9.6), (1.6, 0.0, 8.3)]
 SWAT_ENTER = [0.10, 0.0, 0.22, 0.14]            # s after the kick each one appears in the doorway
@@ -57,6 +57,10 @@ S04B_OFF = (-0.6, 0.25, -5.7)
 S04B_FOV = 40.0
 S04B_HXY = (540, 600)
 S04_TINT = (0.35, 0.18)                         # head_tint at b2 start -> b4
+# S04 C: profile from the aisle for the blast (his face looks screen-left)
+S04C_OFF = (-3.5, 0.5, -1.9)
+S04C_FOV = 60.0
+S04C_HXY = (760, 600)
 # S04 D: exterior from the church steps toward the van and the treeline
 CAM_S04D_POS = (-6.5, 3.2, 17.8)
 CAM_S04D_AIM0 = (1.0, 1.2, 29.6)                # framing the van before it lifts
@@ -76,31 +80,38 @@ S05A_FOV = 50.0
 S05A_HXY = (540, 620)
 IDEA_SKY = {'top': (255, 196, 64), 'horizon': (255, 236, 150), 'bottom': (255, 214, 110)}
 # S05 B: launchpad wide-ish
-CAM_S05B_P0 = (3.8, 6.4, 8.6)
-CAM_S05B_P1 = (3.6, 6.3, 8.3)
-S05B_HXY = (360, 840)
-S05B_FOV = 52.0
+CAM_S05B_P0 = (5.0, 4.5, 10.0)
+CAM_S05B_P1 = (4.5, 4.35, 9.1)
+S05B_HXY = (330, 860)
+S05B_FOV = 50.0
 # S05 C/D: top-down face medium (pad_face-like)
 CAM_S05C = dict(L.CAMS['pad_face'])
 S05D_PUSH = 0.16                                # fov fraction removed across the tickle
 # S05 G: from the feet end, Milo's face upright + the technician at the head end
+FEATHER_GRIP = (-1.35, 4.4, -2.7)             # tech's hand: the feather comes in from the side, off the face
+FEATHER_ROLL = 40.0
+TECH_TICKLE = (0.4, 0.6, -3.7)                 # S05 b4 technician (a step back so his hair is not the frame)
+TECH_AWAY = (1.4, 0.6, -4.4)                   # S05 b3: technician stands back, out of the top-down frame
 TECH_CLAP = {'pos': (-3.9, 0.6, -1.5), 'yaw': 72.0}
 TECH_CROUCH = 0.8
 S05G_OFF = (6.5, 6.0, 1.6)
 S05G_FOV = 44.0
 S05G_HXY = (430, 950)
-CAM_S05E_POS = (-0.3, 15.9, -0.1)
-S05E_FOV = 46.0
-S05E_HXY = (540, 780)
+CAM_S05E_POS = (-1.6, 3.9, 7.6)                # low side view: satellite rockets straight up
+S05E_FOV = 50.0
+S05E_HXY = (520, 880)
+S05E_FOLLOW = 0.75
 # S06 A / C: top-down close-up on the face
 S06_UP = 6.2                                    # camera height above the face
 S06A_FOV = 36.0
+S06A_WHIP = 0.6                                 # world units the whip-pan starts off
 S06C_FOV = (40.0, 27.0)                         # push-in from -> to
 # S06 B: blueprint
 BP_CAM_DIR = (2.7, 0.6, 7.4)
-BP_DIST = 8.8
-BP_HXY = (520, 720)
+BP_DIST = 9.4
+BP_HXY = (520, 790)
 BP_FOV = 42.0
+BP_ARM = 70.0                                   # arm raise: sheet top stays under his chin
 
 
 # ================================================================== helpers
@@ -321,10 +332,15 @@ def finger_items(style, pose, lift):
     fwd = np.asarray(toon.face_forward(style, pose), float)
     # base of the finger: the top of the fist, toward the nose
     base = hp + up * 0.07 + (nose - hp) * 0.35
-    ang = math.radians(10 + 70 * lift)            # rotate the finger up away from the nostril
-    d = (nose + up * 0.02 - base)
-    d /= np.linalg.norm(d)
-    d = d * math.cos(ang) + up * math.sin(ang)
+    hcn = np.asarray(toon.head_center(style, pose), float)
+    side = hp - hcn
+    side = side - up * side.dot(up) - fwd * side.dot(fwd)
+    side = side / (np.linalg.norm(side) + 1e-9)
+    d0 = (nose + up * 0.02 - base)
+    d0 /= np.linalg.norm(d0)
+    d1 = up * 0.45 + side * 0.8 + fwd * 0.35
+    d1 /= np.linalg.norm(d1)
+    d = d0 * (1 - lift) + d1 * lift
     d /= np.linalg.norm(d)
     L_ = 0.19
     c = base + d * L_ / 2
@@ -344,14 +360,16 @@ def finger_items(style, pose, lift):
 def s04(t, g):
     if g < CUE['s04_b2']:
         return _s04_doors(g)
-    if g < CUE['fx_s04_aircannon'] + S04C_HOLD:
+    if g < CUE['s04_b3']:
         return _s04_close(g)
+    if g < CUE['fx_s04_aircannon'] + S04C_HOLD:
+        return _s04_blast(g)
     if g < CUE['s04_b4']:
         return _s04_van(g)
     return _s04_fuck(g)
 
 
-S04C_HOLD = 0.40                                # s the blast close-up holds after the air cannon
+S04C_HOLD = 0.50                                # s the blast close-up holds after the air cannon
 
 
 def _swat_pose(i, g):
@@ -446,7 +464,7 @@ def _milo_s04(g):
     if -0.25 < tu < 0.4:
         hp += 4.0 * math.sin(math.pi * clamp((tu + 0.25) / 0.65))
     if tc >= 0:
-        hp -= 16.0 * snap(tc, 2 * F, 0.3, 0.3)
+        hp -= 6.0 * snap(tc, 2 * F, 0.3, 0.3)
         extra['lift'] = 0.0
     extra['head_pitch'] = hp
     p = milo_church(g, extra)
@@ -475,9 +493,35 @@ def _s04_close(g):
         ov.append(flash_ov(tc, alpha=0.85))
     if 0 <= g - CUE['w_unplug'] < 0.4:
         nz = pt_px(cam, toon.nose_point(MB, p, out=0.2))
-        ov.append(fx('pop', (nz[0] + 60, nz[1] - 40), g - CUE['w_unplug'], size=70))
+        ov.append(fx('pop', (nz[0] - 190, nz[1] - 60), g - CUE['w_unplug'], size=80))
     fr = {'cam': cam, 'items': items, **look_in(), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, MB, p), 'nose': pt_px(cam, toon.nose_point(MB, p), 40)}
+    return fr
+
+
+def _s04_blast(g):
+    """Profile from the aisle: squint, then ON fx_s04_aircannon the nostril cannon fires across the frame."""
+    p, lift = _milo_s04(g)
+    tc = g - CUE['fx_s04_aircannon']
+    cam = framed(add(_MH, S04C_OFF), _MH, S04C_FOV, S04C_HXY)
+    if tc >= 0:
+        cam = shake_screen(cam, tc, px=28, dur=0.4, freq=21)
+        cam['fov'] = cam['fov'] * (1 + 0.10 * snap(tc, 3 * F, 0.2, 0.2))
+    items = church_bg(g, cam) + toon.avatar_items(MB, p) + SN.tape_on_mouth(MB, p, 1.0)
+    items += finger_items(MB, p, lift)
+    ov = []
+    if tc >= 0:
+        items += SN.nostril_blast(MB, p, tc, power=1.5, length=9)
+        nz = np.asarray(toon.nose_point(MB, p, out=0.1), float)
+        fw = np.asarray(toon.face_forward(MB, p), float)
+        for j, dl in enumerate((0.0, 0.12)):
+            items += SN.shockwave_ring(tuple(nz + fw * (1.2 + 3.0 * j)), tuple(fw), tc - dl, radius_max=1.6 + 1.2 * j,
+                                       life=0.5, seed=j)
+        for j in range(4):
+            items += fx_ss.puff(tuple(nz + fw * (2.5 + 2.2 * j)), tc - 0.03 * j, seed=11 + j, size=0.7 + 0.25 * j)
+        ov.append(flash_ov(tc, alpha=0.5))
+    fr = {'cam': cam, 'items': items, **look_in(), 'overlay': ov}
+    fr['_dbg'] = {'milo': head_px(cam, MB, p)}
     return fr
 
 
@@ -605,7 +649,8 @@ def pad_cast(g, mp, sat_m=None, strap=True, tech=None, feather=None):
     if tech is not None:
         items += toon.avatar_items(TECH, tech)
     if feather is not None:
-        items += L.feather_to(L.LAUNCH['feather_grip'], feather[0], wiggle_t=feather[1], roll=-50)
+        hm = np.asarray(toon.hand_matrix(TECH, tech, 'r'), float)
+        items += L.feather_to(tuple(hm[:3, 3]), feather[0], wiggle_t=feather[1], roll=FEATHER_ROLL)
     return items
 
 
@@ -656,7 +701,11 @@ def _s05_face(g):
     mp = bed_pose(g, face, extra)
     tu = g - CUE['w_face5']
     if g < CUE['s05_b4'] and tu > -0.1:
-        mp = toon.thumbs_up(mp, 'l', snap(tu + 0.1, 4 * F, 0.15))
+        k = snap(tu + 0.1, 4 * F, 0.15)
+        ch = np.asarray(toon.head_center(MILO, mp), float) + np.array([1.35, 0.0, 0.05])
+        q = toon.reach(mp, 'l', tuple(ch + np.array([0.0, 1.25 * k, 0.0])), MILO)
+        q['hand_l'] = 'thumb' if k > 0.3 else 'fist'
+        mp = q
     sat_m, landed = _sat_strap_m(g, mp)
     cam = dict(CAM_S05C)
     if g >= CUE['s05_b4']:
@@ -665,9 +714,10 @@ def _s05_face(g):
     td = g - CUE['w_satellite']
     cam = shake_screen(cam, td, px=12, dur=0.18)
     feather = None
-    tp = tech_idle(g, {'face': 'neutral', 'head_pitch': 24})
+    tp = tech_idle(g, {'face': 'neutral', 'head_pitch': 24, 'pos': TECH_AWAY})
     if g >= CUE['s05_b4']:
-        tp = dict(L.TECH_POSE, blink=blink_at(g, 2.9, 1.1), face='smug')
+        tp = dict(L.TECH_POSE, blink=blink_at(g, 2.9, 1.1), face='smug', pos=TECH_TICKLE)
+        tp = toon.reach(tp, 'r', add(FEATHER_GRIP, (0.0, 0.05 * math.sin(max(0.0, tick) * 26), 0.0)), TECH)
         tip = np.asarray(L.LAUNCH['tickle'], float)
         wig = 0.0
         if tick > 0:
@@ -684,7 +734,7 @@ def _s05_face(g):
         ov.append(fx('pop', (sp[0], sp[1]), td, size=120))
     if 0 <= tick < 0.6:
         nz = pt_px(cam, L.LAUNCH['nose'])
-        ov.append(fx('sweatdrops', (nz[0], nz[1] - 120), tick, size=70, n=3))
+        ov.append(fx('sweatdrops', (nz[0] - 170, nz[1] - 140), tick, size=70, n=3))
     fr = {'cam': cam, 'items': items, **L.launch_look(radius=12), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px_any(cam, MILO, mp), 'sat': pt_px(cam, sat_m[:3, 3], 60)}
     return fr
@@ -693,17 +743,31 @@ def _s05_face(g):
 def _s05_launch(g):
     tt = g - CUE['fx_s05_sneeze_peak']
     mp = bed_pose(g, 'scream', {'head_pitch': -10.0 * (1 - snap(tt, 3 * F, 0.3)), 'blink': 0.0})
-    cam = framed(CAM_S05E_POS, L.LAUNCH['nose'], S05E_FOV, S05E_HXY)
-    cam = shake_screen(cam, tt, px=30, dur=0.45, freq=22, roll=3.0)
-    cam = shake_screen(cam, g - CUE['fx_s05_rocket'], px=10, dur=0.2, seed=2)
-    items = L.launchpad_items(g) + pad_cast(g, mp, sat_m=L.sat_launch(tt), strap=True,
-                                            tech=tech_idle(g, {'face': 'shocked', 'head_pitch': 10}))
-    items += SN.nostril_blast(MILO, mp, tt, power=1.4, length=7)
-    items += fx_ss.puff(L.LAUNCH['nose'], tt, size=1.6)
-    items += fx_ss.puff(add(L.LAUNCH['nose'], (0.0, 1.2, 0.5)), tt - 0.06, seed=4, size=1.3)
-    ov = [flash_ov(tt, alpha=0.95)]
+    hc = np.asarray(toon.head_center(MILO, mp), float)
+    Ms = L.sat_launch(tt)
+    sp = Ms[:3, 3]
+    cam = framed(CAM_S05E_POS, hc, S05E_FOV, S05E_HXY)
+    # tilt up after the satellite
+    tgt = np.asarray(cam['target'], float)
+    rise = max(0.0, float(sp[1]) - float(hc[1]) - 2.0)
+    cam['target'] = tuple(tgt + np.array([0.0, S05E_FOLLOW * rise * smooth(tt / 0.25), 0.0]))
+    cam = shake_screen(cam, tt, px=32, dur=0.45, freq=22, roll=3.0)
+    cam = shake_screen(cam, g - CUE['fx_s05_rocket'], px=12, dur=0.2, seed=2)
+    tp = tech_idle(g, {'face': 'shocked', 'head_pitch': -20, 'pos': TECH_AWAY})
+    items = L.launchpad_items(g) + pad_cast(g, mp, sat_m=Ms, strap=True, tech=tp)
+    items += SN.nostril_blast(MILO, mp, tt, power=1.3, length=6)
+    items += fx_ss.puff(L.LAUNCH['nose'], tt, size=1.3)
+    for j in range(1, 7):                       # smoke trail left behind the satellite
+        tj = tt - 0.07 * j
+        if tj > 0:
+            pj = L.sat_launch(tj)[:3, 3]
+            items += fx_ss.puff(tuple(pj), 0.07 * j + 0.05, seed=20 + j, size=0.9 + 0.12 * j)
+    ov = [flash_ov(tt, alpha=0.9)]
+    spx = pt_px(cam, sp, 60)
+    if tt > 0.05:
+        ov.append(fx('speed', (spx[0], spx[1]), tt, dir='up', strength=0.8))
     fr = {'cam': cam, 'items': items, **L.launch_look(radius=20), 'overlay': ov}
-    fr['_dbg'] = {'milo': head_px_any(cam, MILO, mp), 'sat': pt_px(cam, L.sat_launch(tt)[:3, 3], 60)}
+    fr['_dbg'] = {'milo': head_px_any(cam, MILO, mp), 'sat': spx}
     return fr
 
 
@@ -744,7 +808,7 @@ def _s05_genius(g):
     ov = []
     if tbr >= 0:
         hp = head_px_any(cam, MILO, mp)
-        ov.append(fx('sparkle', (hp[0] + int(hp[2] * 0.55), hp[1] - int(hp[2] * 0.45)), tbr, size=100, n=3))
+        ov.append(fx('sparkle', (hp[0] - int(hp[2] * 1.0), hp[1] - int(hp[2] * 0.3)), tbr, size=100, n=3))
     fr = {'cam': cam, 'items': items, **L.launch_look(radius=14), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px_any(cam, MILO, mp), 'tech': head_px(cam, TECH, tp)}
     return fr
@@ -770,7 +834,10 @@ def _s06_worried(g):
     tb = g - CUT['S06'][0]
     mp = bed_pose(g, 'worried', {'look': (0.0, 0.0)})
     w = 1 - snap(tb, 4 * F, 0.12, 0.25)            # whip-pan in from screen right
-    cam = _topdown_cam(mp, S06A_FOV * (1 - 0.04 * smooth(tb / 0.8)), hxy=(540 - 260 * w, 600))
+    cam = _topdown_cam(mp, S06A_FOV * (1 - 0.04 * smooth(tb / 0.8)))
+    sh = np.array([0.0, 0.0, S06A_WHIP * w])          # whip-pan: slide the camera sideways (no rotation)
+    cam['pos'] = tuple(np.asarray(cam['pos']) + sh)
+    cam['target'] = tuple(np.asarray(cam['target']) + sh)
     items = L.launchpad_items(g) + pad_cast(g, mp, strap=True)
     ov = [fx('speed', (540, 600), tb, dir='radial', strength=max(0.0, 1 - tb / 0.3))]
     fr = {'cam': cam, 'items': items, **L.launch_look(radius=10), 'overlay': ov}
@@ -781,9 +848,9 @@ def _s06_worried(g):
 def _s06_blueprint(g):
     tb = g - CUE['s06_b2']
     pose = dict(L.BLUEPRINT_POSE, pos=L.LAUNCH['tech_bp'], yaw=L.LAUNCH['yaw']['tech_bp'])
-    k = 0.55 + 0.45 * snap(tb, 4 * F, 0.15, 0.25)
-    pose['arm_l'] = (84 * k, -16)
-    pose['arm_r'] = (84 * k, -16)
+    k = 0.75 + 0.25 * snap(tb, 4 * F, 0.15, 0.25)
+    pose['arm_l'] = (BP_ARM * k, -16)
+    pose['arm_r'] = (BP_ARM * k, -16)
     pose['blink'] = blink_at(g, 2.5, 0.2)
     pose['lift'] = 0.01 * math.sin(g * 2.5)
     talk = CUE['w_launch6'] < g < CUE['w_probe6'] + 0.3
@@ -792,7 +859,7 @@ def _s06_blueprint(g):
         pose['mouth'] = 0.7 if int(g * 9) % 2 == 0 else 0.15
     pos, rot = L.blueprint_hold(TECH, pose)
     bp_c = add(pos, (0, 0, 0))
-    bpref = add(L.blueprint_hold(TECH, dict(pose, arm_l=(84, -16), arm_r=(84, -16)))[0], (0, 0, 0))
+    bpref = add(L.blueprint_hold(TECH, dict(pose, arm_l=(BP_ARM, -16), arm_r=(BP_ARM, -16)))[0], (0, 0, 0))
     dv = np.array(BP_CAM_DIR, float)
     dv = dv / np.linalg.norm(dv) * BP_DIST
     cam = framed(add(bpref, dv), bpref, BP_FOV, BP_HXY)
