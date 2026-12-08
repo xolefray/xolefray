@@ -55,7 +55,7 @@ SOOT = (74, 72, 70)
 CHASSIS = (24, 24, 28)
 BUMPER = (58, 58, 64)
 STRIPE = (250, 200, 30)
-STRIPE_DULL = (120, 92, 40)
+STRIPE_DULL = (70, 46, 26)
 GLASS = (40, 72, 124)
 GLASS_SOOT = (16, 16, 20)
 WHEEL = (22, 22, 26)
@@ -74,10 +74,10 @@ CART_CASTER = (40, 40, 46)
 GLASS_TINT = (170, 226, 255)
 GLASS_EDGE = (238, 249, 255)
 
-ASH = (150, 150, 156)
-ASH_DARK = (112, 112, 118)
-ASH_FLAKE = (58, 58, 62)
-ASH_FLAKE2 = (96, 92, 90)
+ASH = (150, 150, 150)
+ASH_DARK = (118, 116, 116)
+ASH_FLAKE = (92, 90, 90)
+ASH_FLAKE2 = (70, 68, 68)
 
 WOOL = (244, 236, 214)
 WOOL_RIB = (222, 212, 192)
@@ -95,6 +95,8 @@ COCOON_COLS = [
     (245, 245, 240), (40, 60, 140), (120, 230, 190), (255, 170, 120),
 ]
 
+COCOON_CREAM = (246, 240, 226)
+SCORCH = (60, 58, 58)
 FACE_Y, FACE_Z = 4.2, 0.9                # cocoon: head centre inside the face gap
 COCOON_GAP_Y0, COCOON_GAP_Y1 = 3.55, 4.85
 COCOON_GAP_HALF = 0.7                    # gap is 1.4 wide
@@ -216,7 +218,7 @@ def _van(B, t, kw):
     ch = P._clamp(float(kw.get('charred', 0.0)))
     do = P._clamp(float(kw.get('doors_open', 0.0)))
     lit = 1.0 - ch
-    body = _mix(BODY, SOOT, ch)
+    body = _mix(BODY, (30, 28, 28), ch)
     stripe = _mix(STRIPE, STRIPE_DULL, ch)
     glass = _mix(GLASS, GLASS_SOOT, ch)
     lamp = _mix(LAMP_ON, LAMP_OFF, ch)
@@ -262,6 +264,11 @@ def _van(B, t, kw):
         L.box((0.12, 2.25, 1.3), (0, 1.125, zoff), body, bevel=False)
         L.box((0.16, 0.7, 0.8), (0, 1.6, zoff), glass, bevel=False, alpha=0.9, cast=False)
 
+    if ch > 0.2:                                   # scorch patches
+        for sz in (1, -1):
+            B.box((1.6, 0.9, 0.03), (-1.0, 1.5, sz * 1.44), SCORCH, bevel=False)
+            B.box((0.9, 0.6, 0.03), (1.0, 1.2, sz * 1.44), SCORCH, bevel=False)
+        B.box((2.0, 0.03, 1.2), (-1.0, 3.0, 0.3), SCORCH, bevel=False)
     # wheels: axis along Z, radius 0.5, bottom at y 0
     for x in (-2.2, 2.2):
         for sz in (1, -1):
@@ -352,101 +359,94 @@ def _glass_box(B, t, kw):
 def _sock_dust(B, t, kw):
     k = P._clamp(float(kw.get('k', 1.0)))
     rng = _rng(11)
-    rx = 0.3 + (0.45 - 0.3) * k
-    ry = 0.02 + (0.34 - 0.02) * k
+    rx = 0.08 + 0.27 * k                     # k=1: ~0.7 wide
+    ry = 0.01 + 0.24 * k                     # k=1: ~0.25 tall
     B.sph(rx, (0, ry * 0.3, 0), ASH, sc=(1.0, ry / rx, 1.0))
-    B.sph(rx * 0.6, (0.04, ry * 0.9, -0.03), ASH_DARK, sc=(1.0, 0.7 * ry / rx, 1.0))
-    # lumps round the base
-    for i in range(7):
+    if k > 0.2:
+        B.sph(rx * 0.6, (0.02, ry * 0.9, -0.02), ASH_DARK, sc=(1.0, 0.7 * ry / rx, 1.0))
+    for i in range(6):                       # small lumps round the base
         a = float(rng.uniform(0, 2 * math.pi))
         dist = float(rng.uniform(0.55, 0.95))
         u = float(rng.uniform(0.0, 1.0))
-        r = (0.10 + 0.09 * u) * (0.3 + 0.7 * k)
+        r = (0.04 + 0.04 * u) * (0.4 + 0.6 * k)
         B.sph(r, (math.cos(a) * dist * rx, r * 0.4, math.sin(a) * dist * rx),
               ASH_DARK if i % 2 else ASH, sc=(1.0, 0.7, 1.0))
-    # ash flakes on the surface
-    for i in range(14):
+    for i in range(10):                      # a few darker flakes on the surface
         a = float(rng.uniform(0, 2 * math.pi))
         dist = float(rng.uniform(0.0, 0.85))
-        sz = float(rng.uniform(0.05, 0.09))
-        ry_ = float(rng.uniform(0, 2 * math.pi))
+        sz = float(rng.uniform(0.03, 0.05))
+        ang = float(rng.uniform(0, 2 * math.pi))
         col = ASH_FLAKE if i % 3 else ASH_FLAKE2
-        B.box((sz, 0.012, sz * 0.8), (math.cos(a) * dist * rx, ry * (0.75 + 0.2 * dist) + 0.02,
-                                      math.sin(a) * dist * rx), col, rot=(0, math.degrees(ry_), 0), bevel=False)
-    # smoke wisps once the pile is full
-    if k > 0.3:
-        B.sph(0.12, (0.05, ry + 0.12, 0.0), (176, 176, 182), alpha=0.22, cast=False)
+        B.box((sz, 0.008, sz * 0.8), (math.cos(a) * dist * rx * 0.85, ry * (0.8 + 0.2 * dist) + 0.01,
+                                      math.sin(a) * dist * rx * 0.85), col,
+              rot=(0, math.degrees(ang), 0), bevel=False)
 
 
 def _wool_sock(B, t, kw):
     d = P._clamp(float(kw.get('dissolve', 0.0)))
     col = _mix(WOOL, WOOL_GREY, d)
     rib = _mix(WOOL_RIB, (128, 126, 124), d)
-    s = 1.0 - 0.3 * d
+    s = 1.0 - 0.4 * d                        # the sock shrinks as the chunks leave
     Sx = B.sub(scale_m(s))
     Sx.cyl(0.28, 0.78, (0, 0.3, -0.39), col, rot=(0, 90, 0), seg=7)    # leg along -Z
-    Sx.cyl(0.36, 0.3, (0, 0.3, -0.75), rib, rot=(0, 90, 0), seg=7)     # ribbed cuff, wider
-    for z in (-0.86, -0.82, -0.78, -0.74, -0.70, -0.66, -0.62):                       # rib grooves
+    Sx.cyl(0.36, 0.3, (0, 0.3, -0.75), rib, rot=(0, 90, 0), seg=7)     # ribbed cuff
+    for z in (-0.86, -0.82, -0.78, -0.74, -0.70, -0.66, -0.62):
         Sx.cyl(0.37, 0.025, (0, 0.3, z), col if int(z * 100) % 2 else rib, rot=(0, 90, 0), seg=7)
     Sx.cyl(0.3, 0.7, (0.35, 0.3, 0.0), col, rot=(0, 0, 90), seg=7)      # foot toward +X
-    Sx.sph(0.3, (0.7, 0.3, 0.0), col)                                               # toe
-    Sx.sph(0.3, (0.0, 0.3, 0.0), col)                                               # heel corner
-    # fluff chunks breaking off once the sock is dissolving
-    cf = P._clamp((d - 0.35) / 0.65)
+    Sx.sph(0.3, (0.7, 0.3, 0.0), col)                                   # toe
+    Sx.sph(0.3, (0.0, 0.3, 0.0), col)                                   # heel corner
+    # small fluffy chunks that drift off and fall
+    cf = P._clamp((d - 0.3) / 0.7)
     rng = _rng(33, 1)
-    for i in range(4):
+    for i in range(5):
         a = float(rng.uniform(0, 2 * math.pi))
         up = float(rng.uniform(0.2, 0.8))
-        u = float(rng.uniform(0.09, 0.14))
-        sp = float(rng.uniform(0.7, 1.2))
-        base = np.array([math.cos(a) * 0.3, 0.3 + 0.1, math.sin(a) * 0.3 - 0.3], float)
-        p = base + np.array([math.cos(a), up, math.sin(a)]) * sp * cf
+        r = 0.15 + 0.10 * float(rng.uniform(0.0, 1.0))
+        sp = float(rng.uniform(0.6, 1.1))
+        base = np.array([math.cos(a) * 0.3, 0.4, math.sin(a) * 0.3 - 0.3], float)
+        drift = np.array([math.cos(a) * sp, up * sp * 0.5, math.sin(a) * sp], float)
+        p = base + drift * cf
+        p[1] = max(p[1] - 0.5 * cf * cf, r)
         if cf > 0.0:
-            B.box((u * 2, u * 1.6, u * 1.8), tuple(p), _mix(WOOL, WOOL_GREY, cf), rot=(i * 40, i * 25, 0),
-                  bevel=False)
+            B.sph(r, tuple(float(v) for v in p), _mix(WOOL, WOOL_GREY, 0.6 * cf), sc=(1.0, 0.8, 1.0))
+
+
+def cocoon_wobble(t):
+    """(dy, roll_deg) of the cocoon bob and wiggle at time t (about 3 Hz). Used by the prop and by
+    cocoon_face_m(pos, yaw, t) so the head moves with the blanket."""
+    tt = float(t)
+    dy = 0.06 * (0.5 + 0.5 * math.sin(2 * math.pi * 3.0 * tt))
+    roll = 2.5 * math.sin(2 * math.pi * 3.0 * tt + 0.6)
+    return dy, roll
 
 
 def _cocoon(B, t, kw):
     tt = float(kw['shuffle']) if kw.get('shuffle') is not None else float(t)
-    bob = 0.06 * (0.5 + 0.5 * math.sin(2 * math.pi * 3.0 * tt))
-    wig = 2.5 * math.sin(2 * math.pi * 3.0 * tt + 0.6)
-    W = B.sub(trans(0, bob, 0) @ rot_z(wig))
-    rng = _rng(55)
-    layers = []
-    for i in range(12):
-        yc0 = 0.35 + i * 0.47                              # layer bottom
-        f = math.sqrt(max(0.15, 1.0 - ((yc0 + 0.27 - 3.0) / 3.3) ** 2))
-        wx = 3.2 * f * (1.0 + float(rng.uniform(-0.06, 0.06)))
-        wz = 2.6 * f * (1.0 + float(rng.uniform(-0.06, 0.06)))
-        ox = float(rng.uniform(-0.12, 0.12))
-        oz = float(rng.uniform(-0.12, 0.12))
-        yaw = float(rng.uniform(-8, 8))
-        roll = float(rng.uniform(-4, 4))
-        layers.append((i, yc0, wx, wz, ox, oz, yaw, roll))
-    for (i, yc0, wx, wz, ox, oz, yaw, roll) in layers:
-        h = 0.55
-        face = yc0 < COCOON_GAP_Y1 and yc0 + h > COCOON_GAP_Y0
-        if face:                                           # the face gap cuts straight through
-            yaw, roll, ox, oz = 0.0, 0.0, 0.0, 0.0
-        L = W.sub(trans(ox, yc0 + h / 2, oz) @ rot_y(yaw) @ rot_z(roll))
-        tex = _plaid_img(i)
-        faces = {k: tex for k in ('front', 'back', 'left', 'right', 'top', 'bottom')}
-        col = COCOON_COLS[i % len(COCOON_COLS)]
-        if not face:
-            L._add({'kind': 'box', 'size': (wx, h, wz), 'color': col, 'bevel': True,
-                    'tex': faces, 'tex_key': ('plaid', i), 'm': L.M})
-            continue
-        g = COCOON_GAP_HALF
-        xl = (wx / 2 + g) / 2
-        pieces = [((-xl, 0.0, 0.0), (wx / 2 - g, h, wz)),          # left block
-                  ((xl, 0.0, 0.0), (wx / 2 - g, h, wz)),           # right block
-                  ((0.0, 0.0, -(wz / 2 + 0.2) / 2), (2 * g, h, wz / 2 - 0.2))]   # back block
-        for (p, sz_) in pieces:
-            L.box(sz_, p, col, bevel=False, tex=faces, tex_key=('plaid', i))
-    # the dark hollow behind the gap, and a dome on top
-    W.box((2 * COCOON_GAP_HALF - 0.02, COCOON_GAP_Y1 - COCOON_GAP_Y0, 1.6), (0, FACE_Y, 0.35), (46, 32, 44),
-          bevel=False)
-    W.sph(1.1, (0, 5.55, 0.0), COCOON_COLS[11], sc=(1.0, 0.45, 0.9))
+    dy, roll = cocoon_wobble(tt)
+    W = B.sub(trans(0, dy, 0) @ rot_z(roll))
+    RED_C, TEAL_C, PURP = COCOON_COLS[0], COCOON_COLS[4], COCOON_COLS[6]
+    # soft lumpy body: wide base, overlapping bulges, rounded hood (no flat top)
+    W.sph(1.6, (0, 1.8, 0), RED_C, sc=(1.0, 1.05, 0.95))
+    W.sph(1.45, (0.45, 3.1, -0.15), TEAL_C, sc=(1.0, 1.1, 0.95))
+    W.sph(1.4, (-0.5, 3.4, 0.1), PURP, sc=(1.0, 1.0, 0.95))
+    W.sph(1.25, (0.1, 4.9, 0.0), COCOON_CREAM, sc=(1.0, 0.9, 0.9))
+    # diagonal blanket wraps
+    W.cyl(1.5, 2.9, (0.0, 2.4, 0.2), COCOON_COLS[2], rot=(35, 90, 25), seg=7)
+    W.cyl(1.42, 2.6, (-0.2, 3.9, 0.0), COCOON_COLS[8], rot=(-30, 90, -20), seg=7)
+    # plaid wrap strip across the front
+    plaid = _plaid_img(0)
+    W.box((2.5, 0.5, 0.3), (0.0, 2.7, 1.25), RED_C, rot=(0, 0, 12), bevel=False,
+          tex={k: plaid for k in ('front', 'back', 'left', 'right', 'top', 'bottom')}, tex_key=('plaid', 0))
+    # corner flaps sticking out
+    for (x, y, z, ry_, rz, col) in [(1.3, 1.1, 0.9, 30, 25, TEAL_C), (-1.3, 1.0, 0.9, -30, -25, PURP),
+                                    (1.2, 5.0, 0.9, -20, -30, COCOON_COLS[2]),
+                                    (-1.2, 4.8, -0.6, 25, 20, COCOON_COLS[7])]:
+        W.box((0.9, 0.14, 1.1), (x, y, z), col, rot=(0, ry_, rz), bevel=False)
+    # face gap: dark oval framed by a rolled cream edge (head centre at FACE_Y)
+    W.sph(0.95, (0, FACE_Y, 1.15), (40, 28, 40), sc=(1.0, 1.1, 0.2))
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        W.sph(0.17, (math.cos(a), FACE_Y + 1.1 * math.sin(a), 1.25), COCOON_CREAM, sc=(1.0, 1.0, 0.7))
 
 
 def _streetlight(B, t, kw):
@@ -483,7 +483,7 @@ def _phone_boom(B, t, kw):
         # phone centre sits at the origin; the phone prop's origin is its grip
         m = base @ scale_m(s) @ trans(0, -(PH / 2 - P.PHONE_GRIP), 0)
         B.items.extend(P.prop('phone', m=m, screen='on', glow=crack_t, color='teal'))
-        Cc = P._B(base @ scale_m(s))                       # centre frame of the swelling phone
+        Cc = P._B(base @ scale_m(s))
         if crack_t > 0:
             Cc._add({'kind': 'quad', 'size': (PW - 0.16, PH - 0.2), 'img': _crack_img(3),
                      'tex_key': ('crack', 3), 'unlit': True, 'cast': False, 'alpha': crack_t,
@@ -491,29 +491,28 @@ def _phone_boom(B, t, kw):
             Cc._add({'kind': 'quad', 'size': (PW - 0.16, PH - 0.2), 'img': _solid_img((255, 255, 255)),
                      'tex_key': ('white',), 'unlit': True, 'cast': False, 'alpha': 0.85 * crack_t,
                      'm': Cc.M @ trans(0, 0, PD / 2 + 0.04)})
-        if crack_t > 0:
             B.items.append(P.glow(P._xf(base, (0, 0, 0.1)), 0.9 + 0.8 * crack_t, (255, 255, 255),
                                   strength=0.9 * crack_t))
         return
-    # broken: six pieces leave the centre
     tt = P._clamp((k - 0.6) / 0.4)
-    flash = P._clamp(1.0 - tt * 3.0)
-    if flash > 0:
-        B.items.append(P.glow(P._xf(base, (0, 0, 0)), 1.6, (255, 250, 230), strength=flash))
+    # bright white-orange flash billboard, peaking at k = 0.625
+    fl = 0.0 if (k < 0.55 or k > 0.7) else 1.0 - abs(k - 0.625) / 0.075
+    if fl > 0:
+        B.items.append(P.glow(P._xf(base, (0, 0, 0)), 1.5, (255, 190, 110), strength=fl))
+        B.items.append(P.glow(P._xf(base, (0, 0, 0)), 0.7, (255, 250, 240), strength=fl))
     for i in range(6):
         r = _rng(66, i)
         dirv = r.uniform(-1.0, 1.0, 3)
-        dirv[1] = abs(dirv[1]) * 0.6 + 0.3                # mostly outward and up
-        n = float(np.linalg.norm(dirv)) + 1e-9
-        dirv = dirv / n
-        size = r.uniform(0.2, 0.42, 3)
+        dirv[1] = abs(dirv[1]) * 0.6 + 0.3          # mostly outward and up
+        dirv = dirv / (float(np.linalg.norm(dirv)) + 1e-9)
+        size = r.uniform(0.2, 0.42, 3) * 0.4          # pieces at 0.4x
         spin = r.uniform(-540, 540, 3)
         which = int(r.integers(0, 3))
-        spd = float(r.uniform(2.4, 3.6))
-        p = dirv * spd * tt + np.array([0.0, -2.4 * tt * tt, 0.0])
+        spd = float(r.uniform(0.8, 1.2))              # max travel ~1.5 by k=1
+        p = dirv * spd * tt + np.array([0.0, -0.3 * tt * tt, 0.0])
         rot = (float(spin[0] * tt), float(spin[1] * tt), float(spin[2] * tt))
         col = [PHONE_TEAL, (30, 32, 40), (236, 236, 240)][which]
-        size_t = (float(size[0]) * 0.8, float(size[1]) * 0.8, float(size[2]) * 0.6 + 0.05)
+        size_t = (float(size[0]), float(size[1]), float(size[2]) * 0.6 + 0.02)
         B.box(size_t, tuple(float(v) for v in p), col, rot=rot, bevel=False)
 
 
@@ -550,6 +549,12 @@ def glass_hole(pos, rot=(0, 0, 0)):
     return (float(p[0]), float(p[1]), float(p[2]))
 
 
-def cocoon_face_m(pos, yaw=0.0):
-    """4x4 where a head centre goes so the face shows through the cocoon's front gap."""
-    return mat_trs(pos, (float(yaw), 0.0, 0.0)) @ trans(0, FACE_Y, FACE_Z)
+def cocoon_face_m(pos, yaw=0.0, t=None):
+    """4x4 where a HEAD CENTRE goes so the face shows through the cocoon's front gap (head centre at
+    local y 4.2, z 0.9). With t given, the cocoon wobble of that time is included:
+    head_m = cocoon_face_m(pos, yaw, t) is the full pose (no further wobble needed)."""
+    M = mat_trs(pos, (float(yaw), 0.0, 0.0))
+    if t is not None:
+        dy, roll = cocoon_wobble(t)
+        M = M @ trans(0, dy, 0) @ rot_z(roll)
+    return M @ trans(0, FACE_Y, FACE_Z)

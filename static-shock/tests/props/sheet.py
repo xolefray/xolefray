@@ -98,7 +98,7 @@ def main():
     shot('wool_sock dissolve 1', frame(V('wool_sock', dissolve=1.0), (0, 0.3, -0.3), 4.5))
     # cocoon
     shot('cocoon (3/4)', frame(V('cocoon'), (0, 3.0, 0), 15.0))
-    cm = SS.cocoon_face_m((0, 0, 0), 0.0)
+    cm = SS.cocoon_face_m((0, 0, 0), 0.0, t=0.1)
     shot('cocoon FRONT + head', frame(V('cocoon', shuffle=0.0) + [head_marker(cm)], (0, 3.0, 0), 14.5,
                                        az=0.0, el=3.0))
     shot('cocoon shuffle t=0.1', frame(V('cocoon', shuffle=0.1), (0, 3.0, 0), 15.0, az=10.0))
@@ -110,7 +110,7 @@ def main():
         shot('phone_boom k=%.2f' % k, frame(V('phone_boom', k=k), (0, 0, 0), 5.0, el=8.0))
 
     sheet = compose(tiles)
-    out = os.path.join(HERE, 'sheet.png')
+    out = os.path.join(HERE, 'sheet2.png')
     sheet.save(out)
     print('sheet', sheet.size, out, 'total %.1fs' % (time.time() - t0))
 

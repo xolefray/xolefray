@@ -77,6 +77,10 @@ ITEMS
     {'kind':'cone', 'radius':r, 'height':h, 'segments':16}          axis = local Y, centred, apex at +h/2
     {'kind':'prism','size':(w,h,d)}       triangular prism (roof): base w x d at -h/2, ridge at +h/2 along local X
     {'kind':'quad', 'size':(w,h), 'img': PIL RGBA, 'tex_key': hashable}  local XY plane facing +Z
+    {'kind':'mesh', 'verts': Nx3, 'faces': [[i,j,k(,l..)], ...], 'mesh_key': hashable, 'rim': 0.0}
+                    arbitrary polygon mesh in local space, FLAT-shaded (one normal per face from its
+                    counter-clockwise winding seen from outside; polygons fan-triangulated). Geometry is
+                    cached by mesh_key (same key = same geometry; verts/faces are only read the first time).
     Box faces: front = +Z, back = -Z, left = -X, right = +X, top = +Y, bottom = -Y.
     Texture alpha composites over 'color' (boxes); image quads use the image alpha.
 
@@ -354,6 +358,24 @@ def _prism_data(w, h, d):
 
 
 _CPU_MESH = {}
+
+
+def _flat_mesh_data(verts, faces):
+    """Flat-shaded triangle rows from a polygon mesh (per-face normal from the winding)."""
+    V = np.asarray(verts, float).reshape(-1, 3)
+    rows = []
+    for f in faces:
+        f = list(f)
+        a = V[f[0]]
+        n = np.zeros(3)
+        for k in range(1, len(f) - 1):
+            n += np.cross(V[f[k]] - a, V[f[k + 1]] - a)
+        ln = np.linalg.norm(n)
+        n = n / ln if ln > 1e-12 else np.array([0.0, 1.0, 0.0])
+        for k in range(1, len(f) - 1):
+            for idx in (f[0], f[k], f[k + 1]):
+                rows.append([*V[idx], *n, 0, 0])
+    return np.array(rows, 'f4').reshape(-1, 8)
 
 
 def _cpu_mesh(key):
@@ -1086,6 +1108,11 @@ class Renderer:
         elif kind == 'prism':
             w, h, d = (round(float(x), 4) for x in it['size'])
             add(('prism', w, h, d), M)
+        elif kind == 'mesh':
+            key = ('mesh', it['mesh_key'])
+            if key not in _CPU_MESH:
+                _CPU_MESH[key] = _flat_mesh_data(it['verts'], it['faces'])
+            add(key, M, rim=float(it.get('rim', 0.0)))
         elif kind == 'quad':
             sz = it.get('size', (1.0, 1.0))
             if np.isscalar(sz):

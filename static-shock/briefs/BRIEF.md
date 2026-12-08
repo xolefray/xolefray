@@ -39,10 +39,11 @@ NO MUSIC in this film. Sound effects only, plus the narration.
 
 ## Style (ORIGINAL designs; NOT a Roblox / blocky-avatar video)
 - Characters use the NEW rig `toon.py` (drop-in for avatar.py): LOW-POLY, FLAT-SHADED, FACETED people (TABS /
-  Synty low-poly look), hard polygon edges visible, saturated solid colours, no textures. Faces: black rectangular
-  eyes, flat-line or blocky white mouth, heavy floating black eyebrows that snap between expressions.
+  Synty low-poly look), hard polygon edges visible, flat solid colours, no textures. STYLE REFERENCE (Brian's):
+  `ref/style_ref_character.png` — slim adult proportions, thin neck, elbows and knees, small painted face (small dark
+  eyes, thin expressive eyebrows, small mouth line), flat brown hair cap.
   Do NOT use avatar.py / cast.py characters in this film.
-- Hero `milo` (toon style): short messy brown hair, BLUE t-shirt, dark jeans, white sneakers.
+- Hero `milo` (toon style): short brown hair, BLUE t-shirt, navy jeans, white sneakers (as in the reference).
 - Sets and props: bright, saturated, low-poly / faceted where possible, unlit-ish daylight, minimal shadows.
 - No real logos, brand names, phone OS interfaces or readable brand text. "SWAT" and "POLICE" lettering are fine.
 
