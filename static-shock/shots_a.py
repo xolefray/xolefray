@@ -29,12 +29,12 @@ MILO_S01B = {'pos': (0.55, CITY['door_stand'][1], 1.25), 'yaw': 12.0}
 CAM_S01B = {'pos': (-0.9, 3.9, 12.6), 'target': (0.45, 2.75, 1.0), 'fov': 40}
 # S02 b1: angry close-up (snap zoom on the whoosh)
 MILO_S02A = {'pos': (CITY['pole_stand'][0], CITY['pole_stand'][1], CITY['pole_stand'][2]), 'yaw': 18.0}
-CAM_S02A = {'pos': (3.9, 4.7, 9.4), 'target': (2.85, 4.62, 1.9), 'fov': 52}
+CAM_S02A = {'pos': (2.9, 4.7, 9.4), 'target': (2.85, 4.62, 1.9), 'fov': 52}
 S02A_FOV_END = 31.0
 S02A_HEAD_Y = 660            # screen y the head centre is held at through the snap zoom
 # S02 b2: profile-ish slap on the hero streetlight, full pole visible
 MILO_S02B = {'pos': CITY['pole_stand'], 'yaw': CITY['yaw']['pole_stand']}
-CAM_S02B = {'pos': (9.5, 4.6, 10.8), 'target': (4.0, 4.4, 1.9), 'fov': 52}
+CAM_S02B = {'pos': (10.5, 3.8, 8.0), 'target': (3.8, 4.5, 1.9), 'fov': 60}
 # S03 b1: A = close, the bolt erupts from his hands past the camera; B (from w_shoots) = over the shoulder, the
 # bolt crosses the street diagonally into the transformer
 CAM_S03A = {'pos': (8.5, 4.0, -1.0), 'target': (3.6, 3.65, 2.2), 'fov': 48}
@@ -48,9 +48,9 @@ COP_S03C = (CITY['pole_stand'][0] + 1.0, CITY['pole_stand'][1], 0.7)     # on Mi
 CAM_S03C = {'pos': (3.4, 4.5, 13.0), 'target': (3.0, 3.85, 0.8), 'fov': 38}
 # S03 b4: launch arc into the hedge, hold on the legs
 CAM_S03D = {'pos': (-29.66, 5.41, 14.58), 'target': (-21.98, 4.78, 11.81), 'fov': 20}   # telephoto down the sidewalk
-CAM_S03E = {'pos': (14.2, 4.2, 12.0), 'target': (12.0, 2.6, 0.9), 'fov': 44}   # the hedge, from "bush"
+CAM_S03E = {'pos': (11.2, 3.4, 14.5), 'target': (12.2, 3.1, 0.9), 'fov': 40}   # the hedge, from "bush"
 COP_HEDGE = (12.4, 2.45, 0.95)        # cop body middle when stuck in the hedge (head down, legs up)
-COP_HEDGE_PITCH = 155.0
+COP_HEDGE_PITCH = 172.0
 
 
 # ================================================================== helpers
@@ -622,7 +622,7 @@ def _s03_grab(g):
     if tg >= 0:
         items += FX.arcs(sh, tg, seed=61, n=4, radius=0.5, k=1.0)
     if tz >= 0:
-        items += FX.arcs(toon.head_center('cop', c), tz, seed=62, n=3, radius=0.8, k=0.9)
+        items += FX.arcs(add(toon.head_center('cop', c), (0.0, 0.9, 0.0)), tz, seed=62, n=3, radius=0.6, k=0.9)
         items += FX.sparks(sh, tz, seed=63, n=10, speed=6)
     L = _night(mp['pos'])
     cam = dict(CAM_S03C)
@@ -659,7 +659,9 @@ def _s03_launch(g):
     c, landed = _cop_flight(g)
     if landed:
         wob = 6 * math.exp(-5 * tb) * math.sin(2 * math.pi * 4 * tb)
-        c = toon.plank({'yaw': 90.0, 'face': 'shocked'}, pitch=COP_HEDGE_PITCH + wob, center=COP_HEDGE)
+        c = toon.plank({'yaw': 0.0, 'face': 'shocked'}, pitch=COP_HEDGE_PITCH + wob, center=COP_HEDGE)
+        sp = 16 * snap(tb, 3 * F, 0.3)            # stiff legs flop into a V on impact
+        c.update(leg_l=(0.0, sp), leg_r=(0.0, sp))
     jolt = (0.0, 0.0, 0.0)
     if tb >= 0:
         a = 0.18 * math.exp(-6 * tb)
@@ -685,8 +687,8 @@ def _s03_launch(g):
         cam = dict(CAM_S03E)
         if tb >= 0:                                 # push in on the legs sticking out
             k = smooth(tb / 0.35)
-            cam['fov'] = lerp(CAM_S03E['fov'], 34.0, k)
-            cam['target'] = lerp(CAM_S03E['target'], add(COP_HEDGE, (-0.9, 1.3, 0.0)), k)
+            cam['fov'] = lerp(CAM_S03E['fov'], 31.0, k)
+            cam['target'] = lerp(CAM_S03E['target'], add(COP_HEDGE, (0.0, 1.0, 0.0)), k)
     cam = multi_shake(cam, g, [(CUE['fx_s03_launch'], 0.15, 0.25, 0.3), (CUE['fx_s03_bush'], 0.3, 0.35, 1.2)])
     ov = []
     if 0 <= tl < 0.35:
