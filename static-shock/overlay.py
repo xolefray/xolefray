@@ -305,7 +305,7 @@ def _parse_words(text, auto_digits=False):
                     cur.append((seg, yel))
                     seg = ''
                 yel = isd
-            seg += ch
+            seg += ('*' if ch == '#' else ch)      # '#' = a literal asterisk (censored words: F##ING -> F**ING)
     if seg:
         cur.append((seg, yel))
     if cur:

@@ -3,13 +3,13 @@ carpeted treadmill + flying calendar.  Toy-like, bright, chunky bevelled blocks;
 
 CONTRACT (names fixed by briefs/BRIEF.md)
     power_items(t=0.0) -> [items]          fresh list: cached hall + animated bits (blinking lights, dial
-                                           needles, spinning flywheels).  ~1250 items (~360 are rug tufts).
+                                           needles, spinning flywheels).  ~1330 items (~1100 are faceted rug tufts, instanced mesh).
     substation_items(t=0.0, ground=True) -> [items]   fresh list: cached yard + blinking beacons.  ground=True adds
                                            a dark grass slab (y -0.06); pass ground=False when you also draw
-                                           set_town.town_items() (its own slab is at -0.04).  ~900 items.
+                                           set_town.town_items() (its own slab is at -0.04).  ~870 items.
     living_items(t=0.0, fire=0.0, rate=0.0, month0=0) -> [items]   fresh list: cached room + scrolling carpet
                                            belt (t) + the calendar (calendar_items(t, rate, month0) is INCLUDED,
-                                           do NOT add it again) + fire (0..1).  ~700 items (+ flying pages).
+                                           do NOT add it again) + fire (0..1).  ~280 items (+ 1 per flying page, ~90 with fire).
     calendar_items(t, rate=12.0, month0=0) -> [items]   the wall calendar alone: page n tears off at n/rate s
                                            (rate 0 = static, page 0 showing) and flutters across the room for
                                            ~2.4 s (one RNG per page from (seed, n)).  Page n shows MONTHS[(month0+n)%12].
@@ -32,9 +32,10 @@ POWER STATION (around (0,0,-600); floor y 0; hall x -16..16, z -624..-582, ceili
     windows.  Left: control console with dials + buttons + screens.  Right: switchgear cabinets.  Centre: the
     pink SHAG RUG and, at Milo's right, the terminal post: a thick COPPER CABLE drops from a ceiling clamp into
     the post head; a copper rod with an exposed bright tip points back at Milo's reaching hand.
-    POSE: {'pos': POWER['rug'], 'yaw': POWER['yaw']['rug']} (yaw 55: 3/4 toward camera-right).
-          Touch: add arm_r=(72, 0) (= TOUCH_POSE): the fist end touches POWER['wire_tip'] exactly.
-          Shuffling: avatar.walk(...) in place on the rug, keep yaw 55; camera CAMS 'power_feet'.
+    POSE: {'pos': POWER['rug'], 'yaw': POWER['yaw']['rug']} (yaw 35: 3/4 toward camera-right).
+          Touch: add arm_r=(72, 20) (= TOUCH_POSE): the mitt tip touches POWER['wire_tip'] exactly (computed
+          from toon.hand_matrix at import; falls back to avatar.py).  Shuffling: toon.walk(...) in place on
+          the rug, keep yaw 35; camera CAMS 'power_feet'.
           Arm wind-up: arm_r=(40..60, 0) puts the fist 0.4-1.0 short of the tip.
     CAMS: wide (whole hall, Milo small on the rug), medium (Milo + rug + cable tip, face ~y 450),
           feet (low, socks on the rug, rug fills the bottom), touch (fist + tip close, face in the top).
@@ -65,7 +66,19 @@ from PIL import Image, ImageDraw
 
 from engine import mat_trs, trans, rot_x, rot_y, rot_z, scale_m
 import props as P
-from set_shop import _G, _font, _text, _fit_px, _clear, _c4
+from set_shop import _G as _ShopG, _font, _text, _fit_px, _clear, _c4
+
+
+class _G(_ShopG):
+    """set_shop builder with the low-poly faceted look: hard-edged boxes (no bevel) by default."""
+
+    def sub(self, Ml, **extra):
+        e = dict(self.extra)
+        e.update(extra)
+        return _G(self.M @ Ml, self.items, **e)
+
+    def box(self, size, pos, color, rot=(0, 0, 0), bevel=False, **kw):
+        return _ShopG.box(self, size, pos, color, rot, bevel, **kw)
 
 I4 = np.eye(4)
 
@@ -124,8 +137,8 @@ def _align_y(d):
 
 def _seg(out, a, b, r, color, seg=10, **kw):
     """Cylinder from a to b (world)."""
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
+    a = np.asarray(a, float)[:3]
+    b = np.asarray(b, float)[:3]
     d = b - a
     L = float(np.linalg.norm(d))
     it = {'kind': 'cyl', 'radius': float(r), 'height': L, 'segments': seg, 'color': tuple(color),
@@ -137,8 +150,8 @@ def _seg(out, a, b, r, color, seg=10, **kw):
 
 def _bseg(out, a, b, w, color, **kw):
     """Square beam (box w x L x w) from a to b."""
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
+    a = np.asarray(a, float)[:3]
+    b = np.asarray(b, float)[:3]
     d = b - a
     L = float(np.linalg.norm(d))
     it = {'kind': 'box', 'size': (float(w), L, float(w)), 'bevel': False, 'color': tuple(color),
@@ -203,6 +216,45 @@ def _dial(kind=0):
     return _tex(('dial', kind), f)
 
 
+def _tuft_mesh():
+    """Faceted shag tuft (unit: ~1 wide, 1 tall, bent tip toward +X), outward-wound faces."""
+    if 'tuft' in _TEX:
+        return _TEX['tuft']
+    n = 5
+    V = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        V.append((0.42 * math.cos(a), 0.0, 0.42 * math.sin(a)))
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n
+        V.append((0.5 * math.cos(a) + 0.05, 0.5, 0.5 * math.sin(a)))
+    V.append((0.16, 1.0, 0.0))
+    F = []
+    for k in range(n):
+        k1 = (k + 1) % n
+        F += [[k, k1, n + k], [k1, n + k1, n + k], [n + k, n + k1, 2 * n]]
+    Va = np.array(V)
+    out = []
+    for f in F:
+        a, b, c = Va[f[0]], Va[f[1]], Va[f[2]]
+        nrm = np.cross(b - a, c - a)
+        cen = (a + b + c) / 3 - np.array([0.05, cen_y(a, b, c), 0.0])
+        out.append(f if np.dot(nrm, cen) > 0 else [f[0], f[2], f[1]])
+    _TEX['tuft'] = (Va, out)
+    return _TEX['tuft']
+
+
+def cen_y(a, b, c):
+    return min(0.5, (a[1] + b[1] + c[1]) / 3)
+
+
+def _tuft(M, color, **kw):
+    V, F = _tuft_mesh()
+    it = {'kind': 'mesh', 'verts': V, 'faces': F, 'mesh_key': 'ss_tuft', 'color': tuple(color), 'm': M}
+    it.update(kw)
+    return it
+
+
 def _star_bolt(d, cx, cy, s, col):
     pts = [(cx - 0.2 * s, cy - s), (cx + 0.55 * s, cy - s), (cx + 0.1 * s, cy - 0.1 * s), (cx + 0.6 * s, cy - 0.1 * s),
            (cx - 0.45 * s, cy + s), (cx - 0.05 * s, cy + 0.15 * s), (cx - 0.55 * s, cy + 0.15 * s)]
@@ -229,11 +281,11 @@ def _danger():
 def _floor_power():
     def f():
         n, px = 16, 64
-        im = Image.new('RGBA', (n * px, n * px), _c4((132, 146, 170)))
+        im = Image.new('RGBA', (n * px, n * px), _c4((124, 142, 162)))
         d = ImageDraw.Draw(im)
         for i in range(n):
             for j in range(n):
-                c = (140, 154, 178) if (i + j) % 2 else (128, 142, 166)
+                c = (132, 150, 168) if (i + j) % 2 else (120, 138, 158)
                 d.rectangle((i * px + 2, j * px + 2, (i + 1) * px - 3, (j + 1) * px - 3), fill=_c4(c))
                 for (u, v) in ((10, 10), (px - 12, 10), (10, px - 12), (px - 12, px - 12)):
                     d.ellipse((i * px + u - 3, j * px + v - 3, i * px + u + 3, j * px + v + 3), fill=_c4((104, 116, 140)))
@@ -310,14 +362,14 @@ def _carpet_tex():
 
 def _chainlink():
     def f():
-        S = 128
-        im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        W, H = 256, 372
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         c = (190, 200, 214, 255)
         st = 32
-        for i in range(-4, 9):
-            d.line([(i * st, 0), (i * st + S, S)], fill=c, width=3)
-            d.line([(i * st, S), (i * st + S, 0)], fill=c, width=3)
+        for i in range(-14, 12):
+            d.line([(i * st, 0), (i * st + H, H)], fill=c, width=3)
+            d.line([(i * st, H), (i * st + H, 0)], fill=c, width=3)
         return im
     return _tex('chainlink', f)
 
@@ -486,20 +538,25 @@ def _frame_pic(k):
 # ================================================================ POWER STATION
 PC = np.array([0.0, 0.0, -600.0])
 PX0, PX1 = -16.0, 16.0
-PZ0, PZ1 = -624.0, -582.0
+PZ0, PZ1 = -624.0, -566.0
 PCEIL = 18.0
 RUG_P = (-2.0, 0.14, -597.6)            # Milo's feet (on the rug pile base)
-RUG_YAW = 55.0
-TOUCH_POSE = {'pos': RUG_P, 'yaw': RUG_YAW, 'arm_r': (72.0, 0.0)}
+RUG_YAW = 35.0
+TOUCH_POSE = {'pos': RUG_P, 'yaw': RUG_YAW, 'arm_r': (72.0, 20.0)}
 
 
 def _touch_geom():
     """Fist end + reach direction for TOUCH_POSE (computed from the rig, so the recipe is exact)."""
-    import avatar as A
+    try:
+        import toon as A                   # the film's rig (mitt hands)
+        reach = 0.2
+    except ImportError:
+        import avatar as A
+        reach = 0.22
     H = A.hand_matrix('milo', TOUCH_POSE)
     o = H[:3, 3]
     y = H[:3, 1]
-    tip = o - 0.22 * y                     # end of the arm block (fist face)
+    tip = o - reach * y                    # end of the hand (mitt tip / fist face)
     d = -y.copy()
     d[1] = 0.0
     d /= np.linalg.norm(d)
@@ -564,7 +621,7 @@ def _power_static():
     zc = (PZ0 + PZ1) / 2
     W, L = PX1 - PX0, PZ1 - PZ0
     # floor, ceiling, walls
-    g.tbox((W + 1, 0.2, L + 1), (0, -0.1, zc), (132, 146, 170), {'top': _floor_power()}, 'floor_power', cast=False)
+    g.tbox((W + 1, 0.2, L + 1), (0, -0.1, zc), (124, 142, 162), {'top': _floor_power()}, 'floor_power', cast=False)
     # yellow safety walk lines
     for x in (-5.2, 5.2):
         g.box((0.3, 0.02, L - 4), (x, 0.01, zc + 1), YEL, bevel=False, cast=False)
@@ -690,14 +747,17 @@ def _power_static():
     _seg(g.items, rod0, rod1, 0.2, COPPER, seg=14)
     _seg(g.items, rod1 - d * 0.1, rod1 + d * 0.05, 0.3, COPPER_D, seg=14)          # crimp collar
     _seg(g.items, rod1, tip + d * 0.08, 0.15, COPPER_L, seg=12, emit=0.35)         # bare copper
-    g.items.append({'kind': 'sphere', 'radius': 0.16, 'color': COPPER_L, 'emit': 0.5,
-                    'm': trans(*(tip + d * 0.08))})
+    side = np.array([-d[2], 0.0, d[0]])
+    for k in range(7):                                                              # splayed bare strands
+        a = 2 * math.pi * k / 7
+        off = side * math.cos(a) * 0.09 + np.array([0, 1.0, 0]) * math.sin(a) * 0.09
+        _seg(g.items, tip + d * 0.1 + off, tip + off * 1.9 - d * 0.04, 0.035, COPPER_L, seg=5, emit=0.5)
     # the THICK COPPER CABLE: ceiling clamp -> big droop -> into the top of the head
-    top = np.array([head[0] + d[0] * 0.5 + 1.0, PCEIL - 0.6, head[2] + d[2] * 0.5 - 2.0])
+    top = np.array([head[0] + 1.6, PCEIL - 0.6, head[2] - 4.5])
     g.box((1.6, 0.8, 1.6), tuple(top + np.array([0, 0.2, 0])), GREY_D)
     g.box((1.0, 0.5, 1.0), tuple(top - np.array([0, 0.4, 0])), YEL)
     entry = np.array([head[0], hy + 0.95, head[2]]) - d * 0.0
-    pts = _bez(top - np.array([0, 0.6, 0]), top - np.array([0, 7.0, 0]), entry + np.array([0, 4.0, 0]), entry, 14)
+    pts = _bez(top - np.array([0, 0.6, 0]), top - np.array([0, 9.0, 0]), entry + np.array([0, 5.0, -0.5]), entry, 16)
     for i, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
         _seg(g.items, a, b, 0.38, COPPER if i % 2 else (204, 108, 48), seg=14)
         if i % 3 == 1:
@@ -705,24 +765,25 @@ def _power_static():
     _seg(g.items, entry - np.array([0, 0.1, 0]), entry + np.array([0, 0.35, 0]), 0.5, GREY_D, seg=14)
 
     # ---- the SHAG RUG (base + tufts, one RNG per tuft)
-    rx, rz = 3.4, 2.7
-    cxr, czr = RUG_P[0] + 0.6, RUG_P[2] + 0.3
+    rx, rz = 3.4, 4.1
+    cxr, czr = RUG_P[0] + 0.6, RUG_P[2] + 2.2
     g.tbox((2 * rx, 0.14, 2 * rz), (cxr, 0.07, czr), PINK, {'top': _shag_tex()}, 'shag_base', cast=False)
     cols = [PINK, PINK_L, PINK_D, (255, 120, 210)]
-    sp = 0.36
+    sp = 0.24
     nx, nz = int(2 * rx / sp), int(2 * rz / sp)
     k = 0
     for i in range(nx + 1):
         for j in range(nz + 1):
             r = _rng(700, k)
-            jx, jz, h, yw, pt, rl, ci, s = (r.uniform(-0.13, 0.13), r.uniform(-0.13, 0.13), r.uniform(0.24, 0.42),
-                                           r.uniform(0, 90), r.uniform(-22, 22), r.uniform(-22, 22),
-                                           int(r.integers(0, 4)), r.uniform(0.18, 0.26))
+            jx, jz, h, yw, pt, rl, ci, s = (r.uniform(-0.1, 0.1), r.uniform(-0.1, 0.1), r.uniform(0.3, 0.5),
+                                           r.uniform(0, 90), r.uniform(-30, 30), r.uniform(-30, 30),
+                                           int(r.integers(0, 4)), r.uniform(0.09, 0.14))
             k += 1
             x = cxr - rx + i * sp + jx
             z = czr - rz + j * sp + jz
             edge = (i in (0, nx)) or (j in (0, nz))
-            g.box((s, h, s), (x, 0.12 + h * 0.4, z), cols[ci], rot=(yw, pt, rl), bevel=not edge, cast=False)
+            g.items.append(_tuft(trans(x, 0.1, z) @ rot_y(yw * 4) @ rot_x(pt) @ rot_z(rl)
+                                 @ scale_m(s * 2.6, h * 1.05, s * 2.6), cols[ci], cast=False))
     return g.items
 
 
@@ -766,7 +827,7 @@ POWER = {
     'rug': RUG_P,
     'wire_tip': tuple(float(v) for v in WIRE_TIP),        # fist end of TOUCH_POSE = the copper tip
     'wire_dir': tuple(float(v) for v in WIRE_DIR),        # horizontal direction from the hand into the terminal
-    'rug_center': (RUG_P[0] + 0.6, 0.14, RUG_P[2] + 0.3),
+    'rug_center': (RUG_P[0] + 0.6, 0.14, RUG_P[2] + 2.2),
     'console': (-10.6, 3.2, -601.0),
     'turbine_l': (-7.6, 4.6, -613.5), 'turbine_r': (7.6, 4.6, -613.5),
     'danger_sign': (0.0, 13.0, PZ0 + 0.5),
@@ -774,11 +835,21 @@ POWER = {
 }
 POWER['yaw'] = {'rug': RUG_YAW, 'rug_center': RUG_YAW, 'console': -90.0}
 
+def _touch_cam():
+    d = WIRE_DIR
+    p = np.array([-d[2], 0.0, d[0]])                     # perpendicular to the reach, toward the camera side
+    tgt = WIRE_TIP - d * 0.5 + np.array([0.0, -0.45, 0.0])
+    v = np.array([-0.25, 0.0, 1.0])
+    v /= np.linalg.norm(v)
+    pos = tgt + v * 9.0 + np.array([0.0, 1.2, 0.0])
+    return {'pos': tuple(round(float(x), 3) for x in pos), 'target': tuple(round(float(x), 3) for x in tgt), 'fov': 36}
+
+
 POWER_CAMS = {
-    'wide': {'pos': (1.5, 9.0, -583.0), 'target': (-0.5, 5.6, -606.0), 'fov': 66},
-    'medium': {'pos': (0.6, 4.6, -586.6), 'target': (-0.4, 3.5, -598.5), 'fov': 50},
-    'feet': {'pos': (-0.4, 1.1, -591.0), 'target': (-1.6, 0.55, -598.0), 'fov': 46},
-    'touch': {'pos': (0.9, 4.2, -592.0), 'target': (-0.1, 3.6, -598.2), 'fov': 34},
+    'wide': {'pos': (2.0, 11.0, -569.0), 'target': (-0.5, 3.8, -605.0), 'fov': 62},
+    'medium': {'pos': (-0.6, 4.4, -584.0), 'target': (-0.9, 3.2, -597.5), 'fov': 41},
+    'feet': {'pos': (-0.8, 2.4, -591.5), 'target': (-1.8, 0.2, -597.8), 'fov': 50},
+    'touch': _touch_cam(),
 }
 
 POWER_SKY = {'top': (210, 226, 240), 'horizon': (210, 226, 240), 'bottom': (200, 214, 230), 'stars': 0.0}
@@ -880,8 +951,7 @@ def _fence(g, a, b, h=6.0, gate=None):
         if gate is not None and abs(float(np.dot(m - a, d)) - gate) < 3.0:
             continue
         seglen = L / n
-        g.quad((seglen, h - 0.2), (m[0], h / 2, m[2]), img, 'chainlink', rot=(yaw, 0, 0), cast=False,
-               uv=(seglen / 1.5, h / 1.5))
+        g.quad((seglen, h - 0.2), (m[0], h / 2, m[2]), img, 'chainlink', rot=(yaw, 0, 0), cast=False)
         _bseg(g.items, (p0[0], h, p0[2]), (p1[0], h, p1[2]), 0.1, (160, 170, 186))
         # barbed wire: three strands angled outward
         for s in range(3):
@@ -910,7 +980,7 @@ def _sub_static(ground):
     # gate leaves swung open
     for s in (-1, 1):
         g.quad((4.0, 5.8), (SX0 - 1.6, 3.0, 220.0 + s * 4.6), _chainlink(), 'chainlink', rot=(25 * s, 0, 0),
-               cast=False, uv=(2.6, 3.8))
+               cast=False)
     # transformers + lattice + bus wires
     for x in (204.0, 220.0, 236.0):
         _transformer(g, x, 205.0)
@@ -1013,16 +1083,16 @@ SUB['yaw'] = {'tap': -90.0, 'cart_stop': CART_YAW, 'cart_start': CART_YAW, 'gate
               'workers': [55.0, 115.0]}
 
 SUB_CAMS = {
-    'wide': {'pos': (222.0, 10.0, 243.0), 'target': (219.0, 5.6, 212.0), 'fov': 64},
+    'wide': {'pos': (224.0, 12.0, 245.0), 'target': (219.0, 3.6, 213.0), 'fov': 60},
     'medium': {'pos': (219.6, 5.4, 233.0), 'target': (218.9, 4.4, 220.0), 'fov': 48},
-    'tap': {'pos': (220.4, 5.0, 225.6), 'target': (219.0, 4.4, 220.0), 'fov': 34},
+    'tap': {'pos': (220.2, 5.2, 229.0), 'target': (219.0, 4.1, 220.0), 'fov': 34},
     'low': {'pos': (221.0, 1.2, 230.0), 'target': (219.0, 5.4, 218.0), 'fov': 60},
 }
 
 SUB_SKY = {'top': (10, 16, 46), 'horizon': (34, 50, 104), 'bottom': (20, 28, 56), 'stars': 0.85,
            'glow': {'dir': MOON_DIR, 'color': (200, 220, 255), 'size': 3.0, 'strength': 0.7}}
-SUB_LIGHT = {'dir': (0.35, -0.8, -0.5), 'ambient': 0.6, 'key': 0.5,
-             'color': (176, 200, 255), 'ambient_color': (150, 168, 232)}
+SUB_LIGHT = {'dir': (0.35, -0.8, -0.5), 'ambient': 0.62, 'key': 0.5,
+             'color': (184, 204, 255), 'ambient_color': (172, 178, 232)}
 SUB_POST = {'bloom': 0.55, 'vignette': 0.28, 'grade': (226, 236, 255), 'saturation': 1.12}
 SUB_FOG = {'color': (30, 44, 92), 'start': 50.0, 'end': 260.0, 'max': 0.6}
 SUB_LOOK = {'sky': SUB_SKY, 'light': SUB_LIGHT, 'post': SUB_POST, 'fog': SUB_FOG,
@@ -1044,13 +1114,13 @@ LX0, LX1 = -11.0, 11.0
 LZ0, LZ1 = -914.0, -884.0
 LCEIL = 10.5
 TM_C = (0.6, 0.0, -901.0)        # treadmill centre (floor)
-TM_YAW = 20.0
+TM_YAW = 32.0
 BELT_Y = 0.72
 BELT_L, BELT_W = 6.6, 3.2
-CAL_C = (-5.6, 6.0, LZ0 + 0.35)  # calendar page centre
-CAL_W, CAL_H = 3.0, 3.5
-WIN_C = (5.4, 5.4, LZ0)          # back window centre (in the wall plane)
-WIN_W, WIN_H = 5.6, 4.6
+CAL_C = (-5.8, 5.6, LZ0 + 0.35)  # calendar page centre
+CAL_W, CAL_H = 3.8, 4.4
+WIN_C = (4.8, 5.4, LZ0)          # back window centre (in the wall plane)
+WIN_W, WIN_H = 5.0, 4.6
 
 
 def _tm_m():
@@ -1062,7 +1132,7 @@ def _living_static():
     zc = (LZ0 + LZ1) / 2
     W, L = LX1 - LX0, LZ1 - LZ0
     g.tbox((W + 1, 0.2, L + 1), (0, -0.1, zc), (222, 158, 98), {'top': _wood_floor()}, 'wood_floor', cast=False)
-    g.box((W + 1, 0.4, L + 1), (0, LCEIL + 0.2, zc), (252, 250, 244), bevel=False, cast=False)
+    g.box((W + 1, 0.4, L + 1), (0, LCEIL + 0.2, zc), (255, 246, 228), bevel=False, cast=False, emit=0.4)
     wp = _wallpaper()
     # back wall with the window opening (4 pieces around it)
     wx0, wx1 = WIN_C[0] - WIN_W / 2, WIN_C[0] + WIN_W / 2
@@ -1179,15 +1249,14 @@ def _living_static():
     # uprights + handrails + console
     for s in (-1, 1):
         _seg(gm.items, gm.M @ np.array([s * (BELT_W / 2 + 0.1), 0.9, hl + 0.7, 1.0]),
-             gm.M @ np.array([s * (BELT_W / 2 + 0.1), 3.7, hl + 0.2, 1.0]), 0.18, (200, 206, 220))
-        _seg(gm.items, gm.M @ np.array([s * (BELT_W / 2 + 0.1), 3.4, hl + 0.3, 1.0]),
-             gm.M @ np.array([s * (BELT_W / 2 + 0.1), 3.4, hl - 2.2, 1.0]), 0.13, (60, 64, 80))
-    for it in gm.items[-4:]:
-        it['m'] = it['m']
-    gm.box((BELT_W + 0.6, 1.1, 0.7), (0, 3.95, hl + 0.25), (60, 64, 80), rot=(0, -25, 0))
-    gm.box((1.6, 0.6, 0.1), (0, 4.0, hl - 0.05), (30, 60, 50), rot=(0, -25, 0), emit=0.3)
+             gm.M @ np.array([s * (BELT_W / 2 + 0.1), 3.3, hl + 0.25, 1.0]), 0.16, (200, 206, 220))
+        _seg(gm.items, gm.M @ np.array([s * (BELT_W / 2 + 0.1), 3.1, hl + 0.3, 1.0]),
+             gm.M @ np.array([s * (BELT_W / 2 + 0.1), 3.1, hl - 2.0, 1.0]), 0.12, (255, 96, 70))
+    gm.box((BELT_W + 0.4, 0.22, 0.5), (0, 3.25, hl + 0.25), (200, 206, 220))
+    gm.box((2.2, 0.75, 0.45), (0, 3.6, hl + 0.3), (255, 96, 70), rot=(0, -30, 0))
+    gm.box((1.4, 0.42, 0.06), (0, 3.62, hl + 0.06), (30, 70, 60), rot=(0, -30, 0), emit=0.6, unlit=True)
     for k, col in enumerate((RED, GREEN, YEL, BLUE)):
-        gm.box((0.28, 0.2, 0.12), (-1.5 + k * 0.32 + (2.0 if k > 1 else 0), 3.8, hl - 0.06), col, rot=(0, -25, 0))
+        gm.box((0.2, 0.16, 0.1), (-0.95 + k * 0.63, 3.3, hl + 0.06), col, rot=(0, -30, 0))
     return g.items
 
 
@@ -1211,8 +1280,8 @@ def _belt(t):
             jx, h, yw, pt, rl, ci = (r.uniform(-0.08, 0.08), r.uniform(0.16, 0.3), r.uniform(0, 90),
                                      r.uniform(-25, 25), r.uniform(-25, 25), int(r.integers(0, 4)))
             x = -BELT_W / 2 + 0.25 + i * (BELT_W - 0.5) / 6 + jx
-            out.append({'kind': 'box', 'size': (0.24, h, 0.24), 'bevel': True, 'color': cols[ci], 'cast': False,
-                        'm': M @ mat_trs((x, BELT_Y + h * 0.35, z), (yw, pt, rl))})
+            out.append(_tuft(M @ mat_trs((x, BELT_Y - 0.04, z), (yw * 4, pt, rl)) @ scale_m(0.36, h * 1.2, 0.36),
+                             cols[ci], cast=False))
     return out
 
 
@@ -1249,7 +1318,7 @@ def calendar_items(t, rate=12.0, month0=0):
         if tau < 0:
             continue
         r = _rng(4242, n)
-        vx, vy, vz, spin, flip, wob, wph, roll0 = (r.uniform(-1.4, 4.2), r.uniform(0.2, 1.6), r.uniform(4.0, 7.0),
+        vx, vy, vz, spin, flip, wob, wph, roll0 = (r.uniform(2.6, 5.2), r.uniform(0.2, 1.4), r.uniform(1.0, 2.6),
                                                      r.uniform(-260, 260), r.uniform(200, 520), r.uniform(0.3, 0.9),
                                                      r.uniform(0, 6.28), r.uniform(-20, 20))
         mm = (month0 + n) % 12
@@ -1305,6 +1374,7 @@ def _fire_items(t, fire):
         if k < 0.05:
             continue
         sway = 8 * math.sin(t * fr * 0.6 + ph)
+        k *= 1.5
         out.append({'kind': 'cone', 'radius': 0.42 * k, 'height': 1.6 * k, 'segments': 6, 'color': (255, 110, 20),
                     'emit': 1.0, 'unlit': True, 'cast': False,
                     'm': trans(x, y + 0.8 * k, z) @ rot_z(sway)})
@@ -1347,9 +1417,9 @@ LIVING = {
 LIVING['yaw'] = {'tread': TM_YAW, 'calendar': 0.0, 'window': 0.0, 'sofa': 90.0, 'tv': -70.0}
 
 LIVING_CAMS = {
-    'wide': {'pos': (1.4, 7.0, -886.0), 'target': (0.2, 4.6, -906.0), 'fov': 64},
-    'medium': {'pos': (1.8, 5.6, -890.0), 'target': (0.8, 4.4, -901.6), 'fov': 52},
-    'calendar': {'pos': (-4.6, 6.2, -905.0), 'target': (-5.6, 6.0, -913.6), 'fov': 44},
+    'wide': {'pos': (1.4, 6.6, -886.0), 'target': (0.0, 3.6, -906.0), 'fov': 64},
+    'medium': {'pos': (2.2, 5.6, -889.0), 'target': (1.0, 3.4, -901.6), 'fov': 52},
+    'calendar': {'pos': (-4.0, 5.2, -901.0), 'target': (-5.4, 4.7, -913.6), 'fov': 42},
 }
 
 LIVING_SKY = (255, 240, 214)

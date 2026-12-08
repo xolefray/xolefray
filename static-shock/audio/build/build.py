@@ -418,7 +418,8 @@ I_PERFECT = beat_i(5, 2)
 I_GOOD = beat_i(6, 5)
 I_FGENIUS = beat_i(8, 3)                 # S09 "Fucking genius."
 I_BOOM8 = beat_i(7, 4)
-PUNCH = {I_FUCK4: 0.25, I_GENIUS5: 0.25, I_PERFECT: 0.25, I_GOOD: 0.26, I_FGENIUS: 0.26}
+PUNCH = {I_FUCK4: 0.25, I_GENIUS5: 0.25, I_PERFECT: 0.25, I_GOOD: 0.26, I_FGENIUS: 0.26,
+         SHOT_FIRST[4]: 0.30}     # room for the record scratch before "Wait — I know"
 LEAD = 0.075        # b1 cuts land this far before the first word (0.06-0.09 window after snapping)
 
 
@@ -513,7 +514,7 @@ def cut_before(t):
 
 # ---- payoff holds: (name, fn(fs, fe) -> payoff time, index of the word whose setup cut follows, need)
 HOLDS = [
-    ('fx_s03_bush', lambda fs, fe: fs[ws('bush', 2)] + 0.02, SHOT_FIRST[3], 0.5),        # bush crash
+    ('fx_s03_bush', lambda fs, fe: fs[ws('bush', 2)] + 0.16, SHOT_FIRST[3], 0.5),        # bush crash
     ('fx_s04_sizzle', lambda fs, fe: fs[ws('van', 3)], I_FUCK4, 0.5),                    # van fry sizzle
     ('fx_s08_boom', lambda fs, fe: fs[I_BOOM8], beat_i(7, 5), 0.5),                      # the pinky BOOM
 ]
@@ -587,6 +588,14 @@ def stage_timeline(realign=False):
         lags.append(best * 2)
     log(f'\nspeed-up (atempo {SPEED}): len {len(ys)} vs expected {len(y) / SPEED:.0f}; local lag vs ideal mapping '
         f'(ms, +: atempo later) per 4 s window: {lags}')
+    # word ends on the final voice: extend through audible tails (5 ms env > -40 dB) up to the next onset
+    db5 = env_db(ys, 240)
+    for i in range(NWORD):
+        lim = int((fs[i + 1] if i + 1 < NWORD else freeze) * 200) - 1
+        j = int(fe[i] * 200)
+        while j < min(lim, len(db5)) and db5[j] > -40:
+            j += 1
+        fe[i] = max(fe[i], j / 200)
     shots = [{'id': SHOT_IDS[k], 'start': starts[k], 'end': starts[k + 1] if k < NSHOT - 1 else END,
               'line': SHOT_LINE[k]} for k in range(NSHOT)]
     return dict(AL=AL, W=W, fs=fs, fe=fe, edits=edits, glog=glog, extra=extra, starts=starts, END=END,
@@ -1132,6 +1141,1141 @@ def lawn_thud():
                1 - k / 8)
     o = np.tanh(1.3 * o / np.max(np.abs(o)))
     return stereo_reverb(pan_st(peaknorm(o), 0), 0.9, 0.18, 3000)
+def f6_s01_whoosh():
+    d = 1.6
+    t = tt(d)
+    w = noise_sweep(d, 350, 2600, q=1.2, curve=0.8) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.2
+    w += 0.25 * noise_sweep(d, 180, 700, q=0.8) * np.sin(np.pi * np.clip(t / d, 0, 1))
+    shimmer = np.sin(osc_phase(520 * 2 ** (1.2 * t / d))) * 0.08 * np.sin(np.pi * t / d) ** 2
+    w = w * np.minimum(1, t / 0.12) + shimmer       # starts on sample 0, 120 ms swell (no click)
+    return stereo_reverb(pan_st(peaknorm(w), np.linspace(-0.6, 0.6, len(w))), 0.8, 0.25)
+
+def clank(base, seed):
+    r = np.random.default_rng(seed)
+    fr = [base * x for x in (1, 2.33, 3.71, 5.12, 6.9, 8.85)]
+    m = modes(fr, [1, .8, .7, .5, .35, .2], [0.22, 0.15, 0.11, 0.08, 0.06, 0.04], 0.9, 0.01)
+    o = 0.55 * m + 0.9 * thud(0.9, 120, 50, 0.12, 0.015, 0.6, 500, 2.0)
+    o[:nsamp(0.006)] += 0.8 * click(0.006, 1500, 9000, 0.0015)
+    return reverb(peaknorm(o * adsr(len(o), 0.0005, 0.1)), 0.5, 0.18)
+
+def f6_s04_chest():
+    o = thud(0.5, 160, 90, 0.09, 0.02, 0.6, 900, 1.3)
+    o += 0.5 * modes([240, 560, 910], [1, .6, .3], [0.07, 0.05, 0.03], 0.5)
+    o[:nsamp(0.004)] += 0.3 * click(0.004, 800, 5000, 0.001)
+    return reverb(peaknorm(o), 0.4, 0.15)
+
+def f6_s12_thunk():
+    o = thud(0.6, 110, 45, 0.16, 0.015, 0.5, 400, 2.2)
+    o += 0.4 * modes([262, 618, 990, 1410], [1, .7, .4, .2], [0.25, 0.15, 0.1, 0.06], 0.6, 0.01)
+    o[:nsamp(0.004)] += 0.6 * click(0.004, 1000, 8000, 0.001)
+    return reverb(peaknorm(o), 0.6, 0.2)
+
+def f6_s12_flop():
+    t = tt(0.45)
+    o = lp(rng.standard_normal(len(t)), 700) * np.exp(-t / 0.06) * np.minimum(1, t / 0.008)
+    o += 0.6 * np.sin(osc_phase(110 * np.exp(-t / 0.1) + 60)) * np.exp(-t / 0.07)
+    return reverb(peaknorm(o), 0.4, 0.15)
+
+def f6_s13_snatch():
+    t = tt(0.22)
+    return pan_st(peaknorm(noise_sweep(0.22, 1500, 6000, q=1.5) * np.sin(np.pi * t / 0.22) ** 2),
+                  np.linspace(0.5, -0.5, len(t)))
+
+def f6_s15_ding():
+    o = np.zeros((nsamp(2.2), 2))
+    for k, (f, pn) in enumerate([(2349, -0.2), (3520, 0.3), (4699, 0.0)]):
+        add_at(o, pan_st(bell(f, 1.6, 0.6, ratios=(1, 2.0, 3.0), amps=(1, .3, .1)), pn), k * 0.04, 1 - 0.25 * k)
+    o += 0.6 * pad_to(sparkle(1.0, 18, 4000, 10000, seed=151), len(o))
+    return stereo_reverb(o, 1.8, 0.35, 7000, 0.02)
+
+def door_slam():
+    """film 6 s12_thunk (heavy thud + modes) + film 6 clank for the latch + film 6 creak rattle"""
+    o = pan_st(f6_s12_thunk(), 0.15)
+    o = pad_to(o, nsamp(1.4))
+    add_at(o, pan_st(clank(420, 331), 0.2), 0.0, 0.25)
+    return o
+
+def crisp_pop():
+    """NEW crisp POP (cork/bubble): sharp transient + fast-falling sine blip + air burst + low thump"""
+    o = np.zeros(nsamp(0.8))
+    add_at(o, click(0.006, 1500, 14000, 0.0012), 0.0, 1.6)
+    t = tt(0.12)
+    pl = np.sin(osc_phase(320 + 1100 * np.exp(-t / 0.012))) * np.exp(-t / 0.03)
+    add_at(o, pl, 0.0, 1.0)
+    add_at(o, bp(rng.standard_normal(nsamp(0.08)), 2500, 12000) * np.exp(-tt(0.08) / 0.012), 0.002, 0.5)
+    add_at(o, thud(0.3, 180, 70, 0.05, 0.01, 0.5, 800, 1.6), 0.0, 0.9)
+    return stereo_reverb(pan_st(peaknorm(o), 0), 0.8, 0.2)
+
+
+
+# =====================================================================================================
+# 6c. NEW SOUNDS for this film (electric palette), same layered style as film 6 / film 8
+# =====================================================================================================
+def flicker_env(dur, seed, lo=0.25, step=(0.012, 0.035)):
+    """random stepped flicker 0..1 (electric arcs), smoothed 2 ms"""
+    r = np.random.default_rng(seed)
+    n = nsamp(dur)
+    e = np.zeros(n)
+    i = 0
+    while i < n:
+        k = nsamp(r.uniform(*step))
+        e[i:i + k] = r.uniform(lo, 1.0) if r.uniform() > 0.12 else r.uniform(0, 0.15)
+        i += k
+    return uniform_filter1d(e, nsamp(0.002))
+
+
+def crackle(dur, rate, seed, lo=1500, hi=12000, amp_env=None):
+    """sparse sharp static clicks"""
+    r = np.random.default_rng(seed)
+    n = nsamp(dur)
+    o = np.zeros(n + nsamp(0.02))
+    t = 0.0
+    while t < dur:
+        a = (1.0 if amp_env is None else amp_env(t / dur)) * r.uniform(0.2, 1.0) ** 2
+        c = r.standard_normal(nsamp(0.004)) * np.exp(-np.arange(nsamp(0.004)) / SR / r.uniform(0.0003, 0.0012))
+        add_at(o, c, t, a)
+        t += r.exponential(1 / rate)
+    return bp(o, lo, hi)[:n]
+
+
+def zap(dur=0.6, seed=1, f0=90, sub=1.0, bright=1.0, tau=None):
+    """electric ZAP: gritty FM buzz arc + crackle + noise burst + sub thump, bass heavy"""
+    r = np.random.default_rng(seed)
+    t = tt(dur)
+    n = len(t)
+    tau = tau or dur * 0.45
+    jit = uniform_filter1d(r.standard_normal(n), nsamp(0.004)) * 25
+    f = f0 * (1 + 0.6 * np.exp(-t / 0.05)) * (1 + 0.25 * np.clip(jit, -1, 1))
+    bz = np.tanh(3.0 * (bl_saw(f, 40, 9000) + 0.6 * bl_square(f * 2.01, 20, 8000)))
+    bz = bp(bz, 80, 7000) * flicker_env(dur, seed + 1)
+    o = 0.9 * bz
+    o += 0.8 * bright * crackle(dur, 450, seed + 2, 2000, 14000)
+    o += 1.2 * bright * bp(r.standard_normal(n), 1500, 10000) * np.exp(-t / 0.03)
+    env = np.minimum(1, t / 0.002) * np.exp(-t / tau)
+    o *= env
+    if sub:
+        add_at(o, thud(min(dur, 0.5), 130, 42, 0.13, 0.012, 0.5, 400, 2.2, mid=0.4), 0.0, 1.3 * sub)
+    o = np.tanh(1.6 * o / np.max(np.abs(o)))
+    return stereo_reverb(pan_st(peaknorm(o), 0.0), 0.5, 0.15, 7000)
+
+
+def cartoon_buzz(dur, seed=21):
+    """cartoon electrocution buzz: square 60 Hz + 2nd harmonic, 14 Hz flicker AM (skeleton flash rate), crackle"""
+    t = tt(dur)
+    f = 100 * (1 + 0.02 * np.sin(2 * np.pi * 7 * t))
+    s = bl_square(f, 40, 7000) * 0.8 + 0.5 * bl_saw(f * 2, 30, 7000)
+    s = s - 0.6 * lp(s, 150, 2)                  # keep it buzzy on phone speakers
+    s = np.tanh(2.2 * s)
+    am = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 14 * t))
+    am = uniform_filter1d(am, nsamp(0.004))
+    s = s * am + 0.5 * crackle(dur, 120, seed, 2500, 12000)
+    s *= adsr(len(t), 0.004, 0.12)
+    return stereo_reverb(pan_st(peaknorm(s), 0.0), 0.4, 0.1)
+
+
+def snap_whoosh(d=0.32, up=True):
+    t = tt(d)
+    w = noise_sweep(d, 400 if up else 4000, 5000 if up else 500, q=1.0, curve=0.7)
+    w = w * np.sin(np.pi * np.clip(t / d, 0, 1)) ** (0.6 if up else 1.5)
+    w += 0.6 * lp(rng.standard_normal(len(t)), 250) * np.sin(np.pi * t / d) ** 2
+    return stereo_reverb(pan_st(peaknorm(w), np.linspace(-0.5, 0.5, len(t))), 0.5, 0.15)
+
+
+def pole_clang():
+    """metal streetlight CLANG: palm-slap smack + inharmonic pole modes ringing ~1.6 s + low body thud"""
+    d = 2.0
+    t = tt(d)
+    fr = [212, 583, 1141, 1886, 2817, 3934, 5230]
+    o = modes(fr, [1, .9, .75, .55, .4, .25, .15], [0.9, 0.6, 0.4, 0.28, 0.18, 0.12, 0.08], d, 0.003)
+    o *= 1 + 0.2 * np.sin(2 * np.pi * 4.5 * t) * np.exp(-t / 0.8)         # pole wobble
+    smack = bp(rng.standard_normal(nsamp(0.06)), 500, 6000) * np.exp(-tt(0.06) / 0.008)
+    add_at(o, smack, 0.0, 2.5)
+    add_at(o, thud(0.5, 140, 55, 0.12, 0.012, 0.6, 600, 2.0), 0.0, 1.6)
+    o = np.tanh(1.5 * o / np.max(np.abs(o)))
+    return stereo_reverb(pan_st(peaknorm(o), 0.1), 1.4, 0.3, 6000)
+
+
+def lightning_crack():
+    """close lightning: white-hot CRACK + zap arc + rolling thunder tail"""
+    o = np.zeros((nsamp(2.6), 2))
+    add_at(o, zap(0.7, 31, 120, sub=1.0), 0.0, 1.0)
+    cr = bp(rng.standard_normal(nsamp(0.12)), 800, 14000) * np.exp(-tt(0.12) / 0.012)
+    add_at(o, pan_st(cr, 0), 0.0, 1.8)
+    add_at(o, thunder(2.2), 0.05, 0.8)
+    return peaknorm(np.tanh(1.3 * o / np.max(np.abs(o))))
+
+
+def transformer_boom():
+    """transformer explosion: big low blast + metallic bang + spark shower"""
+    d = 2.0
+    t = tt(d)
+    o = thud(d, 110, 34, 0.45, 0.03, 1.0, 400, 2.6, mid=0.6)
+    o += 0.6 * bp(rng.standard_normal(len(t)), 200, 3000) * np.exp(-t / 0.12)
+    add_at(o, modes([310, 795, 1460, 2380], [1, .7, .45, .25], [0.35, 0.22, 0.14, 0.09], 1.0, 0.01), 0.0, 0.5)
+    add_at(o, crackle(1.4, 160, 41, 2500, 12000, lambda u: np.exp(-3 * u)), 0.05, 0.6)
+    o = np.tanh(1.6 * o / np.max(np.abs(o)))
+    return stereo_reverb(pan_st(peaknorm(o), -0.1), 1.3, 0.3, 4000)
+
+
+def power_down(d=1.2, f_from=1400, f_to=60, hum=True):
+    """power-down whine: descending saw/sine whine + hum dropping out"""
+    t = tt(d)
+    f = f_to + (f_from - f_to) * np.exp(-t / (d * 0.33))
+    s = np.sin(osc_phase(f)) + 0.35 * bl_saw(f * 0.5, 12, 6000)
+    s *= np.minimum(1, t / 0.01) * (1 - t / d) ** 1.2
+    if hum:
+        fh = 60 * (1 - 0.6 * t / d)
+        s += 0.7 * np.tanh(2 * bl_saw(fh, 20, 3000)) * (1 - t / d) ** 2
+    return stereo_reverb(pan_st(peaknorm(s), 0.0), 0.8, 0.2)
+
+
+def grab_thump():
+    o = thud(0.4, 150, 70, 0.08, 0.01, 0.6, 900, 1.8, mid=0.6)
+    add_at(o, lp(rng.standard_normal(nsamp(0.08)), 2000) * np.exp(-tt(0.08) / 0.015), 0.0, 0.7)   # cloth
+    return reverb(peaknorm(o), 0.4, 0.12)
+
+
+def launch_whoosh(d=0.6):
+    t = tt(d)
+    w = noise_sweep(d, 300, 3500, q=1.1, curve=0.5) * np.minimum(1, t / 0.03) * np.exp(-t / (d * 0.45))
+    w += 0.3 * np.sin(osc_phase(900 * 2 ** (1.5 * t / d))) * np.exp(-t / (d * 0.3))          # cartoon zip
+    return stereo_reverb(pan_st(peaknorm(w), np.linspace(-0.6, 0.7, len(t))), 0.6, 0.18)
+
+
+def bush_crash():
+    """cop into the hedge: bowling-pin strike clatter + foliage thrash + leaf/twig snaps + body thud"""
+    d = 1.6
+    o = np.zeros((nsamp(d), 2))
+    add_at(o, pan_st(thud(0.6, 120, 50, 0.15, 0.015, 0.8, 600, 2.2, mid=0.6), 0), 0.0, 1.0)
+    r = np.random.default_rng(51)
+    for k in range(9):              # bowling pins: hollow woody modes, scattered
+        fb = r.uniform(650, 1100)
+        pin = modes([fb, fb * 2.62, fb * 4.1], [1, .5, .25], [0.09, 0.05, 0.03], 0.3)
+        pin[:nsamp(0.003)] += click(0.003, 2000, 9000, 0.0006)
+        add_at(o, pan_st(pin, r.uniform(-.8, .8)), 0.005 + r.exponential(0.06) + 0.02 * k, r.uniform(0.35, 0.9))
+    fol = grains(1.0, 900, 600, 7000, (0.003, 0.02), lambda u: np.exp(-2.5 * u), 52, body=0.4)
+    add_at(o, pan_st(fol, 0.1), 0.0, 0.9)
+    add_at(o, pan_st(crackle(0.7, 60, 53, 1500, 8000, lambda u: np.exp(-3 * u)), -0.2), 0.03, 0.7)   # twigs
+    o = np.tanh(1.4 * o / np.max(np.abs(o)))
+    return stereo_reverb(o, 0.7, 0.18, 5000)
+
+
+def siren(d=2.0):
+    """police wail (yelp) with doppler approach: 650-1450 Hz sweep, period 0.45 s"""
+    t = tt(d)
+    ph = (t / 0.45) % 1.0
+    tri = np.where(ph < 0.7, ph / 0.7, (1 - ph) / 0.3)
+    f = (650 + 800 * tri) * (1 + 0.04 * (1 - t / d))
+    s = np.sin(osc_phase(f)) + 0.35 * np.sin(2 * osc_phase(f)) + 0.15 * np.sin(3 * osc_phase(f))
+    s = np.tanh(1.5 * s) * np.minimum(1, t / 0.4) * (1 - 0.6 * t / d)
+    s *= adsr(len(t), 0.01, 0.3)
+    return stereo_reverb(pan_st(peaknorm(s), np.linspace(0.7, 0.0, len(t))), 1.2, 0.3, 5000)
+
+
+def tyre_screech_stop(d=0.65):
+    """tyre screech (narrow squeal + rubber noise) into a heavy van stop: suspension thunk"""
+    t = tt(d)
+    jit = uniform_filter1d(rng.standard_normal(len(t)), nsamp(0.01)) * 8
+    f = 2100 * (1 - 0.2 * t / d) * (1 + 0.03 * jit)
+    s = np.sin(osc_phase(f)) + 0.5 * np.sin(osc_phase(f * 1.51))
+    s += 1.2 * bp(rng.standard_normal(len(t)), 1500, 4500)
+    s *= np.minimum(1, t / 0.03) * np.clip(1 - (t / d) ** 3, 0, 1)
+    o = pad_to(s, nsamp(d + 0.8))
+    add_at(o, thud(0.7, 95, 40, 0.2, 0.02, 0.9, 400, 2.3, mid=0.5), d - 0.04, 2.0)
+    add_at(o, modes([180, 410, 760], [1, .6, .3], [0.2, 0.1, 0.06], 0.6, 0.01), d - 0.03, 0.6)
+    return stereo_reverb(pan_st(peaknorm(o), np.linspace(0.5, 0, len(o))), 0.8, 0.18)
+
+
+def fry_sizzle(d=1.4):
+    """frying the van: big zap + hot fat sizzle (dense hi crackle) + low electric growl"""
+    o = np.zeros((nsamp(d + 0.4), 2))
+    add_at(o, zap(0.5, 61, 100, sub=1.0), 0.0, 1.0)
+    t = tt(d)
+    sz = crackle(d, 2500, 62, 3000, 14000) + 0.5 * hp(rng.standard_normal(len(t)), 5000)
+    sz *= np.minimum(1, t / 0.05) * np.exp(-t / (d * 0.5))
+    add_at(o, pan_st(sz, 0.2), 0.03, 0.7)
+    gr = np.tanh(2.5 * bl_saw(55 * (1 + 0.1 * np.sin(2 * np.pi * 9 * t)), 30, 3000)) * np.exp(-t / 0.3)
+    add_at(o, pan_st(gr, 0), 0.0, 0.6)
+    return peaknorm(np.tanh(1.3 * o / np.max(np.abs(o))))
+
+
+def dying_alarm(d=1.3):
+    """car alarm whoop that dies: alternating tone sliding down and slowing, wobbling out"""
+    t = tt(d)
+    rate = 7 * (1 - 0.6 * t / d)
+    ph = np.cumsum(rate) / SR
+    sq = np.sign(np.sin(2 * np.pi * ph))
+    f = (1100 + 300 * sq) * (1 - 0.65 * (t / d) ** 1.4)
+    s = bl_square(f, 12, 6000) * 0.6 + np.sin(osc_phase(f))
+    s *= (1 - t / d) ** 0.8 * (0.6 + 0.4 * flicker_env(d, 71, 0.5, (0.02, 0.06)))
+    s = bp(s, 300, 5000) * adsr(len(t), 0.01, 0.15)
+    return stereo_reverb(pan_st(peaknorm(s), 0.3), 0.7, 0.2)
+
+
+def tiny_sting():
+    """tiny 'uh-oh' sting: two short muted-brass notes falling a semitone (Bb3 -> A3), quiet"""
+    o = np.zeros((nsamp(0.9), 2))
+    for t0, du, m_ in [(0.0, 0.12, 58), (0.15, 0.4, 57)]:
+        n = nsamp(du + 0.08)
+        s = brass(mtof(m_), du + 0.08, adsr(n, 0.015, 0.08), nh=10, bright=0.8, fmax=3000)
+        s = lp(s, 1800) * (1 + 0.3 * np.sin(2 * np.pi * 5 * tt(du + 0.08)))
+        add_at(o, pan_st(s, 0), t0, 1.0)
+    return stereo_reverb(peaknorm(o), 0.6, 0.15)
+
+
+def fuzzy_shuffle(d, rate=9.0, seed=81):
+    """fast fuzzy wool-on-shag shuffling: rhythmic brushed noise strokes + static crackle"""
+    r = np.random.default_rng(seed)
+    o = np.zeros(nsamp(d + 0.2))
+    k = 0
+    t0 = 0.0
+    while t0 < d:
+        L = r.uniform(0.07, 0.1)
+        st_ = bp(r.standard_normal(nsamp(L)), 250 if k % 2 else 400, 4500) * np.sin(np.pi * tt(L) / L) ** 1.5
+        add_at(o, st_, t0, r.uniform(0.6, 1.0))
+        t0 += 1 / rate * r.uniform(0.9, 1.1)
+        k += 1
+    o += 0.35 * pad_to(crackle(d, 90, seed + 1, 3000, 12000), len(o))
+    o *= adsr(len(o), 0.03, 0.08)
+    return stereo_reverb(pan_st(peaknorm(o), 0.0), 0.3, 0.1)
+
+
+def deep_boom(d=2.4, big=1.0):
+    """deep BOOM: long sub drop + blast noise + crack, saturated"""
+    t = tt(d)
+    o = thud(d, 90, 28, 0.6 * big, 0.04, 1.0, 300, 2.8, mid=0.5)
+    o += 0.5 * bp(rng.standard_normal(len(t)), 150, 2500) * np.exp(-t / 0.15)
+    add_at(o, bp(rng.standard_normal(nsamp(0.05)), 1000, 12000) * np.exp(-tt(0.05) / 0.006), 0.0, 1.2)
+    o = np.tanh(1.8 * o / np.max(np.abs(o)))
+    return stereo_reverb(pan_st(peaknorm(o), 0), 1.8, 0.3, 2500)
+
+
+def choir_stab():
+    """triumphant choir-like chord HIT (short stab, ~1.1 s): formant-filtered detuned saws, D major + bell + sub"""
+    d = 1.3
+    t = tt(d)
+    o = np.zeros(len(t))
+    for m_ in (50, 62, 66, 69, 74, 78):
+        for dt in (-0.005, 0.0, 0.005):
+            o += bl_saw(mtof(m_) * (1 + dt) * (1 + 0.003 * np.sin(2 * np.pi * 5.5 * t + dt * 900)), 20, 6000)
+    v = np.zeros(len(t))
+    for fc, a in [(700, 1.0), (1100, 0.55), (2600, 0.2)]:
+        v += a * bp(o, fc * 0.85, fc * 1.15)
+    env = np.minimum(1, t / 0.025) * (0.35 + 0.65 * np.exp(-t / 0.18)) * np.clip((d - t) / 0.6, 0, 1)
+    v *= env
+    v += 0.6 * np.max(np.abs(v)) * thud(d, 80, 40, 0.3, 0.02, 0.3, 300, 1.5, mid=0.2)
+    st_ = stereo_reverb(pan_st(peaknorm(v), 0), 2.0, 0.4, 6000, 0.02)
+    st_ = pad_to(st_, nsamp(2.6))
+    add_at(st_, 0.35 * sparkle(0.9, 16, 4500, 10000, seed=91), 0.02)
+    return st_
+
+
+def hum_swell(d, f=60, swell=True, seed=95):
+    """electric mains hum: 60 Hz + harmonics, filter opening (swell) + light crackle"""
+    t = tt(d)
+    s = bl_saw(np.full(len(t), f), 40, 5000) + 0.5 * np.sin(osc_phase(np.full(len(t), 2 * f)))
+    s = np.tanh(1.5 * s) + 0.6 * np.tanh(3 * bl_saw(np.full(len(t), 2 * f), 30, 5000))
+    s = s - 0.5 * lp(s, 140, 2)                  # audible on phones: weight on 120-600 Hz harmonics
+    if swell:
+        e = (t / d) ** 0.7
+        s = lp(s, 700) * (1 - e) + s * e * 0.8
+        env = 0.25 + 0.75 * e
+    else:
+        env = np.ones(len(t))
+    s = s * env + 0.25 * crackle(d, 40, seed, 3000, 12000)
+    s *= adsr(len(t), 0.05, 0.3)
+    return pan_st(peaknorm(s), 0.0)
+
+
+def sad_poof():
+    """sad poof: soft dust puff + little descending slide whistle"""
+    d = 0.9
+    t = tt(d)
+    o = lp(rng.standard_normal(len(t)), 900) * np.minimum(1, t / 0.01) * np.exp(-t / 0.09)
+    o += 0.5 * bp(rng.standard_normal(len(t)), 1500, 5000) * np.exp(-t / 0.04)
+    tw = tt(0.55)
+    wh = np.sin(osc_phase(1100 * 2 ** (-1.2 * tw / 0.55))) * np.sin(np.pi * tw / 0.55) ** 0.8
+    add_at(o, wh, 0.08, 0.35)
+    return stereo_reverb(pan_st(peaknorm(o), 0), 0.5, 0.15)
+
+
+def synth_riser(d):
+    """dramatic synth riser: detuned saws gliding up an octave+5th, opening filter, noise sweep, ends hot"""
+    t = tt(d)
+    u = t / d
+    f = 98 * 2 ** (1.6 * u ** 1.4)
+    s = sum(bl_saw(f * (1 + dt), 25, 8000) for dt in (-0.008, 0, 0.008))
+    s = lp(s, 2500) * (0.2 + 0.8 * u) + 0.3 * s * u ** 3
+    s += 0.6 * noise_sweep(d, 300, 7000, q=1.0, curve=1.5) * u ** 2
+    s *= np.minimum(1, t / 0.1) * (0.15 + 0.85 * u ** 1.8)
+    s *= adsr(len(t), 0.05, 0.03)
+    return stereo_reverb(pan_st(peaknorm(s), 0), 0.9, 0.2)
+
+
+def treadmill(d, seed=101):
+    """treadmill motor whir + belt rumble + seam thump (2.5 Hz)"""
+    t = tt(d)
+    s = 0.5 * np.sin(osc_phase(np.full(len(t), 95.0))) + 0.3 * np.sin(osc_phase(np.full(len(t), 190.0)))
+    s += 0.25 * np.sin(osc_phase(np.full(len(t), 780 * (1 + 0.003 * np.sin(2 * np.pi * 3 * t)))))
+    s += 0.6 * lp(np.random.default_rng(seed).standard_normal(len(t)), 300)
+    for k in range(int(d * 2.5)):
+        add_at(s, 0.5 * thud(0.12, 160, 90, 0.03, 0.01, 0.4, 600, 1.4, mid=0.3), k / 2.5)
+    s *= adsr(len(t), 0.15, 0.2)
+    return pan_st(peaknorm(s), -0.1)
+
+
+def calendar_flips(d, rate=12.0, seed=111):
+    """rapid calendar pages tearing/fluttering: paper ticks + flutter"""
+    r = np.random.default_rng(seed)
+    o = np.zeros((nsamp(d + 0.3), 2))
+    k = 0
+    while k / rate < d:
+        t0 = k / rate + r.uniform(-0.01, 0.01)
+        L = 0.06
+        tick = bp(r.standard_normal(nsamp(L)), 2500, 9000) * np.exp(-tt(L) / 0.008)
+        tick += 0.5 * bp(r.standard_normal(nsamp(L)), 800, 3000) * np.exp(-tt(L) / 0.02) * \
+            (1 + np.sin(2 * np.pi * 70 * tt(L)))
+        add_at(o, pan_st(tick, r.uniform(-0.6, 0.6)), max(0, t0), r.uniform(0.6, 1.0))
+        k += 1
+    return stereo_reverb(o, 0.35, 0.1)
+
+
+def fire_roar(d, seed=121):
+    """house fire roar: low roaring noise with slow surges + wood crackle pops"""
+    r = np.random.default_rng(seed)
+    t = tt(d)
+    surge = 0.6 + 0.4 * uniform_filter1d(np.abs(r.standard_normal(len(t))), nsamp(0.2)) * 1.8
+    s = lp(r.standard_normal(len(t)), 500, 4) * 3 * surge + 0.4 * bp(r.standard_normal(len(t)), 500, 2500) * surge
+    s += 0.6 * crackle(d, 25, seed + 1, 1200, 9000)
+    s *= np.minimum(1, t / 0.12) ** 0.5
+    s = pad_to(s, len(t))
+    s *= adsr(len(t), 0.002, 0.25)
+    whf = np.zeros(len(t))                       # ignition WHOOMPH
+    add_at(whf, thud(0.6, 100, 45, 0.18, 0.02, 1.0, 500, 2.0, mid=0.4), 0.0)
+    add_at(whf, noise_sweep(0.4, 300, 2000, q=0.8) * np.sin(np.pi * tt(0.4) / 0.4), 0.0, 0.8)
+    s = s / np.max(np.abs(s)) * 0.8 + whf / np.max(np.abs(whf))
+    return stereo_reverb(pan_st(peaknorm(s), 0.0), 0.9, 0.2, 4000)
+
+
+def blackout_down(d=1.8):
+    """global blackout: relay CHUNK + very deep descending power-down + sub rumble"""
+    o = pad_to(pan_st(power_down(d, 700, 35, hum=True).mean(1), 0), nsamp(d + 0.6))
+    add_at(o, pan_st(f6_s12_thunk(), 0), 0.0, 0.8)
+    t = tt(d)
+    rum = lp(rng.standard_normal(len(t)), 90, 4) * (1 - t / d) * 4
+    add_at(o, pan_st(rum, 0), 0.0, 0.7)
+    return peaknorm(np.tanh(1.2 * o / np.max(np.abs(o))))
+
+
+def cart_roll(d, seed=131):
+    """steel cart rolling (wheel thumps on joints + rumble) + vibrating glass box rattle + 120 Hz hum"""
+    r = np.random.default_rng(seed)
+    t = tt(d)
+    s = 0.5 * lp(r.standard_normal(len(t)), 220, 4) * 3
+    for k in range(int(d * 5)):
+        add_at(s, 0.35 * thud(0.1, 200, 110, 0.03, 0.01, 0.5, 900, 1.3, mid=0.4), k / 5 + r.uniform(0, 0.02))
+    rat = np.zeros(len(t))
+    tc = 0.0
+    while tc < d:
+        fb = r.uniform(2500, 4800)
+        add_at(rat, modes([fb, fb * 1.37], [1, .5], [0.02, 0.015], 0.05), tc, r.uniform(0.2, 0.6))
+        tc += r.uniform(0.02, 0.05)
+    s += 0.5 * rat
+    s += 0.35 * np.tanh(2 * bl_saw(np.full(len(t), 120.0), 20, 3000)) * (0.7 + 0.3 * np.sin(2 * np.pi * 11 * t))
+    s *= adsr(len(t), 0.15, 0.2)
+    return stereo_reverb(pan_st(peaknorm(s), np.linspace(-0.4, 0.2, len(t))), 0.6, 0.15)
+
+
+def rumble_build(d):
+    """heavy rumble building to the BOOM: sub + low noise swelling exponentially, buzz on top, ends abruptly"""
+    t = tt(d)
+    u = t / d
+    s = lp(rng.standard_normal(len(t)), 120, 4) * 4 + 0.8 * np.sin(osc_phase(36 + 20 * u))
+    s += 0.35 * np.tanh(3 * bl_saw(55 + 50 * u ** 2, 30, 4000)) * u ** 2
+    s += 0.25 * crackle(d, 60 + 300 * 1, 141, 2500, 12000, lambda x: x ** 2)
+    s *= (0.08 + 0.92 * u ** 2.2) * adsr(len(t), 0.2, 0.01)
+    return pan_st(peaknorm(np.tanh(1.3 * s / np.max(np.abs(s)))), 0.0)
+
+
+def cannon_boom():
+    """DEAFENING cannon-thunder BOOM: huge sub drop, blast, lightning crack, rolling thunder tail"""
+    o = np.zeros((nsamp(3.6), 2))
+    d = 3.0
+    t = tt(d)
+    sub = np.sin(osc_phase(26 + 70 * np.exp(-t / 0.08))) * np.exp(-t / 0.9) * np.minimum(1, t / 0.002)
+    add_at(o, pan_st(sub, 0), 0.0, 1.4)
+    add_at(o, pan_st(deep_boom(3.0).mean(1), 0), 0.0, 1.0)
+    add_at(o, lightning_crack(), 0.0, 0.8)
+    add_at(o, thunder(3.0), 0.12, 0.7)
+    return peaknorm(np.tanh(1.6 * o / np.max(np.abs(o))))
+
+
+def beam_whoosh(d):
+    """lightning beam blasting off Earth: rising zap buzz + whoosh, ends into the moon hit"""
+    t = tt(d)
+    u = t / d
+    f = 80 * 2 ** (3.0 * u)
+    s = np.tanh(2.5 * bl_saw(f, 30, 9000)) * flicker_env(d, 151, 0.5)
+    s = bp(s, 100, 8000) * 0.6 + noise_sweep(d, 500, 8000, q=1.0, curve=0.8)
+    s += 0.4 * crackle(d, 300, 152, 3000, 13000)
+    s *= np.minimum(1, t / 0.02) * (0.6 + 0.4 * u)
+    s *= adsr(len(t), 0.003, 0.05)
+    return stereo_reverb(pan_st(peaknorm(s), np.linspace(-0.6, 0.6, len(t))), 1.2, 0.25)
+
+
+def moon_hit():
+    o = np.zeros((nsamp(2.0), 2))
+    add_at(o, zap(0.6, 161, 140, sub=0.8), 0.0, 1.0)
+    add_at(o, pan_st(deep_boom(1.6, 0.5).mean(1), 0.3), 0.0, 0.6)
+    add_at(o, sparkle(1.0, 18, 5000, 11000, seed=162), 0.05, 0.5)
+    return stereo_reverb(peaknorm(o), 2.0, 0.3, 5000)
+
+
+def phone_pop(seed):
+    """tiny phone explosion pop: crisp pop + mini blast + glass tinkle"""
+    r = np.random.default_rng(seed)
+    o = np.zeros(nsamp(0.6))
+    add_at(o, click(0.005, 1500, 14000, 0.001), 0.0, 1.5)
+    t = tt(0.1)
+    f0 = r.uniform(450, 750)
+    add_at(o, np.sin(osc_phase(f0 + 1400 * np.exp(-t / 0.008))) * np.exp(-t / 0.02), 0.0, 1.0)
+    add_at(o, thud(0.25, 200, 90, 0.04, 0.01, 0.7, 1200, 1.8, mid=0.6), 0.0, 0.45)
+    add_at(o, bp(r.standard_normal(nsamp(0.15)), 600, 5000) * np.exp(-tt(0.15) / 0.03), 0.003, 0.6)
+    fb = r.uniform(4500, 7000)
+    add_at(o, modes([fb, fb * 1.41], [1, .5], [0.05, 0.03], 0.15), 0.02, 0.25)
+    return stereo_reverb(pan_st(peaknorm(o), r.uniform(-0.7, 0.7)), 0.5, 0.12)
+
+
+def crowd_cheer(d, seed=171):
+    """distant crowd cheering, noise-shaped (no voices, no music): formant-filtered noise swarm with random
+    swells + a few whistles, low-passed and roomy"""
+    r = np.random.default_rng(seed)
+    n = nsamp(d)
+    o = np.zeros((n, 2))
+    for v in range(24):
+        src = r.standard_normal(n)
+        F = [(700, 1150, 2500), (500, 1800, 2600), (550, 900, 2400), (650, 1350, 2500)][v % 4]
+        s = sum(a * bp(src, fc * 0.9, fc * 1.1) for fc, a in zip(F, (1.0, 0.5, 0.2)))
+        am = uniform_filter1d(np.maximum(0, r.standard_normal(n // 480 + 1)), 6)
+        am = np.repeat(am, 480)[:n]
+        add_at(o, pan_st(s * am, r.uniform(-0.9, 0.9)), 0.0, r.uniform(0.4, 1.0))
+    for k in range(3):                     # whistles
+        tw = tt(0.5)
+        fw = r.uniform(1800, 2400) * (1 + 0.25 * np.sin(np.pi * tw / 0.5))
+        add_at(o, pan_st(np.sin(osc_phase(fw)) * np.sin(np.pi * tw / 0.5) ** 2, r.uniform(-.7, .7)),
+               r.uniform(0.2, d - 0.6), 0.25)
+    o = lp(o, 3000, 2)
+    o *= (np.minimum(1, tt(d) / 0.5) ** 1.5)[:, None]
+    return stereo_reverb(peaknorm(o), 1.6, 0.45, 3000, 0.03)
+
+
+def tap_tink():
+    o = modes([2600, 3900, 6100], [1, .5, .25], [0.05, 0.03, 0.02], 0.2)
+    o[:nsamp(0.002)] += click(0.002, 2000, 12000, 0.0004)
+    return reverb(peaknorm(o), 0.4, 0.15)
+
+
+def short_scratch(d=0.26):
+    """record scratch squeezed into the pause before "Wait" (film 6 record_scratch, faster hand motion)"""
+    src_d = 2.0
+    ts = tt(src_d)
+    src = np.zeros(len(ts))
+    for m_ in (50, 57, 62, 65, 69):
+        src += bl_saw(np.full(len(ts), mtof(m_)), 20, 6000)
+    src += 0.6 * rng.standard_normal(len(ts))
+    src = lp(src, 5000)
+    t = tt(d)
+    rate = 3.2 * np.sin(2 * np.pi * t / (d / 2)) + 0.6
+    pos = np.clip(0.8 * SR + np.cumsum(rate), 0, len(src) - 2)
+    i0 = pos.astype(int)
+    fr = pos - i0
+    o = src[i0] * (1 - fr) + src[i0 + 1] * fr
+    o *= np.abs(rate) / 3 + 0.1
+    o = bp(o, 300, 6000) * adsr(len(t), 0.003, 0.03)
+    o += 0.15 * grains(d, 60, 2000, 8000, seed=161)[:len(t)]
+    return pan_st(peaknorm(o), 0.0)
+
+
+# sound key -> description (for the SHOTLIST)
+SOURCE = {
+    'crackle0': 'static crackle (new)', 'zap1': 'electric ZAP (new: FM buzz arc + crackle + sub)',
+    'buzz1': 'cartoon electrocution buzz, 14 Hz flicker (new)', 'whoosh2': 'snap-zoom whoosh (new)',
+    'clang2': 'metal pole CLANG + palm smack (new, film 6 modes/thud)', 'crack3': 'lightning crack + thunder (film 6 thunder + new zap)',
+    'transformer3': 'transformer explosion (new)', 'powerdown3': 'power-down whine (new)', 'grab3': 'grab thump (new)',
+    'stiff3': 'stiff-body zap (new)', 'launch3': 'launch whoosh (new)', 'bush3': 'bowling-pin + foliage crash (new)',
+    'siren4': 'police siren wail (new)', 'screech4': 'tyre screech + van stop (new)', 'door': 'door slam (film 8 door_slam)',
+    'sizzle4': 'zap + fry sizzle (new)', 'alarm4': 'dying car alarm (new)', 'sting4': 'tiny falling brass sting (new)',
+    'scratch5': 'record scratch (film 6 record_scratch, shortened)', 'shuffle5': 'fuzzy sock shuffle (new)', 'spark5': 'small zap (new)',
+    'boom5': 'deep BOOM (new)', 'choir5': 'choir chord stab (new, from film 6 choir_pad)', 'hum5': 'electric hum swell (new)',
+    'ding5': 'ding (film 6 s15_ding)', 'poof6': 'sad poof + slide whistle (new)', 'riser6': 'synth riser (new)',
+    'tread7': 'treadmill whir (new)', 'shuffle7': 'shuffle loop (new)', 'crackle7': 'electric crackle bed (new)',
+    'flips7': 'calendar page flips (new)', 'fire7': 'fire roar + whoomph (new)', 'blackout8': 'blackout power-down (new)',
+    'cart8': 'cart roll + glass rattle hum (new)', 'rumble8': 'rumble build (new)', 'tink8': 'pinky tap tink (new)',
+    'boom8': 'cannon-thunder BOOM (new)', 'beam8': 'beam whoosh/zap (new)', 'moon8': 'moon hit zap (new)',
+    'hum9': 'electric hum (new)', 'crowd9': 'distant crowd cheer, noise-shaped (new)', 'zapfin9': 'small zap (new)',
+}
+for _k in range(1, 13):
+    SOURCE[f'pop{_k}'] = 'phone pop (new, after film 8 crisp_pop)'
+def env_follow(x, att, rel):
+    hop = SR // 1000
+    n = len(x) // hop + 1
+    xs = pad_to(np.abs(x), n * hop).reshape(n, hop).max(1)
+    a_a, a_r = np.exp(-1 / (att * 1000)), np.exp(-1 / (rel * 1000))
+    y = np.zeros(n)
+    v = 0.0
+    for i in range(n):
+        c = xs[i]
+        v = a_a * v + (1 - a_a) * c if c > v else a_r * v + (1 - a_r) * c
+        y[i] = v
+    return np.repeat(y, hop)[:len(x)]
+
+
+def voice_activity(vo, lookahead=0.02):
+    hop = 480
+    n = len(vo) // hop + 1
+    r = np.sqrt((pad_to(vo, n * hop).reshape(n, hop) ** 2).mean(1)) + 1e-9
+    db = 20 * np.log10(r / (np.max(r)))
+    act = (db > -38).astype(float)
+    act = maximum_filter1d(act, 3)
+    a = np.repeat(act, hop)[:len(vo)]
+    sh = nsamp(lookahead)
+    return np.concatenate([a[sh:], np.zeros(sh)])
+
+
+def smooth_gate(a, att, rel):
+    return env_follow(a, att, rel)
+
+
+def compress(x, th_db, ratio, att=0.004, rel=0.08, knee=6.0):
+    e = env_follow(x, att, rel)
+    edb = 20 * np.log10(e + 1e-9)
+    over = edb - th_db
+    gr = np.where(over <= -knee / 2, 0, np.where(over >= knee / 2, over * (1 / ratio - 1),
+                                                 (1 / ratio - 1) * (over + knee / 2) ** 2 / (2 * knee)))
+    return x * 10 ** (gr / 20), gr
+
+
+def tp_db(s):
+    o = resample_poly(s, 4, 1, axis=0)
+    return 20 * np.log10(np.max(np.abs(o)) + 1e-12)
+
+
+def limit_tp(s, ceil_db, W=192):
+    lin = 10 ** (ceil_db / 20)
+    o = resample_poly(s, 4, 1, axis=0)
+    pk = np.abs(o).max(1) if o.ndim == 2 else np.abs(o)
+    m = len(s)
+    pks = pad_to(pk, 4 * m)[:4 * m].reshape(m, 4).max(1)
+    req = np.minimum(1.0, lin / np.maximum(pks, 1e-12))
+    g1 = minimum_filter1d(req, 2 * W + 1)
+    g2 = uniform_filter1d(g1, 2 * W + 1)
+    g2 = np.minimum(g2, req)
+    return s * (g2[:, None] if s.ndim == 2 else g2), g2
+
+
+def carve(x_st, act, depth=0.9, overall=0.3):
+    """dip 1-4 kHz (~-20 dB) and the whole bus by ~3 dB wherever the voice is talking"""
+    k = smooth_gate(act, 0.008, 0.10)
+    band = sosfiltfilt(bq('band', [900, 4500], 2), x_st, axis=0)
+    out = x_st - (depth * k)[:, None] * band
+    out *= (1 - overall * k)[:, None]
+    return out
+
+
+
+# =====================================================================================================
+# 8. MIX + MASTER (voice + SFX only, no music)
+# =====================================================================================================
+def mix_all(T, S, P):
+    END = T['END']
+    n = nsamp(END)
+    vo = pad_to(T['voice'], n).copy()
+    vo[nsamp(T['freeze']):] = 0
+    vo = hp(vo, 70, 2)
+    vo = vo + 0.15 * bp(vo, 2500, 5500)          # presence lift for phone speakers
+    vo, gr_v = compress(vo, -20, 2.5, 0.003, 0.1)
+    act = voice_activity(vo)
+    v_peak = np.max(np.abs(vo))
+    v_rms = np.sqrt(np.mean(vo[act > 0.5] ** 2))
+    sfx = np.zeros((n + nsamp(6), 2))
+    rows = []
+    for cid, key, t, gdb, mode in P:
+        s = S[key]
+        t_on = t
+        if mode == 'pk':
+            g = v_peak * 10 ** (gdb / 20) / (np.max(np.abs(s)) + 1e-12)
+        else:
+            nzs = s[np.abs(s).max(1) > 1e-3 * np.abs(s).max()]
+            g = v_rms * 10 ** (gdb / 20) / (np.sqrt(np.mean(nzs ** 2)) + 1e-12)
+        add_at(sfx, s, t_on, g)
+        rows.append((cid, key, t_on, t, gdb, mode, g))
+    sfx = sfx[:n]
+    # speech stays clear: 1-4 kHz carved (~-20 dB) and the whole SFX bus ~-3.5 dB wherever the voice talks
+    sfx = carve(sfx, act, depth=0.9, overall=0.33)
+    tail = np.ones(n)
+    i0 = nsamp(END - 0.35)
+    tail[i0:] = np.linspace(1, 0, n - i0) ** 2
+    sfx *= tail[:, None]
+    voice_st = np.stack([vo, vo], 1)
+    mix = voice_st + sfx
+    meter = pyln.Meter(SR)
+    gain = 1.0
+    for it in range(8):
+        L = meter.integrated_loudness(mix * gain)
+        gain *= 10 ** ((-14.0 - L) / 20)
+        lim, g2 = limit_tp(mix * gain, -1.7)
+        L2 = meter.integrated_loudness(lim)
+        if abs(L2 + 14.0) < 0.02:
+            break
+        gain *= 10 ** ((-14.0 - L2) / 20)
+    out, g2 = limit_tp(mix * gain, -1.7)
+    k = 0
+    while tp_db(out) > -1.55 and k < 20:
+        out *= 0.995
+        k += 1
+    out[-1] = 0
+    gl = g2[:, None] * 0.995 ** k
+    return dict(out=out, vo=voice_st * gain * gl, sfx=sfx * gain * gl, act=act, rows=rows,
+                v_peak=v_peak, v_rms=v_rms, gain=gain, lim_g=g2, gr_v=gr_v, gate=tail)
+
+
+# =====================================================================================================
+# OUTPUTS + CHECKS
+# =====================================================================================================
+def write_outputs(T, C, MX):
+    END = T['END']
+    n = nsamp(END)
+    out = MX['out']
+    assert len(out) == n
+    sf.write(ROOT + '/final_mix.wav', out.astype(np.float32), SR, subtype='PCM_24')
+    sf.write(ROOT + '/narration_fast.wav', MX['vo'][:, 0].astype(np.float32), SR, subtype='PCM_24')
+    sf.write(ROOT + '/sfx_only.wav', MX['sfx'].astype(np.float32), SR, subtype='PCM_24')
+    fs, fe = T['fs'], T['fe']
+    words = [{'w': WORDS[i][0], 's': round(fs[i], 3), 'e': round(fe[i], 3), 'shot': SHOT_IDS[SHOT_OF[i]],
+              'beat': BEAT_OF[i], 'i': i} for i in range(NWORD)]
+    json.dump(words, open(ROOT + '/words.json', 'w'), indent=0)
+    shots = [{'id': s['id'], 'start': round(s['start'], 6), 'end': round(s['end'], 6), 'line': s['line']}
+             for s in T['shots']]
+    json.dump({'fps': FPS, 'end': round(END, 6), 'shots': shots}, open(ROOT + '/cuts.json', 'w'), indent=1,
+              ensure_ascii=False)
+    json.dump([{'id': c['id'], 't': c['t'], 'shot': c['shot']} for c in C], open(ROOT + '/cues.json', 'w'), indent=1)
+    with open(ROOT + '/SHOTLIST.md', 'w') as f:
+        f.write('# SHOTLIST (audio timeline, generated by audio/build/build.py)\n\n')
+        f.write(f'END = {END:.4f} s ({round(END * FPS)} frames @ {FPS} fps). Narration = one ElevenLabs take, pauses '
+                f'tightened, sped up {SPEED}x with ffmpeg atempo (pitch unchanged). NO music: voice + SFX only. '
+                f'Shot cuts are on the 1/30 s grid, 0.06-0.09 s before the shot\'s first word; beat, word and SFX cues '
+                f'are exact times (snap them yourself). freeze = {T["freeze"]:.3f} (last word ends '
+                f'{T["fe"][-1]:.3f}; hold that frame to END).\n\n')
+        f.write('Cue naming: `sNN_bK` = beat K starts (= its first word onset; a new camera setup); `w_<word>` = '
+                'onset of a word a picture event must hit; `fx_sNN_<name>` = where a sound effect starts (sync the '
+                'picture event to it); `freeze` = hold frame.\n\n')
+        f.write('| shot | start | end | dur | frames |\n|---|---|---|---|---|\n')
+        for s in T['shots']:
+            f.write(f'| {s["id"]} | {s["start"]:.3f} | {s["end"]:.3f} | {s["end"] - s["start"]:.3f} | '
+                    f'{round(s["start"] * FPS)}-{round(s["end"] * FPS) - 1} |\n')
+        f.write('\n')
+        for k, s in enumerate(T['shots']):
+            f.write(f'## {s["id"]}  {s["start"]:.3f} -> {s["end"]:.3f}  ({s["end"] - s["start"]:.3f} s, '
+                    f'frames {round(s["start"] * FPS)}-{round(s["end"] * FPS) - 1})\n')
+            f.write(f'> {s["line"]}\n\n')
+            bl = BEATS[k]
+            bs = [fs[i] for _, i, _ in bl] + [s['end']]
+            f.write('| beat | start | dur | words in beat |\n|---|---|---|---|\n')
+            for j, (b, i, q) in enumerate(bl):
+                i_end = bl[j + 1][1] if j + 1 < len(bl) else SHOT_LAST[k] + 1
+                wl = ' '.join(f'{WORDS[x][0]}@{fs[x]:.2f}' for x in range(i, i_end))
+                f.write(f'| b{b} | {bs[j]:.3f} | {bs[j + 1] - bs[j]:.2f} | {wl} |\n')
+            f.write('\n| cue | time | in-shot | frame | lands on |\n|---|---|---|---|---|\n')
+            for c in C:
+                if c['shot'] != s['id']:
+                    continue
+                f.write(f'| {c["id"]} | {c["t"]:.3f} | +{c["t"] - s["start"]:.3f} | {int(c["t"] * FPS)} | '
+                        f'{lands_on(T, c)} |\n')
+            f.write('\n')
+        f.write('## Sound list (cue -> sound -> source)\n\n| cue | t | sound | len | level | source |\n'
+                '|---|---|---|---|---|---|\n')
+        for cid, key, t, gdb, mode in T['P']:
+            f.write(f'| {cid} | {t:.3f} | {key} | {len(T["S"][key]) / SR:.2f} s | {gdb:+d} dB {mode} | '
+                    f'{SOURCE.get(key, "?")} |\n')
+
+
+def lands_on(T, c):
+    if c.get('idx') is not None:
+        i = c['idx']
+        if c['kind'] == 'beat':
+            return 'beat: "' + ' '.join(w[0] for w in WORDS[i:i + 5]) + ' ..."'
+        return f'word "{WORDS[i][0]}" (#{i})'
+    t = c['t']
+    fs, fe = T['fs'], T['fe']
+    hit = [i for i in range(NWORD) if fs[i] - 0.03 <= t <= fe[i] + 0.01]
+    if hit:
+        i = hit[-1]
+        return f'{c["kind"]}, on "{WORDS[i][0]}" (#{i}, {t - fs[i]:+.2f} s from its onset)'
+    prev = [i for i in range(NWORD) if fe[i] < t]
+    return f'{c["kind"]}, gap after "{WORDS[prev[-1]][0]}" (#{prev[-1]})' if prev else c['kind']
+
+
+def run_checks(T, C, MX, P, S):
+    END = T['END']
+    out = MX['out']
+    log('\n================ CHECKS ================')
+    meter = pyln.Meter(SR)
+    T['lufs'] = meter.integrated_loudness(out)
+    T['tp'] = tp_db(out)
+    log(f'final_mix: integrated {T["lufs"]:.2f} LUFS, true peak {T["tp"]:.2f} dBTP (4x), '
+        f'samples {len(out)} = END {END} s -> {nsamp(END)} ({"OK" if len(out) == nsamp(END) else "MISMATCH"})')
+    gl = 20 * np.log10(MX['lim_g'] + 1e-12)
+    log(f'limiter: max GR {gl.min():.2f} dB, {np.mean(gl < -1) * 100:.2f}% samples >1 dB GR, '
+        f'{np.mean(gl < -3) * 100:.2f}% >3 dB; voice comp max GR {np.min(MX["gr_v"]):.1f} dB')
+    log('\nshot   start    end     dur   beats (id start dur)')
+    short = []
+    for k, s in enumerate(T['shots']):
+        bl = BEATS[k]
+        bs = [T['fs'][i] for _, i, _ in bl] + [s['end']]
+        items = []
+        for j, (b, i, q) in enumerate(bl):
+            d = bs[j + 1] - bs[j]
+            items.append(f'b{b} {bs[j]:.2f} {d:.2f}{"!" if d < 0.5 else ""}')
+            if d < 0.5:
+                short.append((s['id'], b, round(d, 3)))
+        lead = T['fs'][SHOT_FIRST[k]] - s['start']
+        log(f'{s["id"]}  {s["start"]:7.3f} {s["end"]:7.3f} {s["end"] - s["start"]:5.2f} lead {lead:.3f}  ' +
+            ' | '.join(items))
+    log('beats shorter than 0.5 s: ' + (str(short) if short else 'none'))
+    T['short'] = short
+    log('\npayoff holds:')
+    for nm_, fn, ci, need in HOLDS:
+        t = fn(T['fs'], T['fe'])
+        gap = cut_before(T['fs'][ci]) - t
+        log(f'  {nm_:14s} at {t:8.3f}  next setup ("{WORDS[ci][0]}") cut {cut_before(T["fs"][ci]):8.3f}  gap {gap:.3f} '
+            f'{"OK" if gap >= need - 1e-6 else "SHORT"}')
+    log(f'  final: last word ends {T["fe"][-1]:.3f}, freeze {T["freeze"]:.3f}, END {END:.3f} '
+        f'(tail {END - T["fe"][-1]:.3f})')
+    w = nsamp(0.5)
+    nwin = int(np.ceil(len(out) / w))
+    rms = [20 * np.log10(np.sqrt(np.mean(out[i * w:(i + 1) * w] ** 2)) + 1e-9) for i in range(nwin)]
+    log('\nRMS dBFS per 0.5 s window (row = 10 s):')
+    for r0 in range(0, nwin, 20):
+        log(f'{r0 * 0.5:6.1f}s ' + ' '.join(f'{v:4.0f}' for v in rms[r0:r0 + 20]))
+    vo = MX['vo'].mean(1)
+    vpk = np.max(np.abs(vo))
+    log('\nSFX in the master: peak re narration peak (dB), voice overlap %, first 300 ms sfx 1-4k energy re voice '
+        '1-4k (dB, should be < -6 while talking)')
+    vb = bp(vo, 1000, 4000)
+    T['sfxrows'] = []
+    for cid, key, t_on, t, gdb, mode, g in sorted(MX['rows'], key=lambda r: r[2]):
+        s = S[key]
+        i0 = max(0, nsamp(t_on))
+        i1 = min(len(vo), i0 + len(s))
+        alone = np.zeros((len(out), 2))
+        add_at(alone, s, t_on, g * MX['gain'])
+        alone = carve(alone[i0:i1], MX['act'][i0:i1], 0.9, 0.33) * MX['gate'][i0:i1, None]
+        pk = 20 * np.log10(np.max(np.abs(alone)) / vpk + 1e-12)
+        ov = MX['act'][i0:i1].mean()
+        j0 = max(i0, nsamp(t))
+        j1 = min(i1, j0 + nsamp(0.3))
+        a_ = bp(alone[j0 - i0:j1 - i0].mean(1), 1000, 4000)
+        ev = np.mean(vb[j0:j1] ** 2) if j1 > j0 else 0
+        ratio = 10 * np.log10((np.mean(a_ ** 2) + 1e-14) / (ev + 1e-14)) if ev > 1e-9 else float('nan')
+        T['sfxrows'].append((cid, ratio))
+        log(f'  {cid:20s} {t:7.2f}  {gdb:+4.0f}{mode:>3s}  pk {pk:+6.1f}  ov {ov * 100:3.0f}%  band {ratio:+6.1f}')
+    return rms
+
+
+def alignment_energy_check(T):
+    """per-word energy on the FINAL narration: no word on silence, no loud gaps; beat onsets"""
+    vo = T['voice']
+    db = env_db(vo, 240)
+    fs, fe = T['fs'], T['fe']
+    bad = []
+    for i in range(NWORD):
+        a, b = int(fs[i] * 200), max(int(fe[i] * 200), int(fs[i] * 200) + 1)
+        if db[a:b].max() < -40:
+            bad.append(('SILENT', WORDS[i][0], round(fs[i], 2)))
+        if db[a:a + 6].max() < -45:
+            bad.append(('QUIET_ONSET', WORDS[i][0], round(fs[i], 2), round(float(db[a:a + 6].max()), 1)))
+        if i < NWORD - 1 and fs[i + 1] - fe[i] > 0.03:
+            g = db[int(fe[i] * 200) + 1:int(fs[i + 1] * 200)]
+            if len(g) and g.max() > -35:
+                bad.append(('LOUDGAP', WORDS[i][0], WORDS[i + 1][0], round(fe[i], 2), round(float(g.max()), 1)))
+    log('\nbeat-onset table (final narration, 5 ms env): beat | word | t | dB 40 ms before | max dB first 50 ms | rise')
+    weak = []
+    for k in range(NSHOT):
+        for b, idx, q in BEATS[k]:
+            a = int(fs[idx] * 200)
+            pre = db[max(0, a - 8):a].mean() if a > 0 else -100
+            post = db[a:a + 10].max()
+            fl = '' if post - pre >= 10 else '  WEAK'
+            if fl:
+                weak.append((SHOT_IDS[k], b, WORDS[idx][0], round(float(pre), 1), round(float(post), 1)))
+            log(f'   s{k + 1:02d}_b{b} | {WORDS[idx][0]:10s} | {fs[idx]:7.3f} | {pre:6.1f} | {post:6.1f} | '
+                f'{post - pre:5.1f}{fl}')
+    log(f'\nper-word energy check on the final narration: {len(bad)} issues {bad}')
+    log(f'beat-onset check (rise >= 10 dB from the 40 ms before): {len(weak)} weak {weak}')
+    T['bad'], T['weak'] = bad, weak
+    return bad, weak
+
+
+def band_snr(T, MX):
+    vb = bp(MX['vo'].mean(1), 1000, 4000)
+    bb = bp(MX['sfx'].mean(1), 1000, 4000)
+    act = MX['act'] > 0.5
+    st = T['starts']
+    log('\nvoice-band (1-4 kHz) speech-to-SFX ratio per shot during speech (dB), worst 100 ms window:')
+    T['snr'] = []
+    for k in range(NSHOT):
+        i0, i1 = nsamp(st[k]), nsamp(T['shots'][k]['end'])
+        m = act[i0:i1]
+        ev = np.mean(vb[i0:i1][m] ** 2)
+        eb = np.mean(bb[i0:i1][m] ** 2) + 1e-14
+        worst, wt_ = 99, 0
+        w = nsamp(0.1)
+        for j in range(i0, i1 - w, w):
+            if act[j:j + w].mean() > 0.8:
+                r = 10 * np.log10(np.mean(vb[j:j + w] ** 2) / (np.mean(bb[j:j + w] ** 2) + 1e-14))
+                if r < worst:
+                    worst, wt_ = r, j / SR
+        T['snr'].append((SHOT_IDS[k], 10 * np.log10(ev / eb), worst, wt_))
+        log(f'  {SHOT_IDS[k]}: {10 * np.log10(ev / eb):5.1f} dB   worst {worst:5.1f} dB at {wt_:.2f}')
+
+
+def run_rest(T):
+    prepare(T)
+    S = make_sfx(T)
+    T['S'] = S
+    log('sfx built: ' + ', '.join(k for k in S if not k.startswith('_')))
+    P = placements(T, S)
+    T['P'] = P
+    C = build_cues(T, P, S)
+    MX = mix_all(T, S, P)
+    write_outputs(T, C, MX)
+    run_checks(T, C, MX, P, S)
+    alignment_energy_check(T)
+    band_snr(T, MX)
+    log(f'\ncues ({len(C)}):')
+    for c in C:
+        log(f'  {c["id"]:20s} {c["t"]:8.3f}  {c["shot"]}  {lands_on(T, c)}')
+
+
+# =====================================================================================================
+# 5/6. SFX BUILD, PLACEMENTS + CUES
+# =====================================================================================================
+def prepare(T):
+    fs, fe, st = T['fs'], T['fe'], T['starts']
+    I = {}
+    I['shocked'] = ws('shocked', 0)
+    I['flashes'] = ws('flashes', 0)
+    I['slap'] = ws('slap', 1)
+    I['bolt'] = ws('bolt', 2)
+    I['kills'] = ws('kills', 2)
+    I['grabs'] = ws('grabs', 2)
+    I['launched'] = ws('launched', 2)
+    I['bush'] = ws('bush', 2)
+    I['up'] = ws('up', 3)
+    I['rubber'] = ws('rubber', 3)
+    I['suits'] = ws('suits', 3)
+    I['van'] = ws('van', 3)
+    I['wool'] = ws('wool', 4)
+    I['touch5'] = ws('touch', 4)
+    I['wire5'] = ws('wire', 4)
+    I['boom5'] = ws('boom', 4)
+    I['free'] = ws('free', 4)
+    I['disint'] = ws('disintegrate', 5)
+    I['more'] = ws('more', 5)
+    I['wrap'] = ws('wrap', 6)
+    I['shuffle'] = ws('shuffle', 6)
+    I['house'] = beat_i(6, 4)
+    I['catches'] = ws('catches', 6)
+    I['blackout'] = ws('blackout', 7)
+    I['they'] = beat_i(7, 2)
+    I['tap'] = beat_i(7, 3)
+    I['pinky'] = ws('pinky', 7)
+    I['light8'] = beat_i(7, 5)
+    I['moon'] = ws('moon', 7)
+    I['phone'] = ws('phone', 8)
+    I['overch'] = ws('overcharging', 8)
+    I['youre'] = beat_i(8, 2)
+    I['ground'] = ws('ground', 8)
+    T['I'] = I
+    # phone pops across "Every phone on the planet explodes from overcharging", accelerating; the first lands on
+    # "phone", one exactly on "explodes"
+    a, b = fs[I['phone']], fe[I['overch']] + 0.05
+    npop = 10
+    tp = [a + (b - a) * (k / (npop - 1)) ** 0.75 for k in range(npop)]
+    ix = ws('explodes', 8)
+    j = int(np.argmin([abs(x - fs[ix]) for x in tp]))
+    tp[j] = fs[ix]
+    T['t_pops'] = sorted(tp)
+    T['t_stop'] = fs[I['up']] - 0.03                        # van stops on "up"
+
+
+def make_sfx(T):
+    st, fs, fe, I, END = T['starts'], T['fs'], T['fe'], T['I'], T['END']
+    D = {}
+    c0 = crackle(0.9, 70, 7, 2000, 12000, lambda u: np.exp(-2.5 * u))
+    c0[:nsamp(0.004)] += click(0.004, 2000, 12000, 0.001)          # sound starts on frame 0
+    D['crackle0'] = pan_st(c0, 0.0)
+    D['zap1'] = zap(0.8, 11, 95, sub=0.7)
+    D['zap1b'] = zap(0.45, 12, 130, sub=0.6)
+    D['buzz1'] = cartoon_buzz(max(0.8, fe[I['flashes']] - fs[I['shocked']] + 0.05))
+    D['whoosh2'] = snap_whoosh(0.3)
+    D['clang2'] = pole_clang()
+    D['crack3'] = lightning_crack()
+    D['transformer3'] = transformer_boom()
+    D['powerdown3'] = power_down(1.3)
+    D['grab3'] = grab_thump()
+    D['stiff3'] = zap(0.7, 33, 110, sub=0.4)
+    D['launch3'] = launch_whoosh(0.55)
+    D['bush3'] = bush_crash()
+    D['siren4'] = siren(max(1.2, fs[beat_i(3, 2)] - st[3]))
+    D['screech4'] = tyre_screech_stop(max(0.3, T['t_stop'] - st[3] - 0.05))
+    D['door'] = door_slam()
+    D['sizzle4'] = fry_sizzle(1.3)
+    D['alarm4'] = dying_alarm(max(0.4, fs[I_FUCK4] - fs[I['van']] - 0.18))
+    D['sting4'] = tiny_sting()
+    D['scratch5'] = short_scratch(0.26)
+    D['shuffle5'] = fuzzy_shuffle(fs[I['touch5']] - fs[I['wool']])
+    D['spark5'] = zap(0.35, 51, 140, sub=0.3)
+    D['boom5'] = deep_boom(2.2)
+    D['choir5'] = choir_stab()
+    D['hum5'] = hum_swell(fs[I_GENIUS5] + 0.3 - fs[I['free']])
+    D['ding5'] = f6_s15_ding()
+    D['poof6'] = sad_poof()
+    D['riser6'] = synth_riser(st[6] - fs[I['more']])
+    d7 = fs[I['house']] - st[6]
+    D['tread7'] = treadmill(d7 + 0.1)
+    D['shuffle7'] = fuzzy_shuffle(fs[I['house']] - fs[I['wrap']] + 0.05, rate=6.0, seed=83)
+    D['crackle7'] = pan_st(crackle(fs[I['house']] - fs[I['wrap']] + 0.05, 60, 85, 2500, 12000), 0.0)
+    D['flips7'] = calendar_flips(fs[I['house']] - fs[I['shuffle']] + 0.05)
+    D['fire7'] = fire_roar(st[7] - fs[I['catches']] + 0.1)
+    D['blackout8'] = blackout_down(1.8)
+    D['cart8'] = cart_roll(fs[I['tap']] - fs[I['they']] + 0.1)
+    D['rumble8'] = rumble_build(fs[I_BOOM8] - fs[I['tap']])
+    D['tink8'] = tap_tink()
+    D['boom8'] = cannon_boom()
+    D['beam8'] = beam_whoosh(max(0.3, fs[I['moon']] - fs[I['light8']]))
+    D['moon8'] = moon_hit()
+    for k in range(len(T['t_pops'])):
+        D[f'pop{k + 1}'] = phone_pop(200 + k)
+    D['hum9'] = hum_swell(END - fs[I['youre']] + 0.2, f=60, swell=False, seed=97)
+    D['crowd9'] = crowd_cheer(END - fs[I['ground']] + 0.3)
+    out = {}
+    for k, v in D.items():
+        v = np.asarray(v, float)
+        if v.ndim == 1:
+            v = pan_st(v, 0.0)
+        a = np.abs(v).max(1)
+        nz = np.where(a > 1e-4 * a.max())[0]
+        v = v[:nz[-1] + 1]
+        v = peaknorm(v, 1.0)
+        fade = min(len(v) // 4, nsamp(0.02))
+        v[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        out[k] = v
+        sf.write(f'{SFXD}/{k}.wav', v.astype(np.float32), SR, subtype='PCM_24')
+    out['_pre'] = {}
+    return out
+
+
+def placements(T, S):
+    """-> list of (cue id, sound key, t, level dB, mode).  mode 'pk': peak re voice peak; 'rms': rms re voice
+    speech rms."""
+    fs, fe, st, I = T['fs'], T['fe'], T['starts'], T['I']
+    P = [('fx_s01_crackle', 'crackle0', 0.0, -10, 'pk'),
+         ('fx_s01_zap', 'zap1', fs[I['shocked']] - 0.02, 1, 'pk'),
+         ('fx_s01_buzz', 'buzz1', fs[I['shocked']] + 0.06, -11, 'rms'),
+         ('fx_s01_flash', 'zap1b', fs[I['flashes']] - 0.02, -5, 'pk')]
+    P += [('fx_s02_whoosh', 'whoosh2', st[1], -6, 'pk'),
+          ('fx_s02_clang', 'clang2', fs[I['slap']] - 0.01, 1, 'pk')]
+    P += [('fx_s03_crack', 'crack3', fs[I['bolt']] - 0.03, -1, 'pk'),
+          ('fx_s03_transformer', 'transformer3', fs[I['kills']] - 0.01, 1, 'pk'),
+          ('fx_s03_powerdown', 'powerdown3', fs[I['kills']] + 0.18, -5, 'pk'),
+          ('fx_s03_grab', 'grab3', fs[I['grabs']], -3, 'pk'),
+          ('fx_s03_stiffzap', 'stiff3', fs[I['grabs']] + 0.12, -4, 'pk'),
+          ('fx_s03_launch', 'launch3', fs[I['launched']], -9, 'pk'),
+          ('fx_s03_bush', 'bush3', fs[I['bush']] + 0.16, -3, 'pk')]
+    P += [('fx_s04_siren', 'siren4', st[3], -9, 'pk'),
+          ('fx_s04_screech', 'screech4', st[3] + 0.05, -3, 'pk'),
+          ('fx_s04_door1', 'door', fs[I['rubber']], -5, 'pk'),
+          ('fx_s04_door2', 'door', fs[I['suits']] + 0.25, -6, 'pk'),
+          ('fx_s04_sizzle', 'sizzle4', fs[I['van']] - 0.01, 1, 'pk'),
+          ('fx_s04_alarm', 'alarm4', fs[I['van']] + 0.15, -9, 'pk'),
+          ('fx_s04_sting', 'sting4', fs[I_FUCK4] + 0.02, -13, 'pk')]
+    P += [('fx_s05_scratch', 'scratch5', fs[SHOT_FIRST[4]] - 0.28, -2, 'pk'),
+          ('fx_s05_shuffle', 'shuffle5', fs[I['wool']], -14, 'rms'),
+          ('fx_s05_spark', 'spark5', fs[I['wire5']] + 0.05, -6, 'pk'),
+          ('fx_s05_boom', 'boom5', fs[I['boom5']] + 0.07, -4, 'pk'),
+          ('fx_s05_choir', 'choir5', fs[I['free']] - 0.02, -3, 'pk'),
+          ('fx_s05_hum', 'hum5', fs[I['free']] + 0.1, -14, 'rms'),
+          ('fx_s05_ding', 'ding5', fs[I_GENIUS5], -6, 'pk')]
+    P += [('fx_s06_poof1', 'poof6', fs[I['disint']], -7, 'pk'),
+          ('fx_s06_poof2', 'poof6', fs[I['disint']] + 0.3, -9, 'pk'),
+          ('fx_s06_riser', 'riser6', fs[I['more']], -5, 'pk')]
+    P += [('fx_s07_tread', 'tread7', st[6], -14, 'rms'),
+          ('fx_s07_shuffle', 'shuffle7', fs[I['wrap']], -17, 'rms'),
+          ('fx_s07_crackle', 'crackle7', fs[I['wrap']], -12, 'pk'),
+          ('fx_s07_flips', 'flips7', fs[I['shuffle']], -15, 'rms'),
+          ('fx_s07_fire', 'fire7', fs[I['catches']] - 0.02, -1, 'pk')]
+    P += [('fx_s08_blackout', 'blackout8', fs[I['blackout']] + 0.05, -6, 'pk'),
+          ('fx_s08_cart', 'cart8', fs[I['they']], -13, 'rms'),
+          ('fx_s08_rumble', 'rumble8', fs[I['tap']], -3, 'pk'),
+          ('fx_s08_tap', 'tink8', fe[I['pinky']] - 0.01, -8, 'pk'),
+          ('fx_s08_boom', 'boom8', fs[I_BOOM8] - 0.01, 3, 'pk'),
+          ('fx_s08_beam', 'beam8', fs[I['light8']] - 0.02, -4, 'pk'),
+          ('fx_s08_moon', 'moon8', fs[I['moon']], -2, 'pk')]
+    for k, t in enumerate(T['t_pops']):
+        P.append((f'fx_s09_pop{k + 1}', f'pop{k + 1}', t, -5 if k % 3 == 0 else -8, 'pk'))
+    P += [('fx_s09_hum', 'hum9', fs[I['youre']], -17, 'rms'),
+          ('fx_s09_crowd', 'crowd9', fs[I['ground']], -13, 'rms')]
+    return P
+
+
+def build_cues(T, P, S):
+    fs, fe, I = T['fs'], T['fe'], T['I']
+    C = []
+    for k in range(NSHOT):
+        for b, idx, q in BEATS[k]:
+            C.append({'id': 's%02d_b%d' % (k + 1, b), 't': fs[idx], 'kind': 'beat', 'idx': idx})
+    named = [('w_doorknob', ws('doorknob', 0)), ('w_shocked', I['shocked']), ('w_skeleton', ws('skeleton', 0)),
+             ('w_flashes', I['flashes']), ('w_semigenius', ws('semigenius', 1)), ('w_slap', I['slap']),
+             ('w_pole', ws('pole', 1)), ('w_drain', ws('drain', 1)),
+             ('w_bolt', I['bolt']), ('w_hand', ws('hand', 2)), ('w_kills', I['kills']), ('w_block', ws('block', 2)),
+             ('w_cop', ws('cop', 2)), ('w_grabs', I['grabs']), ('w_launched', I['launched']), ('w_bush', I['bush']),
+             ('w_up', I['up']), ('w_suits', I['suits']), ('w_hands', ws('hands', 3)), ('w_fry', ws('fry', 3)),
+             ('w_van', I['van']), ('w_fuck4', I_FUCK4),
+             ('w_hired', ws('hired', 4)), ('w_plant', ws('plant', 4)), ('w_socks5', ws('socks', 4)),
+             ('w_rug', ws('rug', 4)), ('w_wire5', I['wire5']), ('w_boom1', I['boom5']), ('w_free', I['free']),
+             ('w_everyone', ws('everyone', 4)), ('w_genius5', I_GENIUS5),
+             ('w_socks6', ws('socks', 5)), ('w_disintegrate', I['disint']), ('w_ten', ws('ten', 5)),
+             ('w_perfect', I_PERFECT), ('w_friction', ws('friction', 5)), ('w_voltage', ws('voltage', 5)),
+             ('w_carpet', ws('carpet', 6)), ('w_treadmill', ws('treadmill', 6)), ('w_twelve', ws('twelve', 6)),
+             ('w_blankets', ws('blankets', 6)), ('w_year', ws('year', 6)), ('w_house', ws('house', 6)),
+             ('w_fire', ws('fire', 6)), ('w_good', I_GOOD), ('w_air', ws('air', 6)),
+             ('w_year8', ws('year', 7)), ('w_blackout', I['blackout']), ('w_wheel', ws('wheel', 7)),
+             ('w_glass', ws('glass', 7)), ('w_box', ws('box', 7)), ('w_wire8', ws('wire', 7)),
+             ('w_pinky', I['pinky']), ('w_boom2', I_BOOM8), ('w_moon', I['moon']), ('w_powers', ws('powers', 7)),
+             ('w_earth', ws('earth', 7)), ('w_thousand', ws('thousand', 7)),
+             ('w_phone', I['phone']), ('w_planet', ws('planet', 8)), ('w_explodes', ws('explodes', 8)),
+             ('w_overcharging', I['overch']), ('w_floating', ws('floating', 8)), ('w_six', ws('six', 8)),
+             ('w_ground', I['ground']), ('w_fucking9', I_FGENIUS), ('w_genius9', I_FGENIUS + 1)]
+    for cid, idx in named:
+        C.append({'id': cid, 't': fs[idx], 'kind': 'word', 'idx': idx})
+    for cid, key, t, g, mode in P:
+        C.append({'id': cid, 't': t, 'kind': 'sfx', 'idx': None})
+    C.append({'id': 'fx_s04_stop', 't': T['t_stop'], 'kind': 'event', 'idx': None})
+    C.append({'id': 'freeze', 't': T['freeze'], 'kind': 'event', 'idx': None})
+    ids = [c['id'] for c in C]
+    assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
+    for c in C:
+        c['t'] = round(max(0.0, c['t']), 3)
+        c['shot'] = shot_of(T, c['t'])
+    C.sort(key=lambda c: (c['t'], c['id']))
+    return C
+
+
+def shot_of(T, t):
+    st = T['starts']
+    return SHOT_IDS[max(k for k in range(NSHOT) if t >= st[k] - 0.002)]
+
 
 def main():
     realign = '--realign' in sys.argv

@@ -66,7 +66,8 @@ I_PERFECT = beat_i(5, 2)
 I_GOOD = beat_i(6, 5)
 I_FGENIUS = beat_i(8, 3)                 # S09 "Fucking genius."
 I_BOOM8 = beat_i(7, 4)
-PUNCH = {I_FUCK4: 0.25, I_GENIUS5: 0.25, I_PERFECT: 0.25, I_GOOD: 0.26, I_FGENIUS: 0.26}
+PUNCH = {I_FUCK4: 0.25, I_GENIUS5: 0.25, I_PERFECT: 0.25, I_GOOD: 0.26, I_FGENIUS: 0.26,
+         SHOT_FIRST[4]: 0.30}     # room for the record scratch before "Wait — I know"
 LEAD = 0.075        # b1 cuts land this far before the first word (0.06-0.09 window after snapping)
 
 
@@ -161,7 +162,7 @@ def cut_before(t):
 
 # ---- payoff holds: (name, fn(fs, fe) -> payoff time, index of the word whose setup cut follows, need)
 HOLDS = [
-    ('fx_s03_bush', lambda fs, fe: fs[ws('bush', 2)] + 0.02, SHOT_FIRST[3], 0.5),        # bush crash
+    ('fx_s03_bush', lambda fs, fe: fs[ws('bush', 2)] + 0.16, SHOT_FIRST[3], 0.5),        # bush crash
     ('fx_s04_sizzle', lambda fs, fe: fs[ws('van', 3)], I_FUCK4, 0.5),                    # van fry sizzle
     ('fx_s08_boom', lambda fs, fe: fs[I_BOOM8], beat_i(7, 5), 0.5),                      # the pinky BOOM
 ]
@@ -235,6 +236,14 @@ def stage_timeline(realign=False):
         lags.append(best * 2)
     log(f'\nspeed-up (atempo {SPEED}): len {len(ys)} vs expected {len(y) / SPEED:.0f}; local lag vs ideal mapping '
         f'(ms, +: atempo later) per 4 s window: {lags}')
+    # word ends on the final voice: extend through audible tails (5 ms env > -40 dB) up to the next onset
+    db5 = env_db(ys, 240)
+    for i in range(NWORD):
+        lim = int((fs[i + 1] if i + 1 < NWORD else freeze) * 200) - 1
+        j = int(fe[i] * 200)
+        while j < min(lim, len(db5)) and db5[j] > -40:
+            j += 1
+        fe[i] = max(fe[i], j / 200)
     shots = [{'id': SHOT_IDS[k], 'start': starts[k], 'end': starts[k + 1] if k < NSHOT - 1 else END,
               'line': SHOT_LINE[k]} for k in range(NSHOT)]
     return dict(AL=AL, W=W, fs=fs, fe=fe, edits=edits, glog=glog, extra=extra, starts=starts, END=END,

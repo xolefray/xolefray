@@ -54,8 +54,9 @@ def zap(dur=0.6, seed=1, f0=90, sub=1.0, bright=1.0, tau=None):
 def cartoon_buzz(dur, seed=21):
     """cartoon electrocution buzz: square 60 Hz + 2nd harmonic, 14 Hz flicker AM (skeleton flash rate), crackle"""
     t = tt(dur)
-    f = 60 * (1 + 0.02 * np.sin(2 * np.pi * 7 * t))
+    f = 100 * (1 + 0.02 * np.sin(2 * np.pi * 7 * t))
     s = bl_square(f, 40, 7000) * 0.8 + 0.5 * bl_saw(f * 2, 30, 7000)
+    s = s - 0.6 * lp(s, 150, 2)                  # keep it buzzy on phone speakers
     s = np.tanh(2.2 * s)
     am = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 14 * t))
     am = uniform_filter1d(am, nsamp(0.004))
@@ -265,10 +266,11 @@ def hum_swell(d, f=60, swell=True, seed=95):
     """electric mains hum: 60 Hz + harmonics, filter opening (swell) + light crackle"""
     t = tt(d)
     s = bl_saw(np.full(len(t), f), 40, 5000) + 0.5 * np.sin(osc_phase(np.full(len(t), 2 * f)))
-    s = np.tanh(1.5 * s)
+    s = np.tanh(1.5 * s) + 0.6 * np.tanh(3 * bl_saw(np.full(len(t), 2 * f), 30, 5000))
+    s = s - 0.5 * lp(s, 140, 2)                  # audible on phones: weight on 120-600 Hz harmonics
     if swell:
         e = (t / d) ** 0.7
-        s = lp(s, 400) * (1 - e) + s * e * 0.6
+        s = lp(s, 700) * (1 - e) + s * e * 0.8
         env = 0.25 + 0.75 * e
     else:
         env = np.ones(len(t))
@@ -427,9 +429,9 @@ def phone_pop(seed):
     o = np.zeros(nsamp(0.6))
     add_at(o, click(0.005, 1500, 14000, 0.001), 0.0, 1.5)
     t = tt(0.1)
-    f0 = r.uniform(250, 420)
-    add_at(o, np.sin(osc_phase(f0 + 900 * np.exp(-t / 0.01))) * np.exp(-t / 0.025), 0.0, 1.0)
-    add_at(o, thud(0.25, 160, 70, 0.05, 0.01, 0.7, 900, 1.8, mid=0.5), 0.0, 1.0)
+    f0 = r.uniform(450, 750)
+    add_at(o, np.sin(osc_phase(f0 + 1400 * np.exp(-t / 0.008))) * np.exp(-t / 0.02), 0.0, 1.0)
+    add_at(o, thud(0.25, 200, 90, 0.04, 0.01, 0.7, 1200, 1.8, mid=0.6), 0.0, 0.45)
     add_at(o, bp(r.standard_normal(nsamp(0.15)), 600, 5000) * np.exp(-tt(0.15) / 0.03), 0.003, 0.6)
     fb = r.uniform(4500, 7000)
     add_at(o, modes([fb, fb * 1.41], [1, .5], [0.05, 0.03], 0.15), 0.02, 0.25)
@@ -465,6 +467,27 @@ def tap_tink():
     return reverb(peaknorm(o), 0.4, 0.15)
 
 
+def short_scratch(d=0.26):
+    """record scratch squeezed into the pause before "Wait" (film 6 record_scratch, faster hand motion)"""
+    src_d = 2.0
+    ts = tt(src_d)
+    src = np.zeros(len(ts))
+    for m_ in (50, 57, 62, 65, 69):
+        src += bl_saw(np.full(len(ts), mtof(m_)), 20, 6000)
+    src += 0.6 * rng.standard_normal(len(ts))
+    src = lp(src, 5000)
+    t = tt(d)
+    rate = 3.2 * np.sin(2 * np.pi * t / (d / 2)) + 0.6
+    pos = np.clip(0.8 * SR + np.cumsum(rate), 0, len(src) - 2)
+    i0 = pos.astype(int)
+    fr = pos - i0
+    o = src[i0] * (1 - fr) + src[i0 + 1] * fr
+    o *= np.abs(rate) / 3 + 0.1
+    o = bp(o, 300, 6000) * adsr(len(t), 0.003, 0.03)
+    o += 0.15 * grains(d, 60, 2000, 8000, seed=161)[:len(t)]
+    return pan_st(peaknorm(o), 0.0)
+
+
 # sound key -> description (for the SHOTLIST)
 SOURCE = {
     'crackle0': 'static crackle (new)', 'zap1': 'electric ZAP (new: FM buzz arc + crackle + sub)',
@@ -474,7 +497,7 @@ SOURCE = {
     'stiff3': 'stiff-body zap (new)', 'launch3': 'launch whoosh (new)', 'bush3': 'bowling-pin + foliage crash (new)',
     'siren4': 'police siren wail (new)', 'screech4': 'tyre screech + van stop (new)', 'door': 'door slam (film 8 door_slam)',
     'sizzle4': 'zap + fry sizzle (new)', 'alarm4': 'dying car alarm (new)', 'sting4': 'tiny falling brass sting (new)',
-    'scratch5': 'record scratch (film 6)', 'shuffle5': 'fuzzy sock shuffle (new)', 'spark5': 'small zap (new)',
+    'scratch5': 'record scratch (film 6 record_scratch, shortened)', 'shuffle5': 'fuzzy sock shuffle (new)', 'spark5': 'small zap (new)',
     'boom5': 'deep BOOM (new)', 'choir5': 'choir chord stab (new, from film 6 choir_pad)', 'hum5': 'electric hum swell (new)',
     'ding5': 'ding (film 6 s15_ding)', 'poof6': 'sad poof + slide whistle (new)', 'riser6': 'synth riser (new)',
     'tread7': 'treadmill whir (new)', 'shuffle7': 'shuffle loop (new)', 'crackle7': 'electric crackle bed (new)',

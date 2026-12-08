@@ -1,66 +1,60 @@
 {
  "fps": 30,
- "end": 60.533333,
+ "end": 51.5,
  "shots": [
   {
    "id": "S01",
    "start": 0.0,
-   "end": 12.433333,
-   "line": "In this town, every chest has a one in one hundred thirty seven thousand five hundred chance of dropping the Pirate Token. Whoever finds it gets the entire store for free. See that guy? His squad is getting jumped right behind him. He doesn't care—he's still opening chests in the storm."
+   "end": 3.533333,
+   "line": "You touch a doorknob and get shocked so fucking hard your skeleton flashes."
   },
   {
    "id": "S02",
-   "start": 12.433333,
-   "end": 18.5,
-   "line": "My name is Milo, and if one teammate pulls it, the whole squad wins. So nobody fights anymore. We're basically coal miners."
+   "start": 3.533333,
+   "end": 7.533333,
+   "line": "So you, being a semigenius, slap a metal pole to drain it all at once."
   },
   {
    "id": "S03",
-   "start": 18.5,
-   "end": 26.366667,
-   "line": "Rich kids demolish whole skyscrapers just to break chests faster. My neighbor opened fifty thousand, got nothing, and now yells that everyone who owns it is a paid actor."
+   "start": 7.533333,
+   "end": 13.0,
+   "line": "A bolt of lightning shoots out your hand and kills power to the whole block. A cop grabs you and gets launched into a bush."
   },
   {
    "id": "S04",
-   "start": 26.366667,
-   "end": 30.766667,
-   "line": "My grandma tried once, pulled a loading screen, and said her knees don't do those odds."
+   "start": 13.0,
+   "end": 17.433333,
+   "line": "SWAT pulls up in rubber suits. You raise your hands and fry their fucking van. Fuck."
   },
   {
    "id": "S05",
-   "start": 30.766667,
-   "end": 37.833333,
-   "line": "And me? Four days straight with my squad—forty thousand chests, zero tokens. Meanwhile, my turtle Kevin just chewed on rocks."
+   "start": 17.433333,
+   "end": 24.933333,
+   "line": "Wait — I know. You get hired as the city's power plant. Wool socks, shag rug, touch a wire — boom. Free electricity for everyone. Genius."
   },
   {
    "id": "S06",
-   "start": 37.833333,
-   "end": 42.5,
-   "line": "Then came the final Treasure Hour. We ran routes until two minutes left. Nothing."
+   "start": 24.933333,
+   "end": 29.566667,
+   "line": "Wait, fuck — the socks disintegrate in ten seconds. Perfect. More friction means more voltage."
   },
   {
    "id": "S07",
-   "start": 42.5,
-   "end": 46.766667,
-   "line": "Finally, my whole squad snapped, gave up, and left the party."
+   "start": 29.566667,
+   "end": 36.466667,
+   "line": "So you put carpet on a treadmill, wrap yourself in twelve fleece blankets, and shuffle for a fucking year. Your house catches fire? Good — drier air."
   },
   {
    "id": "S08",
-   "start": 46.766667,
-   "end": 51.333333,
-   "line": "Three seconds after they left, Kevin tripped into one rusty leftover chest in the storm."
+   "start": 36.466667,
+   "end": 44.666667,
+   "line": "One year later, global blackout. They wheel you out in a glass box. You tap the wire with one pinky — BOOM. Lightning hits the moon and powers Earth for a thousand years."
   },
   {
    "id": "S09",
-   "start": 51.333333,
-   "end": 54.166667,
-   "line": "Pop. Out floated the glowing Pirate Token."
-  },
-  {
-   "id": "S10",
-   "start": 54.166667,
-   "end": 60.533333,
-   "line": "Now I own the entire store, Kevin has a golden bandana—and my squad blocked my number."
+   "start": 44.666667,
+   "end": 51.5,
+   "line": "Every phone on the planet explodes from overcharging. You're floating six feet off the ground. Fucking genius."
   }
  ]
 }
