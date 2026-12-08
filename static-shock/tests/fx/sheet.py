@@ -90,7 +90,7 @@ def do_xray():
     hm = RIG.hand_matrix('milo', pose, 'r')
     print('hand', [round(v, 2) for v in hm[:3, 3]], 'knob', knob)
     base = town('day')
-    cam_side = {'pos': (-7.2, 4.0, -12.6), 'target': (-1.6, 3.3, -10.2), 'fov': 42}
+    cam_side = {'pos': (-6.9, 4.1, -11.35), 'target': (-1.0, 3.5, -9.6), 'fov': 44}
     fr = lambda items, lab, cam=cam_side: render({'cam': cam, 'items': base + items, **look('day', center=(0, 0, -9))}, lab)
     ims.append(fr(rig_items('milo', pose), 'normal side'))
     ims.append(fr(F.xray_items('milo', pose, 1.0, 0.0) + F.arcs(knob, 0.0, n=5, radius=0.7), 'xray side'))
