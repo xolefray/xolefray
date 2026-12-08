@@ -425,28 +425,29 @@ def _cocoon(B, t, kw):
     dy, roll = cocoon_wobble(tt)
     W = B.sub(trans(0, dy, 0) @ rot_z(roll))
     RED_C, TEAL_C, PURP = COCOON_COLS[0], COCOON_COLS[4], COCOON_COLS[6]
-    # soft lumpy body: wide base, overlapping bulges, rounded hood (no flat top)
-    W.sph(1.6, (0, 1.8, 0), RED_C, sc=(1.0, 1.05, 0.95))
-    W.sph(1.45, (0.45, 3.1, -0.15), TEAL_C, sc=(1.0, 1.1, 0.95))
-    W.sph(1.4, (-0.5, 3.4, 0.1), PURP, sc=(1.0, 1.0, 0.95))
-    W.sph(1.25, (0.1, 4.9, 0.0), COCOON_CREAM, sc=(1.0, 0.9, 0.9))
-    # diagonal blanket wraps
-    W.box((2.9, 0.7, 2.5), (0.0, 2.4, 0.2), COCOON_COLS[2], rot=(0, 0, 20), bevel=False)
-    W.box((2.6, 0.7, 2.3), (-0.2, 3.9, 0.0), COCOON_COLS[8], rot=(0, 0, -18), bevel=False)
-    # plaid wrap strip across the front
+    # upright egg: red bottom, teal middle, purple upper, cream hood on top (about 3 wide x 6 tall)
+    W.sph(1.5, (0, 1.5, 0), RED_C, sc=(1.0, 1.0, 0.95))
+    W.sph(1.4, (0, 2.9, 0.0), TEAL_C, sc=(1.0, 1.0, 0.95))
+    W.sph(1.3, (0, 3.8, 0.0), PURP, sc=(1.0, 1.0, 0.95))
+    W.sph(1.3, (0, 4.8, 0.0), COCOON_CREAM, sc=(1.0, 0.95, 0.95))
+    # one plaid wrap strip across the front, low down
     plaid = _plaid_img(0)
-    W.box((2.5, 0.5, 0.3), (0.0, 2.7, 1.25), RED_C, rot=(0, 0, 12), bevel=False,
+    W.box((2.5, 0.45, 0.3), (0.0, 2.4, 1.3), RED_C, rot=(0, 0, 8), bevel=False,
           tex={k: plaid for k in ('front', 'back', 'left', 'right', 'top', 'bottom')}, tex_key=('plaid', 0))
-    # corner flaps sticking out
-    for (x, y, z, ry_, rz, col) in [(1.3, 1.1, 0.9, 30, 25, TEAL_C), (-1.3, 1.0, 0.9, -30, -25, PURP),
-                                    (1.2, 5.0, 0.9, -20, -30, COCOON_COLS[2]),
-                                    (-1.2, 4.8, -0.6, 25, 20, COCOON_COLS[7])]:
+    # two corner flaps near the bottom
+    for (x, y, z, ry_, rz, col) in [(1.3, 1.0, 0.8, 30, 25, TEAL_C), (-1.3, 1.0, 0.8, -30, -25, PURP)]:
         W.box((0.9, 0.14, 1.1), (x, y, z), col, rot=(0, ry_, rz), bevel=False)
-    # face gap: dark oval framed by a rolled cream edge (head centre at FACE_Y)
+    # face gap: dark oval, framed by a ring of nine fat rolled-blanket segments (chained, no beads)
     W.sph(0.95, (0, FACE_Y, 1.15), (40, 28, 40), sc=(1.0, 1.1, 0.2))
-    for k in range(12):
-        a = 2 * math.pi * k / 12
-        W.sph(0.17, (math.cos(a), FACE_Y + 1.1 * math.sin(a), 1.25), COCOON_CREAM, sc=(1.0, 1.0, 0.7))
+    rx, ry, zr = 1.02, 1.12, 1.25
+    N = 9
+    for k in range(N):
+        a = 2 * math.pi * k / N
+        tx, ty = -rx * math.sin(a), ry * math.cos(a)
+        n = math.hypot(tx, ty)
+        roll_deg = math.degrees(math.atan2(-tx / n, ty / n))
+        W.cyl(0.22, 0.8, (rx * math.cos(a), FACE_Y + ry * math.sin(a), zr), COCOON_CREAM,
+              rot=(0, 0, roll_deg), seg=7)
 
 
 def _streetlight(B, t, kw):
