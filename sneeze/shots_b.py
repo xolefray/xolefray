@@ -62,13 +62,13 @@ S04C_OFF = (-3.5, 0.5, -1.9)
 S04C_FOV = 60.0
 S04C_HXY = (720, 600)
 # S04 D: exterior from the church steps toward the van and the treeline
-CAM_S04D_POS = (-3.8, 3.2, 17.8)
-CAM_S04D_AIM0 = (1.0, 1.2, 29.6)                # framing the van before it lifts
-S04D_FOV = (56.0, 50.0)
-S04D_LAG = 0.88                                 # camera follows the van with this much of its offset
+CAM_S04D_POS = (16.0, 3.4, 12.5)                # beside the church corner, looking out across the road
+CAM_S04D_AIM0 = (2.0, -0.5, 31.0)                # framing the van before it lifts
+S04D_FOV = (54.0, 46.0)
+S04D_LAG = 0.8                                 # camera follows the van with this much of its offset
 S04D_DELAY = 0.12                               # s after the cut the shockwave reaches the van
-VAN_DUR = 2.0                                   # s of the tumble shown from k=0 ... VAN_K_END
-VAN_K_END = 0.92
+VAN_K_MID = (19.6, 0.55)                        # (global s, k): the readable part of the arc ends here
+VAN_K_END = 0.95                                # k at s04_b4 (dropping behind the treeline)
 # S04 E: "Fuck." dead-still close-up
 S04E_OFF = (-0.35, 0.15, -4.3)
 S04E_FOV = 40.0
@@ -527,7 +527,12 @@ def _s04_blast(g):
 
 def van_k(g):
     t0 = CUE['fx_s04_aircannon'] + S04C_HOLD + S04D_DELAY
-    return VAN_K_END * ease_out(clamp((g - t0) / VAN_DUR), 1.5)
+    tm, km = VAN_K_MID
+    if g <= tm:
+        u = clamp((g - t0) / (tm - t0))
+        return km * (0.35 * ease_out(u, 3.0) + 0.65 * u)          # a violent kick, then a steady climb
+    u = clamp((g - tm) / (CUE['s04_b4'] - tm))
+    return km + (VAN_K_END - km) * ease_in(u, 1.3)
 
 
 def _s04_van(g):
@@ -550,6 +555,8 @@ def _s04_van(g):
         items += fx_ss.puff(EXT['van'], tl, seed=1, size=2.4)
         items += fx_ss.puff(add(EXT['van'], (-2.0, 0, 1.0)), tl - 0.05, seed=2, size=2.0)
         items += fx_ss.puff(add(EXT['van'], (2.5, 0, -0.5)), tl - 0.1, seed=3, size=1.8)
+        items += fx_ss.puff(add(EXT['van'], (0.5, 0, -2.5)), tl - 0.02, seed=5, size=2.2)
+        items += SN.shockwave_ring(add(EXT['van'], (0, 0.3, 0)), (0, 1, 0), tl, radius_max=9, life=0.55, seed=4)
     ov = []
     if tt < 0.2:
         ov.append(flash_ov(tt, alpha=0.35))
