@@ -108,7 +108,7 @@ def join():
 
 
 def mux():
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{OUT}/video.mp4', '-i', f'{D}/audio/final_mix.wav', '-c:v', 'copy',
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{OUT}/video.mp4', '-i', f'{D}/audio/final_mix.m4a', '-c:v', 'copy',
                     '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', f'{OUT}/final.mp4'], check=True)
     print('muxed', f'{OUT}/final.mp4')
 

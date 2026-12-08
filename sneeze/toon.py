@@ -66,6 +66,7 @@ DEFAULT_POSE = {
     'face': None, 'look': (0.0, 0.0), 'blink': 0.0, 'mouth': None,
     'prop_r': None, 'prop_l': None, 'scale': 1.0, 'squash': 1.0, 'glow': 0.0,
     'desat': 0.0, 'flush': 0.0, 'pivot': None, 'ground': False,
+    'twist_l': 0.0, 'twist_r': 0.0, 'head_scale': 1.0, 'head_tint': 0.0, 'frost': 0.0, 'hand_l': None, 'hand_r': None,
 }
 
 
@@ -298,6 +299,58 @@ TOON_STYLES.update({'milo': MILO, 'milo_socks': MILO_SOCKS, 'cop': COP,
 for _k, _v in PEOPLE.items():
     TOON_STYLES[_k] = dict(_v, name=_k, face='neutral')
 TOWNSFOLK = list(PEOPLE)
+
+# ---- sneeze film: funeral mourners, NASA technician, hi-vis launchpad workers, Milo in a black suit
+SUIT = (34, 34, 40)
+SHIRT_W = (244, 244, 240)
+
+
+def _suit(name, skin, hair, tie=(22, 22, 26), scale=1.0, **kw):
+    d = {'name': name, 'skin': skin, 'hair': hair, 'shirt': SUIT, 'sleeve_len': 2.0, 'pants': (30, 30, 36),
+         'shoes': (18, 18, 20), 'suit': {'shirt': SHIRT_W, 'tie': tie, 'lapel': (52, 52, 60)}, 'cuffs': SHIRT_W,
+         'face': 'sad', 'scale': scale}
+    d.update(kw)
+    return d
+
+
+def _dress(name, skin, hair, scale=1.0, **kw):
+    d = {'name': name, 'skin': skin, 'hair': hair, 'shirt': SUIT, 'sleeve_len': 2.0, 'pants': SUIT,
+         'skirt': SUIT, 'legs': (52, 44, 44), 'shoes': (18, 18, 20), 'face': 'sad', 'scale': scale}
+    d.update(kw)
+    return d
+
+
+def _worker(name, skin, hair, shirt, hat, scale=1.0, **kw):
+    d = {'name': name, 'skin': skin, 'hair': hair, 'hat': ('hardhat', hat), 'shirt': shirt, 'sleeve_len': 2.0,
+         'pants': (52, 66, 104), 'shoes': (96, 66, 40), 'shoe_kind': 'boot', 'hands': (210, 170, 70),
+         'vest': {'color': (232, 240, 36), 'stripe': (214, 218, 226)}, 'face': 'neutral', 'scale': scale}
+    d.update(kw)
+    return d
+
+
+SNEEZE = {
+    'milo_black': dict(_suit('milo_black', SKIN, MILO['hair']), face='neutral', wristband=None),
+    'mourner1': _suit('mourner1', (240, 206, 180), ('bald', (200, 200, 206)), moustache=(214, 214, 218),
+                      hat=('fedora', (28, 28, 32)), scale=1.02),                          # old man, fedora
+    'mourner2': _dress('mourner2', (226, 186, 160), ('bun', (40, 28, 24)), hat=('veil', (20, 20, 24))),  # veil
+    'mourner3': _suit('mourner3', (120, 80, 56), ('buzz', (30, 24, 22)), tie=(60, 60, 70), scale=1.05),
+    'mourner4': _dress('mourner4', (232, 196, 172), ('bun', (214, 214, 222)), necklace=(250, 250, 244),
+                       scale=0.95),                                                        # old woman, pearls
+    'mourner5': _suit('mourner5', (196, 140, 100), ('curly', (36, 26, 22)), glasses=True),
+    'mourner6': _dress('mourner6', (244, 210, 186), ('long', (240, 200, 110)), legs=(236, 196, 170)),
+    'tech': {'name': 'tech', 'skin': (210, 160, 120), 'hair': ('short', (40, 30, 26)), 'shirt': (250, 250, 252),
+             'sleeve_len': 2.0, 'pants': (58, 62, 74), 'shoes': (30, 30, 34), 'coat': (250, 250, 252),
+             'suit': {'shirt': (150, 200, 240), 'tie': (30, 50, 110), 'lapel': (232, 234, 238)},
+             'headset': (40, 42, 48), 'badge': (40, 90, 200), 'glasses': True, 'face': 'neutral'},
+    'worker1': _worker('worker1', (210, 160, 120), ('short', (50, 36, 28)), (60, 96, 170), (250, 206, 20)),
+    'worker2': _worker('worker2', (120, 80, 56), ('buzz', (30, 24, 22)), (90, 92, 100), (248, 248, 246),
+                       scale=1.06),
+    'worker3': _worker('worker3', (236, 196, 166), ('ponytail', (150, 80, 40)), (200, 80, 50), (250, 130, 30),
+                       scale=0.97),
+}
+MOURNERS = ['mourner%d' % i for i in range(1, 7)]
+WORKERS = ['worker1', 'worker2', 'worker3']
+TOON_STYLES.update(SNEEZE)
 STYLES = TOON_STYLES
 
 
@@ -322,12 +375,12 @@ def _resolve(style, pose):
     p.update(pose or {})
     for k in ('arm_l', 'arm_r', 'leg_l', 'leg_r'):
         p[k] = _pair(p[k])
-    for k in ('elbow_l', 'elbow_r', 'knee_l', 'knee_r', 'bend', 'head_yaw', 'head_pitch', 'lift'):
+    for k in ('elbow_l', 'elbow_r', 'knee_l', 'knee_r', 'twist_l', 'twist_r', 'bend', 'head_yaw', 'head_pitch', 'lift'):
         p[k] = float(p.get(k) or 0.0)
     if not p.get('face'):
         p['face'] = st.get('face', 'neutral')
     p['_s'] = float(st.get('scale', 1.0)) * float(p['scale'] or 1.0)
-    p['_hs'] = float(st.get('head_scale', 1.0))
+    p['_hs'] = float(st.get('head_scale', 1.0)) * float(p.get('head_scale') or 1.0)
     p['_shift'] = 0.0
     if p.get('ground'):
         p['_shift'] = _ground_shift(st, p)
@@ -374,7 +427,9 @@ def _sole_m(p, side):
 def _arm_base(p, side):
     sign = -1.0 if side == 'l' else 1.0
     fwd, sd = p['arm_' + side]
-    return _root(p) @ _upper(p) @ trans(SHOULDER_X * sign, SHOULDER_Y, 0) @ rot_x(-fwd) @ rot_z(sign * sd)
+    M = _root(p) @ _upper(p) @ trans(SHOULDER_X * sign, SHOULDER_Y, 0) @ rot_x(-fwd) @ rot_z(sign * sd)
+    tw = p.get('twist_' + side, 0.0)
+    return M @ rot_y(sign * tw) if tw else M
 
 
 def _fore_m(p, side):
@@ -453,7 +508,8 @@ def head_center(style, pose=None):
 def _top_local(st):
     hat = st.get('hat')
     if hat:
-        return {'police': 0.66, 'helmet': 0.56, 'hood': 0.62}.get(hat[0], 0.55)
+        return {'police': 0.66, 'helmet': 0.56, 'hood': 0.62, 'fedora': 0.66, 'veil': 0.58,
+                'hardhat': 0.64}.get(hat[0], 0.55)
     hair = st.get('hair')
     if not hair:
         return HEAD_TOP
@@ -503,6 +559,137 @@ def overhead_point(style, pose=None, size=2.2):
     return float(c[0]), float(c[1]), float(c[2])
 
 
+# ---- sneeze film: head landmarks (all follow head_scale / head_yaw / head_pitch / body pose)
+NOSE_Y = -0.085
+
+
+def head_matrix(style, pose=None):
+    """SCALED 4x4 of the head (local units: head centre at origin, front facet at z~0.3, top ~0.41; includes
+    HEAD_K * head_scale). Build anything that must sit on the face in this frame."""
+    st, p = _resolve(style, pose)
+    return _root(p) @ _upper(p) @ _head_local(p)
+
+
+def head_size(style, pose=None):
+    """World height of the bare head (0.95 * body scale * head scale)."""
+    st, p = _resolve(style, pose)
+    return 0.82 * HEAD_K * p['_s'] * p['_hs']
+
+
+def _face_frame(style, pose, y, dz=0.0):
+    hm = head_matrix(style, pose)
+    pos = _pt(hm, 0.0, y, _front_z(y) + dz)
+    fwd = hm[:3, 2] / np.linalg.norm(hm[:3, 2])
+    return pos, tuple(float(v) for v in fwd)
+
+
+def nose_point(style, pose=None, out=0.0):
+    """World xyz of the nose (centre of the face between eyes and mouth, on the face surface).
+    out = extra distance along the face normal in head-local units (0.1 = a mitt-thickness in front)."""
+    return _face_frame(style, pose, NOSE_Y, out)[0]
+
+
+def mouth_point(style, pose=None, out=0.0):
+    return _face_frame(style, pose, MOUTH_Y, out)[0]
+
+
+def face_forward(style, pose=None):
+    """Unit world vector the face looks along."""
+    return _face_frame(style, pose, 0.0)[1]
+
+
+def ear_points(style, pose=None):
+    """((pos_l, dir_l), (pos_r, dir_r)) world ear positions on the sides of the head + unit outward directions
+    (character left = -X local). For the ear jets."""
+    hm = head_matrix(style, pose)
+    x = hm[:3, 0] / np.linalg.norm(hm[:3, 0])
+    out = []
+    for sgn in (-1.0, 1.0):
+        out.append((_pt(hm, sgn * 0.29, -0.02, -0.03), tuple(float(v) * sgn for v in x)))
+    return tuple(out)
+
+
+def _arm_solve(side, D):
+    """(fwd, sd, elbow, twist) so the mitt centre lands at D = target - shoulder (upper-body frame, unscaled).
+    Among the exact solutions it prefers the elbow low and out to the side (natural)."""
+    sign = -1.0 if side == 'l' else 1.0
+    L1, L2 = UPPER_L, FORE_L + HAND_C
+    D = np.asarray(D, float)
+    d = float(np.clip(np.linalg.norm(D), abs(L1 - L2) + 0.05, L1 + L2 - 1e-4))
+    D = D / (np.linalg.norm(D) + 1e-12) * d
+    el = math.acos(max(-1.0, min(1.0, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2))))
+    vy, vz = -L1 - L2 * math.cos(el), L2 * math.sin(el)
+
+    def evaluate(F, S, W):
+        tw = sign * W
+        x0, y0, z0 = vz * np.sin(tw), vy + 0 * W, vz * np.cos(tw)        # Ry(tw) v
+        zs = sign * S
+        x1 = x0 * np.cos(zs) - y0 * np.sin(zs)
+        y1 = x0 * np.sin(zs) + y0 * np.cos(zs)
+        c, s_ = np.cos(-F), np.sin(-F)
+        hx, hy, hz = x1, y1 * c - z0 * s_, y1 * s_ + z0 * c
+        ex, ey, ez = L1 * np.sin(zs), -L1 * np.cos(zs) * c, -L1 * np.cos(zs) * s_     # elbow
+        err = (hx - D[0]) ** 2 + (hy - D[1]) ** 2 + (hz - D[2]) ** 2
+        pref = (ex - 0.14 * sign) ** 2 + (ey + 0.72) ** 2 + (ez - 0.2) ** 2          # elbow low, near the side
+        cost = err + 0.01 * pref + 0.0005 * (W / 2.0) ** 2
+        return cost
+    F, S, W = np.meshgrid(np.radians(np.arange(-90, 211, 4.0)), np.radians(np.arange(-100, 131, 4.0)),
+                          np.radians(np.arange(-180, 180, 10.0)), indexing='ij')
+    c = evaluate(F, S, W)
+    i = np.unravel_index(np.argmin(c), c.shape)
+    f0, s0, w0 = F[i], S[i], W[i]
+    for step in (0.03, 0.01, 0.003):
+        a = step * np.arange(-4, 5)
+        F2, S2, W2 = np.meshgrid(f0 + a, s0 + a, w0 + a * 2, indexing='ij')
+        c2 = evaluate(F2, S2, W2)
+        j = np.unravel_index(np.argmin(c2), c2.shape)
+        f0, s0, w0 = F2[j], S2[j], W2[j]
+    return math.degrees(f0), math.degrees(s0), math.degrees(el), math.degrees(w0)
+
+
+def reach(pose, side, target, style='milo'):
+    """2-bone IK: returns a copy of pose with arm_<side> / elbow_<side> set so the MITT CENTRE
+    (hand_matrix origin) lands on world point target (as close as the arm allows)."""
+    st, p = _resolve(style, pose)
+    B = _root(p) @ _upper(p)
+    T = np.linalg.inv(B) @ np.array([float(v) for v in target] + [1.0])
+    sign = -1.0 if side == 'l' else 1.0
+    f, sd, el, tw = _arm_solve(side, T[:3] - np.array([SHOULDER_X * sign, SHOULDER_Y, 0.0]))
+    return _with(pose, **{'arm_' + side: (f, sd), 'elbow_' + side: el, 'twist_' + side: tw})
+
+
+def thumbs_up(pose=None, side='r', k=1.0, both=False):
+    """Stiff rigid thumbs-up: upper arm slightly forward, forearm level pointing forward, fist with the thumb
+    straight up. k 0..1 raises it from hanging. both=True does both hands. Body stays straight."""
+    k = max(0.0, min(1.0, float(k)))
+    kw = {}
+    for sd in (('l', 'r') if both else (side,)):
+        sign = -1.0 if sd == 'l' else 1.0
+        f, a, el, tw = _arm_solve(sd, np.array([0.3 * sign, -0.5, 0.75]))   # fist out front at chest height
+        kw['arm_' + sd] = (f * k, a * k)
+        kw['elbow_' + sd] = el * k
+        kw['twist_' + sd] = tw * k
+        kw['hand_' + sd] = 'thumb' if k > 0.3 else 'fist'
+    return _with(pose, **kw)
+
+
+def pinch_nose(pose=None, style='milo', side='r', k=1.0):
+    """Hand clamped on the nose (mitt centre just in front of nose_point; follows head_scale/yaw/pitch).
+    k 0..1 blends from the hanging arm."""
+    p0 = dict(pose or {})
+    tgt = nose_point(style, p0, out=0.1)
+    q = reach(p0, side, tgt, style)
+    k = max(0.0, min(1.0, float(k)))
+    if k < 1.0:
+        f, sd = q['arm_' + side]
+        a0 = _pair(p0.get('arm_' + side, (0.0, 0.0)))
+        q['arm_' + side] = (a0[0] + (f - a0[0]) * k, a0[1] + (sd - a0[1]) * k)
+        q['elbow_' + side] = float(p0.get('elbow_' + side, 0.0) or 0.0) * (1 - k) + q['elbow_' + side] * k
+        q['twist_' + side] = float(p0.get('twist_' + side, 0.0) or 0.0) * (1 - k) + q['twist_' + side] * k
+    q['hand_' + side] = 'fist'
+    return q
+
+
 # ----------------------------------------------------------------- face
 # expression -> (eye_w, eye_h, eye_dy, brow (dy_l, ang_l, dy_r, ang_r), mouth kind, mouth width)
 # brow angle: + raises the OUTER end (angry \ / = inner ends down) ; mouth kinds: line frown grin open o smirk
@@ -519,14 +706,20 @@ _FACE = {
     'scream': (1.3, 1.35, 0.008, (0.05, -10, 0.05, -10), 'scream', 1.2),
     'eyes_shut': (1.2, 0.0, -0.004, (-0.004, 6, -0.004, 6), 'line', 0.8),
     'talk': (1.0, 1.0, 0.0, (0.006, 0, 0.006, 0), 'open', 1.0),
+    # sneeze film
+    'eyes_squeeze': (1.25, -1.0, 0.0, (-0.018, 26, -0.018, 26), 'tight', 1.0),   # > <  eyes, pinched brows
+    'grin_wide': (1.2, 1.3, 0.008, (0.05, -10, 0.05, -10), 'grin_wide', 1.0),    # unhinged ear-to-ear grin
+    'confident': (1.0, 0.78, -0.004, (0.016, 24, 0.016, 24), 'smirk_line', 1.1),     # thick angled \ / bars
 }
+_BROW_H = {'confident': 0.036, 'eyes_squeeze': 0.03, 'grin_wide': 0.028}
 _ALIAS = {'stern': 'angry', 'determined': 'angry', 'strain': 'angry', 'evil_grin': 'smug', 'sly_grin': 'smug',
           'smirk': 'smug', 'panic': 'worried', 'horrified': 'shocked', 'nervous_smile': 'worried',
           'shy_xo': 'eyes_shut', 'smile_big': 'excited', 'laugh': 'excited', 'wave_smile': 'excited',
           'yell': 'scream', 'sing': 'excited', 'triumphant': 'excited', 'stunned': 'shocked',
           'pinpoint': 'shocked', 'off': 'deadpan', 'bored': 'deadpan', 'zen': 'eyes_shut', 'relieved': 'happy',
           'hopeful': 'worried', 'soft_smile': 'happy', 'tired_laugh': 'happy', 'raised_brow': 'smug',
-          'squint': 'deadpan', 'dizzy': 'shocked', 'smug_grin': 'smug'}
+          'squint': 'deadpan', 'dizzy': 'shocked', 'smug_grin': 'smug', 'squeeze': 'eyes_squeeze',
+          'unhinged': 'grin_wide', 'cocky': 'confident'}
 EXPRESSIONS = tuple(_FACE) + tuple(_ALIAS)
 EYE_X = 0.086
 EYE_Y = 0.045
@@ -552,7 +745,7 @@ def _face_items(st, p, hm, plane_z=None):
     expr = _ALIAS.get(expr, expr)
     ew, eh, edy, (bl, al, br, ar), mk, mw = _FACE.get(expr, _FACE['neutral'])
     mouth = p.get('mouth')
-    if mouth is not None and float(mouth) > 0.02 and mk in ('line', 'frown', 'wobble', 'smirk', 'grin'):
+    if mouth is not None and float(mouth) > 0.02 and mk in ('line', 'frown', 'wobble', 'smirk', 'grin', 'smirk_line', 'tight'):
         mk = 'open'
     blink = max(0.0, min(1.0, float(p.get('blink', 0.0) or 0.0)))
     lx, ly = p.get('look', (0.0, 0.0)) or (0.0, 0.0)
@@ -573,6 +766,11 @@ def _face_items(st, p, hm, plane_z=None):
     for s in (-1, 1):
         x = s * EYE_X + 0.016 * float(lx)
         y = EYE_Y + edy + 0.012 * float(ly)
+        if eh < 0:                              # squeezed shut: a tight chevron > <, point toward the nose
+            ang = math.degrees(math.atan2(0.022, 0.05))
+            for v in (-1, 1):
+                out.append(_flat(place(x, y + v * 0.011, 0.006, v * s * ang), (0.062 * ew, 0.016, 0.012), ink, **nk))
+            continue
         if h < 0.016:
             out.append(_flat(place(x, y - 0.01, 0.006), (0.052 * ew, 0.014, 0.012), ink, **nk))
         else:
@@ -580,14 +778,30 @@ def _face_items(st, p, hm, plane_z=None):
             out.append(_mesh(disc, place(x - 0.007, y + h * 0.18, 0.007) @ scale_m(0.006, 0.006, 0.006),
                              (255, 255, 255), unlit=True, **nk))
     # brows: thin bars floating just in front of the face
+    bh = _BROW_H.get(expr, 0.024)
     for s, dy, ang in ((-1, bl, al), (1, br, ar)):
         out.append(_flat(place(s * (EYE_X + 0.004), BROW_Y + dy + edy * 0.5, 0.02, s * ang),
-                         (0.094, 0.024, 0.016), ink, **nk))
+                         (0.094, bh, 0.016), ink, **nk))
     # mouth
     y = MOUTH_Y
     w = 0.1 * mw
     if mk == 'line':
         out.append(_flat(place(0, y, 0.004), (w, 0.014, 0.012), ink, **nk))
+    elif mk == 'smirk_line':                    # closed lopsided smirk: tilted line, one corner kicked up
+        out.append(_flat(place(-0.008, y, 0.004, 6), (w, 0.016, 0.012), ink, **nk))
+        out.append(_flat(place(w * 0.5 + 0.004, y + 0.016, 0.004, 40), (0.04, 0.016, 0.012), ink, **nk))
+    elif mk == 'tight':                         # lips pressed together hard: short wavy squiggle
+        for i, sx in enumerate((-1.5, -0.5, 0.5, 1.5)):
+            out.append(_flat(place(sx * w * 0.2, y, 0.004, 22 if i % 2 else -22), (w * 0.24, 0.014, 0.012), ink, **nk))
+    elif mk == 'grin_wide':                     # huge rectangular grin, teeth row, corners kicked up
+        gw, gh = 0.23, 0.08
+        out.append(_flat(place(0, y + 0.004, 0.003), (gw, gh, 0.01), ink, **nk))
+        out.append(_flat(place(0, y + 0.004, 0.008), (gw - 0.024, gh - 0.026, 0.01), TEETH, unlit=True, **nk))
+        out.append(_flat(place(0, y + 0.004, 0.012), (gw - 0.024, 0.008, 0.006), ink, **nk))
+        for i in range(-3, 4):
+            out.append(_flat(place(i * 0.029, y + 0.004, 0.012), (0.006, gh - 0.026, 0.006), ink, **nk))
+        for s in (-1, 1):
+            out.append(_flat(place(s * (gw / 2 + 0.012), y + 0.04, 0.004, s * 58), (0.05, 0.016, 0.012), ink, **nk))
     elif mk == 'frown':
         for s in (-1, 1):
             out.append(_flat(place(s * w * 0.25, y - 0.004, 0.004, -s * 14), (w * 0.55, 0.014, 0.012), ink, **nk))
@@ -693,6 +907,55 @@ def _hair_items(st, hm, hs):
                              unlit=True, alpha=0.8, cast=False))
         elif kind == 'hood':
             out += _hood_items(st, hm, col)
+        elif kind in ('fedora', 'hardhat', 'veil'):
+            if st.get('hair') and st['hair'][0] != 'bald':
+                kc = 0.93 if kind == 'hardhat' else 1.04
+                out.append(_mesh(_hair_cap_geo(kc, 0.2, -0.14, 'under'), hm, st['hair'][1]))
+                if st['hair'][0] in ('ponytail', 'long', 'bun') and kind == 'hardhat':
+                    out += [it for it in _hair_items(dict(st, hat=None), hm, hs)[1:]]
+            elif st.get('hair'):
+                out += _hair_items(dict(st, hat=None), hm, hs)
+            if kind == 'fedora':
+                band = (120, 30, 30) if sum(col) < 150 else (30, 30, 34)
+                out.append(_mesh(_loft(('fedcrown',), [(0.22, 0.31, 0.33), (0.46, 0.3, 0.32), (0.58, 0.27, 0.27, 0, 0, 0),
+                                                       (0.64, 0.2, 0.2, 0, 0, -0.03)], shape=('oct', 0.6, 0.62)),
+                                 hm @ trans(0, 0, -0.02), col))
+                out.append(_mesh(_loft(('fedband',), [(0.24, 0.318, 0.338), (0.32, 0.316, 0.336)],
+                                       shape=('oct', 0.6, 0.62)), hm @ trans(0, 0, -0.02), band))
+                out.append(_mesh(_loft(('fedbrim',), [(-0.012, 0.47, 0.49), (0.012, 0.47, 0.49)], shape=('ngon', 10)),
+                                 hm @ trans(0, 0.23, -0.02) @ rot_x(-4), _shade(col, 1.15)))
+            elif kind == 'hardhat':
+                out.append(_mesh(_loft(('hhdome',), [(0.14, 0.34, 0.37, 0, -0.01), (0.34, 0.33, 0.36, 0, -0.01),
+                                                     (0.52, 0.24, 0.27, 0, -0.01), (0.6, 0.1, 0.12, 0, -0.01)],
+                                       shape=('ngon', 10)), hm, col))
+                out.append(_mesh(_loft(('hhbrim',), [(-0.02, 0.4, 0.43, 0, 0.0), (0.02, 0.4, 0.43, 0, 0.0)],
+                                       shape=('ngon', 10)), hm @ trans(0, 0.16, 0.04) @ rot_x(-5), col))
+            else:                       # veil: small tilted pillbox + sheer black mesh over the eyes
+                out.append(_mesh(_loft(('pillbox',), [(0.0, 0.17, 0.17), (0.12, 0.17, 0.17)], shape=('ngon', 8)),
+                                 hm @ trans(0.08, 0.44, 0.02) @ rot_z(-14) @ rot_x(-8), col))
+                out.append(_mesh(_ico(), hm @ trans(0.22, 0.47, 0.1) @ scale_m(0.06), (60, 60, 66)))
+                vc = (14, 14, 18)
+                out.append(_flat(hm @ trans(0, 0.15, 0.335) @ rot_x(-8), (0.34, 0.26, 0.01), vc, alpha=0.38,
+                                 cast=False))
+                for sx in (-1, 1):
+                    out.append(_flat(hm @ trans(sx * 0.235, 0.15, 0.25) @ rot_y(sx * 52) @ rot_x(-8),
+                                     (0.2, 0.26, 0.01), vc, alpha=0.38, cast=False))
+                out.append(_flat(hm @ trans(0, 0.022, 0.318) @ rot_x(-8), (0.34, 0.012, 0.012), vc, alpha=0.8,
+                                 cast=False))
+    hs_col = st.get('headset')
+    if hs_col:                          # band over the head, ear cups, boom mic to the mouth
+        top = 0.62 if hat else 0.5
+        n = 7
+        for i in range(n):
+            a = math.pi * i / (n - 1)
+            x, y = -0.33 * math.cos(a), 0.02 + (top - 0.02) * math.sin(a)
+            out.append(_flat(hm @ trans(x, y, -0.02) @ rot_z(math.degrees(a) - 90 if i not in (0, n - 1) else 0),
+                             (0.16, 0.05, 0.06) if 0 < i < n - 1 else (0.05, 0.16, 0.06), hs_col))
+        for s in (-1, 1):
+            out.append(_mesh(_disc_geo(), hm @ trans(s * 0.31, 0.0, -0.01) @ rot_y(90) @ scale_m(0.12, 0.13, 0.07),
+                             _shade(hs_col, 1.3)))
+        out.append(_flat(hm @ trans(0.23, -0.16, 0.2) @ rot_y(-48) @ rot_x(-14), (0.024, 0.024, 0.3), (30, 30, 34)))
+        out.append(_mesh(_ico(), hm @ trans(0.1, -0.24, 0.32) @ scale_m(0.04), (20, 20, 22)))
     return out
 
 
@@ -795,15 +1058,25 @@ def _build(st, p):
     prop_ids = set()
     # legs
     shorts = bool(st.get('shorts'))
+    skirt, coat = st.get('skirt'), st.get('coat')
     for sd in ('l', 'r'):
         t, s, so = _thigh_m(p, sd), _shin_m(p, sd), _sole_m(p, sd)
-        if shorts:
+        if skirt:                       # two flared halves that follow the thighs: a skirt standing, a lap seated
+            legs = st.get('legs', skin)
+            items.append(_mesh(_loft(('skirt',), [(0.04, 0.25, 0.24, 0, 0), (-0.55, 0.29, 0.28, 0, 0.01),
+                                                  (-1.08, 0.33, 0.31, 0, 0.02)], shape=('ngon', 7)), t, skirt))
+            items.append(_mesh(_limb_geo('thighK', THIGH_L, 0.17, 0.13), t, legs))
+            items.append(_mesh(_limb_geo('shin', SHIN_L + 0.04, 0.13, 0.095, top=0.04), s, legs))
+        elif shorts:
             items.append(_mesh(_limb_geo('thighS', 0.62, 0.19, 0.175, k=pf, top=0.0), t, pants))
             items.append(_mesh(_limb_geo('thighK', THIGH_L, 0.17, 0.13), t, skin))
             items.append(_mesh(_limb_geo('shin', SHIN_L + 0.04, 0.13, 0.095, top=0.04), s, skin))
         else:
             items.append(_mesh(_limb_geo('thigh', THIGH_L + 0.04, 0.2, 0.15, k=pf, top=0.0), t, pants))
             items.append(_mesh(_limb_geo('shin', SHIN_L + 0.04, 0.155, 0.115, k=pf, top=0.04), s, pants))
+        if coat:                        # lab-coat tails down to the knee
+            items.append(_mesh(_loft(('coattail',), [(0.04, 0.25, 0.25, 0, -0.01), (-0.98, 0.28, 0.27, 0, -0.02)],
+                                     shape=('ngon', 7)), t, coat))
         kind = st.get('shoe_kind', 'sneaker')
         items.append(_mesh(_shoe_geo(kind, 1.0), so, st.get('shoes', (246, 246, 248))))
         if kind == 'sock':
@@ -813,6 +1086,9 @@ def _build(st, p):
         if seams:
             items.append(_mesh(_limb_geo('seamk', 0.08, 0.17 * pf, 0.17 * pf, n=6), s @ trans(0, 0.04, 0), seams))
     items.append(_mesh(_pelvis_geo(pf), R, pants))
+    if coat:
+        items.append(_mesh(_loft(('coathip',), [(2.12, 0.41, 0.25), (2.6, 0.415, 0.252)], shape=('oct', 0.62, 0.6)),
+                           R, coat))
     # torso + neck
     items.append(_mesh(_torso_geo(pf, pf), U, shirt))
     items.append(_mesh(_limb_geo('neck', 0.45, 0.105, 0.115, n=6), U @ trans(0, NECK_Y + 0.42, 0), skin))
@@ -825,6 +1101,7 @@ def _build(st, p):
         sz = 0.62 * pf
         items.append({'kind': 'quad', 'size': (sz, sz), 'img': _print_img(st['print']),
                       'tex_key': ('toonprint', st['print']), 'm': U @ trans(0, 3.42, fz + 0.012) @ rot_x(-3)})
+    items += _outfit_items(st, U, R)
     if seams:
         items.append(_mesh(_loft(('waistseam', pf), [(2.86, 0.37 * pf, 0.228 * pf), (2.92, 0.37 * pf, 0.228 * pf)],
                                  shape=('oct', 0.62, 0.6)), U, seams))
@@ -836,6 +1113,9 @@ def _build(st, p):
             items.append(_mesh(_limb_geo('foreL', FORE_L + 0.04, 0.115, 0.09, k=pf, top=0.05), f, shirt))
             if seams:
                 items.append(_mesh(_limb_geo('seame', 0.07, 0.128 * pf, 0.128 * pf), f @ trans(0, 0.03, 0), seams))
+            if st.get('cuffs') and not st.get('hands'):
+                items.append(_mesh(_limb_geo('shirtcuff', 0.09, 0.098, 0.098), f @ trans(0, -FORE_L + 0.07, 0),
+                                   st['cuffs']))
             if st.get('hands'):
                 items.append(_mesh(_limb_geo('cuffL', 0.14, 0.1 * pf + 0.01, 0.1 * pf + 0.01), f @ trans(0, -FORE_L + 0.1, 0),
                                    hands))
@@ -849,7 +1129,27 @@ def _build(st, p):
         if st.get('pad'):
             items.append(_mesh(_loft(('pad',), [(-0.1, 0.19, 0.2), (0.06, 0.2, 0.21), (0.12, 0.12, 0.13)],
                                      shape=('ngon', 6)), a @ trans(0, -0.02, 0), st['pad']))
-        items.append(_mesh(_hand_geo(1.15 if st.get('hands') else 1.0), h, hands))
+        hk = 1.15 if st.get('hands') else 1.0
+        hv = p.get('hand_' + sd)
+        if hv in ('fist', 'thumb'):
+            items.append(_mesh(_fist_geo(hk), h, hands))
+            if hv == 'thumb':           # thumb always sticks UP (body up), whatever the wrist orientation
+                Hr = _rigid(h)
+                up = U[:3, 1] / np.linalg.norm(U[:3, 1])
+                d = Hr[:3, :3].T @ up
+                d[1] = min(d[1], 0.25)              # never back into the forearm
+                d /= np.linalg.norm(d) + 1e-9
+                yv = -d
+                xv = np.cross(yv, [0.0, 0.0, 1.0] if abs(yv[2]) < 0.9 else [1.0, 0.0, 0.0])
+                xv /= np.linalg.norm(xv)
+                zv = np.cross(xv, yv)
+                B = np.eye(4)
+                B[:3, 0], B[:3, 1], B[:3, 2] = xv, yv, zv
+                base = np.array([0.0, -0.12 * hk, 0.0]) + d * 0.06 * hk
+                B[:3, 3] = base
+                items.append(_mesh(_limb_geo('thumb', 0.2 * hk, 0.05 * hk, 0.04 * hk, top=0.0), h @ B, hands))
+        else:
+            items.append(_mesh(_hand_geo(hk), h, hands))
         prop = p.get('prop_' + sd)
         if prop:
             import avatar
@@ -858,7 +1158,9 @@ def _build(st, p):
             items.extend(pit)
     # head
     hm = U @ _head_local(p)
-    items.append(_mesh(_head_geo(), hm, skin))
+    ht = max(0.0, min(1.0, float(p.get('head_tint', 0.0) or 0.0)))
+    hskin = tuple(int(a + (b - a) * ht) for a, b in zip(skin, HEAD_RED)) if ht > 0 else skin
+    items.append(_mesh(_head_geo(), hm, hskin))
     hat = st.get('hat')
     plane = HOOD_Z + 0.002 if (hat and hat[0] == 'hood') else None
     items += _face_items(st, p, hm, plane)
@@ -878,7 +1180,96 @@ def _build(st, p):
     if ds > 0:
         import avatar
         items = [it if (id(it) in prop_ids or it.get('blend') == 'add') else avatar._desat_item(it, ds) for it in items]
+    fr = max(0.0, min(1.0, float(p.get('frost', 0.0) or 0.0)))
+    if fr > 0:
+        items = [it if (id(it) in prop_ids or it.get('blend') == 'add') else _frost_item(it, fr) for it in items]
     return items
+
+
+HEAD_RED = (236, 44, 40)
+ICE = (198, 232, 252)
+
+
+def _frost_item(it, k):
+    c = it.get('color')
+    if c is None:
+        return it
+    it = dict(it)
+    a = 0.22 * k if tuple(c[:3]) == INK else 0.62 * k
+    it['color'] = tuple(int(v + (w - v) * a) for v, w in zip(c[:3], ICE))
+    return it
+
+
+def _fist_geo(k=1.0):
+    return _loft(('fist', k), [(0.02, 0.055 * k, 0.08 * k), (-0.07, 0.075 * k, 0.105 * k),
+                               (-0.19, 0.072 * k, 0.1 * k), (-0.24, 0.045 * k, 0.065 * k)], shape=('ngon', 6))
+
+
+_TORSO_FZ = ([2.44, 2.9, 3.4, 3.76, 3.96, 4.07], [0.225, 0.235, 0.255, 0.265, 0.24, 0.15])
+
+
+def _panel_geo(key, poly, dz=0.012, th=0.014, kz=1.0):
+    """Thin slab following the torso front: poly = convex [(x, y)] in the upper-body frame."""
+    g = _GEO.get(('panel', key, kz))
+    if g is not None:
+        return g
+    zf = lambda y: float(np.interp(y, _TORSO_FZ[0], _TORSO_FZ[1])) * kz
+    n = len(poly)
+    V = [(x, y, zf(y) + dz) for x, y in poly] + [(x, y, zf(y) + dz - th) for x, y in poly]
+    F = [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
+    g = _orient(('panel', key, kz), V, F)
+    _GEO[('panel', key, kz)] = g
+    return g
+
+
+def _outfit_items(st, U, R):
+    """Suit V (white shirt, tie, lapels, buttons), hi-vis vest, lab-coat pocket/badge, pearl necklace."""
+    out = []
+    su = st.get('suit')
+    if su:
+        out.append(_mesh(_panel_geo('vshirt', [(-0.15, 3.98), (0.15, 3.98), (0.0, 3.3)]), U, su['shirt']))
+        out.append(_mesh(_panel_geo('knot', [(-0.04, 3.93), (0.04, 3.93), (0.03, 3.85), (-0.03, 3.85)], dz=0.03),
+                         U, su['tie']))
+        out.append(_mesh(_panel_geo('tie', [(-0.03, 3.86), (0.03, 3.86), (0.05, 3.5), (0.0, 3.42), (-0.05, 3.5)],
+                                    dz=0.028), U, su['tie']))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('collar', sx), [(sx * 0.02, 3.98), (sx * 0.15, 3.98), (sx * 0.1, 3.86)]
+                                        [::sx], dz=0.024), U, su['shirt']))
+            out.append(_mesh(_panel_geo(('lapel', sx), [(sx * 0.15, 3.99), (sx * 0.23, 3.97), (sx * 0.02, 3.24),
+                                                        (sx * 0.0, 3.29)][::sx], dz=0.02), U, su['lapel']))
+        for y in (3.14, 2.92):
+            out.append(_mesh(_disc_geo(), U @ trans(0.03, y, float(np.interp(y, *_TORSO_FZ)) + 0.012)
+                             @ scale_m(0.03, 0.03, 0.01), (14, 14, 16)))
+    v = st.get('vest')
+    if v:
+        vc, sc = v['color'], v['stripe']
+        rings = [(2.5, 0.41, 0.25), (2.9, 0.418, 0.252), (3.4, 0.478, 0.272), (3.76, 0.52, 0.282), (3.93, 0.5, 0.25)]
+        out.append(_mesh(_loft(('vest',), rings, shape=('oct', 0.62, 0.6)), U, vc))
+        for y in (2.72, 3.02):
+            out.append(_mesh(_loft(('vband', y), [(y - 0.05, 0.43, 0.262), (y + 0.05, 0.435, 0.264)],
+                                   shape=('oct', 0.62, 0.6)), U, sc, emit=0.25))
+        out.append(_mesh(_panel_geo('vestv', [(-0.13, 3.97), (0.13, 3.97), (0.0, 3.6)], dz=0.03),
+                         U, st.get('shirt', (90, 90, 100))))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('vstripe', sx), [(sx * 0.17, 3.95), (sx * 0.25, 3.95), (sx * 0.25, 3.07),
+                                                          (sx * 0.17, 3.07)][::sx], dz=0.03), U, sc, emit=0.25))
+            out.append(_flat(U @ trans(sx * 0.21, 3.5, -0.29), (0.08, 0.9, 0.02), sc, emit=0.25))
+    if st.get('coat'):
+        out.append(_mesh(_panel_geo('pocket', [(0.14, 3.6), (0.3, 3.6), (0.3, 3.42), (0.14, 3.42)], dz=0.02),
+                         U, _shade(st['coat'], 0.86)))
+        out.append(_flat(U @ trans(0.19, 3.64, 0.29), (0.025, 0.14, 0.025), (30, 60, 160)))
+    if st.get('badge'):
+        out.append(_mesh(_panel_geo('badge', [(-0.3, 3.62), (-0.14, 3.62), (-0.14, 3.42), (-0.3, 3.42)], dz=0.024),
+                         U, st['badge']))
+        out.append(_mesh(_panel_geo('badge2', [(-0.28, 3.52), (-0.16, 3.52), (-0.16, 3.46), (-0.28, 3.46)], dz=0.03),
+                         U, (250, 250, 250)))
+    if st.get('necklace'):
+        for i in range(9):
+            a = math.radians(-60 + i * 15)
+            x, y = 0.17 * math.sin(a), 3.93 - 0.13 * math.cos(a)
+            out.append(_mesh(_ico(), U @ trans(x, y, float(np.interp(y, *_TORSO_FZ)) + 0.02) @ scale_m(0.03),
+                             st['necklace']))
+    return out
 
 
 # ----------------------------------------------------------------- pose helpers

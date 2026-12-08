@@ -1,60 +1,60 @@
 {
  "fps": 30,
- "end": 51.5,
+ "end": 54.8,
  "shots": [
   {
    "id": "S01",
    "start": 0.0,
-   "end": 3.533333,
-   "line": "You touch a doorknob and get shocked so fucking hard your skeleton flashes."
+   "end": 3.9,
+   "line": "You're at a dead-silent funeral and feel a sneeze coming, so you pinch your nose to hold it in."
   },
   {
    "id": "S02",
-   "start": 3.533333,
-   "end": 7.533333,
-   "line": "So you, being a semigenius, slap a metal pole to drain it all at once."
+   "start": 3.9,
+   "end": 8.833333,
+   "line": "Then you, being a semigenius, slap duct tape over your mouth too so zero sound escapes."
   },
   {
    "id": "S03",
-   "start": 7.533333,
-   "end": 13.0,
-   "line": "A bolt of lightning shoots out your hand and kills power to the whole block. A cop grabs you and gets launched into a bush."
+   "start": 8.833333,
+   "end": 15.033333,
+   "line": "Your head inflates like a fucking beach ball and vents straight out your ears. Two air jets launch the casket through the stained-glass window."
   },
   {
    "id": "S04",
-   "start": 13.0,
-   "end": 17.433333,
-   "line": "SWAT pulls up in rubber suits. You raise your hands and fry their fucking van. Fuck."
+   "start": 15.033333,
+   "end": 20.5,
+   "line": "SWAT kicks in the church doors. You unplug one nostril and blow their fucking van into the next county. Fuck."
   },
   {
    "id": "S05",
-   "start": 17.433333,
-   "end": 24.933333,
-   "line": "Wait — I know. You get hired as the city's power plant. Wool socks, shag rug, touch a wire — boom. Free electricity for everyone. Genius."
+   "start": 20.5,
+   "end": 29.366667,
+   "line": "Wait — I know. NASA hires you as a reusable rocket booster. Strap a satellite to your face, wave a feather — ACHOO. Straight to Mars. Zero fuel. Genius."
   },
   {
    "id": "S06",
-   "start": 24.933333,
-   "end": 29.566667,
-   "line": "Wait, fuck — the socks disintegrate in ten seconds. Perfect. More friction means more voltage."
+   "start": 29.366667,
+   "end": 34.266667,
+   "line": "Wait, fuck — they need to launch a deep-space probe. Perfect. The longer you hold it, the bigger the blast."
   },
   {
    "id": "S07",
-   "start": 29.566667,
-   "end": 36.466667,
-   "line": "So you put carpet on a treadmill, wrap yourself in twelve fleece blankets, and shuffle for a fucking year. Your house catches fire? Good — drier air."
+   "start": 34.266667,
+   "end": 41.633333,
+   "line": "So you snort a pound of black pepper, clamp your nose with a vise grip, and hold one sneeze for a fucking year. Allergy season hits? Good — extra thrust."
   },
   {
    "id": "S08",
-   "start": 36.466667,
-   "end": 44.666667,
-   "line": "One year later, global blackout. They wheel you out in a glass box. You tap the wire with one pinky — BOOM. Lightning hits the moon and powers Earth for a thousand years."
+   "start": 41.633333,
+   "end": 49.2,
+   "line": "One year later, launch day. They aim your face at the sky and unscrew the clamp. BOOM. The probe leaves the Milky Way and Earth gets knocked backwards out of orbit."
   },
   {
    "id": "S09",
-   "start": 44.666667,
-   "end": 51.5,
-   "line": "Every phone on the planet explodes from overcharging. You're floating six feet off the ground. Fucking genius."
+   "start": 49.2,
+   "end": 54.8,
+   "line": "Everyone's freezing in deep space. Somebody still says \"bless you.\" Fucking genius."
   }
  ]
 }

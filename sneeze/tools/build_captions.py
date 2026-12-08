@@ -3,29 +3,31 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "YOU TOUCH A *DOORKNOB*"), (4, "AND GET *SHOCKED*"), (7, "SO *F###ING* HARD"), (10, "YOUR *SKELETON* FLASHES"),
- (13, "SO YOU,"), (15, "BEING A *SEMIGENIUS,*"), (18, "SLAP A *METAL POLE*"), (22, "TO DRAIN IT"), (25, "ALL AT ONCE"),
- (28, "A BOLT OF *LIGHTNING*"), (32, "SHOOTS OUT YOUR HAND"), (36, "AND *KILLS POWER*"), (39, "TO THE WHOLE BLOCK"),
- (43, "A *COP* GRABS YOU"), (47, "AND GETS *LAUNCHED*"), (50, "INTO A *BUSH*"),
- (53, "*SWAT* PULLS UP"), (56, "IN *RUBBER SUITS*"), (59, "YOU RAISE YOUR HANDS"), (63, "AND FRY THEIR"), (66, "*F###ING VAN*"),
- (68, "*F###.*"),
- (69, "WAIT— I KNOW."), (72, "YOU GET HIRED"), (75, "AS THE CITY'S"), (78, "*POWER PLANT*"),
- (80, "*WOOL SOCKS,*"), (82, "*SHAG RUG,*"), (84, "TOUCH A WIRE—"), (87, "*BOOM*"),
- (88, "*FREE* ELECTRICITY"), (90, "FOR EVERYONE"), (92, "*GENIUS.*"),
- (93, "WAIT, *F###—*"), (95, "THE SOCKS *DISINTEGRATE*"), (98, "IN *10* SECONDS"),
- (101, "*PERFECT.*"), (102, "MORE *FRICTION*"), (104, "MEANS MORE *VOLTAGE*"),
- (107, "SO YOU PUT *CARPET*"), (111, "ON A *TREADMILL,*"), (114, "WRAP YOURSELF IN"), (117, "*12* FLEECE BLANKETS,"),
- (120, "AND SHUFFLE"), (122, "FOR A *F###ING YEAR*"),
- (126, "YOUR HOUSE CATCHES *FIRE?*"), (130, "*GOOD—*"), (131, "DRIER AIR"),
- (133, "*1 YEAR* LATER,"), (136, "*GLOBAL BLACKOUT*"), (138, "THEY WHEEL YOU OUT"), (142, "IN A *GLASS BOX*"),
- (146, "YOU TAP THE WIRE"), (150, "WITH ONE *PINKY—*"), (153, "*BOOM*"),
- (154, "*LIGHTNING* HITS"), (156, "THE *MOON*"), (158, "AND POWERS *EARTH*"), (161, "FOR A *1,000* YEARS"),
- (165, "EVERY *PHONE*"), (167, "ON THE PLANET"), (170, "*EXPLODES*"), (171, "FROM *OVERCHARGING*"),
- (173, "YOU'RE *FLOATING*"), (175, "*6 FEET*"), (177, "OFF THE GROUND"),
- (180, "*F###ING GENIUS.*"),
+ (0, "YOU'RE AT A *DEAD-SILENT*"), (4, "*FUNERAL*"), (5, "AND FEEL A *SNEEZE* COMING,"),
+ (10, "SO YOU *PINCH* YOUR NOSE"), (15, "TO HOLD IT IN."),
+ (19, "THEN YOU,"), (21, "BEING A *SEMIGENIUS,*"), (24, "SLAP *DUCT TAPE*"), (27, "OVER YOUR MOUTH TOO"),
+ (31, "SO *ZERO* SOUND ESCAPES."),
+ (35, "YOUR HEAD *INFLATES*"), (38, "LIKE A *F###ING*"), (41, "*BEACH BALL*"), (43, "AND VENTS STRAIGHT"),
+ (46, "OUT YOUR *EARS.*"), (49, "TWO *AIR JETS*"), (52, "LAUNCH THE *CASKET*"), (55, "THROUGH THE *STAINED-GLASS WINDOW.*"),
+ (59, "*SWAT* KICKS IN"), (62, "THE CHURCH DOORS."), (65, "YOU UNPLUG"), (67, "ONE *NOSTRIL*"),
+ (69, "AND BLOW THEIR"), (72, "*F###ING VAN*"), (74, "INTO THE NEXT *COUNTY.*"), (78, "*F###.*"),
+ (79, "WAIT— I KNOW."), (82, "*NASA* HIRES YOU"), (85, "AS A REUSABLE"), (88, "*ROCKET BOOSTER.*"),
+ (90, "STRAP A *SATELLITE*"), (93, "TO YOUR FACE,"), (96, "WAVE A *FEATHER—*"), (99, "*ACHOO!*"),
+ (100, "STRAIGHT TO *MARS.*"), (103, "*ZERO* FUEL."), (105, "*GENIUS.*"),
+ (106, "WAIT, *F###—*"), (108, "THEY NEED TO LAUNCH"), (112, "A *DEEP-SPACE PROBE.*"), (115, "*PERFECT.*"),
+ (116, "THE *LONGER* YOU HOLD IT,"), (121, "THE *BIGGER* THE BLAST."),
+ (125, "SO YOU *SNORT*"), (128, "A POUND OF *BLACK PEPPER,*"), (133, "*CLAMP* YOUR NOSE"),
+ (136, "WITH A *VISE GRIP,*"), (140, "AND HOLD ONE SNEEZE"), (144, "FOR A *F###ING YEAR.*"),
+ (148, "*ALLERGY SEASON* HITS?"), (151, "*GOOD—*"), (152, "EXTRA *THRUST.*"),
+ (154, "*ONE YEAR* LATER,"), (157, "*LAUNCH DAY.*"), (159, "THEY AIM YOUR FACE"), (163, "AT THE SKY"),
+ (166, "AND *UNSCREW* THE CLAMP."), (170, "*BOOM!*"),
+ (171, "THE *PROBE* LEAVES"), (174, "THE *MILKY WAY*"), (177, "AND *EARTH* GETS"), (180, "KNOCKED BACKWARDS"),
+ (182, "OUT OF *ORBIT.*"),
+ (185, "EVERYONE'S *FREEZING*"), (187, "IN DEEP SPACE."), (190, "SOMEBODY STILL SAYS"), (193, '"*BLESS YOU.*"'),
+ (195, "*F###ING GENIUS.*"),
 ]
-NUM = {'10': 'ten', '12': 'twelve', '1': 'one', '1000': 'thousand', '6': 'six', 'f###ing': 'fucking', 'f###': 'fuck'}
-assert len(W) == 182, len(W)
+NUM = {'f###ing': 'fucking', 'f###': 'fuck'}
+assert len(W) == 197, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):
