@@ -22,7 +22,7 @@ saturated colour, readable silhouettes, grounded shadows, snappy stiff-but-punch
 NO MUSIC in this film. Sound effects only, plus the narration.
 
 ## Continuity rules (every agent)
-1. HERO = Milo, kit style `milo` (caramel messy hair, red/white varsity hoodie). From S05 b2 to the end of S06 he
+1. HERO = Milo, toon style `milo` (short brown hair, blue t-shirt, jeans). From S05 b2 to the end of S06 he
    wears thick white WOOL SOCKS (style `milo_socks`, no shoes). In S07 he is inside the blanket COCOON (only his
    face shows through a gap). In S08 he is inside the GLASS BOX (only a pinky pokes out of a hole). In S09 he is
    back in normal `milo`, hair spiked up, glowing blue, floating.
@@ -35,13 +35,15 @@ NO MUSIC in this film. Sound effects only, plus the narration.
    headlights). S05 power station interior (bright industrial), then the town at night with ALL windows lit gold.
    S07 living room (day, then fire glow) and Milo's house exterior on fire. S08 night blackout, substation; then
    space (Earth + moon). S09 the town by day / bright.
-4. NEW CAST (cast.py, see CAST below): `cop`, `swat1`..`swat4`, `hazmat1`, `hazmat2`, `milo_socks`. Background
-   townsfolk for S09: reuse film-7 styles (`teacher`, `blondie`, `carry1`, `carry2`, `stu1`..`stu12`), `grandma`,
-   `neighbor`. Never use `town1`..`town8` (iron boots from an older film).
+4. CAST (all in toon.py): `milo`, `milo_socks`, `cop`, `swat1`..`swat4`, `hazmat1`, `hazmat2`, townspeople `p1`..`p8`.
 
-## Style (ORIGINAL designs, not a copy of any real game or video)
-- Generic blocky "R6-style" avatars: rectangular legs, torso, arms, rounded cylinder head, no elbows/knees.
-  Flat 2D face decals, chunky low-poly hair, flat clothing colours, matte plastic toy look, bevelled edges.
+## Style (ORIGINAL designs; NOT a Roblox / blocky-avatar video)
+- Characters use the NEW rig `toon.py` (drop-in for avatar.py): LOW-POLY, FLAT-SHADED, FACETED people (TABS /
+  Synty low-poly look), hard polygon edges visible, saturated solid colours, no textures. Faces: black rectangular
+  eyes, flat-line or blocky white mouth, heavy floating black eyebrows that snap between expressions.
+  Do NOT use avatar.py / cast.py characters in this film.
+- Hero `milo` (toon style): short messy brown hair, BLUE t-shirt, dark jeans, white sneakers.
+- Sets and props: bright, saturated, low-poly / faceted where possible, unlit-ish daylight, minimal shadows.
 - No real logos, brand names, phone OS interfaces or readable brand text. "SWAT" and "POLICE" lettering are fine.
 
 ## Units & conventions

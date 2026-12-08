@@ -189,7 +189,27 @@ def align_all(force=False):
             while j < int(nxt * 200) - 2 and db5[j] > -45:
                 j += 1
             res[i][1] = j / 200
-    out = {'bnd': bnd, 'method': method, 'hyps': hyps,
+    # loud gaps (> 40 ms with energy > -35 dB) = a word boundary the segment pass got wrong: (a) if the global pass
+    # puts the next word's onset inside the gap, take it ("free | electricity", "planet | explodes"); (b) a loud gap
+    # still left belongs to the previous word ("Wait, fuck" -- the fricative + vowel the aligner gave to the pause)
+    fixes = []
+    for i in range(NWORD - 1):
+        e, s2 = res[i][1], res[i + 1][0]
+        if s2 - e > 0.04 and db[int(e * 100) + 1:int(s2 * 100)].max(initial=-200) > -35:
+            gs = g[i + 1][0]
+            if res[i][0] + 0.12 < gs < s2 - 0.08:
+                res[i + 1][0] = gs
+                res[i][1] = min(res[i][1], gs)
+                fixes.append((NW[i + 1], 'onset<-global', round(gs, 2)))
+            e, s2 = res[i][1], res[i + 1][0]
+            if s2 - e > 0.04 and db[int(e * 100) + 1:int(s2 * 100)].max(initial=-200) > -35:
+                j = int(s2 * 100) - 1
+                while j > int(e * 100) and db[j] < -45:
+                    j -= 1
+                res[i][1] = (j + 1) / 100
+                fixes.append((NW[i], 'end->', res[i][1]))
+    log(f'loud-gap fixes: {fixes}')
+    out = {'bnd': bnd, 'method': method, 'hyps': hyps, 'fixes': fixes,
            'words': [{'w': NW[i], 's': res[i][0], 'e': res[i][1]} for i in range(NWORD)], 'global': g}
     json.dump(out, open(cache, 'w'), indent=0)
     return out
