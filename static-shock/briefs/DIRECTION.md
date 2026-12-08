@@ -4,7 +4,12 @@ Times come from `timing.CUT` / `timing.CUE` (see audio/SHOTLIST.md). Beat cue = 
 Sound cues `fx_*`, word cues `w_*`. Captions are LOWER-middle (y 1105-1330): faces and action in y 200-1080.
 Pace: hard cut on every beat; inside a beat > 2.5 s add a zoom punch or a cut on a sound cue. Stiff, snappy poses
 (3-4 frame snaps with a small overshoot), then holds. Camera shake on every impact (2-4 frames, 10-25 px).
-Hero = Milo (`milo`), deadpan-manic. Brows carry the jokes: 'angry' (\ /), 'worried' (/ \), excited, smug grin.
+Hero = Milo (toon `milo`), deadpan-manic.
+WORLD UPDATE: ALL street shots use the downtown `set_city.py` (NOT set_town): office door + brass knob =
+CITY['door'/'doorknob'/'door_stand'], the pole = CITY['pole'/'pole_stand'/'pole_hit'], the bolt target =
+CITY['transformer'], the hedge = CITY['hedge'/'hedge_hit'], van = CITY['van_from'/'van_stop'/'swat'], Milo's home
+(fire) = CITY['home'] + set_city.HOME_WINDOWS, lit city wave = set_city.city_wave(k). Day = city_items('day'),
+blackout = city_items('blackout') under look('night'), lights on = city_items('night'). Brows carry the jokes: 'angry' (\ /), 'worried' (/ \), excited, smug grin.
 
 ## ACT A (shots_a.py): S01-S03 — day street -> blackout
 S01 b1 "You touch a doorknob" — FRAME 0 MUST ALREADY BE INTERESTING: close medium on Milo at his red front door

@@ -15,7 +15,7 @@ import sys, os, time, argparse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import timing, shots
 from engine import project
-import avatar as A
+import toon as A
 import overlay as O
 
 BAND = (getattr(O, 'CAP_Y0', 480), getattr(O, 'CAP_Y1', 700))      # caption band
@@ -24,10 +24,10 @@ SAFE_Y = (160, 1590)                                                # below the 
 
 
 def face_px(cam, style, pose):
-    """-> (x, y of the head centre, height of the head block in px, hair / hat not counted) from the shot camera."""
-    import cast
-    hc = A.head_center(style, pose)
-    k = 0.6 * float(pose.get('scale', 1.0)) * float(cast.STYLES[style].get('scale') or 1.0)
+    """-> (x, y of the head centre, height of the head in px, hair not counted) from the shot camera (toon rig)."""
+    M, size = A.part_matrices(style, pose)['head']
+    hc = (float(M[0][3]), float(M[1][3]), float(M[2][3]))
+    k = 0.5 * float(size[1])
     c = project(cam, hc)
     a = project(cam, (hc[0], hc[1] + k, hc[2])); b = project(cam, (hc[0], hc[1] - k, hc[2]))
     return round(c[0]), round(c[1]), round(abs(a[1] - b[1]))

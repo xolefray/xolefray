@@ -23,16 +23,18 @@ L = C.CITY
 def figures(cam):
     it = []
     if cam in ('door_close', 'door_medium'):
-        p = {'pos': L['door_stand'], 'yaw': L['yaw']['door_stand'], 'arm_r': (80, 10), 'face': 'neutral'}
+        p = {'pos': L['door_stand'], 'yaw': L['yaw']['door_stand'], 'arm_r': (55, -15)}
         it += A.avatar_items('milo', p)
-    if cam in ('pole', 'street_wide'):
-        p = {'pos': L['pole_stand'], 'yaw': 90, 'arm_r': (85, -5), 'arm_l': (85, -5)}
+    if cam in ('pole', 'street_wide', 'aerial'):
+        p = {'pos': L['pole_stand'], 'yaw': 90, 'arm_r': (80, -40), 'arm_l': (80, -40)}
         it += A.avatar_items('milo', p)
     if cam == 'hedge':
         it += A.avatar_items('milo', {'pos': L['pole_stand'], 'yaw': 60})
-    if cam == 'van':
+    if cam in ('van', 'van_wide'):
         it += A.avatar_items('milo', {'pos': L['van_milo'], 'yaw': L['yaw']['van_milo'], 'arm_l': (170, 10), 'arm_r': (170, 10)})
         it += PS.prop('van', pos=L['van_stop'], rot=(180, 0, 0))
+        for i, sp in enumerate(L['swat']):
+            it += A.avatar_items('stu%d' % (i + 1) if False else 'milo', {'pos': sp, 'yaw': -90})
     if cam == 'home':
         it += A.avatar_items('milo', {'pos': L['home'], 'yaw': 0})
     return it

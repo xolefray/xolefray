@@ -27,7 +27,7 @@ LAYOUT (Y up, ground y=0, 1 unit ~ 1 stud, avatar 5.2 tall)
     Utility pole + transformer can on the far sidewalk at x 16 (S03 bolt target) + green pad transformer box.
     Hedge planter on the near sidewalk x 8.5..15 (cop crash). Crosswalk at x -27. Parked cars: near lane x -24,-12;
     far lane x -6, 30. The near lane x 6..60 is clear for the SWAT van (drives in from +X, cab first, yaw 180).
-ITEMS: ~ see __main__ (day ~700). Flat ground pieces carry 'cast': False. Window panes are image quads.
+ITEMS: day ~800, night ~810 (python3 set_city.py prints them). 0.3-0.45 s/frame at 1080x1920 with a figure. Flat ground pieces carry 'cast': False. Window panes are image quads.
 
 STANDING / POSE RECIPES (yaw 0 faces +Z = toward the road)
     pose = {'pos': CITY[name], 'yaw': CITY['yaw'][name]}
@@ -363,7 +363,7 @@ def _pane_img(W, H, nfl, gf, fl, nwin, ww, wh, time, seed, ppu=16):
     return im
 
 
-def _shop_glass_img(w, h, time, seed, ppu=20, door=None):
+def _shop_glass_img(w, h, time, seed, ppu=20, door=False):
     """Display window: big panes with a thin transom, reflective by day, warm interior by night."""
     key = ('shopglass', w, h, time, seed, ppu, door)
     if key in _TEX:
@@ -380,7 +380,7 @@ def _shop_glass_img(w, h, time, seed, ppu=20, door=None):
         c0, c1 = (36, 46, 74), (18, 22, 40)
     for y in range(ph):
         d.line([0, y, pw, y], fill=_mix(c0, c1, y / ph) + (255,))
-    if time != 'blackout':
+    if time != 'blackout' and not door:
         # shelves / counter silhouettes inside
         sh = _shade(c1, 0.7)
         for k in range(2):
@@ -568,13 +568,13 @@ def _crosswalk_img():
 def _leaf_img():
     key = ('hedge_leaf',)
     if key not in _TEX:
-        W = 128
+        W = 384
         im = Image.new('RGBA', (W, W), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         rng = np.random.default_rng(SEED + 5)
-        for _ in range(140):
+        for _ in range(700):
             x, y = int(rng.integers(0, W)), int(rng.integers(0, W))
-            r = int(rng.integers(3, 8))
+            r = int(rng.integers(5, 13))
             c = (96, 186, 88, 150) if rng.uniform() < 0.5 else (40, 116, 56, 130)
             d.ellipse([x - r, y - r, x + r, y + r], fill=c)
         _TEX[key] = im
@@ -630,9 +630,9 @@ def building(out, x0, x1, front_z, facing, floors, kind, shop=None, depth=12.0, 
     return M, H
 
 
-def _glass_quad(out, M, w, h, pos, time, seed, cx):
-    img = _shop_glass_img(round(w, 2), round(h, 2), time, seed)
-    q = _quad(out, M, (w, h), pos, img, ('sg', round(w, 2), round(h, 2), time, seed),
+def _glass_quad(out, M, w, h, pos, time, seed, cx, door=False):
+    img = _shop_glass_img(round(w, 2), round(h, 2), time, seed, door=door)
+    q = _quad(out, M, (w, h), pos, img, ('sg', round(w, 2), round(h, 2), time, seed, door),
               emit=0.85 if time == 'night' else 0.0)
     return _dyn(q, cx)
 
@@ -649,7 +649,7 @@ def _shopfront(out, M, W, cx, shop, time, seed):
     _glass_quad(out, M, gw, 3.3, (gx, 0.7 + 1.65, 0.31), time, seed, cx)
     # door (glass upper)
     _box(out, M, (2.2, 4.4, 0.2), (dx, 2.2, 0.32), _shade(fc, 1.35))
-    _glass_quad(out, M, 1.5, 2.4, (dx, 2.75, 0.43), time, seed + 7, cx)
+    _glass_quad(out, M, 1.5, 2.4, (dx, 2.75, 0.43), time, seed + 7, cx, door=True)
     _box(out, M, (0.16, 0.16, 0.25), (dx - 0.7, 2.2, 0.5), BRASS)
     # sign band
     sw, sh = min(W - 2.0, 8.0), 1.2
@@ -709,7 +709,7 @@ def _office(out, time):
     dz = 0.52
     _box(out, M, (DOOR_W, DOOR_H, 0.18), (DOOR_X, DOOR_H / 2, dz), (138, 82, 44), bevel=True)
     _box(out, M, (DOOR_W - 0.5, 1.8, 0.08), (DOOR_X, 1.25, dz + 0.1), (160, 98, 54), bevel=True)  # kick panel
-    _glass_quad(out, M, DOOR_W - 0.6, 3.3, (DOOR_X, 4.0, dz + 0.1), time, 501, DOOR_X)
+    _glass_quad(out, M, DOOR_W - 0.6, 3.3, (DOOR_X, 4.0, dz + 0.1), time, 501, DOOR_X, door=True)
     # push bar / plate on the other side + the BIG ROUND BRASS DOORKNOB at hand height (local x +0.85)
     kx = KNOB[0] - DOOR_X
     _cyl(out, M, 0.3, 0.06, (kx, 3.0, dz + 0.12), (210, 150, 40), rot=(0, 90, 0), seg=16)        # rose
@@ -727,10 +727,10 @@ def _office(out, time):
                         'emit': 0.95 if time == 'night' else 0.0, 'cast': False})
         _dyn(out[-1], lx)
     # planter pots either side of the entrance
-    for sx in (-1, 1):
-        px = DOOR_X + sx * (DOOR_W / 2 + 2.6)
-        _cyl(out, M, 0.6, 1.1, (px, 0.55 + SW_Y, 0.9), (70, 72, 84), seg=8)
-        _blob(out, tuple((M @ np.array([px, 1.75 + SW_Y, 0.9, 1.0]))[:3]), 0.8, LEAF[1], seed=21 + sx)
+    for sx in ():                       # (pots removed: they cluttered the door_close frame)
+        px = DOOR_X + sx * (DOOR_W / 2 + 4.0)
+        _cyl(out, M, 0.6, 1.1, (px, 0.55 + SW_Y, 0.6), (70, 72, 84), seg=8)
+        _blob(out, tuple((M @ np.array([px, 1.75 + SW_Y, 0.6, 1.0]))[:3]), 0.8, LEAF[1], seed=21 + sx)
 
 
 # ---------------------------------------------------------------- Milo's home (S07 b4)
@@ -823,8 +823,8 @@ def _streetlight(out, x, z, side, time):
     items = PS.prop('streetlight', pos=(x, SW_Y, z), rot=(yaw, 0, 0), lit=lit)
     for it in items:
         out.append(it)
-    # the bulb + glow are the last items: time-dependent
-    for it in items[-2:]:
+    # the bulb (+ glow sprite when lit) are the last items: time-dependent
+    for it in items[-2 if lit > 0 else -1:]:
         _dyn(it, x)
 
 
@@ -961,6 +961,10 @@ TOWERS = [  # (x, z, w, d, h, kind)
 ]
 FILLER_BLOCKS = [(-150, -125, 'n'), (-125, -110, 'n'), (110, 125, 'n'), (125, 150, 'n'),
                  (-150, -125, 'f'), (-125, -110, 'f'), (110, 125, 'f'), (125, 150, 'f')]
+VISTA = [  # far towers closing both ends of the street vista: (x, z, w, d, h, kind)
+    (200, 7, 24, 24, 62, 'glass'), (178, -18, 20, 16, 44, 'concrete'), (182, 34, 20, 16, 50, 'teal'),
+    (-200, 7, 24, 24, 58, 'teal'), (-180, -18, 20, 16, 40, 'concrete'), (-184, 34, 20, 16, 48, 'glass'),
+]
 
 
 def _tower(out, x, z, w, d, h, kind, time, seed):
@@ -1012,7 +1016,7 @@ CITY = {
     'van_stop': (13.0, 0.0, 5.3),                      # van origin, rot (180,0,0): cab toward -X
     'van_from': (70.0, 0.0, 5.3),
     'van_milo': (8.0, 0.0, 9.0),                       # Milo on the road facing the van (yaw 90)
-    'swat': [(12.0, 0.0, 10.2), (14.5, 0.0, 8.9), (17.0, 0.0, 10.6), (19.5, 0.0, 9.2)],
+    'swat': [(11.2, 0.0, 8.4), (13.4, 0.0, 9.6), (15.4, 0.0, 8.2), (17.2, 0.0, 9.4)],
     'street_mid': (4.0, 0.0, 7.0),
     'crosswalk': (-27.0, 0.0, 7.0),
     'home': (HOME_X - 2.4, 0.0, NEAR_FRONT - 1.6),     # yard path in front of the red door
@@ -1027,19 +1031,19 @@ CITY['yaw'] = {
 
 CAMS = {
     # S01: hand + knob + face. Camera along the wall on the knob side, between the door plane and Milo's face.
-    'door_close': {'pos': (-4.6, 3.7, -0.75), 'target': (0.2, 3.95, -0.25), 'fov': 30},
-    'door_medium': {'pos': (-4.0, 3.8, 7.0), 'target': (-0.1, 3.4, -0.6), 'fov': 42},
+    'door_close': {'pos': (-6.6, 3.0, -0.3), 'target': (-0.9, 2.95, -0.45), 'fov': 40},
+    'door_medium': {'pos': (-4.0, 3.8, 7.0), 'target': (0.5, 3.0, -0.6), 'fov': 42},
     # S02 b2: Milo (profile, slapping) + the full streetlight, office + bakery behind
     'pole': {'pos': (9.0, 4.6, 13.8), 'target': (4.0, 4.1, 1.2), 'fov': 46},
-    # S03 b1: bolt from the pole (left, low) to the transformer (right, high) across the street
-    'street_wide': {'pos': (-3.0, 7.0, 5.5), 'target': (12.0, 3.0, 9.0), 'fov': 62},
-    'hedge': {'pos': (13.5, 3.6, 10.5), 'target': (11.0, 1.6, 0.6), 'fov': 46},
+    # S03 b1: from the far sidewalk looking back: Milo (right, facing camera) -> bolt up-left to the transformer
+    'street_wide': {'pos': (28.0, 3.5, 14.5), 'target': (12.0, 4.5, 8.0), 'fov': 52},
+    'hedge': {'pos': (13.5, 3.8, 12.5), 'target': (12.3, 1.9, 0.6), 'fov': 50},
     # S04 b2: Milo foreground left (profile, on the road) + the van mid right; SWAT between
-    'van': {'pos': (4.0, 4.4, 22.0), 'target': (11.5, 3.0, 6.5), 'fov': 50},
-    'van_wide': {'pos': (-6.0, 6.5, 24.0), 'target': (13.0, 2.6, 6.0), 'fov': 58},
+    'van': {'pos': (4.0, 3.5, 15.0), 'target': (12.0, 3.0, 5.0), 'fov': 58},
+    'van_wide': {'pos': (-4.0, 6.5, 19.0), 'target': (13.0, 2.6, 6.0), 'fov': 58},
     'skyline_night': {'pos': (-62.0, 30.0, 7.0), 'target': (30.0, 10.0, 7.0), 'fov': 56},
     'aerial': {'pos': (-30.0, 55.0, 30.0), 'target': (6.0, 0.0, 4.0), 'fov': 50},
-    'home': {'pos': (HOME_X + 3.0, 3.0, 22.0), 'target': (HOME_X, 5.0, HOME_FRONT), 'fov': 54},
+    'home': {'pos': (HOME_X + 3.0, 3.0, 18.5), 'target': (HOME_X, 3.8, HOME_FRONT), 'fov': 56},
 }
 
 
@@ -1068,6 +1072,8 @@ def city_items(time='day'):
                  roof_extra=abs((x0 + x1) / 2) < 70)
     for i, (x, z, w, d, h, kind) in enumerate(TOWERS):
         _tower(out, x, z, w, d, h, kind, time, 300 + i)
+    for i, (x, z, w, d, h, kind) in enumerate(VISTA):
+        _tower(out, x, z, w, d, h, kind, time, 500 + i)
     for i, (x0, x1, side) in enumerate(FILLER_BLOCKS):
         fz = (NEAR_FRONT - 7.0) if side == 'n' else (FAR_FRONT + 7.0)
         h = 18.0 + 8.0 * (i % 3)
@@ -1075,7 +1081,7 @@ def city_items(time='day'):
     # streetlights every 12: props_ss near the action, 3-item stand-ins further out
     for k in range(-9, 9):
         for side, x, z in ((1, HERO_POLE[0] + 12.0 * k, HERO_POLE[2]), (-1, HERO_POLE[0] + 6.0 + 12.0 * k, 12.4)):
-            if abs(x - UTIL_X) < 3 and side < 0:
+            if side < 0 and (abs(x - UTIL_X) < 8 or abs(x - HOME_X) < 4):
                 continue
             if abs(x - HERO_POLE[0]) <= 25.0:
                 _streetlight(out, x, z, side, time)
@@ -1086,7 +1092,7 @@ def city_items(time='day'):
     _crosswalk(out, -27.0)
     _crosswalk(out, 70.0)
     # trees (round faceted)
-    for i, (x, z) in enumerate(((-13.5, 1.5), (24.0, 1.5), (-38.0, 1.5), (-4.0, 13.2), (30.0, 13.2), (-46.0, 13.2),
+    for i, (x, z) in enumerate(((-13.5, 1.5), (24.0, 1.5), (-38.0, 1.5), (-4.0, 13.2), (36.0, 13.2), (-46.0, 13.2),
                                 (60.0, 1.5))):
         city_tree(out, x, z, s=1.0 if i < 3 else 0.95, v=i)
     _bench(out, -9.5, -0.6, 0.0)
@@ -1097,7 +1103,7 @@ def city_items(time='day'):
     _bin(out, 24.5, 12.0)
     # parked cars
     for (x, z, yaw, col) in ((-24.0, 4.3, 0.0, 'blue'), (-12.0, 4.3, 0.0, 'yellow'), (-6.0, 9.7, 180.0, 'red'),
-                             (30.0, 9.7, 180.0, 'green'), (-40.0, 9.7, 180.0, 'orange'), (38.0, 4.3, 0.0, 'white')):
+                             (58.0, 9.7, 180.0, 'green'), (-40.0, 9.7, 180.0, 'orange'), (38.0, 4.3, 0.0, 'white')):
         out.extend(city_car((x, 0.0, z), yaw, CAR_COLORS[col], time))
     _DYN_CACHE[time] = _DYN
     _DYN = None
@@ -1111,6 +1117,8 @@ def city_wave(k, x0=HERO_POLE[0], reach=160.0):
     lit = city_items('night')
     dd, dl = _DYN_CACHE['blackout'], _DYN_CACHE['night']
     r = max(0.0, float(k)) * reach
+    if r <= 0:
+        return list(dark)
     out = [it for it in dark if not (id(it) in dd and abs(dd[id(it)] - x0) <= r)]
     out += [it for it in lit if id(it) in dl and abs(dl[id(it)] - x0) <= r]
     return out
