@@ -1394,7 +1394,7 @@ def _exterior_static():
         _mesh(out, gstone, trans(x, GY, z) @ rot_y(float(rng.uniform(-12, 12))) @ rot_z(float(rng.uniform(-6, 6))),
               _sh((170, 170, 176), float(rng.uniform(0.85, 1.05))))
     # hedge along the sidewalk (low, faceted)
-    for x in list(range(-60, -8, 4)) + list(range(10, 61, 4)):
+    for x in list(range(-90, -44, 4)) + list(range(10, 61, 4)):
         _blob(out, (x + 2.0, GY + 0.7, ROAD_Z0 - 3.4), 1.6, LEAF[(x // 4) % 3], (1.3, 0.55, 0.7))
     # treeline across the road
     rng = _rng(70, 2)
@@ -1468,15 +1468,15 @@ def church_look(where='in', glass=1.0, center=None, radius=22, strength=None):
 
 
 # ---------------------------------------------------------------- cameras
-_MH = (SEAT_X[0], SEAT_Y + 2.32, ROWS_Z[2])     # approx. seated head centre
+_MH = tuple(float(v) for v in toon.head_center('milo', milo_pose()))     # Milo's seated head centre
 CAMS = {
     'nave_wide': {'pos': (5.5, 9.5, 15.0), 'target': (0.0, 6.0, -26.0), 'fov': 58},
-    'milo_close': {'pos': (1.6, 4.25, ROWS_Z[2] - 4.4), 'target': (_MH[0], _MH[1] + 0.05, _MH[2]), 'fov': 24},
-    'milo_medium': {'pos': (-0.2, 5.6, ROWS_Z[2] - 8.5), 'target': (_MH[0] + 1.6, _MH[1] - 0.6, _MH[2]), 'fov': 40},
-    'altar': {'pos': (3.5, 4.5, -6.0), 'target': (0.0, 9.0, -30.0), 'fov': 56},
-    'doors': {'pos': (-1.5, 4.6, -6.0), 'target': (0.0, 4.4, DOOR_Z), 'fov': 50},
-    'exterior_wide': {'pos': (-34.0, 9.0, -4.0), 'target': (6.0, 12.0, 34.0), 'fov': 62},
-    'facade': {'pos': (8.0, 4.0, 44.0), 'target': (0.0, 12.0, Z_FACADE), 'fov': 55},
+    'milo_close': {'pos': (0.9, 4.45, _MH[2] - 5.6), 'target': (_MH[0], _MH[1] - 0.72, _MH[2]), 'fov': 36},
+    'milo_medium': {'pos': (-0.6, 6.4, _MH[2] - 6.2), 'target': (_MH[0] + 1.4, _MH[1] - 1.9, _MH[2]), 'fov': 50},
+    'altar': {'pos': (0.6, 5.0, -16.6), 'target': (0.0, 9.6, -31.0), 'fov': 60},
+    'doors': {'pos': (-1.5, 4.8, -7.0), 'target': (0.0, 4.6, DOOR_Z), 'fov': 50},
+    'exterior_wide': {'pos': (-32.0, 5.0, 22.0), 'target': (6.0, 13.0, 44.0), 'fov': 60},
+    'facade': {'pos': (6.0, 5.0, 37.5), 'target': (0.0, 11.0, Z_FACADE), 'fov': 58},
 }
 
 

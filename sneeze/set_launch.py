@@ -495,7 +495,7 @@ NOSE_Y = -0.085
 def sat_on_face(style, pose, scale=0.52):
     """Satellite matrix: base on the forehead / hairline, +Y out of the face, +Z toward the top of the head."""
     M, k = _head_frame(style, pose)
-    y = 0.34
+    y = 0.37
     o = _pt(M, (0.0, y * k, (_front_z(y) - 0.01) * k))
     X, Y, Z = M[:3, 0], M[:3, 2], M[:3, 1]
     return _frame(X, Y, Z, o) @ scale_m(scale)
@@ -635,7 +635,7 @@ def feather_items(pos, rot=(0, 0, 0), wiggle_t=0.0, length=3.2, m=None, width=1.
     return out + g.items
 
 
-def feather_to(grip, tip, wiggle_t=0.0, roll=0.0, min_len=2.8, width=1.0):
+def feather_to(grip, tip, wiggle_t=0.0, roll=0.0, min_len=2.8, width=0.85):
     """Feather whose tip touches `tip`, held at `grip` (if grip-tip < min_len the quill extends behind the hand)."""
     a, b = np.asarray(grip, float), np.asarray(tip, float)
     d = _unit(b - a)
@@ -823,7 +823,7 @@ def _gantry(g):
     t.cbox((w + 0.8, 0.5, w + 0.8), (0, TOWER_H + 0.25, 0), WHITE)
     t.strut((0, TOWER_H + 0.5, 0), (0, TOWER_H + 7.0, 0), 0.16, STEEL, n=6, r1=0.06)
     # swing arm out to the bed (toward +x, +z)
-    tgt = np.array([-1.4, 0.0, 0.0]) - np.array([x0, 0.0, z0])
+    tgt = np.array([-3.0, 0.0, -1.5]) - np.array([x0, 0.0, z0])
     ang = math.degrees(math.atan2(tgt[0], tgt[2]))
     L = float(np.hypot(tgt[0], tgt[2])) - 3.2
     arm = t.sub(trans(0, 7.4, 0) @ rot_y(ang))
@@ -910,8 +910,12 @@ def _launch_static():
     for i, (dx, dz, sag, col) in enumerate([(-0.4, 0.0, 1.6, INK), (0.0, 0.3, 2.2, (60, 60, 70)),
                                             (0.4, -0.2, 1.2, (230, 120, 40))]):
         a = np.array(end) + np.array([dx, 0, dz])
-        b = np.array([-3.5 + i * 0.5, BED_TOP - 0.25, -1.15])
+        b = np.array([-7.0 + i * 0.6, PAD_Y + 1.0, -3.4 - i * 0.3])
         _cable(g, a, b, sag, 0.07, col, n=9)
+    jb = g.sub(trans(-6.4, PAD_Y, -3.8) @ rot_y(30))                 # umbilical junction box
+    jb.cbox((2.2, 1.6, 1.4), (0, 0.8, 0), STEEL, ch=0.12)
+    jb.quad((2.0, 0.3), (0, 1.25, 0.71), _hazard_img(8), 'sl_haz8', cast=False)
+    _cable(g, (-5.6, PAD_Y + 0.5, -3.2), (-3.4, BED_TOP - 0.3, -1.15), 0.6, 0.08, INK, n=6)
     # fuel tanks + hut
     for i, (x, z) in enumerate([(-34, -30), (-42, -24)]):
         g.mesh(rock_geo(7, 2, 0.0), (x, 4.2, z), WHITE, M=trans(x, 4.2, z) @ scale_m(4.0))
@@ -980,20 +984,11 @@ WORKER_STYLES = (['worker1', 'worker2', 'worker3'] if 'worker1' in toon.TOON_STY
 
 
 def _tech_pose():
-    """Technician beyond the top of Milo's head (-X), a bit to the far side (-Z), facing the nose, right arm
-    stretched toward it (the feather bridges hand -> nose)."""
+    """Technician on the far side of the bed (-Z) beside Milo's shoulder, facing the bed, right arm bent forward
+    over the face; the feather bridges hand -> nose."""
     hx, hy, hz = LAUNCH_HEAD
-    nose = np.array(head_point('milo', MILO_BED_POSE, 0.0, NOSE_Y, 0.04))
-    pos = np.array([hx - 1.7, PAD_Y, hz - 2.35])
-    d = nose - pos
-    yaw = math.degrees(math.atan2(d[0], d[2])) - 18.0
-    loc = rot_y(-yaw)[:3, :3] @ d
-    try:
-        arm = toon._arm_aim('r', loc)
-    except Exception:
-        arm = (60.0, 0.0)
-    return {'pos': tuple(float(v) for v in pos), 'yaw': yaw, 'arm_r': (arm[0], arm[1]), 'elbow_r': 0.0,
-            'arm_l': (30, 10), 'elbow_l': 70, 'face': 'smug', 'head_pitch': 18, 'head_yaw': 10}
+    return {'pos': (hx + 0.9, PAD_Y, hz - 2.45), 'yaw': -22.0, 'arm_r': (62, -12), 'elbow_r': 52,
+            'arm_l': (22, 6), 'elbow_l': 40, 'bend': 14, 'face': 'smug', 'head_pitch': 24, 'head_yaw': -10}
 
 
 TECH_POSE = _tech_pose()
@@ -1241,9 +1236,9 @@ STADIUM = {
 _H = np.array(LAUNCH_HEAD)
 _SH = np.array(S_HEAD)
 CAMS = {
-    'pad_wide': {'pos': (11.0, 5.5, 21.0), 'target': (-3.0, 7.0, -3.0), 'fov': 52},
-    'pad_face': {'pos': tuple(_H + np.array([4.6, 6.4, 1.0])), 'target': tuple(_H + np.array([-1.3, 0.9, -0.5])),
-                 'fov': 40},
+    'pad_wide': {'pos': (8.5, 4.6, 15.5), 'target': (-3.0, 6.6, -3.0), 'fov': 54},
+    'pad_face': {'pos': tuple(_H + np.array([3.2, 6.6, -0.6])), 'target': tuple(_H + np.array([0.15, 0.0, -0.75])),
+                 'fov': 44},
     'pad_launch': {'pos': tuple(_H + np.array([-2.6, -0.2, -3.2])), 'target': tuple(_H + np.array([1.4, 9.0, 1.7])),
                    'fov': 62},
     'stadium_wide': {'pos': tuple(SC + np.array([16.0, 40.0, 78.0])), 'target': tuple(SC + np.array([-1.0, 8.0, 0.0])),

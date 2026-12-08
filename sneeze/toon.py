@@ -29,6 +29,19 @@ styles (TOON_STYLES): milo (hero), milo_socks, cop, swat1..swat4, hazmat1, hazma
 pose helpers: walk, run, flail, wave, float_idle, shrug, freeze, plank (stiff board), sit, tip_over,
     carry_plank, surrender, slap_forward, push_cart, float_pose, point_at, hold_phone, hide_face, crouch,
     lie_back, clap, arms_crossed, hug_front, hoist_overhead (all return pose dicts).
+
+SNEEZE FILM ADDITIONS (all backward compatible; old styles/poses render identically)
+    styles: milo_black (Milo in a black suit), mourner1..6 (MOURNERS: 1 old man fedora, 2 woman veil,
+        3 man, 4 old woman pearls, 5 man glasses, 6 blonde woman), tech (white lab coat, headset, badge),
+        worker1..3 (WORKERS: hi-vis yellow vest + reflective stripes, hard hats yellow/white/orange).
+        Style keys: suit{shirt,tie,lapel}, cuffs, skirt+legs, coat, vest{color,stripe}, headset, badge,
+        necklace; hats fedora / veil / hardhat.
+    pose keys: head_scale (1..4, grows about the neck base), head_tint (0..1 toward red), frost (0..1 icy),
+        hand_l/hand_r None|'fist'|'thumb' (thumb always points body-up), twist_l/twist_r (upper-arm twist).
+    faces: eyes_squeeze (> < eyes), grin_wide, confident (thick angled brows + closed smirk).
+    landmarks: head_matrix, head_size, nose_point(out=), mouth_point(out=), face_forward, ear_points.
+    helpers: reach(pose, side, target, style) 2-bone IK (mitt centre to a world point), thumbs_up(pose,
+        side, k, both), pinch_nose(pose, style, side, k).
 """
 import math
 
