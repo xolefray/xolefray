@@ -1003,22 +1003,22 @@ def _q(c, step=12):
     return tuple(int(min(255, max(0, round(v / step) * step))) for v in c)
 
 
-def _tri_item(A_, B_, C_, col, grow=1.04):
+def _tri_item(A_, B_, C_, col, grow=1.07):
+    """One flat facet: a 3-sided cone whose triangular base faces outward (apex sinks into the sphere).
+    Untextured + opaque -> instanced and seam-free (neighbours overlap a little)."""
     cen = (A_ + B_ + C_) / 3.0
-    A_, B_, C_ = (cen + (q - cen) * grow for q in (A_, B_, C_))      # overlap neighbours: no seams
-    X, Y = B_ - A_, C_ - A_
-    Z = np.cross(X, Y)
-    nz = np.linalg.norm(Z)
-    if nz < 1e-9:
-        return None
-    Z = Z / nz
-    sc = 1.0 / (1.0 - 2.0 * P._TRI_M / P._TRI_N)
-    O = A_ + 0.5 * X + 0.5 * Y
+    n = _unit(np.cross(B_ - A_, C_ - A_))
+    if np.dot(n, cen - _v(SPACE_C)) < 0 and False:
+        n = -n
+    R = float(np.mean([np.linalg.norm(q - cen) for q in (A_, B_, C_)])) * grow
+    H = R * 0.5
+    y = -n
+    x = _unit(A_ - cen)
+    z = np.cross(x, y)
     M = np.eye(4)
-    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = X * sc, Y * sc, Z, O
-    col = tuple(int(c) for c in col)
-    return {'kind': 'quad', 'size': (1.0, 1.0), 'img': P._tri_img(col), 'tex_key': ('tri', col), 'unlit': True,
-            'cast': False, 'm': M}
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, y, z, cen + y * (H / 2)
+    return {'kind': 'cone', 'radius': round(R, 3), 'height': round(H, 3), 'segments': 3,
+            'color': tuple(int(c) for c in col), 'unlit': True, 'cast': False, 'm': M}
 
 
 def _bake(day, night, n, amb=0.5, term=0.14):

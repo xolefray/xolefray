@@ -44,8 +44,8 @@ HIP_Y = 2.56
 SHOULDER_Y = 3.92
 NECK_Y = 3.96
 HEAD_C = 4.71
-HIP_X = 0.2
-SHOULDER_X = 0.56
+HIP_X = 0.22
+SHOULDER_X = 0.62
 THIGH_L = HIP_Y - KNEE_Y          # 1.2
 SHIN_L = KNEE_Y - ANKLE_Y         # 1.12
 UPPER_L = 0.9
@@ -176,6 +176,7 @@ def _shade(c, k):
 HEAD_RINGS = [(-0.41, 0.14, 0.15), (-0.31, 0.22, 0.245), (-0.11, 0.275, 0.295), (0.14, 0.285, 0.305),
               (0.31, 0.24, 0.27), (0.41, 0.11, 0.13)]
 HEAD_TOP = 0.41
+HEAD_K = 1.1                      # head mesh scale (face/hair/hats are built in this scaled frame)
 
 
 def _front_z(y, rings=HEAD_RINGS):
@@ -200,13 +201,13 @@ def _hair_cap_geo(k=1.0, front=0.25, back=-0.08, key='hair'):
 
 
 def _torso_geo(k=1.0, kz=1.0):
-    rings = [(2.44, 0.355 * k, 0.215 * kz), (2.9, 0.365 * k, 0.225 * kz), (3.4, 0.41 * k, 0.245 * kz),
-             (3.76, 0.45 * k, 0.255 * kz), (3.9, 0.445 * k, 0.225 * kz), (4.04, 0.2, 0.14)]
+    rings = [(2.44, 0.39 * k, 0.225 * kz), (2.9, 0.4 * k, 0.235 * kz), (3.4, 0.46 * k, 0.255 * kz),
+             (3.76, 0.5 * k, 0.265 * kz), (3.92, 0.48 * k, 0.235 * kz), (4.05, 0.22, 0.15)]
     return _loft(('torso', k, kz), rings, shape=('oct', 0.62, 0.6))
 
 
 def _pelvis_geo(k=1.0):
-    return _loft(('pelvis', k), [(2.14, 0.33 * k, 0.205 * k), (2.56, 0.345 * k, 0.21 * k)], shape=('oct', 0.62, 0.6))
+    return _loft(('pelvis', k), [(2.14, 0.37 * k, 0.215 * k), (2.56, 0.385 * k, 0.22 * k)], shape=('oct', 0.62, 0.6))
 
 
 def _limb_geo(name, length, r0, r1, n=6, k=1.0, top=0.0):
@@ -241,7 +242,7 @@ def _blue_tee():
 
 TOON_STYLES = {}
 
-MILO = {'name': 'milo', 'skin': SKIN, 'hair': ('side', (110, 72, 44)), 'shirt': (66, 150, 240), 'sleeve_len': 0.45,
+MILO = {'name': 'milo', 'skin': SKIN, 'hair': ('side', (110, 72, 44)), 'shirt': (66, 150, 240), 'sleeve_len': 0.6,
         'pants': (40, 56, 110), 'shoes': (246, 246, 248), 'shoe_kind': 'sneaker', 'wristband': (30, 30, 34),
         'face': 'neutral'}
 MILO_SOCKS = dict(MILO, name='milo_socks', shoes=(248, 244, 232), shoe_kind='sock', sock_cuff=(236, 230, 214))
@@ -352,7 +353,7 @@ def _upper(p):
 
 def _head_local(p):
     hs = p.get('_hs', 1.0)
-    return (trans(0, NECK_Y + 0.2, 0) @ rot_y(p['head_yaw']) @ rot_x(p['head_pitch']) @ scale_m(hs)
+    return (trans(0, NECK_Y + 0.2, 0) @ rot_y(p['head_yaw']) @ rot_x(p['head_pitch']) @ scale_m(hs * HEAD_K)
             @ trans(0, HEAD_C - NECK_Y - 0.2, 0))
 
 
@@ -405,10 +406,10 @@ def _parts_local(st, p):
     pf = float(st.get('puff', 1.0))
     U = _root(p) @ _upper(p)
     hm = U @ _head_local(p)
-    out = [('head', hm, (0.57, 0.82, 0.61)),
+    out = [('head', hm, (0.63, 0.9, 0.67)),
            ('neck', U @ trans(0, NECK_Y + 0.17, 0), (0.2, 0.42, 0.2)),
-           ('torso', U @ trans(0, 3.22, 0), (0.88 * pf, 1.56, 0.52 * pf)),
-           ('pelvis', _root(p) @ trans(0, 2.41, 0), (0.72 * pf, 0.42, 0.45 * pf))]
+           ('torso', U @ trans(0, 3.24, 0), (0.98 * pf, 1.6, 0.53 * pf)),
+           ('pelvis', _root(p) @ trans(0, 2.41, 0), (0.77 * pf, 0.42, 0.44 * pf))]
     for sd in ('l', 'r'):
         a, f, h = _arm_base(p, sd), _fore_m(p, sd), _hand_m(p, sd)
         out += [('upper_arm_' + sd, a @ trans(0, -UPPER_L / 2, 0), (0.24 * pf, UPPER_L, 0.25 * pf)),
@@ -801,8 +802,8 @@ def _build(st, p):
             items.append(_mesh(_limb_geo('thighK', THIGH_L, 0.17, 0.13), t, skin))
             items.append(_mesh(_limb_geo('shin', SHIN_L + 0.04, 0.13, 0.095, top=0.04), s, skin))
         else:
-            items.append(_mesh(_limb_geo('thigh', THIGH_L + 0.04, 0.18, 0.14, k=pf, top=0.0), t, pants))
-            items.append(_mesh(_limb_geo('shin', SHIN_L + 0.04, 0.145, 0.11, k=pf, top=0.04), s, pants))
+            items.append(_mesh(_limb_geo('thigh', THIGH_L + 0.04, 0.2, 0.15, k=pf, top=0.0), t, pants))
+            items.append(_mesh(_limb_geo('shin', SHIN_L + 0.04, 0.155, 0.115, k=pf, top=0.04), s, pants))
         kind = st.get('shoe_kind', 'sneaker')
         items.append(_mesh(_shoe_geo(kind, 1.0), so, st.get('shoes', (246, 246, 248))))
         if kind == 'sock':
@@ -814,7 +815,7 @@ def _build(st, p):
     items.append(_mesh(_pelvis_geo(pf), R, pants))
     # torso + neck
     items.append(_mesh(_torso_geo(pf, pf), U, shirt))
-    items.append(_mesh(_limb_geo('neck', 0.45, 0.085, 0.1, n=6), U @ trans(0, NECK_Y + 0.42, 0), skin))
+    items.append(_mesh(_limb_geo('neck', 0.45, 0.105, 0.115, n=6), U @ trans(0, NECK_Y + 0.42, 0), skin))
     fz = 0.255 * pf * 1.0
     if st.get('belt'):
         items.append(_mesh(_loft(('belt', pf), [(2.5, 0.372 * pf, 0.232 * pf), (2.62, 0.372 * pf, 0.232 * pf)],
@@ -831,7 +832,7 @@ def _build(st, p):
     for sd in ('l', 'r'):
         a, f, h = _arm_base(p, sd), _fore_m(p, sd), _hand_m(p, sd)
         if sl >= 1.5:
-            items.append(_mesh(_limb_geo('upperL', UPPER_L + 0.1, 0.135, 0.115, k=pf, top=0.1), a, shirt))
+            items.append(_mesh(_limb_geo('upperL', UPPER_L + 0.1, 0.15, 0.125, k=pf, top=0.1), a, shirt))
             items.append(_mesh(_limb_geo('foreL', FORE_L + 0.04, 0.115, 0.09, k=pf, top=0.05), f, shirt))
             if seams:
                 items.append(_mesh(_limb_geo('seame', 0.07, 0.128 * pf, 0.128 * pf), f @ trans(0, 0.03, 0), seams))
@@ -839,11 +840,11 @@ def _build(st, p):
                 items.append(_mesh(_limb_geo('cuffL', 0.14, 0.1 * pf + 0.01, 0.1 * pf + 0.01), f @ trans(0, -FORE_L + 0.1, 0),
                                    hands))
         else:
-            items.append(_mesh(_limb_geo('upper', UPPER_L + 0.06, 0.115, 0.095, top=0.06), a, skin))
-            items.append(_mesh(_limb_geo('sleeve', UPPER_L * sl + 0.06, 0.14, 0.13, top=0.06), a, shirt))
-            items.append(_mesh(_limb_geo('fore', FORE_L + 0.04, 0.095, 0.075, top=0.05), f, skin))
+            items.append(_mesh(_limb_geo('upper', UPPER_L + 0.06, 0.13, 0.105, top=0.06), a, skin))
+            items.append(_mesh(_limb_geo('sleeve', UPPER_L * sl + 0.08, 0.17, 0.155, top=0.08), a, shirt))
+            items.append(_mesh(_limb_geo('fore', FORE_L + 0.04, 0.1, 0.08, top=0.05), f, skin))
             if st.get('wristband') and sd == 'l':
-                items.append(_mesh(_limb_geo('band', 0.06, 0.085, 0.085), f @ trans(0, -FORE_L + 0.12, 0),
+                items.append(_mesh(_limb_geo('band', 0.06, 0.092, 0.092), f @ trans(0, -FORE_L + 0.12, 0),
                                    st['wristband']))
         if st.get('pad'):
             items.append(_mesh(_loft(('pad',), [(-0.1, 0.19, 0.2), (0.06, 0.2, 0.21), (0.12, 0.12, 0.13)],
