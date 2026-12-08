@@ -346,7 +346,7 @@ def _limb_bone(M, size, a, kind='long'):
     """A cartoon 'dog bone' along the part's longest axis (double knobs at both ends)."""
     ax = 2 if kind == 'foot' else 1          # limbs/hands: local Y (toward the parent joint); feet: Z (toes)
     L = size[ax]
-    th = max(0.07, min(0.32, 0.3 * min(s for i, s in enumerate(size) if i != ax)))
+    th = max(0.07, min(0.32, 0.48 * min(s for i, s in enumerate(size) if i != ax)))
     Mb = M @ rot_x(90) if ax == 2 else M      # local Y = the long axis
     if kind == 'hand':
         L = max(L, th * 1.8)
@@ -434,14 +434,13 @@ def xray_items(style, pose, k=1.0, t=0.0, rig=None):
     hm = _sm(hm)
     tm, ts = pp['torso']
     tm = _sm(tm)
-    s = ts[0] / 2.0 if ts[0] < 1.6 else 1.0
-    s = max(0.45, min(1.0, (ts[0] / 2.0 + ts[2]) / 2.0))
+    s = max(0.72, min(1.0, (ts[0] / 2.0 + ts[2]) / 2.0))
     # ---- shell
     for name in PART_KEYS:
         if name not in pp or name == 'head':
             continue
         M, sz = pp[name]
-        out.append(_shell(_sm(M), sz, sa * (0.85 if name in ('neck', 'pelvis') else 1.0)))
+        out.append(_shell(_sm(M), tuple(v * 1.06 + 0.04 for v in sz), sa * (0.85 if name in ('neck', 'pelvis') else 1.0)))
     out.append({'kind': 'sphere', 'radius': 0.5, 'color': SHELL, 'm': hm @ scale_m(hs[0] * 1.02, hs[1], hs[2] * 1.02),
                 'alpha': sa, 'decal': True, 'cast': False, 'emit': 0.55})
     # ---- skeleton
@@ -470,7 +469,7 @@ def xray_items(style, pose, k=1.0, t=0.0, rig=None):
                 out += A._held_prop(prop, A.hand_matrix(st, p, side))
     # ---- glow + crackle
     out.append(_sprite(_pt(tm, 0, 0, -ts[2] - 0.4), 4.5 * ts[1] + 2.0, CYAN, 0.55 * k))
-    out.append(_sprite(_pt(hm, 0, 0.1 * hs[1], -hs[2] * 0.65), hs[1] * 3.0, CYAN, 0.5 * k))
+    out.append(_sprite(_pt(hm, 0, 0.0, 0.0), hs[1] * 2.6, CYAN, 0.35 * k))
     st_ = _step(t)
     for i in range(2):
         r = _rng(st_, 41 + i)
@@ -530,6 +529,8 @@ def _hair_color(style):
         h = st.get('hair')
         if isinstance(h, dict) and h.get('color'):
             return tuple(h['color'])
+        if isinstance(h, (tuple, list)) and len(h) == 2 and isinstance(h[1], (tuple, list)):
+            return tuple(h[1])          # toon: (kind, colour)
         if isinstance(st.get('hair_color'), (tuple, list)):
             return tuple(st['hair_color'])
     except Exception:
@@ -548,12 +549,16 @@ def spike_hair(style, pose, k=1.0, rig=None):
     col = _hair_color(style)
     hi = tuple(min(255, int(c * 1.25 + 16)) for c in col)
     k = _clamp(float(k))
-    out = [{'kind': 'box', 'size': (hs[0] * 1.08, 0.3 * f, hs[2] * 1.08), 'color': col, 'bevel': True,
-            'm': hm @ trans(0, top - 0.06 * f, -0.02 * f)},
-           {'kind': 'box', 'size': (hs[0] * 1.04, hs[1] * 0.5, 0.3 * fz), 'color': col, 'bevel': True,
-            'm': hm @ trans(0, top - hs[1] * 0.25, -hs[2] / 2 + 0.1 * fz)},
-           {'kind': 'box', 'size': (hs[0] * 1.0, 0.18 * f, 0.26 * fz), 'color': hi, 'bevel': True,
-            'm': hm @ mat_trs((0, top + 0.02, hs[2] / 2 - 0.12 * fz), (0, -10, 0))}]
+    out = [{'kind': 'box', 'size': (hs[0] * 0.86, 0.26 * f, hs[2] * 0.86), 'color': col, 'bevel': True,
+            'm': hm @ trans(0, top - 0.1 * f, -0.02 * f)}]
+    for i in range(5):                      # low ring of short spikes round the back + sides (hides the scalp)
+        a = math.radians(-150 + 75 * i)
+        x, z = math.sin(a) * hs[0] * 0.44, math.cos(a) * hs[2] * 0.44
+        H = (0.55 + 0.25 * k) * f
+        M = (hm @ trans(x, top - 0.28 * f, z) @ rot_y(math.degrees(a)) @ rot_x(55) @ rot_y(45)
+             @ trans(0, H / 2 - 0.05, 0))
+        out.append({'kind': 'cone', 'radius': 0.26 * f, 'height': H, 'segments': 4, 'color': col if i % 2 else hi,
+                    'm': M})
     for (x, z, h, tx, tz, r, h_i) in _SPIKES:
         H = h * (0.3 + 0.7 * k) * (0.55 + 0.45 * f)
         M = hm @ trans(x * f, top, z * fz) @ rot_z(-tx) @ rot_x(tz) @ rot_y(45) @ trans(0, H / 2 - 0.05, 0)
@@ -623,7 +628,7 @@ def _blob(pos, r, color, alpha=1.0, seg=7, squash=0.86, roll=0.0, emit=0.0, unli
     """Faceted low-poly smoke ball: a 7-sided band capped by two flat-shaded pyramids -> list of 3 items."""
     r = float(r)
     col = tuple(int(c) for c in color)
-    M = mat_trs(tuple(float(x) for x in pos), (roll, roll * 0.37, 0)) @ scale_m(1.0, squash, 1.0)
+    M = mat_trs(tuple(float(x) for x in pos), (roll, (roll * 1.7) % 360.0, (roll * 2.3) % 360.0)) @ scale_m(1.0, squash, 1.0)
     hb = r * 0.72
     hc = r * 0.62
     lo = tuple(int(c * 0.84) for c in col)
@@ -819,11 +824,11 @@ def _smoke_column(base, t, k, seed=5, n=24, height=34.0, drift=(7.0, -2.0), r0=2
         z = b[2] + drift[1] * ph + r.uniform(-1.0, 1.0) * (0.25 + ph)
         rad = (r0 + (r1 - r0) * ph ** 0.8) * r.uniform(0.85, 1.15) * (0.5 + 0.5 * k)
         rad *= min(1.0, 0.35 + ph / 0.06)
-        g = int(52 + 70 * ph)
-        col = (g, g - 3, g + 2)
+        g = int(60 + 80 * ph)
+        col = (g, g - 2, g + 6)
         al = 1.0 if ph < 0.72 else max(0.0, 1 - (ph - 0.72) / 0.28)
         if rad > 0.05 and al > 0.02:
-            out += _blob((x, y, z), rad, col, al, roll=r.uniform(0, 90) + 20 * ph)
+            out += _blob((x, y, z), rad, col, al, squash=1.0, roll=r.uniform(0, 360) + 40 * ph)
     return out
 
 
@@ -915,10 +920,6 @@ def house_fire(t, k=1.0, windows=None, roof=None, lot_x=0.0, smoke=None):
         else:
             base = max(tops, key=lambda p: p[1]) + np.array([0.0, 2.0, 0.0])
         out += _smoke_column(base, t, ks)
-        if tops:
-            hi = max(tops, key=lambda p: p[1])
-            out += _smoke_column(hi + np.array([0.0, 1.5, 0.3]), t, ks * 0.6, seed=9, n=6, height=10.0, drift=(2.0, 1.0),
-                                 r0=0.6, r1=1.8)
     cen = np.mean([_v(w[0]) for w in windows], axis=0)
     out.append(_sprite(cen + np.array([0.0, 0.0, 6.0]), 26.0, (255, 140, 50), 0.22 * k))
     return out
@@ -926,7 +927,7 @@ def house_fire(t, k=1.0, windows=None, roof=None, lot_x=0.0, smoke=None):
 # ================================================================ space
 SPACE_C = (0.0, 1000.0, 0.0)
 EARTH_R = 30.0
-MOON_R = 11.0
+MOON_R = 12.5
 _E = _v(SPACE_C)
 _M = _E + _v((20.0, 90.0, -22.0))
 SUN_DIR = _unit((-0.85, 0.3, 0.42))     # toward the sun (Earth: day on the left, night on the right)
@@ -1003,12 +1004,12 @@ def _q(c, step=12):
     return tuple(int(min(255, max(0, round(v / step) * step))) for v in c)
 
 
-def _tri_item(A_, B_, C_, col, grow=1.07):
+def _tri_item(A_, B_, C_, col, c0, grow=1.07):
     """One flat facet: a 3-sided cone whose triangular base faces outward (apex sinks into the sphere).
     Untextured + opaque -> instanced and seam-free (neighbours overlap a little)."""
     cen = (A_ + B_ + C_) / 3.0
     n = _unit(np.cross(B_ - A_, C_ - A_))
-    if np.dot(n, cen - _v(SPACE_C)) < 0 and False:
+    if np.dot(n, cen - _v(c0)) < 0:
         n = -n
     R = float(np.mean([np.linalg.norm(q - cen) for q in (A_, B_, C_)])) * grow
     H = R * 0.5
@@ -1016,8 +1017,8 @@ def _tri_item(A_, B_, C_, col, grow=1.07):
     x = _unit(A_ - cen)
     z = np.cross(x, y)
     M = np.eye(4)
-    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, y, z, cen + y * (H / 2)
-    return {'kind': 'cone', 'radius': round(R, 3), 'height': round(H, 3), 'segments': 3,
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x * R, y * H, z * R, cen + y * (H / 2)
+    return {'kind': 'cone', 'radius': 1.0, 'height': 1.0, 'segments': 3,
             'color': tuple(int(c) for c in col), 'unlit': True, 'cast': False, 'm': M}
 
 
@@ -1050,7 +1051,7 @@ def _earth_static():
         night = (22, 34, 40) if (land and not ice) else ((60, 66, 96) if ice else (12, 24, 70))
         col, l = _bake(day, night, n)
         P0, P1, P2 = (_E + _v(V[i]) * EARTH_R for i in (a, b, c))
-        it = _tri_item(P0, P1, P2, col)
+        it = _tri_item(P0, P1, P2, col, _E)
         if it:
             out.append(it)
         if land and not ice and l < -0.12 and r.random() < 0.35:
@@ -1093,7 +1094,7 @@ def _moon_static():
     ref = np.array([0, 1.0, 0])
     e1 = _unit(np.cross(ref, cam))
     e2 = np.cross(cam, e1)
-    out = [{'kind': 'sphere', 'radius': MOON_R * 0.99, 'color': (60, 62, 80), 'm': trans(*_M), 'unlit': True,
+    out = [{'kind': 'sphere', 'radius': MOON_R * 0.985, 'color': (150, 154, 176), 'm': trans(*_M), 'unlit': True,
             'cast': False}]
     for fi, (a, b, c) in enumerate(F):
         n = _unit(V[a] + V[b] + V[c])
@@ -1101,13 +1102,13 @@ def _moon_static():
         cr = 0.0
         for d, deg in _CRATERS:
             dd = float(np.dot(nl, _unit(d)))
-            cr = max(cr, _clamp((dd - math.cos(math.radians(deg))) / 0.02))
+            cr = max(cr, _clamp((dd - math.cos(math.radians(deg * 1.3))) / 0.02))
         r = _rng(19, fi)
         base = (214, 216, 228) if r.random() < 0.6 else (200, 204, 218)
-        day = _mix(base, (150, 154, 176), cr)
-        col, _l = _bake(day, (54, 58, 82), n, amb=0.62, term=0.25)
+        day = _mix(base, (128, 132, 160), cr)
+        col, _l = _bake(day, (70, 76, 108), n, amb=0.66, term=0.3)
         P0, P1, P2 = (_M + _v(V[i]) * MOON_R for i in (a, b, c))
-        it = _tri_item(P0, P1, P2, col)
+        it = _tri_item(P0, P1, P2, col, _M, grow=1.14)
         if it:
             out.append(it)
     out.append(_sprite(_M, MOON_R * 2.8, (190, 210, 255), 0.35))

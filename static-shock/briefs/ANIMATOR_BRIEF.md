@@ -13,13 +13,13 @@ Project root: `/home/user/xolefray/static-shock` (ALWAYS absolute paths).
 3. `briefs/API_NOTES.md` — the director's digest: recipes and gotchas for every module, performance budget.
 4. `audio/SHOTLIST.md` — every cut, beat cue and sound cue with times.
 5. `tests/director/lookdev.py` — a WORKING example with the real cast, the new sets and props. Copy from it.
-6. The docstrings of world.py, avatar.py, cast.py, props.py, props_ss.py, fx_ss.py, set_ss.py, set_town.py,
+6. The docstrings of world.py, toon.py (THE CHARACTER RIG: use `import toon` for every person; never avatar.py/cast.py), props.py, props_ss.py, fx_ss.py, set_ss.py, set_town.py,
    set_sky.py, overlay.py, engine.py.
    Do NOT edit any of those files. If one has a bug that blocks you, work around it in your own file and report it.
-7. Look at the approved sheets (Read tool) so you know what things look like: `ref/sheets/cast_lineup.jpg`,
-   `ref/sheets/school_cast_lineup.jpg`, `ref/sheets/cast_faces.jpg`, `ref/sheets/cast_poses.jpg`,
-   `ref/sheets/kevin_states.jpg`, `ref/sheets/town_views.jpg`, `ref/sheets/overlay_fx.jpg`, and the phase-1 sheets
-   listed in API_NOTES.md (storm, shop, loot, misc props, cards) plus `tests/director/lookdev.png`.
+7. Look at the approved sheets (Read tool): `ref/style_ref_character.png` (Brian's style reference),
+   `tests/cast/toon_lineup.png`, `tests/cast/toon_faces.png`, `tests/cast/toon_poses.png`, `tests/props/sheet2.png`,
+   `tests/props/cocoon3.png`, `tests/sets/power.png`, `substation.png`, `living.png`, `tests/city/views.png`,
+   the fx sheets in `tests/fx/`, and `ref/sheets/overlay_fx.jpg` (kit 2D overlays).
 8. `ref/film7/shots_a.py` and `ref/film6/shots_a.py` (previous films) are worked examples of the shot-function
    style: beats -> setups, cue sync, zoom punches, overlays. Skim one for technique only (its sets and cues are
    from another film).

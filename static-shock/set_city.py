@@ -115,6 +115,10 @@ def _mix(a, b, k):
     return tuple(int(round(a[i] + (b[i] - a[i]) * k)) for i in range(3))
 
 
+def _over(im, ov):
+    return Image.alpha_composite(im, ov)
+
+
 def _all_faces(tex):
     return {f: tex.get(f, _CLEAR) for f in _FACES}
 
@@ -325,6 +329,8 @@ def _pane_img(W, H, nfl, gf, fl, nwin, ww, wh, time, seed, ppu=16):
     pw, ph = int(W * ppu), int(H * ppu)
     im = Image.new('RGBA', (pw, ph), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    ov = Image.new('RGBA', (pw, ph), (0, 0, 0, 0))
+    dov = ImageDraw.Draw(ov)
     for f in range(1, nfl):
         yc = gf + (f - 1) * fl + fl * 0.5
         for i in range(nwin):
@@ -338,7 +344,7 @@ def _pane_img(W, H, nfl, gf, fl, nwin, ww, wh, time, seed, ppu=16):
                 d.line([x0, y, x1, y], fill=_mix(c0, c1, k) + (255,))
             if streak:
                 s = (x1 - x0)
-                d.polygon([(x0 + s * 0.15, y1), (x0 + s * 0.42, y1), (x1, y0 + (y1 - y0) * 0.35), (x1, y0 + (y1 - y0) * 0.1)],
+                dov.polygon([(x0 + s * 0.15, y1), (x0 + s * 0.42, y1), (x1, y0 + (y1 - y0) * 0.35), (x1, y0 + (y1 - y0) * 0.1)],
                           fill=(255, 255, 255, streak))
             if time == 'night':
                 # a soft interior hint: curtain edge / lamp silhouette
@@ -352,6 +358,7 @@ def _pane_img(W, H, nfl, gf, fl, nwin, ww, wh, time, seed, ppu=16):
             ym = y0 + (y1 - y0) * 0.38
             d.rectangle([x0, ym - fw / 2, x1, ym + fw / 2], fill=mc)
             d.rectangle([x0, y0, x1, y1], outline=mc, width=fw)
+    im = _over(im, ov)
     _TEX[key] = im
     return im
 
@@ -386,8 +393,12 @@ def _shop_glass_img(w, h, time, seed, ppu=20, door=None):
                 col = _mix(col, (255, 220, 150), 0.3)
             d.ellipse([xx, ph * 0.55 - 0.42 * ppu, xx + 0.6 * ppu, ph * 0.55], fill=col + (255,))
     if time == 'day':
-        d.polygon([(pw * 0.1, ph), (pw * 0.3, ph), (pw * 0.75, 0), (pw * 0.55, 0)], fill=(255, 255, 255, 80))
-        d.polygon([(pw * 0.4, ph), (pw * 0.46, ph), (pw * 0.92, 0), (pw * 0.86, 0)], fill=(255, 255, 255, 60))
+        ov = Image.new('RGBA', (pw, ph), (0, 0, 0, 0))
+        dov = ImageDraw.Draw(ov)
+        dov.polygon([(pw * 0.1, ph), (pw * 0.3, ph), (pw * 0.75, 0), (pw * 0.55, 0)], fill=(255, 255, 255, 70))
+        dov.polygon([(pw * 0.4, ph), (pw * 0.46, ph), (pw * 0.92, 0), (pw * 0.86, 0)], fill=(255, 255, 255, 50))
+        im = _over(im, ov)
+        d = ImageDraw.Draw(im)
     fw = max(2, int(0.12 * ppu))
     mc = (60, 46, 40, 255)
     d.rectangle([0, ph * 0.2 - fw / 2, pw, ph * 0.2 + fw / 2], fill=mc)
@@ -483,7 +494,10 @@ def _tower_img(kind, W, H, time, seed):
             d.rectangle([x0, y0, x0 + cw - 2 * inset - (1 if kind == 'concrete' else 0), y0 + rh - 2 * inset - 2],
                         fill=c + (255,))
     if time == 'day' and kind != 'concrete':
-        d.polygon([(0, ph * 0.7), (0, ph * 0.55), (pw, ph * 0.2), (pw, ph * 0.35)], fill=(255, 255, 255, 50))
+        ov = Image.new('RGBA', (pw, ph), (0, 0, 0, 0))
+        ImageDraw.Draw(ov).polygon([(0, ph * 0.7), (0, ph * 0.55), (pw, ph * 0.2), (pw, ph * 0.35)],
+                                   fill=(255, 255, 255, 45))
+        im = _over(im, ov)
     _TEX[key] = im
     return im
 
@@ -597,8 +611,7 @@ def building(out, x0, x1, front_z, facing, floors, kind, shop=None, depth=12.0, 
         if rng.uniform() < 0.5:
             # rooftop water tank (city icon)
             rx = float(rng.uniform(-W / 4, W / 4))
-            for sx in (-0.7, 0.7):
-                _box(out, M, (0.2, 1.6, 0.2), (rx + sx, H + 0.8, -depth * 0.6), WOOD, bevel=False)
+            _box(out, M, (1.8, 1.6, 0.3), (rx, H + 0.8, -depth * 0.6), WOOD, bevel=False)
             _cyl(out, M, 1.2, 2.2, (rx, H + 2.7, -depth * 0.6), (150, 100, 66), seg=9)
             _cyl(out, M, 1.3, 0.5, (rx, H + 4.05, -depth * 0.6), (90, 90, 96), seg=9, rot=(0, 0, 0))
         else:
@@ -664,19 +677,15 @@ def _shopfront(out, M, W, cx, shop, time, seed):
 def _lobbyfront(out, M, W, cx, kind, time, seed):
     base = BRICK.get(kind) or STONE[kind]
     fc = _shade(base, 0.62) if kind in BRICK else (70, 76, 90)
-    _box(out, M, (W - 0.8, 0.8, 0.3), (0, 0.4, 0.15), _shade(base, 0.8), bevel=False)
-    n = max(1, int(W / 4.5))
-    for i in range(n):
-        xc = -W / 2 + (i + 0.5) * W / n
-        _box(out, M, (W / n - 1.0, 3.8, 0.22), (xc, 0.8 + 1.9, 0.12), fc)
-        _glass_quad(out, M, W / n - 1.5, 3.3, (xc, 0.8 + 1.9, 0.24), time, seed + 31 + i, cx)
+    _box(out, M, (W - 0.8, 4.6, 0.22), (0, 2.3, 0.11), fc)
+    _glass_quad(out, M, W - 1.6, 3.3, (0, 0.8 + 1.9, 0.23), time, seed + 31, cx)
 
 
 # ---------------------------------------------------------------- the hero OFFICE building + door
 OFFICE_X0, OFFICE_X1 = -7.0, 7.0
 DOOR_X = 0.0
 DOOR_W, DOOR_H = 2.6, 6.0
-KNOB = (DOOR_X + 0.85, 3.0, NEAR_FRONT + 0.62)
+KNOB = (DOOR_X - 0.85, 3.0, NEAR_FRONT + 0.96)    # knob on the left leaf edge (Milo's right hand)
 
 
 def _office(out, time):
@@ -800,7 +809,6 @@ def city_car(pos, yaw=0.0, color=(44, 98, 214), time='day'):
     for sx in (-1, 1):
         for sz in (-1, 1):
             _cyl(out, M, 0.52, 0.42, (sx * 1.45, 0.52, sz * 0.92), (26, 26, 30), rot=(0, 90, 0), seg=12)
-            _cyl(out, M, 0.24, 0.44, (sx * 1.45, 0.52, sz * 0.93), (190, 192, 200), rot=(0, 90, 0), seg=8)
     hl = (255, 246, 210)
     for sz in (-0.7, 0.7):
         _box(out, M, (0.1, 0.25, 0.45), (2.32, 1.1, sz), hl, bevel=False)
@@ -821,11 +829,14 @@ def _streetlight(out, x, z, side, time):
 
 
 def _cheap_lamp(out, x, z, side, time):
-    _cyl(out, I4, 0.14, 7.6, (x, 3.8 + SW_Y, z), (96, 102, 112), seg=6)
-    dz = 1.4 * side
-    _box(out, I4, (0.18, 0.18, 1.6), (x, 7.6, z + dz / 2), (96, 102, 112), bevel=False)
-    b = _box(out, I4, (0.5, 0.2, 0.7), (x, 7.5, z + dz), (255, 236, 170) if time == 'night' else (120, 120, 130),
-             bevel=False, emit=1.0 if time == 'night' else 0.0, cast=False)
+    """3-item stand-in for props_ss 'streetlight' (same height/colour) for the distance."""
+    _cyl(out, I4, 0.16, 7.7, (x, 3.85 + SW_Y, z), (120, 126, 136), seg=6)
+    dz = 1.6 * side
+    _box(out, I4, (0.16, 0.16, 1.7), (x, 7.75, z + dz / 2), (120, 126, 136), bevel=False)
+    b = {'kind': 'sphere', 'radius': 0.42, 'm': trans(x, 7.8, z + dz) @ scale_m(1.1, 0.55, 1.0),
+         'color': (255, 236, 170) if time == 'night' else ((236, 232, 220) if time == 'day' else (110, 112, 122)),
+         'emit': 1.0 if time == 'night' else 0.0, 'cast': False}
+    out.append(b)
     _dyn(b, x)
 
 
@@ -987,11 +998,11 @@ def _ground(out):
 CITY = {
     'door': (DOOR_X, SW_Y, NEAR_FRONT + 0.6),          # door face centre at the ground (door plane z ~ -1.4)
     'doorknob': KNOB,                                  # brass knob centre (y 3.0)
-    'door_stand': (DOOR_X - 0.15, SW_Y, 0.55),         # Milo in front of the door (right hand reaches the knob)
+    'door_stand': (DOOR_X + 0.69, SW_Y, 0.11),         # yaw 205 + arm_r (55, -15): right fist on the knob
     'pole': HERO_POLE,                                 # hero streetlight base (top of sidewalk)
     'pole_lamp': (HERO_POLE[0], 7.8, HERO_POLE[2] + 1.7),
-    'pole_hit': (HERO_POLE[0] - 0.18, 3.4, HERO_POLE[2]),   # where both palms slap
-    'pole_stand': (HERO_POLE[0] - 1.25, SW_Y, HERO_POLE[2] - 0.05),  # facing +X (yaw 90)
+    'pole_hit': (HERO_POLE[0] - 0.2, 3.8, HERO_POLE[2]),    # where both palms slap
+    'pole_stand': (HERO_POLE[0] - 1.72, SW_Y, HERO_POLE[2]),  # yaw 90 + arm_l/arm_r (80, -40): palms on the pole
     'transformer': TRANSFORMER,                        # can on the far utility pole (S03 bolt target)
     'transformer_box': (PAD[0], 1.5 + SW_Y, PAD[2]),   # top of the green pad box (spark puff)
     'util_pole': (UTIL_X, 0.0, UTIL_Z),
@@ -1010,7 +1021,7 @@ CITY = {
     'home_center': (HOME_X, 0.0, HOME_FRONT - HOME_D / 2),
 }
 CITY['yaw'] = {
-    'door_stand': 160.0, 'pole_stand': 90.0, 'cop_start': 70.0, 'van_stop': 180.0, 'van_from': 180.0,
+    'door_stand': 205.0, 'pole_stand': 90.0, 'cop_start': 70.0, 'van_stop': 180.0, 'van_from': 180.0,
     'van_milo': 60.0, 'swat': -90.0, 'street_mid': 0.0, 'home': 0.0, 'home_door': 0.0, 'door': 0.0,
 }
 
@@ -1059,17 +1070,15 @@ def city_items(time='day'):
         fz = (NEAR_FRONT - 7.0) if side == 'n' else (FAR_FRONT + 7.0)
         h = 18.0 + 8.0 * (i % 3)
         _tower(out, (x0 + x1) / 2, fz, x1 - x0, 14.0, h, 'concrete', time, 400 + i)
-    # streetlights: props_ss near the action, cheap lamps further out
-    for k in range(-4, 4):
-        _streetlight(out, HERO_POLE[0] + 12.0 * k, HERO_POLE[2], 1, time)
-    for k in range(-4, 4):
-        x = HERO_POLE[0] + 6.0 + 12.0 * k
-        if abs(x - UTIL_X) < 3:
-            continue
-        _streetlight(out, x, 12.4, -1, time)
-    for x in list(range(-116, -48, 12)) + list(range(52, 120, 12)):
-        _cheap_lamp(out, x + 0.5, HERO_POLE[2], 1, time)
-        _cheap_lamp(out, x + 6.5, 12.4, -1, time)
+    # streetlights every 12: props_ss near the action, 3-item stand-ins further out
+    for k in range(-9, 9):
+        for side, x, z in ((1, HERO_POLE[0] + 12.0 * k, HERO_POLE[2]), (-1, HERO_POLE[0] + 6.0 + 12.0 * k, 12.4)):
+            if abs(x - UTIL_X) < 3 and side < 0:
+                continue
+            if abs(x - HERO_POLE[0]) <= 25.0:
+                _streetlight(out, x, z, side, time)
+            else:
+                _cheap_lamp(out, x, z, side, time)
     _hedge(out)
     _transformer(out, time)
     _crosswalk(out, -27.0)

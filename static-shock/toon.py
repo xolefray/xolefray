@@ -43,7 +43,7 @@ KNEE_Y = 1.36
 HIP_Y = 2.56
 SHOULDER_Y = 3.92
 NECK_Y = 3.96
-HEAD_C = 4.71
+HEAD_C = 4.64
 HIP_X = 0.22
 SHOULDER_X = 0.62
 THIGH_L = HIP_Y - KNEE_Y          # 1.2
@@ -54,7 +54,7 @@ HAND_C = 0.17                     # wrist -> mitt centre
 HEAD_TOP_GAP = 0.1
 PLANK_C = 2.7                     # body middle (plank / carry pivot)
 SEAT_Y = HIP_Y - 0.2              # thigh underside when the legs swing forward
-SKIN = (235, 196, 160)
+SKIN = (238, 202, 166)
 INK = (44, 32, 30)
 FIST_Y = -(UPPER_L + FORE_L + HAND_C)
 
@@ -176,7 +176,7 @@ def _shade(c, k):
 HEAD_RINGS = [(-0.41, 0.14, 0.15), (-0.31, 0.22, 0.245), (-0.11, 0.275, 0.295), (0.14, 0.285, 0.305),
               (0.31, 0.24, 0.27), (0.41, 0.11, 0.13)]
 HEAD_TOP = 0.41
-HEAD_K = 1.1                      # head mesh scale (face/hair/hats are built in this scaled frame)
+HEAD_K = 1.16                     # head mesh scale (face/hair/hats are built in this scaled frame)
 
 
 def _front_z(y, rings=HEAD_RINGS):
@@ -202,7 +202,7 @@ def _hair_cap_geo(k=1.0, front=0.25, back=-0.08, key='hair'):
 
 def _torso_geo(k=1.0, kz=1.0):
     rings = [(2.44, 0.39 * k, 0.225 * kz), (2.9, 0.4 * k, 0.235 * kz), (3.4, 0.46 * k, 0.255 * kz),
-             (3.76, 0.5 * k, 0.265 * kz), (3.92, 0.48 * k, 0.235 * kz), (4.05, 0.22, 0.15)]
+             (3.76, 0.5 * k, 0.265 * kz), (3.96, 0.5 * k, 0.24 * kz), (4.07, 0.22, 0.15)]
     return _loft(('torso', k, kz), rings, shape=('oct', 0.62, 0.6))
 
 
@@ -406,7 +406,7 @@ def _parts_local(st, p):
     pf = float(st.get('puff', 1.0))
     U = _root(p) @ _upper(p)
     hm = U @ _head_local(p)
-    out = [('head', hm, (0.63, 0.9, 0.67)),
+    out = [('head', hm, (0.66, 0.95, 0.71)),
            ('neck', U @ trans(0, NECK_Y + 0.17, 0), (0.2, 0.42, 0.2)),
            ('torso', U @ trans(0, 3.24, 0), (0.98 * pf, 1.6, 0.53 * pf)),
            ('pelvis', _root(p) @ trans(0, 2.41, 0), (0.77 * pf, 0.42, 0.44 * pf))]
@@ -637,8 +637,8 @@ def _hair_items(st, hm, hs):
         elif kind == 'buzz':
             out.append(_mesh(_hair_cap_geo(1.025, 0.27, -0.12, 'buzz'), hm, col))
         else:
-            front = 0.25
-            out.append(_mesh(_hair_cap_geo(1.07, front, -0.14), hm, col))
+            front = 0.29
+            out.append(_mesh(_hair_cap_geo(1.045, front, -0.12), hm, col))
             if kind == 'side':          # side-parted flap sweeping across the front
                 out.append(_mesh(_loft(('flap',), [(-0.03, 0.2, 0.07), (0.03, 0.18, 0.06)], shape=('oct', 0.6, 0.6)),
                                  hm @ trans(0.05, 0.3, 0.26) @ mat_trs((0, 0, 0), (0, -28, -8)), hi))
@@ -740,7 +740,7 @@ def _print_img(kind):
     img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     if kind == 'swat':
-        d.text((S / 2, S * 0.4), 'SWAT', font=_font(84), fill=(20, 20, 24, 255), anchor='mm')
+        d.text((S / 2, S * 0.4), 'SWAT', font=_font(60), fill=(20, 20, 24, 255), anchor='mm')
         d.rectangle((20, S * 0.6, S - 20, S * 0.65), fill=(20, 20, 24, 255))
     elif kind == 'police':
         gold, gd = (255, 204, 60, 255), (180, 128, 20, 255)
@@ -832,7 +832,7 @@ def _build(st, p):
     for sd in ('l', 'r'):
         a, f, h = _arm_base(p, sd), _fore_m(p, sd), _hand_m(p, sd)
         if sl >= 1.5:
-            items.append(_mesh(_limb_geo('upperL', UPPER_L + 0.1, 0.15, 0.125, k=pf, top=0.1), a, shirt))
+            items.append(_mesh(_limb_geo('upperL', UPPER_L + 0.03, 0.15, 0.125, k=pf, top=0.03), a, shirt))
             items.append(_mesh(_limb_geo('foreL', FORE_L + 0.04, 0.115, 0.09, k=pf, top=0.05), f, shirt))
             if seams:
                 items.append(_mesh(_limb_geo('seame', 0.07, 0.128 * pf, 0.128 * pf), f @ trans(0, 0.03, 0), seams))
@@ -840,8 +840,8 @@ def _build(st, p):
                 items.append(_mesh(_limb_geo('cuffL', 0.14, 0.1 * pf + 0.01, 0.1 * pf + 0.01), f @ trans(0, -FORE_L + 0.1, 0),
                                    hands))
         else:
-            items.append(_mesh(_limb_geo('upper', UPPER_L + 0.06, 0.13, 0.105, top=0.06), a, skin))
-            items.append(_mesh(_limb_geo('sleeve', UPPER_L * sl + 0.08, 0.17, 0.155, top=0.08), a, shirt))
+            items.append(_mesh(_limb_geo('upper', UPPER_L, 0.13, 0.105, top=0.0), a, skin))
+            items.append(_mesh(_limb_geo('sleeve', UPPER_L * sl + 0.02, 0.17, 0.155, top=0.02), a, shirt))
             items.append(_mesh(_limb_geo('fore', FORE_L + 0.04, 0.1, 0.08, top=0.05), f, skin))
             if st.get('wristband') and sd == 'l':
                 items.append(_mesh(_limb_geo('band', 0.06, 0.092, 0.092), f @ trans(0, -FORE_L + 0.12, 0),

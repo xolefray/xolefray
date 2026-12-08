@@ -126,7 +126,7 @@ if 'ref' in ARGS:
     pose = T.sit({'face': 'worried', 'head_yaw': -6, 'head_pitch': 2, 'look': (0.3, 0)})
     pose.update(arm_l=(28, 6), arm_r=(36, 2), elbow_l=50, elbow_r=40, leg_l=(84, 2), leg_r=(80, -2), knee_r=72)
     items = [bench, wall] + T.avatar_items('milo', pose)
-    cam = {'pos': (-0.6, 3.8, 6.4), 'target': (0.3, 2.9, 0), 'fov': 50}
+    cam = {'pos': (-3.2, 4.6, 5.6), 'target': (0.1, 2.7, 0.3), 'fov': 46}
     im = R.render({'cam': cam, 'items': [ground((236, 234, 226))] + items, **look('day', center=(0, 1, 0), radius=8)})
     sh = Image.new('RGB', (crop.size[0] * 2 + 20, crop.size[1]), (30, 30, 36))
     sh.paste(crop, (0, 0)); sh.paste(im, (crop.size[0] + 20, 0))

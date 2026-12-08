@@ -83,11 +83,14 @@ def do_xray():
     ims = []
     # door of the town house at lot 0: knob ~ (-2.25, 3.11, -11.68); Milo faces the door (yaw 180)
     knob = (-2.25, 3.11, -11.68)
-    pose = {'pos': (-0.75, 0.5, -10.12), 'yaw': 180, 'arm_r': (50, 0), 'face': 'shocked'}
+    pose = {'pos': (-0.75, 0.5, -10.12), 'yaw': 180, 'arm_r': (42, 0), 'elbow_r': 22, 'face': 'shocked'}
+    hm = RIG.hand_matrix('milo', pose, 'r')
+    d = [knob[i] - hm[i, 3] for i in range(3)]
+    pose['pos'] = (pose['pos'][0] + d[0], pose['pos'][1] + d[1] * 0, pose['pos'][2] + d[2] + 0.12)
     hm = RIG.hand_matrix('milo', pose, 'r')
     print('hand', [round(v, 2) for v in hm[:3, 3]], 'knob', knob)
     base = town('day')
-    cam_side = {'pos': (-9.5, 4.4, -4.5), 'target': (-1.2, 3.4, -10.4), 'fov': 40}
+    cam_side = {'pos': (-7.2, 4.0, -12.6), 'target': (-1.6, 3.3, -10.2), 'fov': 42}
     fr = lambda items, lab, cam=cam_side: render({'cam': cam, 'items': base + items, **look('day', center=(0, 0, -9))}, lab)
     ims.append(fr(rig_items('milo', pose), 'normal side'))
     ims.append(fr(F.xray_items('milo', pose, 1.0, 0.0) + F.arcs(knob, 0.0, n=5, radius=0.7), 'xray side'))
