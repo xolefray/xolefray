@@ -11,23 +11,26 @@ CONTRACT (names fixed by briefs/BRIEF.md)
     sparks(pos, t, seed=0, n=14, speed=6.0, dir=None, k=1.0) -> items
         t = seconds since emission; cyan-white shards fly out under gravity, gone by ~0.6 s.
         dir = (x,y,z) aims them in a ~35 deg cone (None = all round).
-    xray_items(style, pose, k=1.0, t=0.0) -> items
-        THE SKELETON FLASH. Use INSTEAD of avatar.avatar_items(style, pose) (same style + pose): translucent
+    RIG: character fx take rig=None -> toon.py (part_matrices) if present, else avatar.py via an adapter.
+    parts(style, pose, rig=None) -> {name: (4x4, size)} (toon.part_matrices or the avatar adapter).
+    xray_items(style, pose, k=1.0, t=0.0, rig=None) -> items
+        THE SKELETON FLASH. Use INSTEAD of toon.avatar_items(style, pose) (same style + pose): translucent
         electric-blue body shell + glowing white chunky skeleton (skull with dark sockets + grin, spine, ribs,
         sternum, clavicles, pelvis, limb bones with knobby ends, finger/foot bones) following every pose key
-        (arm/leg angles, bend, head yaw/pitch, scale, lift, pitch/roll). Held props are drawn normally.
+        (built per part from part_matrices: elbows/knees bend). Held props: add them yourself (toon rig).
         t drives two small crackling arcs on the body. Alternate xray / normal frames for the flicker.
-    spike_hair(style, pose, k=1.0) -> items      chunky caramel spikes standing straight up (k 0 = short)
-    spiked_style(style) -> style dict without hair blocks (hair colour kept).  Recipe:
-        st = spiked_style('milo'); items = avatar_items(st, pose) + spike_hair('milo', pose)
+    spike_hair(style, pose, k=1.0, rig=None) -> items   brown faceted spikes standing up, sized to the head
+    spiked_style(style) -> style dict with hair removed (toon: hair=None).  Recipe:
+        st = spiked_style('milo'); items = toon.avatar_items(st, pose) + spike_hair('milo', pose)
         (works with xray_items(st, pose) + spike_hair(...) too)
-    aura(style, pose, t, k=1.0, color=CYAN) -> items     pulsing halo behind the body + blue body sheen
+    aura(style, pose, t, k=1.0, color=CYAN, rig=None) -> items     pulsing halo behind the body + blue body sheen
         (torso/limbs only, never the face) + crawling arcs along the limbs + orbiting sparkles
     puff(pos, t, seed=0, size=1.0, color=(240,240,240)) -> items    bulbous faceted cartoon smoke, gone by 1.2 s
     flames(pos, size, t, seed=0) -> items        low-poly flame tongues (size = ~height), flickering, embers
-    house_fire(t, k=1.0, lot_x=0.0) -> items     Milo's house (set_town lot x) on fire: burning windows with
-        flames pouring out, roof-edge flames, chimney, soot, dark smoke column, orange glow.
-        k 0..1 = how far the fire has spread (0.3 = windows only, 1 = everything).
+    house_fire(t, k=1.0, windows=None, roof=None, lot_x=0.0, smoke=None) -> items   a building on fire:
+        windows = [(centre xyz on the glass, (w, h)[, outward normal (default +Z)])], roof = (a, b) burning
+        edge, smoke = column base. windows=None -> set_town's Milo house at lot_x. k 0..1 spread
+        (0.3 = windows only, 1 = windows + roof + full smoke column).
     shockwave(pos, t, radius=8.0) -> items       flat ring + low wall racing out along the ground (0.7 s)
     explode(pos, t, seed=0, size=1.0) -> items   flash + spiky orange burst + debris + grey puff (1.3 s)
     space_items(t, beam=0.0, bounce=0.0) -> items
@@ -130,11 +133,13 @@ def _pt(M, x, y, z):
 
 
 # ================================================================ lightning core
-def _jag_path(a, b, rng, jag, seg_len=1.25, max_depth=5, decay=0.62):
+def _jag_path(a, b, rng, jag, seg_len=None, max_depth=5, decay=0.56):
     a, b = _v(a), _v(b)
     d = b - a
     L = float(np.linalg.norm(d))
     e1, e2 = _perp(d)
+    if seg_len is None:
+        seg_len = max(0.9, L / 11.0)
     depth = int(round(math.log2(max(L / seg_len, 1.0))))
     depth = max(1, min(max_depth, depth))
     pts = [a, b]
@@ -149,7 +154,7 @@ def _jag_path(a, b, rng, jag, seg_len=1.25, max_depth=5, decay=0.62):
     return pts
 
 
-def _strand(pts, w, k, color, taper=0.35, glow=True, glow_size=10.0, glow_alpha=0.32):
+def _strand(pts, w, k, color, taper=0.35, glow=True, glow_size=11.0, glow_alpha=0.4):
     """Render a polyline as chunky lightning: additive white core, translucent cyan sheath, glow sprites."""
     out = []
     n = len(pts) - 1
@@ -161,7 +166,7 @@ def _strand(pts, w, k, color, taper=0.35, glow=True, glow_size=10.0, glow_alpha=
         u = (i + 0.5) / n
         ww = w * kw * (1.0 - taper * u)
         M, L = _seg_m(p, q, roll=37.0 * i)
-        sh = ww * 2.6
+        sh = ww * 3.0
         out.append({'kind': 'box', 'size': (sh, L + sh * 0.55, sh), 'color': color, 'm': M, 'unlit': True,
                     'emit': 1.0, 'alpha': _clamp(0.78 * k + 0.1), 'decal': True, 'cast': False})
         out.append(_add({'kind': 'box', 'size': (ww, L + ww * 0.9, ww), 'color': CORE, 'm': M}, k))
@@ -261,11 +266,10 @@ def sparks(pos, t, seed=0, n=14, speed=6.0, dir=None, k=1.0):
         tail = p - _unit(vel) * ln
         M, L = _seg_m(tail, p)
         col = _mix(CORE, CYAN, u)
-        wd = 0.07 * (1.0 - 0.5 * u)
+        wd = 0.11 * (1.0 - 0.5 * u)
         out.append({'kind': 'box', 'size': (wd, L, wd), 'color': col, 'm': M, 'unlit': True, 'emit': 1.0,
                     'cast': False})
-        if i % 2 == 0:
-            out.append(_sprite(p, 0.5 * (1 - u) + 0.15, CYAN, 0.6 * (1 - u) * k))
+        out.append(_sprite(p, 0.7 * (1 - u) + 0.2, CYAN, 0.7 * (1 - u) * k))
     if t < 0.12:
         out.append(_sprite(p0, speed * 0.22, CYAN, (1 - t / 0.12) * 0.9 * k))
         out.append(_sprite(p0, speed * 0.08, CORE, (1 - t / 0.12) * k))
@@ -583,7 +587,7 @@ def aura(style, pose, t, k=1.0, color=CYAN, rig=None):
     s = max(0.5, ts[1] / 1.64)
     pulse = 0.5 + 0.5 * math.sin(t * 2 * math.pi * 1.4)
     back = _pt(tm, 0, -0.2 * ts[1], -ts[2] - 0.6)
-    out = [_sprite(back, (9.5 + 2.0 * pulse) * s, color, (0.5 + 0.3 * pulse) * k),
+    out = [_sprite(back, (9.5 + 2.0 * pulse) * s, color, (0.65 + 0.3 * pulse) * k),
            _sprite(_pt(tm, 0, -0.2 * ts[1], -ts[2] - 0.8), (15.0 + 3.0 * pulse) * s, color, (0.18 + 0.1 * pulse) * k),
            _sprite(_pt(hm, 0, 0.15 * hs[1], -hs[2] * 0.75), hs[1] * 3.4, color, (0.45 + 0.2 * pulse) * k)]
     sheen = (0.13 + 0.1 * pulse) * k
@@ -669,10 +673,10 @@ def puff(pos, t, seed=0, size=1.0, color=(240, 240, 240)):
         rad = size * r.uniform(0.32, 0.5) * grow * shrink
         q = c0 + d * size * (0.2 + 0.45 * grow)
         if rad > 0.01:
-            out += _blob(q, rad, col if el > 0.15 else sh, alpha, roll=r.uniform(0, 90))
+            out += _blob(q, rad, col if el > 0.15 else sh, alpha, roll=r.uniform(0, 90), emit=0.3)
     rc = size * 0.55 * grow * shrink
     if rc > 0.01:
-        out += _blob(c0 + np.array([0.0, 0.15 * size, 0.0]), rc, col, alpha, roll=_rng(seed, 1).uniform(0, 90))
+        out += _blob(c0 + np.array([0.0, 0.15 * size, 0.0]), rc, col, alpha, roll=_rng(seed, 1).uniform(0, 90), emit=0.3)
     return out
 
 
@@ -755,12 +759,12 @@ def _flames(pos, size, t, seed=0, lean=(0.0, 0.0), n=7, embers=True, glow=True):
         rad = size * (0.0 if i == 0 else r.uniform(0.18, 0.42))
         x, z = math.cos(a) * rad, math.sin(a) * rad
         core = i == 0
-        base_h = size * ((1.45 if core else r.uniform(0.7, 1.15)) - rad / size * 0.7)
+        base_h = size * ((1.35 if core else r.uniform(0.8, 1.2)) - rad / size * 0.6)
         f1, f2 = r.uniform(3.0, 4.6), r.uniform(6.5, 9.0)
         ph1, ph2 = r.uniform(0, 6.28), r.uniform(0, 6.28)
         fl = 1.0 + 0.16 * math.sin(t * f1 + ph1) + 0.08 * math.sin(t * f2 + ph2)
         h = base_h * fl
-        rr = size * (0.34 if core else r.uniform(0.2, 0.3))
+        rr = size * (0.27 if core else r.uniform(0.19, 0.27))
         sw = 7 * math.sin(t * f1 * 0.7 + ph2)
         col = FLAME_Y if core else (ORANGE if i % 3 else FLAME_R)
         rr *= 1.25
@@ -1004,7 +1008,7 @@ def _q(c, step=12):
     return tuple(int(min(255, max(0, round(v / step) * step))) for v in c)
 
 
-def _tri_item(A_, B_, C_, col, c0, grow=1.07):
+def _tri_item(A_, B_, C_, col, c0, grow=1.12):
     """One flat facet: a 3-sided cone whose triangular base faces outward (apex sinks into the sphere).
     Untextured + opaque -> instanced and seam-free (neighbours overlap a little)."""
     cen = (A_ + B_ + C_) / 3.0
@@ -1034,7 +1038,7 @@ def _earth_static():
     if 'earth' in _SPACE_CACHE:
         return _SPACE_CACHE['earth']
     V, F = _icosphere(3)
-    out = [{'kind': 'sphere', 'radius': EARTH_R * 0.99, 'color': (14, 30, 80), 'm': trans(*_E), 'unlit': True,
+    out = [{'kind': 'sphere', 'radius': EARTH_R * 0.99, 'color': (30, 90, 170), 'm': trans(*_E), 'unlit': True,
             'cast': False}]
     lights = []
     for fi, (a, b, c) in enumerate(F):
@@ -1089,7 +1093,7 @@ _CRATERS = [((-0.3, 0.4, 0.86), 16), ((0.45, -0.2, 0.87), 12), ((-0.1, -0.55, 0.
 def _moon_static():
     if 'moon' in _SPACE_CACHE:
         return _SPACE_CACHE['moon']
-    V, F = _icosphere(2)
+    V, F = _icosphere(3)
     cam = _unit(_v(CAMS['space_wide']['pos']) - _M)
     ref = np.array([0, 1.0, 0])
     e1 = _unit(np.cross(ref, cam))
@@ -1102,13 +1106,13 @@ def _moon_static():
         cr = 0.0
         for d, deg in _CRATERS:
             dd = float(np.dot(nl, _unit(d)))
-            cr = max(cr, _clamp((dd - math.cos(math.radians(deg * 1.3))) / 0.02))
+            cr = max(cr, _clamp((dd - math.cos(math.radians(deg * 1.1))) / 0.015))
         r = _rng(19, fi)
         base = (214, 216, 228) if r.random() < 0.6 else (200, 204, 218)
-        day = _mix(base, (128, 132, 160), cr)
-        col, _l = _bake(day, (70, 76, 108), n, amb=0.66, term=0.3)
+        day = _mix(base, (120, 124, 156), cr)
+        col, _l = _bake(day, _mix(day, (90, 98, 140), 0.55), n, amb=0.7, term=0.35)
         P0, P1, P2 = (_M + _v(V[i]) * MOON_R for i in (a, b, c))
-        it = _tri_item(P0, P1, P2, col, _M, grow=1.14)
+        it = _tri_item(P0, P1, P2, col, _M, grow=1.1)
         if it:
             out.append(it)
     out.append(_sprite(_M, MOON_R * 2.8, (190, 210, 255), 0.35))

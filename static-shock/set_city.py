@@ -1009,10 +1009,10 @@ CITY = {
     'hedge': ((HEDGE_X0 + HEDGE_X1) / 2, SW_Y, HEDGE_Z),    # planter centre on the ground; hedge top y ~2.5
     'hedge_hit': ((HEDGE_X0 + HEDGE_X1) / 2 + 0.8, 2.2, HEDGE_Z),
     'cop_start': (HERO_POLE[0] - 2.6, SW_Y, 1.0),      # cop beside Milo before the grab
-    'van_stop': (15.0, 0.0, 5.3),                      # van origin, rot (180,0,0): cab toward -X
+    'van_stop': (13.0, 0.0, 5.3),                      # van origin, rot (180,0,0): cab toward -X
     'van_from': (70.0, 0.0, 5.3),
-    'van_milo': (4.0, SW_Y, 1.2),
-    'swat': [(11.6, 0.0, 7.4), (14.2, 0.0, 8.6), (16.8, 0.0, 7.6), (19.4, 0.0, 8.8)],
+    'van_milo': (8.0, 0.0, 9.0),                       # Milo on the road facing the van (yaw 90)
+    'swat': [(12.0, 0.0, 10.2), (14.5, 0.0, 8.9), (17.0, 0.0, 10.6), (19.5, 0.0, 9.2)],
     'street_mid': (4.0, 0.0, 7.0),
     'crosswalk': (-27.0, 0.0, 7.0),
     'home': (HOME_X - 2.4, 0.0, NEAR_FRONT - 1.6),     # yard path in front of the red door
@@ -1022,22 +1022,24 @@ CITY = {
 }
 CITY['yaw'] = {
     'door_stand': 205.0, 'pole_stand': 90.0, 'cop_start': 70.0, 'van_stop': 180.0, 'van_from': 180.0,
-    'van_milo': 60.0, 'swat': -90.0, 'street_mid': 0.0, 'home': 0.0, 'home_door': 0.0, 'door': 0.0,
+    'van_milo': 90.0, 'swat': -90.0, 'street_mid': 0.0, 'home': 0.0, 'home_door': 0.0, 'door': 0.0,
 }
 
 CAMS = {
-    # S01: hand + knob + face; camera to the right of the door, close to the wall, slightly low
-    'door_close': {'pos': (4.3, 3.0, 2.6), 'target': (0.35, 3.9, -0.6), 'fov': 38},
-    'door_medium': {'pos': (3.0, 3.6, 9.5), 'target': (0.2, 3.8, -1.0), 'fov': 42},
+    # S01: hand + knob + face. Camera along the wall on the knob side, between the door plane and Milo's face.
+    'door_close': {'pos': (-4.6, 3.7, -0.75), 'target': (0.2, 3.95, -0.25), 'fov': 30},
+    'door_medium': {'pos': (-4.0, 3.8, 7.0), 'target': (-0.1, 3.4, -0.6), 'fov': 42},
     # S02 b2: Milo (profile, slapping) + the full streetlight, office + bakery behind
-    'pole': {'pos': (9.0, 4.6, 13.8), 'target': (4.0, 4.6, 1.2), 'fov': 46},
+    'pole': {'pos': (9.0, 4.6, 13.8), 'target': (4.0, 4.1, 1.2), 'fov': 46},
     # S03 b1: bolt from the pole (left, low) to the transformer (right, high) across the street
-    'street_wide': {'pos': (-9.0, 5.5, 9.5), 'target': (12.0, 6.0, 7.0), 'fov': 62},
-    'hedge': {'pos': (13.5, 3.6, 10.5), 'target': (11.0, 2.6, 0.6), 'fov': 46},
-    'van': {'pos': (-1.5, 4.2, 15.5), 'target': (9.5, 3.4, 3.8), 'fov': 50},
+    'street_wide': {'pos': (-3.0, 7.0, 5.5), 'target': (12.0, 3.0, 9.0), 'fov': 62},
+    'hedge': {'pos': (13.5, 3.6, 10.5), 'target': (11.0, 1.6, 0.6), 'fov': 46},
+    # S04 b2: Milo foreground left (profile, on the road) + the van mid right; SWAT between
+    'van': {'pos': (4.0, 4.4, 22.0), 'target': (11.5, 3.0, 6.5), 'fov': 50},
+    'van_wide': {'pos': (-6.0, 6.5, 24.0), 'target': (13.0, 2.6, 6.0), 'fov': 58},
     'skyline_night': {'pos': (-62.0, 30.0, 7.0), 'target': (30.0, 10.0, 7.0), 'fov': 56},
-    'aerial': {'pos': (-10.0, 70.0, 60.0), 'target': (4.0, 0.0, 4.0), 'fov': 50},
-    'home': {'pos': (HOME_X + 4.0, 5.0, 16.0), 'target': (HOME_X - 0.5, 7.0, HOME_FRONT), 'fov': 54},
+    'aerial': {'pos': (-30.0, 55.0, 30.0), 'target': (6.0, 0.0, 4.0), 'fov': 50},
+    'home': {'pos': (HOME_X + 3.0, 3.0, 22.0), 'target': (HOME_X, 5.0, HOME_FRONT), 'fov': 54},
 }
 
 
