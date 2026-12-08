@@ -431,8 +431,8 @@ def _cocoon(B, t, kw):
     W.sph(1.4, (-0.5, 3.4, 0.1), PURP, sc=(1.0, 1.0, 0.95))
     W.sph(1.25, (0.1, 4.9, 0.0), COCOON_CREAM, sc=(1.0, 0.9, 0.9))
     # diagonal blanket wraps
-    W.cyl(1.5, 2.9, (0.0, 2.4, 0.2), COCOON_COLS[2], rot=(35, 90, 25), seg=7)
-    W.cyl(1.42, 2.6, (-0.2, 3.9, 0.0), COCOON_COLS[8], rot=(-30, 90, -20), seg=7)
+    W.box((2.9, 0.7, 2.5), (0.0, 2.4, 0.2), COCOON_COLS[2], rot=(0, 0, 20), bevel=False)
+    W.box((2.6, 0.7, 2.3), (-0.2, 3.9, 0.0), COCOON_COLS[8], rot=(0, 0, -18), bevel=False)
     # plaid wrap strip across the front
     plaid = _plaid_img(0)
     W.box((2.5, 0.5, 0.3), (0.0, 2.7, 1.25), RED_C, rot=(0, 0, 12), bevel=False,
