@@ -38,9 +38,9 @@ FRONT = 12              # directly in front of him
 # ================================================================== placements + cameras (director-tweakable)
 _MH = tuple(float(v) for v in toon.head_center(MILO, C.milo_pose()))       # (3.1, 3.82, -7.69)
 # S01 A: reverse wide from the chancel, pushing toward Milo (head held at S01A_HXY on screen)
-CAM_S01A_P0 = (-1.6, 8.2, -22.5)
-CAM_S01A_P1 = (1.2, 5.3, -14.6)
-S01A_FOV = (54.0, 46.0)
+CAM_S01A_P0 = (-1.2, 8.1, -20.5)
+CAM_S01A_P1 = (-0.9, 7.6, -15.6)
+S01A_FOV = (54.0, 40.0)
 S01A_HXY0 = (640, 640)
 S01A_HXY1 = (600, 560)
 S01A_PUSH = 1.35                    # seconds of the ease-out push
@@ -49,33 +49,35 @@ S01B_OFF = (-0.9, 0.25, -4.6)
 S01B_FOV = (72.0, 49.0, 45.0)       # from, snapped, slow push end
 S01B_HXY = (560, 600)
 # S01 C / S02 A: close two-shot (neighbour on screen left)
-S01C_OFF = (2.2, 0.55, -6.3)
+S01C_OFF = (-1.2, 1.0, -6.4)
 S01C_FOV = 40.0
-S01C_HXY = (640, 600)
+S01C_HXY = (650, 560)
+THUMB_LOCAL = (-0.32, -0.22, 0.8)  # thumbs-up fist rel. to the left shoulder (body frame), as toon.thumbs_up
+PINCH_DX = -0.15                   # pinch fist offset to his right of the nose (x head sizes, world X)
 # S02 B: tight close for the slap
-S02B_OFF = (-0.5, 0.15, -4.4)
+S02B_OFF = (0.4, 0.15, -4.4)
 S02B_FOV = 44.0
 S02B_HXY = (560, 620)
 # S02 C: medium, thumbs-up
-S02C_OFF = (-0.7, 0.2, -6.2)
-S02C_FOV = 45.0
-S02C_HXY = (560, 520)
+S02C_OFF = (0.5, 1.3, -6.0)
+S02C_FOV = 44.0
+S02C_HXY = (580, 470)
 # S03 A: inflate (camera pulls back as the head grows)
-S03A_OFF0 = (-0.6, 0.4, -6.0)
-S03A_OFF1 = (-1.0, 1.4, -12.5)
+S03A_OFF0 = (-0.9, 0.5, -6.2)
+S03A_OFF1 = (-2.6, 1.9, -10.5)
 S03A_FOV = 44.0
 S03A_HXY0 = (560, 560)
-S03A_HXY1 = (560, 520)
+S03A_HXY1 = (560, 590)
 # S03 B: ear jets, wider
-S03B_OFF = (-0.4, 1.0, -13.5)
-S03B_FOV = 54.0
-S03B_HXY = (540, 520)
+S03B_OFF = (-2.7, 1.7, -11.0)
+S03B_FOV = 64.0
+S03B_HXY = (540, 570)
 # S03 C: altar cam (casket + window, casket lifted out of the caption band)
-CAM_S03C = {'pos': (0.6, 5.0, -6.5), 'target': (0.0, 6.3, -29.0), 'fov': 62}
+CAM_S03C = {'pos': (0.6, 5.0, -6.5), 'target': (0.0, 5.2, -29.0), 'fov': 62}
 # S03 D: closer on the window
-CAM_S03D = {'pos': (0.9, 5.6, -13.0), 'target': (0.0, 11.0, -31.0), 'fov': 56}
+CAM_S03D = {'pos': (0.6, 8.0, -12.0), 'target': (0.0, 8.0, -31.0), 'fov': 60}
 CASKET_HOVER = (0.0, 6.8, -24.6)    # where the casket hangs on the jets before it rockets
-JET_SRC = ((-2.6, 3.4, -9.5), (3.4, 3.6, -9.5))   # jet streams entering the altar cam
+JET_SRC = ((-3.4, 2.2, -10.5), (4.2, 2.4, -10.5))   # jet streams entering the altar cam
 
 
 # ================================================================== helpers
@@ -213,17 +215,28 @@ def glance(p, k, target=None, pitch=None):
     return p
 
 
+def lean_in(p, k):
+    """neighbour leans toward Milo and stares (k 0..1)."""
+    p['roll'] = p.get('roll', 0.0) - 15.0 * k
+    glance(p, k, pitch=6.0)
+    if k > 0.5:
+        p['face'] = 'shocked' if p.get('_shock') else 'worried'
+    return p
+
+
 def _is_hat(it):
     mk = it.get('mesh_key')
     return bool(mk) and len(mk) > 1 and mk[1] in _HATKEYS
 
 
-def mourner_set(g, cam, mods=None, hat_fly=None):
+def mourner_set(g, cam, mods=None, hat_fly=None, skip=()):
     """All seated mourners (culled for cam) with their own breathing / sniffles; mods[i](pose, i) tweaks seat i.
     hat_fly(i, style, pose) -> 4x4 world matrix replacing the hat's head frame, or None (hat stays on)."""
     out = []
     poses = C.mourner_poses(g)
     for i, (st, p) in zip(_IDX, poses):
+        if i in skip:
+            continue
         pos = p['pos']
         if cam is not None:
             px, py, dep = project(cam, (pos[0], pos[1] + 2.4, pos[2]))
@@ -274,7 +287,21 @@ def base_milo(g, extra=None):
 
 
 def pinched(p, k=1.0, side='r'):
-    return toon.pinch_nose(p, MILO, side, k)
+    """pinch from the side of the nose (PINCH_DX) so the forearm does not cover the mouth / tape."""
+    q = toon.pinch_nose(p, MILO, side, 1.0)
+    tgt = add(toon.nose_point(MILO, p, out=0.12), (PINCH_DX * toon.head_size(MILO, p), 0.0, 0.0))
+    r = toon.reach(p, side, tgt, MILO)
+    for key in ('arm_', 'elbow_', 'twist_'):
+        q[key + side] = r.get(key + side, q.get(key + side))
+    if k < 1.0:
+        a0 = p.get('arm_' + side, (0.0, 0.0))
+        a0 = a0 if isinstance(a0, (tuple, list)) else (float(a0), 0.0)
+        f, sd = q['arm_' + side]
+        q['arm_' + side] = (a0[0] + (f - a0[0]) * k, a0[1] + (sd - a0[1]) * k)
+        q['elbow_' + side] = float(p.get('elbow_' + side, 0.0) or 0.0) * (1 - k) + q['elbow_' + side] * k
+        q['twist_' + side] = float(p.get('twist_' + side, 0.0) or 0.0) * (1 - k) + q['twist_' + side] * k
+    q['hand_' + side] = 'fist'
+    return q
 
 
 def pinch_k(g):
@@ -301,7 +328,7 @@ def _s01_wide(g):
     cam = framed(pos, hc, fov, lerp(S01A_HXY0, S01A_HXY1, u))
     items = C.church_items(g) + mourner_set(g, cam) + milo_items(p)
     fr = {'cam': cam, 'items': items, **look_in(radius=20)}
-    fr['_dbg'] = {'milo': head_px(cam, MILO, p)}
+    fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'front': _seat_face(cam, FRONT, g)}
     return fr
 
 
@@ -326,7 +353,7 @@ def _s01_close(g):
     p['flush'] = 0.25 * smooth((g - CUE['w_sneeze']) / 0.8)
     hc = toon.head_center(MILO, C.milo_pose())
     cam = framed(add(hc, S01B_OFF), hc, fov, S01B_HXY)
-    items = C.church_items(g) + mourner_set(g, cam) + milo_items(p)
+    items = C.church_items(g) + mourner_set(g, cam, skip=(FRONT,)) + milo_items(p)
     ov = []
     if 0 <= tb < 0.3:
         ov.append({'kind': 'fx', 'name': 'speed', 'xy': (S01B_HXY[0], S01B_HXY[1]), 't': tb, 'dir': 'radial',
@@ -352,7 +379,7 @@ def _two_shot(g, p, extra_items=(), mods=None, fov=None, off=None, hxy=None, hit
     cam = framed(add(hc, off or S01C_OFF), hc, fov or S01C_FOV, hxy or S01C_HXY)
     if hit is not None:
         cam = shake(cam, g - hit[0], hit[1], hit[2])
-    items = C.church_items(g) + mourner_set(g, cam, mods) + milo_items(p, *extra_items)
+    items = C.church_items(g) + mourner_set(g, cam, mods, skip=(FRONT,)) + milo_items(p, *extra_items)
     return cam, items
 
 
@@ -364,8 +391,9 @@ def _s01_pinch(g):
     if k >= 1.0:                                           # straining: tiny vibration
         p['head_yaw'] = vib(g, 1.6, 0.3)
         p['roll'] = vib(g, 0.6, 2.1)
-    gl = _neigh_glance(g, CUE['w_nose'] + 0.1, 3.0)
-    mods = {NEIGH: lambda q, i: glance(q, gl, pitch=4.0)}
+    gl = _neigh_glance(g, CUE['w_pinch'] + 0.15, 3.0)
+    gl2 = _neigh_glance(g, CUE['w_nose'] + 0.2, 3.0)
+    mods = {NEIGH: lambda q, i: lean_in(q, gl), 29: lambda q, i: glance(q, gl2, pitch=10.0)}
     tb = g - CUE['s01_b3']
     fov = S01C_FOV * (1 - 0.04 * smooth(tb / 1.4))
     cam, items = _two_shot(g, p, mods=mods, fov=fov)
@@ -389,8 +417,8 @@ def _tape_roll_items(hand_M, k_pull, drop_t=None, g=0.0):
     pos = tuple(M[:3, 3] + M[:3, 2] * 0.18 - M[:3, 1] * 0.05)
     if drop_t is not None and drop_t > 0:
         pos = add(pos, (0.0, -9.8 * 0.5 * drop_t * drop_t - 1.0 * drop_t, -0.6 * drop_t))
-        return SN.duct_tape(pos, (20 + 400 * drop_t, 15, 0), k=0.0, scale=0.9)
-    return SN.duct_tape(pos, (20, 15, 0), k=k_pull, scale=0.9)
+        return SN.duct_tape(pos, (70, 400 * drop_t, 0), k=0.0, scale=1.0)
+    return SN.duct_tape(pos, (70, 0, 0), k=k_pull, scale=1.0)
 
 
 def s02(t, g):
@@ -405,9 +433,9 @@ def _s02_left_hand(p, g):
     """Left hand: brings the roll up (w_semigenius), pulls the tail, RIPS a strip on fx_s02_rip."""
     tr = CUE['fx_s02_rip']
     up = snap(g - (CUE['w_semigenius'] + 0.05), 5 * F, 0.1)
-    chest = add(toon.head_center(MILO, C.milo_pose()), (0.55, -1.25, -0.75))
-    pull = add(chest, (0.25, 0.05, -0.1))
-    rip = add(chest, (0.55, 0.25, -0.25))
+    chest = add(toon.head_center(MILO, C.milo_pose()), (0.42, -0.6, -0.95))
+    pull = add(chest, (0.15, 0.12, 0.0))
+    rip = add(chest, (0.38, 0.62, -0.05))
     if g < tr:
         tgt = lerp(chest, pull, smooth((g - (tr - 0.35)) / 0.3))
     else:
@@ -431,8 +459,8 @@ def _s02_rip(g):
     show_roll = g >= CUE['w_semigenius']
     if show_roll:
         p = _s02_left_hand(p, g)
-    gl = _neigh_glance(g, CUE['s02_b1'] - 0.5, 2.6, 0.8)
-    mods = {NEIGH: lambda q, i: glance(q, gl, pitch=4.0)}
+    gl = _neigh_glance(g, CUE['s02_b1'] - 0.5, 0.6, 1.0)
+    mods = {NEIGH: lambda q, i: lean_in(q, gl), 29: lambda q, i: glance(q, gl, pitch=10.0)}
     fov = S01C_FOV * (0.96 - 0.06 * smooth(tb / 1.7))       # tiny push
     cam, items = _two_shot(g, p, mods=mods, fov=fov, hit=(CUE['fx_s02_rip'], 0.05, 0.12))
     if show_roll:
@@ -449,8 +477,8 @@ def _s02_rip(g):
 
 def _strip_in_hand(hm, flip=False):
     M = np.asarray(hm)
-    pos = tuple(M[:3, 3] + M[:3, 2] * 0.12 - M[:3, 1] * 0.08 + M[:3, 0] * -0.2)
-    return SN.duct_tape(pos, (180, 10, -12), k=1.0, scale=0.95)
+    pos = add(M[:3, 3], (-0.3, 0.16, -0.12))
+    return SN.duct_tape(pos, (180, 8, -10), k=1.0, scale=1.2)
 
 
 def _s02_slap(g):
@@ -468,16 +496,12 @@ def _s02_slap(g):
     tgt = lerp(press, rest, away)
     p = toon.reach(p, 'l', tgt, MILO)
     p['hand_l'] = None
-    if away > 0.95:
-        p['arm_l'] = (0.0, 4.0)
-        p['elbow_l'] = 20.0
-        p['twist_l'] = 0.0
     if ts > 0.35:
         p['blink'] = blink_at(g, 2.7, 1.0)
     tb = g - CUE['s02_b2']
     fov = S02B_FOV * (1 - 0.05 * smooth(tb / 1.5)) * (1 - 0.04 * snap(ts, 2 * F, 0.3) * (1 - smooth((ts - 0.1) / 0.3)))
     gl = _neigh_glance(g, CUE['fx_s02_slap'] + 0.15, 2.0)
-    mods = {NEIGH: lambda q, i: glance(q, gl, pitch=2.0)}
+    mods = {NEIGH: lambda q, i: lean_in(q, max(gl, 0.6)), 29: lambda q, i: glance(q, gl, pitch=10.0)}
     cam, items = _two_shot(g, p, (kt,), mods=mods, fov=fov, off=S02B_OFF, hxy=S02B_HXY,
                            hit=(CUE['fx_s02_slap'], 0.07, 3 * F + 0.02))
     ov = []
@@ -494,22 +518,20 @@ def _s02_thumb(g):
     k = snap(tb - F, 4 * F, 0.15, 0.2)
     p = base_milo(g, {'face': 'confident', 'head_pitch': -2.0, 'head_yaw': -5.0})
     p = pinched(p, 1.0)
-    p = toon.thumbs_up(p, 'l', min(1.0, k))
-    if k > 1.0:                                              # overshoot: arm pops a bit higher
-        f, sd = p['arm_l']
-        p['arm_l'] = (f * k, sd)
+    f, a, el, tw = toon._arm_solve('l', np.array(THUMB_LOCAL))
+    p.update(arm_l=(f * k, a * k), elbow_l=el * min(1.0, k), twist_l=tw * min(1.0, k))
     p['hand_l'] = 'thumb' if k > 0.3 else 'fist'
     # rigid little "zero sound" nod on w_zero2
     p['head_pitch'] += 4.0 * math.sin(math.pi * clamp((g - CUE['w_zero2']) / 0.25))
     fov = S02C_FOV * (1 - 0.06 * smooth(tb / 1.5))
     gl = _neigh_glance(g, CUE['s02_b3'] + 0.3, 3.0)
-    mods = {NEIGH: lambda q, i: glance(q, gl, pitch=6.0),
+    mods = {NEIGH: lambda q, i: lean_in(q, max(gl, 0.6)), 29: lambda q, i: glance(q, gl, pitch=10.0),
             ACROSS: lambda q, i: glance(q, _neigh_glance(g, CUE['w_escapes'] - 0.3, 3.0, 0.8))}
     cam, items = _two_shot(g, p, (1.0,), mods=mods, fov=fov, off=S02C_OFF, hxy=S02C_HXY)
     ov = []
     if tb > 0.2:
         hm = np.asarray(toon.hand_matrix(MILO, p, 'l'))
-        hp = pt_px(cam, hm[:3, 3] + np.array([0, 0.35, 0]))
+        hp = pt_px(cam, hm[:3, 3] + np.array([0.1, 0.65, 0]))
         ov.append({'kind': 'fx', 'name': 'sparkle', 'xy': (hp[0], hp[1]), 't': tb - 0.2, 'size': 70, 'n': 2})
     fr = {'cam': cam, 'items': items, **look_in(), 'overlay': ov}
     hm = np.asarray(toon.hand_matrix(MILO, p, 'l'))
@@ -580,7 +602,7 @@ def _s03_inflate(g):
     lean = smooth((hs - 1.5) / 1.2)
     mods = {NEIGH: _lean_away(lean, 1.0), ACROSS: _lean_away(lean * 0.6, -1.0),
             BEHIND: _lean_away(lean * 0.8, 1.0, 10.0), 29: _lean_away(lean * 0.7, 1.0, 10.0)}
-    items = C.church_items(g) + mourner_set(g, cam, mods) + milo_items(p, 1.0)
+    items = C.church_items(g) + mourner_set(g, cam, mods, skip=(FRONT, 4)) + milo_items(p, 1.0)
     fr = {'cam': cam, 'items': items, **look_in(radius=16)}
     fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'neigh': _seat_face(cam, NEIGH, g, mods)}
     return fr
@@ -623,7 +645,7 @@ def _s03_jets(g):
         f0 = mods[i]
         mods[i] = (lambda f0: (lambda q, i: _hair_shake(f0(q, i), g, blow, i)))(f0)
     jets = (tj, 1.0 + 0.8 * smooth(tj / 0.25), 3.6 * hs * (0.4 + 0.6 * smooth(tj / 0.2))) if tj > 0 else None
-    items = C.church_items(g) + mourner_set(g, cam, mods, _hat_blow(g, CUE['fx_s03_jet'])) + milo_items(p, 1.0, jets)
+    items = C.church_items(g) + mourner_set(g, cam, mods, _hat_blow(g, CUE['fx_s03_jet']), skip=(FRONT, 4)) + milo_items(p, 1.0, jets)
     ov = []
     if 0 <= tj < 0.2:
         ov.append(flash_ov(tj, 'white', 0.35))
@@ -644,7 +666,7 @@ def _hair_shake(q, g, blow, i):
 # ---------------------------------------------------------------- casket flight (shared by S03 C/D)
 def casket_state(g):
     """-> (pos, rot, visible).  Lifts on s03_b3, hangs on the jets, rockets into the hole on fx_s03_glass."""
-    t0 = CUE['s03_b3']
+    t0 = CUE['s03_b3'] - 0.12
     tl = CUE['w_casket']
     th = CUE['fx_s03_glass']
     base = CHURCH['casket']
@@ -667,9 +689,9 @@ def casket_state(g):
         rot = (90.0, -18.0 - 22.0 * k, 25.0 * k)
         return pos, rot, True
     ta = g - th                                            # through and away into the sky
-    v = 30.0
+    v = 70.0
     pos = add(end, (0.0, 4.0 * ta, -v * ta))
-    return pos, (90.0, -40.0, 25.0 + 200 * ta), ta < 0.25
+    return pos, (90.0, -40.0, 25.0 + 200 * ta), ta < 0.2
 
 
 def _broken(g):
@@ -711,7 +733,7 @@ def _altar_jets(g):
     for j, src in enumerate(JET_SRC):
         d = np.array(cc) - np.array(src)
         L = float(np.linalg.norm(d)) * (0.95 * fade)
-        out += SN.jet(src, tuple(d), tj, power=1.6, length=L, size=1.5, seed=31 + j, n=16, spread=0.12)
+        out += SN.jet(src, tuple(d), tj, power=1.4, length=L, size=0.8, seed=31 + j, n=22, spread=0.07)
     return out
 
 
