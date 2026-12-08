@@ -725,7 +725,7 @@ SKY09 = {'top': (3, 5, 22), 'horizon': (20, 32, 86), 'bottom': (18, 28, 78), 'st
 LIGHT09 = {'dir': (0.45, -0.8, -0.55), 'ambient': 0.44, 'key': 0.78, 'color': (255, 252, 246),
            'ambient_color': (140, 170, 255)}
 POST09 = {'bloom': 0.3, 'vignette': 0.26, 'grade': (255, 255, 255), 'saturation': 1.18}
-FROST09 = 0.6                          # cold tint, but tee / skin / hair still read
+FROST09 = 0.45                         # cold tint, but tee / skin / hair still read
 CUBE_ALPHA = (0.08, 0.28, 0.24)        # front pane, back pane, side panes (kit: 0.26 / 0.5 / 0.42)
 
 _ICE_STATIC = None
