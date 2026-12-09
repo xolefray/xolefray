@@ -56,9 +56,7 @@ S03A_DIST, S03A_FOV, S03A_KXY = 2.8, 30.0, (530, 600)
 S03C_FOV = (30.0, 26.0, 40.0)
 POWER_BLOOM, POWER_RAYS = 0.12, 0.5          # power-up close: post bloom, rig knee rays
 GLOW_SIZE, GLOW_CORE = 0.38, 0.12           # glow_rays behind the knee (kept small: the close frame whites out)                # push during the rumble, then a wider pop on the power-up
-S03D_POS, S03D_FOV, S03D_HXY = (3.2, 2.6, -0.4), 64.0, (520, 700)    # near-profile from +X, in front of the toilet; aims the hip
 KICK_POS = (-4.0, 0.0, -3.0)
-KICK_KNEE_TURN = 35.0                        # swivel the knee face toward the side cam so the brows read
 KICK_DRAG_YAW = 0.0                          # the limp body trails straight back (+Z = screen left in the side cam)                 # the leg's hip ground point in front of the door
 S03E_DIST, S03E_UP, S03E_LEAD, S03E_FOV, S03E_HXY = 12.0, 0.7, 0.3, 40.0, (720, 700)   # OUTSIDE, side-on from the leg's LEFT (face_side -1)
 WIDE_RAYS = 0.15                             # rig's knee rays in the wider kick/march shots (1 washes the leg out)
@@ -569,92 +567,141 @@ def awake(extra=None):
     return p
 
 
-def _kick_pose(g):
-    """stand (vibrating) -> chamber the knee high from w_kicks -> SNAP the sole into the door ON the peak."""
+# ---- S03 D/E hero contrast (director pass): tame the rig's halo, darken what sits behind the white leg
+HALO_K = 0.22                                # rig halo-sprite alpha scale on the awake leg in D/E
+DOOR_TINT = 0.55                             # door wood darkened behind the kicking leg
+HERO_BLOOM, HERO_VIG, HERO_AMB = 0.08, 0.55, 0.72   # post bloom, vignette, ambient scale in D/E
+# S03 D mule kick: the leg faces the camera with its back to the door, chambers its knee up at us, then
+# BACK-kicks the door ON fx_s03_door_peak; the limp body hangs off to the side (screen right).
+KICK_HIP = (-4.2, 0.0, -2.9)
+KICK_YAW, KICK_BODY_YAW = 180.0, -70.0        # faces the door; body hangs off to -X (away from the lens)
+KICK_CHAMBER = (0.45, 1.0)                   # foot target (fwd, up) while the knee is cocked at the lens
+S03D_AIM, S03D_OFF, S03D_FOV, S03D_KXY = (0.0, 1.6, -0.6), (3.7, 0.2, 2.6), (50.0, 46.0), (430, 640)   # inside: chamber
+KICK_CUT = -1.0                              # (outside reveal tried; the flying door + dust hid the leg) -> stay inside
+S03D2_POS, S03D2_FOV, S03D2_KXY = (-1.4, 1.9, -10.6), 29.0, (540, 560)   # OUTSIDE, front-right: the door blasts
+KICK_TURN_IN, KICK_TURN_OUT = -120.0, 0.0     # knee-face swivel: toward the inside cam / natural (faces outside)   # aim = hip + AIM
+# S03 E: front 3/4 tracking cam ahead-left of the marching leg (its knee face leads), body dragged behind
+S03E_FRONT, S03E_SIDE, S03E_HEIGHT, S03E_FOV2, S03E_KXY2 = 7.4, 4.6, 5.2, 30.0, (560, 640)
+SET_TINT_E = 0.72                            # darken the pavement / wall behind the white leg in E
+
+
+def hero_items(items, door=1.0):
+    out = []
+    for it in items:
+        if it.get('tex_key') == ('avatar_glow',) and it.get('color') == toon.LG_GLOW_COL:
+            it = dict(it, alpha=float(it.get('alpha', 1.0)) * HALO_K)
+        out.append(it)
+    return out
+
+
+def tint(items, k):
+    out = []
+    for it in items:
+        c = it.get('color')
+        if it.get('blend') != 'add' and isinstance(c, (tuple, list)) and len(c) == 3:
+            it = dict(it, color=tuple(int(v * k) for v in c))
+        out.append(it)
+    return out
+
+
+def hero_look(center, radius):
+    lk = look(center, radius)
+    lk['post'] = dict(lk['post'], bloom=HERO_BLOOM, vignette=HERO_VIG)
+    lk['light'] = dict(lk['light'], ambient=lk['light']['ambient'] * HERO_AMB)
+    return lk
+
+
+def _kick_pose(g, turn=None):
+    """stand (vibrating) -> chamber the knee up toward the lens from w_kicks -> SNAP a back-kick into the door."""
     tk = g - CUE['fx_s03_door_peak']
-    yaw = 180.0
-    p = awake({'pos': KICK_POS, 'yaw': yaw, 'leg_vibe': 0.35, 'leg_t': g, 'drag_yaw': KICK_DRAG_YAW,
-               'face_side': -1.0, 'knee_r_turn': KICK_KNEE_TURN})
+    p = awake({'pos': KICK_HIP, 'yaw': KICK_YAW, 'leg_vibe': 0.3, 'leg_t': g, 'drag_yaw': KICK_BODY_YAW,
+               'face_side': -1.0, 'knee_r_turn': KICK_TURN_IN if turn is None else turn})
     q = toon.leg_walk(p, 0.0, speed=0.0, crouch=0.55)
-    q['drag_tilt'] = q['drag_tilt']
-    # foot target in the leg's frame: z forward (-Z world), y up
-    c0 = CUE['w_kicks']
-    ch = smooth((g - c0) / 0.5)                          # chamber: knee up, foot pulled back
+    ch = snap(g - CUE['w_kicks'], 0.3, 0.1, 0.3)          # chamber: knee up at us
     if tk < -4 * F:
-        z, y = lerp(0.0, 0.55, ch), lerp(0.0, 1.25, ch)
-        z += vib(g, 0.04, 1.0)
+        z, y = KICK_CHAMBER[0] * ch, KICK_CHAMBER[1] * ch + vib(g, 0.03, 1.0)
     elif tk < 0:
         u = (tk + 4 * F) / (4 * F)
-        z, y = lerp(0.55, 2.2, u * u), lerp(1.25, 1.9, u)
+        z, y = lerp(KICK_CHAMBER[0], 2.25, u * u), lerp(KICK_CHAMBER[1], 1.8, u)
     else:
-        rec = smooth((tk - 0.25) / 0.35)
-        z, y = lerp(2.2, 0.3, rec), lerp(1.9, 0.0, rec)
-    gp = np.array(KICK_POS, float)
-    fwd = np.array([math.sin(math.radians(yaw)), 0.0, math.cos(math.radians(yaw))])
+        rec = smooth((tk - 0.3) / 0.35)
+        z, y = lerp(2.25, 0.0, rec), lerp(1.8, 0.0, rec)
+    gp = np.array(KICK_HIP, float)
+    fwd = np.array([math.sin(math.radians(KICK_YAW)), 0.0, math.cos(math.radians(KICK_YAW))])
     q = toon.leg_ik(q, 'r', tuple(gp + fwd * z + np.array([0.0, y, 0.0])), MB)
-    if tk >= -4 * F and tk < 0.25:
-        q['ankle_r'] = q.get('ankle_r', 0.0) - 25.0
     return toon.drag_floor(q, MB)
 
 
+_KC = None
+
+
 def _s03_kick(g):
+    global _KC
     tb = g - CUE['s03_b4']
     tk = g - CUE['fx_s03_door_peak']
     TK = CUE['fx_s03_door_peak']
-    p = _kick_pose(g)
-    kk = B.door_kick_k(g, TK)
-    hip = toon.hip_point(MB, _kick_pose(CUE['s03_b4']), 'r')
-    fov = S03D_FOV - 5.0 * smooth(tb / 1.1) + 7.0 * snap(tk, 3 * F, 0.15, 0.3) * (tk >= 0)
-    cam = framed(S03D_POS, hip, fov, S03D_HXY)
-    cam = shake(cam, tk, 0.45, 0.6, 16.0, roll=3.0)
-    items = B.bath_items(g, t_kick=TK) + toon.avatar_items(MB, p)
+    inside = tk < -KICK_CUT
+    p = _kick_pose(g, KICK_TURN_IN if inside else KICK_TURN_OUT)
+    if _KC is None:
+        _KC = (add(KICK_HIP, S03D_AIM), toon.knee_point(MB, _kick_pose(TK, KICK_TURN_OUT), 'r'))
+    if inside:
+        fov = lerp(S03D_FOV[0], S03D_FOV[1], smooth(tb / 1.0)) + 7.0 * snap(tk, 3 * F, 0.15, 0.3) * (tk >= 0)
+        cam = framed(add(_KC[0], S03D_OFF), _KC[0], fov, S03D_KXY)
+    else:
+        cam = framed(S03D2_POS, _KC[1], S03D2_FOV + 6.0 * snap(tk, 3 * F, 0.15, 0.3) * (tk >= 0), S03D2_KXY)
+    cam = shake(cam, tk, 0.3, 0.6, 16.0, roll=3.0)
+    items = B.bath_items(g, door=False) + tint(B.door_items(g, TK), DOOR_TINT)
+    items += hero_items(toon.avatar_items(MB, p))
     if tk >= 0:
-        items += PL.splinters(toon.toe_point(MB, p, 'r'), tk, dir=(0.0, 0.3, -1.0), n=18, size=1.0, seed=3)
+        items += PL.splinters(toon.toe_point(MB, p, 'r'), tk, dir=(0.0, 0.3, -1.0), n=16, size=0.9, seed=3)
     ov = []
     if tk >= 0:
-        dp = pt_px(cam, add(BATH['door'], (0, 3.0, 0)))
-        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': tk, 'color': 'white', 'alpha': 0.6})
-        ov.append({'kind': 'fx', 'name': 'pop', 'xy': (dp[0], dp[1]), 't': tk, 'size': 260})
-    fr = {'cam': cam, 'items': items, **look(KICK_POS, 16), 'overlay': ov}
-    fr['_dbg'] = {'knee': knee_px(cam, p), 'milo': head_px(cam, p), 'kick_k': (kk, 0)}
+        tp = pt_px(cam, toon.toe_point(MB, p, 'r'))
+        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': tk, 'color': 'white', 'alpha': 0.45})
+        ov.append({'kind': 'fx', 'name': 'pop', 'xy': (tp[0], tp[1]), 't': tk, 'size': 220})
+        ov += speed_ov(tk, (tp[0], tp[1]), 0.3, 0.8)
+    fr = {'cam': cam, 'items': items, **hero_look(KICK_HIP, 14), 'overlay': ov}
+    fr['_dbg'] = {'knee': knee_px(cam, p), 'milo': head_px(cam, p), 'toe': pt_px(cam, toon.toe_point(MB, p, 'r'), 60)}
     return fr
 
 
+def _march_dir():
+    d = np.array(EXIT_B, float) - np.array(EXIT_A, float)
+    return d / np.linalg.norm(d)
+
+
 def _march_pose(g):
-    tm = g - CUE['fx_s03_stomps']
-    a, b = np.array(EXIT_A, float), np.array(EXIT_B, float)
-    d = b - a
-    L = float(np.linalg.norm(d))
-    d /= L
+    tm = max(0.0, g - CUE['fx_s03_stomps'])
+    d = _march_dir()
     yaw = math.degrees(math.atan2(d[0], d[2]))
-    s = toon.leg_walk_dist(max(0.0, tm), WALK_SPEED, WALK_STRIDE)
-    pos = a + d * s
-    p = awake({'pos': tuple(float(v) for v in pos), 'yaw': yaw, 'leg_vibe': 0.25, 'leg_t': g, 'face': 'deadpan',
-               'face_side': -1.0,
-               'blink': 0.0})
-    return toon.leg_walk(p, max(0.0, tm), speed=WALK_SPEED, stride=WALK_STRIDE, crouch=WALK_CROUCH), pos
+    pos = np.array(EXIT_A, float) + d * toon.leg_walk_dist(tm, WALK_SPEED, WALK_STRIDE)
+    p = awake({'pos': tuple(float(v) for v in pos), 'yaw': yaw, 'leg_vibe': 0.2, 'leg_t': g, 'face': 'deadpan',
+               'face_side': -1.0, 'blink': 0.0})
+    return toon.leg_walk(p, tm, speed=WALK_SPEED, stride=WALK_STRIDE, crouch=WALK_CROUCH), pos
 
 
 def _s03_march(g):
-    tb = g - CUE['s03_b5']
+    tm = max(0.0, g - CUE['fx_s03_stomps'])
     p, pos = _march_pose(g)
-    d = np.array(EXIT_B, float) - np.array(EXIT_A, float)
-    d /= np.linalg.norm(d)
-    right = -np.array([d[2], 0.0, -d[0]])                # the leg's LEFT (the street side; its right is the wall)
-    hip = np.array(EXIT_A, float) + d * 2.0 + np.array([0.0, 1.5, 0.0])   # camera rides slowly along
-    hip = hip + d * S03E_FOLLOW * toon.leg_walk_dist(max(0.0, tb), WALK_SPEED, WALK_STRIDE)
-    side = math.radians(S03E_LEAD * 57.3)
-    v = right * math.cos(side) + d * math.sin(side)      # a little ahead of the leg (3/4 front)
-    cp = hip + v * S03E_DIST + np.array([0.0, S03E_UP, 0.0])
-    cam = framed(tuple(cp), tuple(hip), S03E_FOV, S03E_HXY)
-    # stomp shake on every plant
-    ph = (max(0.0, g - CUE['fx_s03_stomps']) * WALK_SPEED) % 1.0
-    cam = shake(cam, ph / WALK_SPEED, 0.06, 0.15, 18.0, roll=0.6)
+    d = _march_dir()
+    left = np.array([-d[2], 0.0, d[0]])
+    hip = np.array(pos, float) + np.array([0.0, 1.4, 0.0])
+    cp = hip + d * S03E_FRONT + left * S03E_SIDE + np.array([0.0, S03E_HEIGHT - 1.4, 0.0])
+    kp = np.array(toon.knee_point(MB, p, 'r'))
+    aim = 0.5 * (hip + kp)
+    cam = framed(tuple(cp), tuple(aim), S03E_FOV2, S03E_KXY2)
+    n = math.floor(tm * WALK_SPEED + 1e-6)                # stomp n plants at fx_s03_stomps + n / speed
+    ts = tm - n / WALK_SPEED
+    cam = shake(cam, ts, 0.09, 0.18, 18.0, roll=0.8)
     TK = CUE['fx_s03_door_peak']
-    items = cull_near(B.bath_items(g, t_kick=TK, door=False), cam['pos'], S03E_CULL_SET)
-    items += cull_near(B.door_items(g, TK), cam['pos'], S03E_CULL)
-    items += toon.avatar_items(MB, p)
-    fr = {'cam': cam, 'items': items, **look(tuple(pos), 18)}
+    items = tint(cull_near(B.bath_items(g, t_kick=TK, door=False), cam['pos'], S03E_CULL_SET), SET_TINT_E)
+    door = [it for it in B.door_items(g, TK) if float(it.get('alpha', 1.0)) >= 0.99]   # no door dust over the leg
+    items += cull_near(tint(door, DOOR_TINT), cam['pos'], S03E_CULL)
+    items += hero_items(toon.avatar_items(MB, p))
+    pp, _ = _march_pose(CUE['fx_s03_stomps'] + n / WALK_SPEED)
+    items += PL.dust_puff(toon.toe_point(MB, pp, 'r'), ts, size=0.5, seed=n)
+    lk = hero_look(tuple(pos), 18)
+    fr = {'cam': cam, 'items': items, **lk}
     fr['_dbg'] = {'knee': knee_px(cam, p), 'milo': head_px(cam, p)}
     return fr
 

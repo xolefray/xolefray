@@ -347,46 +347,56 @@ def s08(t, g):
 # sideways toward the bait like a dog on a leash.  (Prone slide_phone was tried: with the body pointing at the
 # toilet his face can't read in the same frame as the open toilet; seated keeps the face upright and high.)
 BTH = B.BATH
-SIT09 = (-2.4, 0.0, 0.8)                # floor point under his hips
-SIT09_YAW = 30.0                         # facing the front-left camera
-PHONE_START = (-1.3, 0.0, 0.2)           # under his right hand when the push starts
-PHONE_END = (0.62, 0.0, -2.05)           # the left foot of the toilet pedestal
+SIT09 = (-1.7, 0.0, 1.6)                # floor point under his hips
+SIT09_YAW = 0.0                          # facing the front-left camera
+PHONE_START = (0.3, 0.0, 0.9)             # under his right hand when the push starts
+PHONE_END = (0.8, 0.0, -2.3)             # the left foot of the toilet pedestal
 GLOW = (150, 215, 255)
-LEG09_REST = (92.0, 38.0, 50.0)          # leg_r fwd, side, knee: tucked beside him
-LEG09_LEAN = (145.0, 45.0, 95.0)         # straining sideways toward the phone
-LIGHT09 = (0.35, 0.35, -0.85)            # phone-glow key (travels from low-front up into his face)
+PHONE_SCALE = 1.5
+LEG09_REST = (110.0, 12.0, 95.0)         # leg_r fwd, side, knee: knee up beside him
+LEG09_ARM = (-28.0, 22.0)
+LEG09_LEAN = (140.0, 50.0, 100.0)        # stretched out sideways-back toward the phone (it can't quite reach)
+LIGHT09 = (-0.45, 0.3, -0.85)           # phone-glow key (travels from low-front up into his face)
 
-FACE09_OFF = (-0.55, -0.15, 2.9)        # tight face cam from the head (b1)
+FACE09_OFF = (-0.7, -0.35, 3.6)        # tight face cam from the head (b1)
 FACE09_FOV = 40.0
 FACE09_HXY = (520, 560)
 
-LOW09_POS = (-1.25, 0.55, 2.2)           # b2 tile level, behind his right hand, toward the toilet
-LOW09_TGT = (0.6, 0.9, -2.4)
+LOW09_POS = (2.6, 0.55, 4.6)             # b2 tile level, front-right: him left, the path to the toilet right
+LOW09_HXY = (430, 960)
+LOW09_AIM = (0.2, 0.0, 0.2)              # floor point near the start of the slide
 LOW09_FOV = 54.0
 
-FIN09_POS = (-4.5, 3.0, 4.5)             # b3 / FREEZE: front-left; face left-high, toilet + phone right
-FIN09_FOV = 53.0
-FIN09_HXY = (330, 480)
+FIN09_POS = (-1.7, 2.9, 5.0)             # b3 / FREEZE: front-left; face left-high, toilet + phone right
+FIN09_FOV = 72.0
+FIN09_HXY = (300, 400)
 
 
-def _night_look(center, key=0.62):
+NIGHT_BLOOM = 0.45
+
+
+def _night_look(center, key=0.9):
     """bath_look('night') + a cool phone-glow key light so the night face reads (no point lights exist)."""
     lk = B.bath_look('night', center=center, radius=10)
     li = dict(lk['light'])
-    li.update(dir=LIGHT09, key=key, color=(170, 220, 255), ambient=0.44, ambient_color=(100, 122, 210))
+    li.update(dir=LIGHT09, key=key, color=(190, 228, 255), ambient=0.46, ambient_color=(100, 122, 210))
     lk['light'] = li
+    lk['post'] = dict(lk['post'], bloom=NIGHT_BLOOM)
     lk['shadows'] = dict(lk['shadows'], strength=0.16)
     return lk
 
 
 def _sit09(g, lean=0.0, brows='angry', turn=0.0, pop=1.0, head_yaw=0.0, face='scheming'):
-    """Sitting on the tiles, left knee up, the neon right leg out to the side (lean 0 tucked .. 1 straining)."""
+    """Sitting on the tiles, left leg loosely bent, the neon right leg out to the side (lean 0 tucked .. 1 stretched
+    toward the phone, toes hovering - it can't quite reach)."""
     q = _awake(g, brows, vibe=0.07, pos=SIT09, yaw=SIT09_YAW, face=face)
     q = T.sit(q, seat_y=0.45)
-    lr = lerp(LEG09_REST, LEG09_LEAN, lean)
-    q.update(leg_l=(125, 22), knee_l=125, leg_r=(lr[0], lr[1]), knee_r=lr[2], bend=-6,
-             arm_l=(22, 22), elbow_l=14, arm_r=(22, 20), elbow_r=12, head_yaw=head_yaw,
+    q.update(leg_l=(96, 16), knee_l=40, leg_r=LEG09_REST[:2], knee_r=LEG09_REST[2], bend=-6,
+             arm_l=(-28, 22), elbow_l=8, arm_r=LEG09_ARM, elbow_r=12, head_yaw=head_yaw,
              knee_r_turn=turn, knee_brow_pop=pop, blink=blink_at(g, 3.3, 0.4))
+    if lean > 0:
+        lr = lerp(LEG09_REST, LEG09_LEAN, lean)
+        q.update(leg_r=(lr[0], lr[1]), knee_r=lr[2], ankle_r=30 * clamp(lean))
     return q
 
 
@@ -395,7 +405,7 @@ def phone_pos(k):
 
 
 def _phone_floor(g, p, flare=0.0):
-    items = PL.phone_on_floor(p, yaw=-40.0, scroll=g, night=1, glow=1.0 + flare)
+    items = PL.phone_on_floor(p, yaw=-40.0, scroll=g, night=1, glow=1.0 + flare, scale=PHONE_SCALE)
     items.append({'kind': 'quad', 'size': (3.0, 3.0), 'img': SL.P._radial('glow', GLOW),
                   'tex_key': ('sl_glow', GLOW), 'm': trans(p[0], 0.03, p[2]) @ rot_x(-90), 'blend': 'add',
                   'unlit': True, 'alpha': 0.55 + 0.4 * flare, 'cast': False, 'emit': 1.0})
@@ -445,7 +455,7 @@ def _s09_b(g):
     q = _sit09(g, 0.25 * smooth(tr / 0.4), brows='neutral' if tr < 0 else 'curious',
                turn=-35.0 * smooth(tr / 0.25), pop=clamp(tr / 0.2) if tr > 0 else 1.0, head_yaw=40)
     q = _hand_push(q, k, g)
-    c = cam(LOW09_POS, LOW09_TGT, LOW09_FOV)
+    c = aim(LOW09_POS, LOW09_AIM, LOW09_FOV, LOW09_HXY)
     items = B.bath_items(g, 'night') + T.avatar_items(MB, q) + _phone_floor(g, phone_pos(k))
     fr = {'cam': c, 'items': items, **_night_look(T.head_center(MB, q))}
     fr['_dbg'] = {'milo': face_px(c, MB, q), 'knee': knee_px(c, q), 'phone': pt_px(c, phone_pos(k), 0.4)}
@@ -476,6 +486,7 @@ def _s09_c(g):
     return fr
 
 
+_LOW_AIM = tuple(float(v) for v in T.head_center(MB, _sit09(0.0)))
 _FIN_AIM = tuple(float(v) for v in T.head_center(MB, _sit09(0.0)))      # fixed aim (camera dead still)
 
 

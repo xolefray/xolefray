@@ -493,11 +493,11 @@ def _s05b(g):
 # --- C: sunrise jog
 S05C_X0 = -1.6                                  # leg x at the cut (tree gap at x ~0: the sun reads)
 S05C_SPEED, S05C_STRIDE = 1.9, 1.5
-S05C_OFF = (1.2, 1.0, 8.4)                      # cam offset from the leg+body centre (low: the sun above him)
+S05C_OFF = (1.0, 2.2, 7.6)                      # cam offset from the leg+body centre (low: the sun above him)
 S05C_AIM = (0.0, 1.4, 0.0)
-S05C_FOV = 52.0
-S05C_CAM_DX = -1.6                              # jog_track follows this point (leg x + DX: leg + body centred)
-S05C_HXY = (540, 820)
+S05C_FOV = 62.0
+S05C_CAM_DX = -0.7                              # jog_track follows this point (leg x + DX: leg + body centred)
+S05C_HXY = (540, 880)
 
 
 def _s05c(g):
@@ -627,12 +627,20 @@ def s05(t, g):
 S06A_POS = (-0.6, 0.0, 1.2)                     # leg ground point in the bathroom (door gone, daylight)
 S06A_YAW = 0.0
 S06A_REACH = (0.05, 0.62)                       # reach_down k 0->1: (s after the cut, duration)
-S06A_CAM_POS = (4.4, 3.4, 8.6)
-S06A_AIM = (-0.3, 2.6, 1.2)
-S06A_FOV = 46.0
-S06A_HXY = (540, 680)
-S06A_TURN = 62.0                                # knee_r_turn of the glare (toward Milo's face)
+S06A_CAM_POS = (1.8, 3.0, 8.4)                  # A1: front 3/4 two-shot (his head above his own knee)
+S06A_AIM = (-0.7, 2.7, 2.4)
+S06A_FOV = 50.0
+S06A_HXY = (540, 640)
+S06A2_OFF = (1.5, 1.2, 4.9)                     # A2 (ON fx_s06_scratch): close on the glaring knee + the bottle
+S06A2_AIM_OFF = (0.3, 0.15, 0.0)               # aim = kneecap + this
+S06A2_FOV = 36.0
+S06A2_HXY = (540, 640)
+S06A_BOTTLE_OFF = (0.75, 0.35, 0.25)            # the hand (bottle) stops beside the kneecap, not over it
+S06A_TURN = 40.0                                # knee_r_turn of the glare
 S06A_PUNCH = 0.16
+
+
+_S06A_KNEE = (-0.6033, 1.4475, 2.3692)          # knee_point of the reach pose (measured)
 
 
 def _s06a(g):
@@ -644,20 +652,23 @@ def _s06a(g):
     p = awake(g, brows='neutral', face='scheming')
     p.update(pos=S06A_POS, yaw=S06A_YAW)
     q = toon.leg_walk(p, 0.0, speed=0.0)
-    q = toon.reach_down(q, k, MB, 'r')
+    q = toon.reach_down(q, k, MB, 'r', target=add(_S06A_KNEE, S06A_BOTTLE_OFF))
     if ts >= 0:
         q['knee_r_brows'] = 'angry'
         q['knee_r_turn'] = S06A_TURN * snap(ts, 3 * F, 0.15)
         q['knee_brow_pop'] = None
         q['face'] = 'panicked'
     items = BA.bath_items(g, t_kick=CUE['fx_s03_door_peak']) + mb(q) + PL.green_bottle_in_hand(MB, q, 'r')
-    cam = framed(S06A_CAM_POS, S06A_AIM, S06A_FOV, S06A_HXY)
-    cam = with_fov(cam, punch(ts, S06A_PUNCH))
-    cam = shake_px(cam, ts, px=10, dur=0.18)
+    if ts < 0:
+        cam = framed(S06A_CAM_POS, S06A_AIM, S06A_FOV * (1 - 0.08 * smooth(t / 0.85)), S06A_HXY)
+    else:
+        cam = framed(add(_S06A_KNEE, S06A2_OFF), add(_S06A_KNEE, S06A2_AIM_OFF), S06A2_FOV * punch(ts, S06A_PUNCH),
+                     S06A2_HXY)
+        cam = shake_px(cam, ts, px=12, dur=0.18)
     ov = []
     if ts >= 0:
         kp = project(cam, toon.knee_point(MB, q, 'r'))
-        ov.append(fx('snap', (kp[0] + 90, kp[1] - 90), ts, size=110))
+        ov.append(fx('snap', (kp[0] - 170, kp[1] - 160), ts, size=110))
     fr = {'cam': cam, 'items': items, **BA.bath_look(center=S06A_POS, radius=12), 'overlay': ov}
     fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'milo': head_px(cam, MB, q)}
     return fr
@@ -673,10 +684,13 @@ def judge_pose(g, t_slam=None):
 
 
 # --- B: courtroom wide, drag down the aisle
-S06B_Z0 = 9.0                                   # leg z at the cut (aisle)
+S06B_Z0 = 4.4                                   # leg z at the cut (aisle)
 S06B_SPEED, S06B_STRIDE = 1.5, 1.6
-S06B_CAM = {'pos': (8.6, 7.4, 8.0), 'target': (-1.0, 3.0, -2.0), 'fov': 58}
-S06B_TURN = 50.0
+S06B_CAM_POS = (-0.6, 2.8, 14.6)               # from the gallery back-left: aisle, leg, bench + judge beyond
+S06B_AIM = (0.0, 7.49, -10.12)      # the judge's head
+S06B_FOV = 60.0
+S06B_HXY = (520, 300)
+S06B_TURN = 110.0                               # the knee glances back at us while it marches
 
 
 def _s06b(g):
@@ -686,23 +700,26 @@ def _s06b(g):
     p.update(pos=(0.0, 0.0, z), yaw=180.0)
     q = toon.leg_walk(p, t, speed=S06B_SPEED, stride=S06B_STRIDE)
     jp = judge_pose(g)
-    items = CT.court_items(g) + mb(q) + toon.avatar_items('judge', jp)
-    cam = dict(S06B_CAM)
-    cam['fov'] = S06B_CAM['fov'] * (1 - 0.06 * smooth(t / 1.0))
+    items = CT.court_items(g, easel=False) + mb(q) + toon.avatar_items('judge', jp)
+    cam = framed(S06B_CAM_POS, S06B_AIM, S06B_FOV * (1 - 0.06 * smooth(t / 1.0)), S06B_HXY)
     fr = {'cam': cam, 'items': items, **CT.court_look(center=(0, 0, z - 2), radius=20), 'overlay': []}
     fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'milo': head_px(cam, MB, q), 'judge': head_px(cam, 'judge', jp)}
     return fr
 
 
-# --- C: podium, glasses, toe points at the (re-placed) easel
+# --- C: podium.  C1 (s06_b3): close on the kneecap: tiny glasses + tie, smug brows ("proves").  C2 (S06C2_CUT
+#     after w_toxic): the leg swings round and points its toe at the (re-placed) evidence easel.
 S06C_POS = COURT['podium_leg']
-S06C_EASEL = (-4.3, 0.0, -2.3)                  # easel re-placed screen-right of the leg, board toward the cam
+S06C_EASEL = (-3.7, 0.0, -2.1)                  # easel re-placed screen-right of the leg, board toward the cam
 S06C_EASEL_YAW = 140.0
-S06C_POINT = (0.0, 0.22)                        # point 0->1: (s after w_toxic, duration)
-S06C_CAM_POS = (0.4, 3.0, -7.6)
-S06C_AIM = (-2.2, 2.1, -1.4)
-S06C_FOV = 50.0
-S06C_HXY = (470, 760)
+S06C2_CUT = 0.12                                # s after w_toxic: cut to the pointing two-shot
+S06C1_OFF = (0.5, 0.45, -3.6)                   # C1 cam from the kneecap (the leg faces -Z, the bench)
+S06C1_FOV = 40.0
+S06C1_HXY = (520, 640)
+S06C2_CAM_POS = (3.0, 3.0, -7.2)
+S06C2_FOV = 56.0
+S06C2_KXY = (520, 600)                          # where the knee-board midpoint sits in C2
+S06C_TURN = -55.0                               # knee_r_turn while pointing (brows stay toward the lens)
 
 
 def _easel_moved():
@@ -712,25 +729,42 @@ def _easel_moved():
     return xform(CT.easel_items(), Mn @ np.linalg.inv(Mo))
 
 
-def _s06c(g):
-    t = g - CUE['s06_b3']
-    tp = g - CUE['w_toxic']
-    k = snap(tp, 5 * F, 0.15) if tp > 0 else 0.0
+def _s06c_pose(g, k):
     dx, dz = S06C_EASEL[0] - S06C_POS[0], S06C_EASEL[2] - S06C_POS[2]
-    yaw_e = math.degrees(math.atan2(dx, dz))
-    yaw = lerp(180.0, yaw_e + 360.0 if yaw_e < 0 else yaw_e, 0.0)
-    p = awake(g, brows='smug', face='defeated', knee_r_glasses=True, knee_r_tie=True)
-    p.update(pos=S06C_POS, yaw=lerp(180.0, (yaw_e % 360.0), k))
+    yaw_e = math.degrees(math.atan2(dx, dz)) % 360.0
+    p = awake(g, brows='smug', face='defeated', knee_r_glasses=True, knee_r_tie=True, leg_vibe=0.05)
+    p.update(pos=S06C_POS, yaw=lerp(180.0, yaw_e, k))
     q = toon.leg_podium(p, point=k, t=g)
-    q['knee_r_turn'] = -55.0 * k
-    if tp > 0:
-        q['knee_r_brows'] = 'angry'
+    q['knee_r_turn'] = S06C_TURN * k
     q['lift'] = float(q.get('lift', 0.0)) + 0.04 * math.sin(g * 3.0)
-    items = CT.court_items(g, easel=False) + _easel_moved() + mb(q)
-    cam = framed(S06C_CAM_POS, S06C_AIM, S06C_FOV * (1 - 0.08 * smooth(t / 1.4)), S06C_HXY)
-    cam = with_fov(cam, punch(g - CUE['w_roommate'], 0.1))
+    return q
+
+
+_S06C_KP = None
+
+
+def _s06c(g):
+    global _S06C_KP
+    t = g - CUE['s06_b3']
+    tc = g - CUE['w_toxic'] - S06C2_CUT
+    if _S06C_KP is None:
+        _S06C_KP = toon.knee_point(MB, _s06c_pose(CUE['s06_b3'], 0.0), 'r')
+    kp = _S06C_KP
+    items = CT.court_items(g, easel=False) + _easel_moved()
+    if tc < 0:
+        q = _s06c_pose(g, 0.0)
+        q['knee_r_brows'] = 'smug' if (t % 0.9) < 0.6 else 'polite'      # smug little brow wiggle
+        cam = framed(add(kp, S06C1_OFF), kp, S06C1_FOV * (1 - 0.08 * smooth(t / 0.6)), S06C1_HXY)
+    else:
+        k = snap(tc, 5 * F, 0.15)
+        q = _s06c_pose(g, k)
+        q['knee_r_brows'] = 'angry'
+        aim = lerp(kp, add(S06C_EASEL, (0, 3.1, 0)), 0.5)
+        cam = framed(S06C2_CAM_POS, aim, S06C2_FOV, S06C2_KXY)
+        cam = with_fov(cam, punch(g - CUE['w_roommate'], 0.1))
+    items += mb(q)
     fr = {'cam': cam, 'items': items, **CT.court_look(center=S06C_POS, radius=12), 'overlay': []}
-    fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'board': pt_px(cam, add(S06C_EASEL, (0, 4.0, 0)), 80)}
+    fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'board': pt_px(cam, add(S06C_EASEL, (0, 3.1, 0)), 80)}
     return fr
 
 
@@ -763,23 +797,26 @@ def _s06d(g):
 
 # --- E: defendant table, cuffs; his own leg up on the table, smug
 S06E_CUT = 0.5                                  # s after the gavel peak
-S06E_CAM_POS = (4.0, 5.0, -2.4)
-S06E_AIM = (5.3, 3.3, 2.6)
+S06E_LEG_R = (150.0, -58.0)                      # his own leg props itself up on the defendant table
+S06E_KNEE_R = 75.0
+S06E_WRISTS = (5.35, 3.35, 2.35)                # cuffed wrists held up in front of his chest
+S06E_CAM_POS = (4.6, 4.6, -3.0)
+S06E_AIM = (5.6, 4.11, 3.4)                     # his head
 S06E_FOV = 46.0
-S06E_HXY = (560, 640)
+S06E_HXY = (580, 470)
 
 
 def _s06e_pose(g):
     p = toon.sit({'pos': COURT['defendant'], 'yaw': 180.0, 'face': 'defeated', 'blink': blink_at(g, 2.6, 0.4)},
                  seat_y=COURT['defendant_seat_y'])
     p.update(leg_r_state='awake', knee_r_brows='smug', knee_r_glasses=True, knee_r_tie=True, leg_vibe=0.05, leg_t=g)
-    p['leg_r'] = (112.0, -6.0)
-    p['knee_r'] = 30.0
+    p['leg_r'] = S06E_LEG_R
+    p['knee_r'] = S06E_KNEE_R
     p['bend'] = -8.0
     p['head_pitch'] = 10.0
-    c = COURT['cuffs']
-    p = toon.reach(p, 'l', (c[0] + 0.15, c[1] + 0.05, c[2]), MB)
-    p = toon.reach(p, 'r', (c[0] - 0.15, c[1] + 0.05, c[2]), MB)
+    c = S06E_WRISTS
+    p = toon.reach(p, 'l', (c[0] + 0.15, c[1], c[2]), MB)
+    p = toon.reach(p, 'r', (c[0] - 0.15, c[1], c[2]), MB)
     p['hand_l'] = p['hand_r'] = 'fist'
     return p
 
