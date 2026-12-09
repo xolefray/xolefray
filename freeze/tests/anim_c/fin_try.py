@@ -5,10 +5,11 @@ from timing import CUE
 from PIL import Image
 R=Renderer(540,960)
 tiles=[]
-F=np.array(C.IA['face'])
-for off,mx,lane in [((6.0,0.0,0.0),-30.0,1),((6.0,0.0,0.0),-36.0,1),((6.0,-0.6,1.0),-16.0,1),((5.0,-0.4,-3.0),-18.0,0)]:
-    C.S09C_POS1=tuple(F+np.array(off)); C.FINAL_CUP=0.65; C.S09C_HXY1=(420,480)
-    m=list(C.MAM_AT_FREEZE); m[lane]=mx; C.MAM_AT_FREEZE=tuple(m)
+F=np.array(C.FACE09)
+V=[((6.5,-0.65,1.08),-20.0,(380,440)),((6.5,-0.2,1.08),-22.0,(380,440)),((6.5,0.2,1.6),-24.0,(380,440)),((7.0,-0.4,2.0),-26.0,(380,430))]
+for off,mx,hxy in V:
+    C.S09C_POS1=tuple(F+np.array(off)); C.S09C_HXY1=hxy
+    C.MAM_AT_FREEZE=(C.MAM_AT_FREEZE[0],mx)
     fr=C.s09(0,CUE['freeze']); print(off,mx,fr['_dbg'])
     fr=dict(fr); fr.pop('overlay',None); fr.pop('_dbg',None)
     tiles.append(R.render(fr))
