@@ -60,7 +60,9 @@ def main():
     x = 100.0
     out.append(shot('track_cafe', S.track_cam(x), S.street_items(0) + drag(x), S.street_look(center=(x, 0, 1.6))))
     bx = ST['bonk'][0]
-    items = S.street_items(0) + drag(bx + 4.2, dz=0.7) + S.dust_puff(ST['bonk'], 0.12, scale=0.5, seed=3)
+    body = toon.plank({'yaw': -110.0, 'face': 'eyes_shut', 'arm_l': (170, 6), 'arm_r': (170, 6)}, pitch=90,
+                      center=(bx + 2.3, 0.45, 0.95))
+    items = S.street_items(0) + _av('milo', body) + S.dust_puff((bx, 0.5, 0.15), 0.12, scale=0.5, seed=3)
     out.append(shot('curb', C['curb'], items, S.street_look(center=ST['bonk'], radius=14)))
     x = 60.0
     out.append(shot('sprint', S.sprint_cam(x), S.street_items(0) + drag(x, run=True), S.street_look(center=(x, 0, 1.6))))

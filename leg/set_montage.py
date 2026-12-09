@@ -146,10 +146,10 @@ def _name_img():
 
 def _title_img():
     def dr(d, W, H, im):
-        d.text((W / 2, H * 0.32), 'Chief Walking Officer', font=font(46, 'bold'), fill=c4((60, 66, 84)), anchor='mm')
-        d.text((W / 2, H * 0.75), 'Knee-Level Thinker  |  Open to Work-outs', font=fit_font(d, 'Knee-Level Thinker  |  Open to Work-outs', W * 0.92, 34, 'reg'),
-               fill=c4((110, 118, 136)), anchor='mm')
-    return _ui('title', 720, 130, dr)
+        d.text((W / 2, H / 2), 'Chief Walking Officer  |  Knee-Level Thinker',
+               font=fit_font(d, 'Chief Walking Officer  |  Knee-Level Thinker', W * 0.94, 40, 'bold'),
+               fill=c4((80, 86, 104)), anchor='mm')
+    return _ui('title', 720, 70, dr)
 
 
 def _chip_img():
@@ -231,22 +231,22 @@ def _knee_photo():
         return _C['knee']
     k = Kit('kneephoto')
     # thigh coming down from top-left, shin going down; knee bent slightly toward camera; seen from the front
-    k.add(SL._hull(('mknee_t',), [(-0.42, 1.3, -0.3), (0.42, 1.3, -0.3), (-0.48, 1.3, 0.2), (0.48, 1.3, 0.2),
+    k.add(SL._hull(('mknee_t',), [(-0.42, 1.0, -0.3), (0.42, 1.0, -0.3), (-0.48, 1.0, 0.2), (0.48, 1.0, 0.2),
                                   (-0.5, 0.25, -0.2), (0.5, 0.25, -0.2), (-0.46, 0.2, 0.45), (0.46, 0.2, 0.45)]),
           I4, SKIN_D)
     k.add(SL._hull(('mknee_s',), [(-0.42, -0.05, -0.2), (0.42, -0.05, -0.2), (-0.44, -0.05, 0.4), (0.44, -0.05, 0.4),
-                                  (-0.3, -1.4, -0.15), (0.3, -1.4, -0.15), (-0.32, -1.4, 0.22), (0.32, -1.4, 0.22)]),
+                                  (-0.34, -1.0, -0.15), (0.34, -1.0, -0.15), (-0.36, -1.0, 0.22), (0.36, -1.0, 0.22)]),
           I4, SKIN)
     k.rock(3, (0.0, 0.12, 0.42), (0.52, 0.5, 0.34), SKIN, n_sub=1, jit=0.08)            # kneecap
     k.rock(4, (0.0, 0.18, 0.62), (0.3, 0.26, 0.12), (246, 214, 180), n_sub=0, jit=0.05)  # highlight facet
     # tiny tie: knot + blade hanging below the kneecap
     k.add(SL._hull(('mknot',), [(-0.11, -0.28, 0.66), (0.11, -0.28, 0.66), (-0.07, -0.44, 0.68), (0.07, -0.44, 0.68),
                                 (-0.1, -0.3, 0.56), (0.1, -0.3, 0.56), (0, -0.45, 0.58)]), I4, (24, 40, 110))
-    k.add(SL._hull(('mblade',), [(-0.07, -0.44, 0.64), (0.07, -0.44, 0.64), (-0.17, -1.02, 0.56), (0.17, -1.02, 0.56),
-                                 (0, -1.16, 0.55), (-0.07, -0.44, 0.58), (0.07, -0.44, 0.58), (0, -1.12, 0.5)]),
+    k.add(SL._hull(('mblade',), [(-0.07, -0.44, 0.64), (0.07, -0.44, 0.64), (-0.17, -0.86, 0.56), (0.17, -0.86, 0.56),
+                                 (0, -0.98, 0.55), (-0.07, -0.44, 0.58), (0.07, -0.44, 0.58), (0, -0.94, 0.5)]),
           I4, (34, 60, 150))
     for i in range(3):          # diagonal stripes on the blade
-        y = -0.58 - i * 0.17
+        y = -0.56 - i * 0.13
         k.cbox((0.26, 0.04, 0.03), (0.0, y, 0.6 - i * 0.012), (255, 200, 50), rot=(0, 0, 28), ch=0.01)
     # collar wings
     for s in (-1, 1):
@@ -301,7 +301,7 @@ def phone_items(t=1.0, photo='knee', photo_items=None, chip_t=0.55, glare=True):
         out += [ring, disc]
         F = PM @ trans(0, 0, 0.08) @ scale_m(PHOTO_R, PHOTO_R, PHOTO_R)
         if photo == 'knee':
-            out += _apply(F @ scale_m(0.8, 0.8, 0.8) @ trans(0, 0.1, 0), _knee_photo())
+            out += _apply(F @ scale_m(1.15, 0.82, 1.0) @ trans(0, 0.02, 0), _knee_photo())
         if photo_items:
             out += _apply(F, photo_items)
         # "open to work"-style green arc -> generic online dot
@@ -309,15 +309,15 @@ def phone_items(t=1.0, photo='knee', photo_items=None, chip_t=0.55, glare=True):
                      (60, 210, 100))
         dot.update(emit=0.5)
         out.append(dot)
-    q((sw * 0.96, sw * 0.96 * 140 / 720), 0, _py(785), _name_img(), 'name', 0.2, z=0.05)
-    q((sw * 0.96, sw * 0.96 * 130 / 720), 0, _py(870), _title_img(), 'title', 0.28, z=0.05)
+    q((sw * 0.96, sw * 0.96 * 140 / 720), 0, _py(818), _name_img(), 'name', 0.2, z=0.05)
+    q((sw * 0.96, sw * 0.96 * 70 / 720), 0, _py(922), _title_img(), 'title', 0.28, z=0.05)
     if chip_t is not None:
-        q((sw * 0.66, sw * 0.66 * 100 / 560), -0.9, _py(980), _chip_img(), 'chip', chip_t, z=0.07, emit=0.7)
+        q((sw * 0.62, sw * 0.62 * 100 / 560), 0.0, _py(1030), _chip_img(), 'chip', chip_t, z=0.07, emit=0.7)
         if 0 <= t - chip_t < 0.3:         # pop sparkles around the chip
             u = (t - chip_t) / 0.3
             for i in range(8):
                 a = 2 * math.pi * i / 8
-                p = P @ np.array([-0.9 + math.cos(a) * (1.2 + 2.2 * u), _py(980) + math.sin(a) * (0.5 + 1.2 * u),
+                p = P @ np.array([math.cos(a) * (1.2 + 2.2 * u), _py(1030) + math.sin(a) * (0.5 + 1.2 * u),
                                   0.3, 1.0])
                 out.append(sprite(p[:3], 0.7, (255, 220, 60), 1 - u, 'glow'))
     q((sw * 0.6, sw * 0.6 * 120 / 600), 0, _py(1440), _connect_img(), 'connect', 0.42, z=0.06)
@@ -401,9 +401,13 @@ def _jog_static():
             k.rock(seed + 7, P(x + h * 0.1, h * 0.9, z - 0.3), (h * 0.18, h * 0.18, h * 0.18), sh(c, 1.12), n_sub=0)
     for i in range(26):
         x = -70 + i * 5.5 + r.uniform(-1.5, 1.5)
+        if abs(x) < 3.5:        # keep the sun clear behind the runner's mark (x ~ 0)
+            continue
         tree(x, _path_z(x) - r.uniform(7, 18), r.uniform(6, 10), int(r.integers(0, 2)), 60 + i)
     for i in range(10):
         x = -60 + i * 13 + r.uniform(-3, 3)
+        if abs(x) < 7:
+            continue
         tree(x, -r.uniform(30, 55), r.uniform(9, 14), int(r.integers(0, 2)), 100 + i)
     # bushes in front of the path (low, out of the way)
     for i in range(16):
@@ -412,6 +416,8 @@ def _jog_static():
         k.rock(170 + i, P(x + 0.5, 0.8, _path_z(x) + 5.0), (0.25, 0.25, 0.25), (255, 120, 150), n_sub=0)
     # lamp posts + benches on the far side
     for x in range(-56, 60, 14):
+        if abs(x) < 5:
+            continue
         zz = _path_z(x) - 2.6
         k.strut(P(x, 0, zz), P(x, 5.4, zz), 0.1, (50, 60, 70), n=6)
         k.frus(6, 0.32, 0.2, 0.6, P(x, 5.6, zz), (255, 236, 180), emit=0.6, cast=False)
@@ -424,7 +430,7 @@ def _jog_static():
     # pond (flat faceted, sun-reflecting)
     k.frus(9, 9.0, 9.0, 0.05, P(24, 0.04, -24), (255, 170, 120), sq=0.45, cast=False, emit=0.35)
     # THE SUN: huge faceted disc on the horizon + rays + glow
-    sp = P(0, 22, -300)
+    sp = P(0, 58, -300)
     k.frus(14, 46, 46, 1.0, sp, (255, 150, 40), rot=(0, 90, 0), emit=1.0, unlit=True, cast=False)
     k.frus(14, 36, 36, 1.0, (sp[0], sp[1], sp[2] + 1.0), (255, 196, 70), rot=(0, 90, 0), emit=1.0, unlit=True,
            cast=False)
@@ -540,19 +546,23 @@ def _tape_strand(a, b, y_sag, t, seed, width=0.32):
         p[1] -= y_sag * 4 * u * (1 - u)
         p[2] += 0.06 * math.sin(t * 7.0 + u * 9 + seed) * 4 * u * (1 - u)
         pts.append(p)
+    acc = 0.0
     for i in range(n):
         p0, p1 = pts[i], pts[i + 1]
         c = (p0 + p1) / 2
         d = p1 - p0
         L = float(np.linalg.norm(d))
         ang = math.degrees(math.atan2(d[1], d[0]))
-        tw = 18 * math.sin(t * 9.0 + i * 0.8 + seed)
+        tw = 9 * math.sin(t * 9.0 + i * 0.8 + seed)
         M = trans(*c) @ rot_z(ang) @ rot_x(tw)
-        sub = (i % 3, seed % 2)
-        piece = tex(('mtapeseg', i % 3), lambda i=i: img.crop((i % 3 * 341, 0, i % 3 * 341 + 341, 96)))
-        for back in (0, 1):
-            out.append({'kind': 'quad', 'size': (L * 1.02, width), 'img': piece, 'tex_key': ('mtapeseg', i % 3),
-                        'm': M @ (rot_y(180) if back else I4), 'cast': back == 0, 'emit': 0.15})
+        cw = int(round(L / width * 96 / 16.0)) * 16          # crop width in texture px (keeps the aspect)
+        x0 = (int(acc / width * 96 + seed * 200) // 16 * 16) % (1024 - cw)
+        acc += L
+        piece = tex(('mtapeseg', x0, cw), lambda x0=x0, cw=cw: img.crop((x0, 0, x0 + cw, 96)))
+        out.append({'kind': 'quad', 'size': (L * 1.02, width), 'img': piece, 'tex_key': ('mtapeseg', x0, cw),
+                    'm': M, 'cast': True, 'emit': 0.15})
+        out.append({'kind': 'quad', 'size': (L * 1.02, width), 'img': None, 'color': (226, 40, 46),
+                    'm': M @ trans(0, 0, -0.015) @ rot_y(180), 'cast': False})
     return out
 
 
@@ -650,8 +660,9 @@ def calendar_items(t=1.0, rate=10.0):
                  rot_z(-60 * fly * (i + 1)) @ rot_x(-ang) @ trans(0, -CH / 2 + 0.2, 0))
         out.append({'kind': 'quad', 'size': (CW, CH), 'img': _page_img(i), 'tex_key': ('mpage', i), 'm': M,
                     'cast': False, 'emit': 0.15})
-        out.append({'kind': 'quad', 'size': (CW, CH), 'img': None, 'color': (236, 232, 222),
-                    'm': M @ rot_y(180), 'cast': False})
+        if u >= 0:
+            out.append({'kind': 'quad', 'size': (CW, CH), 'img': None, 'color': (236, 232, 222),
+                        'm': M @ trans(0, 0, -0.02) @ rot_y(180), 'cast': False})
     return out
 
 
@@ -670,20 +681,20 @@ _cl = MONT['cal']
 MONT.update({
     'photo': (_ph[0] + PHOTO_C[0], _ph[1] + PHOTO_C[1], _ph[2] + 0.2), 'photo_r': PHOTO_R,
     'jog_path': ((_jg[0] - 40.0, 0.0, _jg[2]), (_jg[0] + 40.0, 0.0, _jg[2])),
-    'jog_sun': (_jg[0], 22.0, _jg[2] - 300.0),
+    'jog_sun': (_jg[0], 58.0, _jg[2] - 300.0),
     'tape_leg': (_tp[0], 0.0, _tp[2] - 1.4), 'tape_leg_yaw': 0.0,
     'tape_posts': ((_tp[0] - POST_X, 0.0, _tp[2]), (_tp[0] + POST_X, 0.0, _tp[2])),
     'cal_center': (_cl[0], _cl[1], _cl[2]),
 })
 CAMS = {
-    'phone': {'pos': (_ph[0], _ph[1], _ph[2] + 20.0), 'target': (_ph[0], _ph[1], _ph[2]), 'fov': 40},
+    'phone': {'pos': (_ph[0], _ph[1], _ph[2] + 20.0), 'target': (_ph[0], _ph[1], _ph[2]), 'fov': 40},   # _py() assumes this
     'phone_tilt': {'pos': (_ph[0] + 3.0, _ph[1] - 2.0, _ph[2] + 19.4), 'target': (_ph[0], _ph[1] + 0.4, _ph[2]),
                    'fov': 41, 'roll': -4},
     'jog_side': jog_track(0.0),
     'jog_low': {'pos': (_jg[0] + 7.0, 1.2, _jg[2] + 6.0), 'target': (_jg[0] - 1.0, 3.6, _jg[2] - 3.0), 'fov': 56},
     'tape': {'pos': (_tp[0] + 0.3, 1.9, _tp[2] + 6.2), 'target': (_tp[0], 1.25, _tp[2] - 1.4), 'fov': 36},
     'tape_wide': {'pos': (_tp[0] + 1.8, 3.4, _tp[2] + 11.0), 'target': (_tp[0], 2.0, _tp[2] - 1.0), 'fov': 44},
-    'cal': {'pos': (_cl[0], _cl[1] + 0.2, _cl[2] + 13.5), 'target': (_cl[0], _cl[1] + 0.9, _cl[2]), 'fov': 40},
+    'cal': {'pos': (_cl[0], _cl[1] - 1.7, _cl[2] + 16.5), 'target': (_cl[0], _cl[1] - 1.7, _cl[2]), 'fov': 40},
 }
 
 

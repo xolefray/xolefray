@@ -42,7 +42,7 @@ def main():
     out = []
     for t, tag in ((0.12, 'pop'), (0.6, 'chip'), (2.0, 'done')):
         out.append(shot('phone_' + tag, K['phone'], S.phone_items(t), S.phone_look()))
-    out.append(shot('phone_tilt', K['phone_tilt'], S.phone_items(2.0) + S.phone_flash(0.05), S.phone_look()))
+    out.append(shot('phone_tilt', K['phone_tilt'], S.phone_items(2.0) + S.phone_flash(0.15), S.phone_look()))
     x = 0.0
     z = M['jog'][2]
     runner = toon.avatar_items('milo', toon.run({'pos': (x, 0, z), 'yaw': 90, 'face': 'excited', 'scale': 0.55}, 0.3))

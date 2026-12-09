@@ -38,8 +38,8 @@ def seated(face='deadpan', phone=True, at=None, extra=None):
 def faceplant():
     x0, x1, zr, rim = B['tub_rim']
     p = toon.plank({'yaw': 90.0, 'face': 'shocked', 'arm_l': (170, 10), 'arm_r': (170, 10),
-                    'leg_l': (-10, 8), 'leg_r': (-25, -6), 'knee_r': 40}, pitch=128,
-                   center=(x0 + 1.0, rim + 0.6, B['tub'][2] + 0.2))
+                    'leg_l': (-10, 8), 'leg_r': (-25, -6), 'knee_r': 40}, pitch=150,
+                   center=(x0 + 1.1, rim + 0.9, B['tub'][2] + 0.2))
     return _av('milo', p)
 
 

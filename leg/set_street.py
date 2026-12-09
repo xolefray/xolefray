@@ -447,7 +447,7 @@ def sprint_cam(x, dist=10.0, height=1.6, side=2.6, fov=58, look_y=1.0):
 
 def curb_cam(x=None):
     bx = STREET['bonk'][0] if x is None else x
-    return {'pos': (bx + 4.4, 0.95, 3.2), 'target': (bx - 0.6, -0.2, 0.0), 'fov': 46}
+    return {'pos': (bx + 3.4, 0.7, 2.9), 'target': (bx - 1.2, -0.25, -0.1), 'fov': 50}
 
 
 # ================================================================ CAFE interior
@@ -732,7 +732,7 @@ CAMS = {
     'street_wide': {'pos': (6.0, 11.0, 11.5), 'target': (30.0, 3.0, -1.0), 'fov': 62},
     'storefront': {'pos': (103.0, 4.0, 13.0), 'target': (103.0, 5.0, -6.0), 'fov': 56},
     'cafe_counter': {'pos': (2.6, 4.8, OZ + 7.0), 'target': (0.0, 3.0, OZ - 5.0), 'fov': 50},
-    'cafe_card': {'pos': (1.6, 4.4, CNT_Z1 + 4.4), 'target': (-0.4, CNT_TOP + 0.9, CNT_Z0), 'fov': 46},
+    'cafe_card': {'pos': (2.9, 5.3, CNT_Z1 + 2.7), 'target': (-0.5, CNT_TOP + 0.3, CNT_Z0 + 0.5), 'fov': 48},
     'cafe_door': {'pos': (3.0, 4.4, OZ + 6.5), 'target': (CX0, 4.0, OZ + 3.0), 'fov': 54},
     'cafe_wide': {'pos': (6.0, 7.5, OZ + 10.0), 'target': (-1.0, 2.6, OZ - 5.0), 'fov': 62},
 }

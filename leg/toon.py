@@ -2627,12 +2627,42 @@ def leg_drag(pose=None, t=0.0, tilt=96.0, flop=1.0, face_side=1.0):
     base = dict(pose or {})
     q = _with(base, leg_root=True, drag_tilt=float(tilt), ground=False,
               drag_roll=float(base.get('drag_roll', 0.0) or 0.0) + 4 * f * math.sin(ph * 1.3),
-              arm_l=(158 + 8 * f * math.sin(ph + 0.9), 16 + 6 * f * math.sin(ph * 0.7)),
-              arm_r=(160 + 8 * f * math.sin(ph + 0.4), 12 + 6 * f * math.sin(ph * 0.8 + 1)),
-              elbow_l=14 + 8 * f * math.sin(ph + 2), elbow_r=10 + 8 * f * math.sin(ph + 1),
-              leg_l=(124 + 8 * f * math.sin(ph + 0.5), 12), knee_l=-18 + 12 * f * math.sin(ph + 1.5),
-              head_yaw=-62 * float(face_side), head_pitch=-6, bend=-4)
+              head_yaw=-62 * float(face_side), head_pitch=-6, bend=-4,
+              drag_limp={'ph': ph, 'f': f, 'leg': 66.0, 'leg_amp': 6.0})
     q.setdefault('face', 'deadpan')
+    return _lg_apply_limp(q)
+
+
+def _lg_apply_limp(q, style=None):
+    """Ragdoll limbs defined against GRAVITY from the current drag_tilt: arms trail back roughly level past the
+    head, left thigh trails back-down (drag_limp['leg'] deg off vertical), knee bent, toes pointed down. With
+    style given, the left leg is lifted until its foot clears the floor (it drags, never bears weight)."""
+    lp = q.get('drag_limp')
+    if not lp:
+        return q
+    q = dict(q)
+    T = float(q.get('drag_tilt', 90.0))
+    ph, f = float(lp.get('ph', 0.0)), float(lp.get('f', 1.0))
+    a = T + 90.0 - float(lp.get('arm_droop', 18.0))      # arms trail back past the head, drooping
+    sa = float(lp.get('arm_side', 12.0))
+    eb = float(lp.get('elbow', 10.0))
+    q['arm_l'] = (a + 6 * f * math.sin(ph + 0.9), sa + 5 * f * math.sin(ph * 0.7))
+    q['arm_r'] = (a + 6 * f * math.sin(ph + 0.4), sa - 3 + 5 * f * math.sin(ph * 0.8 + 1))
+    q['elbow_l'] = eb + 8 * f * math.sin(ph + 2)
+    q['elbow_r'] = eb - 2 + 8 * f * math.sin(ph + 1)
+    d = float(lp.get('leg', 50.0)) + float(lp.get('leg_amp', 6.0)) * f * math.sin(ph + 0.5)
+    q['knee_l'] = float(lp.get('knee', 26.0)) + 8 * f * math.sin(ph + 1.5)
+    q['ankle_l'] = 65.0
+    q['leg_l'] = (T + d, float(lp.get('leg_side', 34.0)))
+    if style is not None:
+        fy = float(q.get('pos', (0, 0, 0))[1])
+        for _ in range(8):
+            st, p = _resolve(style, q)
+            lo = min(_pt(_sole_m(p, 'l'), 0, 0, z)[1] for z in (-0.2, 0.38))
+            if lo >= fy + 0.02 or d >= 88:
+                break
+            d = min(88.0, d + 6.0)
+            q['leg_l'] = (T + d, float(lp.get('leg_side', 34.0)))
     return q
 
 
@@ -2643,13 +2673,16 @@ def drag_floor(pose, style='milo_boxers', floor_y=None, margin=0.04):
     fy = float(q.get('pos', (0, 0, 0))[1]) if floor_y is None else float(floor_y)
     st = _style(style)
 
+    skip = ('thigh_r', 'shin_r', 'foot_r') + (('thigh_l', 'shin_l', 'foot_l') if q.get('drag_limp') else ())
+
     def low(tilt):
         q2 = dict(q)
         q2['drag_tilt'] = tilt
+        q2 = _lg_apply_limp(q2)
         _s, p = _resolve(st, q2)
         lo = 1e9
         for name, M, (sx, sy, sz) in _parts_local(st, p):
-            if name in ('thigh_r', 'shin_r', 'foot_r'):
+            if name in skip:
                 continue
             for x in (-sx / 2, sx / 2):
                 for y in (-sy / 2, sy / 2):
@@ -2658,7 +2691,7 @@ def drag_floor(pose, style='milo_boxers', floor_y=None, margin=0.04):
         return lo
     hi = float(q.get('drag_tilt', 90.0))
     if low(hi) >= fy + margin:
-        return q
+        return _lg_apply_limp(q, st)
     lo_t = min(float(q.get('drag_min', 78.0)), hi)
     for _ in range(12):
         mid = 0.5 * (lo_t + hi)
@@ -2667,7 +2700,7 @@ def drag_floor(pose, style='milo_boxers', floor_y=None, margin=0.04):
         else:
             hi = mid
     q['drag_tilt'] = lo_t
-    return q
+    return _lg_apply_limp(q, st)
 
 
 def _gait(t, speed, stance):
@@ -2675,8 +2708,8 @@ def _gait(t, speed, stance):
     return u, u < stance
 
 
-def leg_walk(pose=None, t=0.0, speed=1.0, stride=1.5, crouch=0.18, step_h=0.75, style='milo_boxers',
-             tilt=118.0, floor=True):
+def leg_walk(pose=None, t=0.0, speed=1.0, stride=1.5, crouch=0.5, step_h=0.75, style='milo_boxers',
+             tilt=132.0, floor=True):
     """STIFF MARCH of the awake right leg dragging the limp body. One cycle = one step of `stride` (planted
     stance then a high-knee swing). The hip travels `stride*speed` units/s: advance pos along yaw by
     leg_walk_dist(t, speed, stride) (or keep pos fixed for a treadmill). floor=True clamps the body above
@@ -2736,12 +2769,7 @@ def leg_sprint(pose=None, t=0.0, speed=2.6, stride=2.1, style='milo_boxers'):
     q['drag_tilt'] = 84 + 14 * math.sin(ph - 1.2)
     q['drag_roll'] = 16 * math.sin(ph * 0.5)
     q['drag_yaw'] = 8 * math.sin(ph * 0.5 + 0.6)
-    q['arm_l'] = (172 + 14 * math.sin(ph - 2.0), 18 + 14 * math.sin(ph - 1.4))
-    q['arm_r'] = (172 + 14 * math.sin(ph - 2.4), 14 + 14 * math.sin(ph - 1.0))
-    q['elbow_l'] = 10 + 14 * max(0.0, math.sin(ph - 2.6))
-    q['elbow_r'] = 10 + 14 * max(0.0, math.sin(ph - 2.9))
-    q['leg_l'] = (166 + 12 * math.sin(ph - 1.6), 10)
-    q['knee_l'] = 10 + 30 * max(0.0, math.sin(ph - 2.2))
+    q['drag_limp'] = {'ph': ph - 1.6, 'f': 2.2, 'leg': 80.0, 'leg_amp': 7.0, 'knee': 16.0, 'arm_droop': 6.0}
     q['bend'] = 6 * math.sin(ph - 1.8)
     q['head_pitch'] = -10 + 10 * math.sin(ph - 2.2)
     q = _lg_place_foot(q, style, z, y)
@@ -2769,9 +2797,7 @@ def leg_lunge(pose=None, t=0.0, rate=1.5, depth=1.0, style='milo_boxers'):
     ph = 2 * math.pi * u
     q = leg_drag(_with(base, lift=float(base.get('lift', 0.0) or 0.0) + lift), t, 120.0, 0.6,
                  base.get('face_side', 1.0))
-    q['drag_tilt'] = 112 + 40 * dd * (e ** 0.7) - 8 * math.sin(ph)
-    q['arm_l'] = (176 - 6 * e, 22 - 8 * e)
-    q['arm_r'] = (178 - 6 * e, 16 - 8 * e)
+    q['drag_tilt'] = 130 - 8 * math.sin(ph)
     q['head_pitch'] = -14 * e
     q = _lg_place_foot(q, style, 0.35 + 0.5 * dd * e, 0.0)
     return drag_floor(q, style)
@@ -2785,6 +2811,8 @@ def leg_toe_slide(pose=None, k=0.0, counter_y=2.75, reach=1.0, hip_y=1.7, style=
     s = float(_style(style).get('scale', 1.0))
     q = leg_drag(_with(base, lift=hip_y - HIP_Y * s), 0.0, 150.0, 0.0, base.get('face_side', 1.0))
     q.update(arm_l=(150, 40), arm_r=(120, 30), elbow_l=30, elbow_r=50, leg_l=(100, 24), knee_l=90)
+    q.pop('drag_limp', None)
+    q['ankle_l'] = 0.0
     q['pitch'] = float(base.get('pitch', 0.0) or 0.0)
     q = _lg_place_foot(q, style, 0.75 + 0.8 * float(reach) * max(0.0, min(1.0, float(k))), counter_y)
     return drag_floor(q, style)
@@ -2801,7 +2829,8 @@ def leg_podium(pose=None, point=0.0, t=0.0, style='milo_boxers'):
     q['leg_r'] = (62 * k, 0.0)
     q['knee_r'] = 8 * k
     q['ankle_r'] = 50 * k
-    q.update(arm_l=(170, 40), arm_r=(160, 30), bend=30, head_pitch=-20)
+    q.update(bend=24, head_pitch=-20)
+    q['drag_limp'] = dict(q['drag_limp'], leg=60.0, arm_droop=55.0, arm_side=60.0, elbow=60.0)
     return drag_floor(q, style)
 
 

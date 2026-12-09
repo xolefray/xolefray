@@ -60,7 +60,7 @@ API_SNEEZE / API_FREEZE still applies.
   including `head_center`, `hand_matrix` and `mouth_point`.
 
 Helpers. Each returns a pose; put `leg_r_state`, `knee_r_brows`, `face` etc. in the input dict.
-- `leg_walk(pose, t, speed=1, stride=1.5)`: stiff high-knee march with a planted stance. The body scrapes behind,
+- `leg_walk(pose, t, speed=1, stride=1.5, crouch=0.5)`: crouched high-knee march with a planted stance. The body scrapes behind,
   with arms trailing past the head. The foot is IK-planted on `pos.y`.
   - Advance `pos` along the facing by `leg_walk_dist(t, speed, stride)` so the foot does not slide.
   - S03 exit / S07 hallway: `speed` 1.2.
@@ -78,6 +78,10 @@ Helpers. Each returns a pose; put `leg_r_state`, `knee_r_brows`, `face` etc. in 
   - `face_side` +1/-1 chooses which cheek faces sideways. +1 shows the face to the leg's right (+X at yaw 0).
 - `drag_floor(pose, style)` clamps `drag_tilt` so the body never sinks below the floor (its minimum is
   `drag_min` = 78). It is already applied by walk, sprint, lunge, toe slide and podium.
+- Ragdoll limbs are set against GRAVITY from the final `drag_tilt` (pose key `drag_limp`, a dict set by the helpers:
+  `leg` deg the left thigh trails off vertical, `leg_side`, `knee`, `arm_droop`, `arm_side`, `elbow`). Arms trail back
+  past the head; the left leg trails splayed, knee bent, toes down, lifted until its foot clears the floor -- it never
+  bears weight. Override by editing `q['drag_limp']` and calling `drag_floor(q, style)` again; pop it for manual limbs.
 - `leg_ik(pose, side, sole_xyz, style, flat=True)`: 2-bone leg IK with a flat foot. It works in both modes.
 
 ## Milo poses

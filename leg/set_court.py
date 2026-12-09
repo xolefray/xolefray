@@ -17,9 +17,10 @@ CONTRACT
     COURT (landmarks), CAMS: wide, podium, bench_low, defendant, door.
 
 LAYOUT  (Y up, floor y 0, avatar 5.3 tall; room x -13..13, z -14 (bench wall) .. 16 (doors), ceiling 13)
-    Judge's bench: raised dais (y 0..2.6, z -14..-8.6) + tall wood bench, front face z -7.9, top y 5.0
-        (x -4.6..4.6).  Judge sits at COURT['judge'] (0, 0, -10.0) yaw 0, use toon.sit(pose, seat_y=4.2):
-        chest/head above the bench top.  Gavel block at COURT['block'] on the bench top (x 1.7).
+    Judge's bench: raised dais (y 0..3.4, z -14..-8) + tall wood bench, front face z -7.9, top y 4.7
+        (x -4.6..4.6).  Judge sits at COURT['judge'] (0, 0, -10.0) yaw 0, toon.sit(pose, seat_y=
+        COURT['judge_seat_y'] (5.02)): chest + arms above the bench top.  Gavel block COURT['block'] (1.9, 4.8,
+        -8.5) by the judge's 'r' hand (+x = screen right in the front cams); toon.reach(pose, 'r', gavel_grip(t, ts)).
     Flags at x +-6.4 (generic teal/gold + maroon/white), gold scales emblem on the back wall (y 10).
     Witness stand x -7.6, z -6.8 (box top y 3.4, inner floor y 1.0), seat COURT['witness'] (sit seat_y 2.4).
     PODIUM (short lectern, top y 2.3) at COURT['podium'] (0, 0, -1.4) facing the bench; the LEG stands beside it

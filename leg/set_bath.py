@@ -8,7 +8,8 @@ CONTRACT
             seat ring, tank, clawfoot tub + faucet + shower curtain + rubber duck, pedestal sink + mirror + vanity
             light, towels, toilet-paper roll, bath mat, frosted window, wall clock) + the door (door_items) +
             (day) a sunny outside beyond the door.  mode 'night' = lamps off, moon-blue window.
-            alarm 0..1 = the wall clock flashes red (pass e.g. 0.5+0.5*sin(t*25) for a blink) + red alarm glow.
+            alarm 0..1 = the wall clock AND the little twin-bell alarm clock on the tank lid (BATH['tank_clock'],
+            right beside his seated head) flash red with shake lines + a red glow (blink: alarm=(sin(t*30)>0)).
             clock = (hour, minute) on the wall clock.  door=False leaves the door out (add door_items yourself).
     door_items(t=0.0, t_kick=None, open=0.0) -> [items]   the wooden door.  t_kick = time of the kick (same clock
             as t): from t_kick the door BLASTS off its hinges outward (-Z) into the daylight, flips flat, lands and
@@ -19,11 +20,11 @@ CONTRACT
     phone_items(pos, yaw=0.0, glow=1.0, screen='on') -> [items]   phone lying FLAT screen-up on the floor at pos
             (y = floor), glowing: emissive screen + additive halo + a glow pool on the tiles (for S09).
     phone_slide_pos(k) -> (x, y, z)   point along BATH['phone_slide'] (k 0 = his hand, 1 = the toilet base).
-    clock_items(hour, minute, alarm=0.0, center=BATH['clock']) -> [items]   the wall clock alone.
+    clock_items(hour, minute, alarm=0.0, center=BATH['clock'], scale=1.0) -> [items]   one clock (scale<1 adds feet).
     dust_puff(pos, tau, scale=1.0, seed=0, color=(236,226,206), n=7) -> [items]   faceted dust burst (tau = s
             since the hit, gone by ~0.9 s) + hopping grit.  Also used by set_street (curb bonks).
     bath_look(mode='day', center=None, radius=14, strength=None) -> look dict ('day' warm bright | 'night' dim blue).
-    BATH landmarks, CAMS: wide, medium, knee, tub, tub_edge, door, low, face, clock.
+    BATH landmarks, CAMS: wide, medium, knee, tub, tub_edge, door, low, face, face_alarm, clock.
 
 LAYOUT (Y up, floor y 0, avatar 5.3 tall; room x -7..9, back wall z -5 (inner face), front OPEN at z 7, ceiling 9.6)
     Back wall, left to right: DOOR x -6.1..-3.3 (centre -4.7, h 7.0, opens to the sunny outside at z < -5.4),
@@ -38,7 +39,8 @@ RECIPES
                     {'cam': CAMS['medium'], 'items': bath_items(t) + toon.avatar_items('milo', pose), **bath_look()}
     S01 b2 knee:    CAMS['knee'] frames BATH['knee_r'] (right knee of that seated pose) big and centred.
     S01 b4 tub:     faceplant: head ~BATH['tub_in'] (inside, bottom y 0.75), legs up over the front rim; CAMS['tub'].
-    S02 b1:         bath_items(t, alarm=0.5+0.5*sin(t*30)); CAMS['face'] (seated head; the red clock is above it).
+    S02 b1:         bath_items(t, alarm=...); CAMS['face_alarm'] (seated head ~540 px at y ~720, red tank clock
+                    upper right) or CAMS['face'] (head ~850 px, tight).
     S02 b2-b4:      sit on the tub rim: toon.sit({'pos': BATH['tub_edge'], 'yaw': 0}, seat_y=BATH['tub_edge_y']);
                     CAMS['tub_edge'] (knee: BATH['tub_edge_knee_r']).
     S03 b4 kick:    bath_items(t, t_kick=TK) (door blasts at TK); CAMS['door']; leg exits along BATH['exit_path'].
@@ -556,28 +558,31 @@ def _static(mode):
 
 
 # ================================================================ clock
-def clock_items(hour=7, minute=52, alarm=0.0, center=None):
+def clock_items(hour=7, minute=52, alarm=0.0, center=None, scale=1.0):
     cx, cy, cz = BATH['clock'] if center is None else center
     on = alarm > 0.5
     out = []
-    g = G(items=out)
+    g = G(trans(cx, cy, cz) @ scale_m(scale) @ trans(-cx, -cy, -cz), items=out)
+    if scale != 1.0:                                   # standing alarm clock: little feet
+        for sx in (-1, 1):
+            g.mesh(frus_geo(5, 0.12, 0.08, 0.35), (cx + sx * 0.55, cy - 0.98, cz + 0.11), INK, rot=(0, 0, sx * 20))
     g.mesh(frus_geo(12, 0.95, 0.95, 0.22), (cx, cy, cz + 0.11), (230, 60, 60) if on else (60, 110, 210),
            rot=(0, 90, 0), emit=0.6 * alarm)
-    out.append({'kind': 'quad', 'size': (1.62, 1.62), 'img': _clock_img(on), 'tex_key': ('bclock', on),
-                'm': trans(cx, cy, cz + 0.23), 'cast': False, 'emit': 0.8 * alarm})
+    out.append({'kind': 'quad', 'size': (1.62 * scale, 1.62 * scale), 'img': _clock_img(on), 'tex_key': ('bclock', on),
+                'm': trans(cx, cy, cz + 0.23 * scale), 'cast': False, 'emit': 0.8 * alarm})
     for ang, L, w in ((((hour % 12) + minute / 60.0) * 30, 0.45, 0.09), (minute * 6, 0.68, 0.06)):
-        M = trans(cx, cy, cz + 0.26) @ rot_z(-ang) @ trans(0, L / 2, 0)
+        M = trans(cx, cy, cz + 0.26 * scale) @ rot_z(-ang) @ trans(0, L * scale / 2, 0) @ scale_m(scale)
         out.append(SL._mi(cbox_geo(w, L, 0.03, ch=0.01), M, INK if not on else (255, 255, 255), cast=False))
     for sx in (-1, 1):                                 # twin bells on top (alarm clock read)
         g.mesh(frus_geo(8, 0.34, 0.12, 0.3), (cx + sx * 0.55, cy + 0.98, cz + 0.11), BRASS, rot=(0, 0, -sx * 28))
     if alarm > 0.02:
-        out.append(sprite((cx, cy, cz + 0.5), 5.0, (255, 40, 40), alpha=0.55 * alarm))
+        out.append(sprite((cx, cy, cz + 0.5 * scale), 5.0 * scale, (255, 40, 40), alpha=0.55 * alarm))
         # shake lines
         for sx in (-1, 1):
             for j in range(3):
                 a = math.radians(sx * (30 + 20 * j))
-                p = (cx + sx * 1.35 * abs(math.sin(a)) + sx * 0.25, cy + 0.9 * math.cos(a), cz + 0.3)
-                out.append(SL._mi(cbox_geo(0.08, 0.5, 0.03, ch=0.01), trans(*p) @ rot_z(-math.degrees(a)),
+                p = (cx + scale * (sx * 1.35 * abs(math.sin(a)) + sx * 0.25), cy + scale * 0.9 * math.cos(a), cz + 0.3 * scale)
+                out.append(SL._mi(cbox_geo(0.08, 0.5, 0.03, ch=0.01), trans(*p) @ rot_z(-math.degrees(a)) @ scale_m(scale),
                                   (255, 60, 60), emit=1.0 * alarm, cast=False))
     return out
 
@@ -718,6 +723,7 @@ def bath_items(t=0.0, mode='day', t_kick=None, alarm=0.0, clock=(7, 52), door=Tr
     if not outside and mode == 'day':
         items = items[:len(_static_no_out())]
     items += clock_items(clock[0], clock[1], alarm)
+    items += clock_items(clock[0], clock[1], alarm, center=BATH['tank_clock'], scale=0.5)
     if door:
         items += door_items(t, t_kick)
     return items
@@ -766,6 +772,7 @@ BATH = {
     'exit_path': [(TX + 0.2, 0.0, -0.8), (DOOR_CX + 0.3, 0.0, -1.6), (DOOR_CX, 0.0, Z0 + 0.4), (DOOR_CX, 0.0, -9.0),
                   (DOOR_CX + 2.0, 0.0, -18.0)],
     'clock': (TX, 7.45, Z0 + 0.02),
+    'tank_clock': (TX + 0.78, 4.32 + 0.6, -4.35),
     'phone_slide': ((-0.9, 0.0, 3.4), (TX - 0.1, 0.0, TZ + 1.3)),
     'floor_front': (0.0, 0.0, 3.5),
     'window': (6.1, 6.5, Z0 + 0.17),
@@ -797,13 +804,13 @@ _TK = BATH['tub_edge_knee_r']
 CAMS = {
     'wide': {'pos': (1.6, 6.4, 13.0), 'target': (1.0, 3.2, -4.0), 'fov': 62},
     'medium': {'pos': (_H[0] - 0.6, _H[1] + 0.5, _H[2] + 9.0), 'target': (_H[0] + 0.2, _H[1] - 1.1, _H[2]), 'fov': 50},
-    'knee': {'pos': (_K[0] + 1.2, _K[1] + 1.0, _K[2] + 3.4), 'target': (_K[0] - 0.05, _K[1] - 0.25, _K[2]), 'fov': 36},
-    'tub': {'pos': (3.0, 6.8, 5.2), 'target': (6.3, 1.4, -3.5), 'fov': 54},
+    'knee': {'pos': (_K[0] + 1.2, _K[1] + 1.0, _K[2] + 3.4), 'target': (_K[0] - 0.05, _K[1] - 0.25, _K[2]), 'fov': 30},
+    'tub': {'pos': (4.6, 6.0, 8.6), 'target': (5.6, 0.4, -3.4), 'fov': 54},
     'tub_edge': {'pos': (5.0, 4.6, 7.6), 'target': (5.7, 3.0, -2.2), 'fov': 54},
     'door': {'pos': (-1.2, 4.2, 5.6), 'target': (-4.6, 3.0, -6.0), 'fov': 56},
     'low': {'pos': (-1.6, 0.55, 6.2), 'target': (TX - 0.2, 1.3, TZ), 'fov': 54},
-    'face_alarm': {'pos': (_H[0] + 0.9, _H[1] - 1.5, _H[2] + 4.6), 'target': (_H[0] + 0.1, _H[1] + 0.9, _H[2]),
-                   'fov': 44},
+    'face_alarm': {'pos': (_H[0] - 0.2, _H[1] + 0.3, _H[2] + 7.0), 'target': (_H[0] + 0.3, _H[1] - 0.6, _H[2]),
+                   'fov': 38},
     'face': {'pos': (_H[0] + 0.2, _H[1] + 0.05, _H[2] + 4.4), 'target': (_H[0], _H[1] - 0.9, _H[2]), 'fov': 36},
     'clock': {'pos': (TX, 6.5, 2.0), 'target': (TX, 7.2, Z0), 'fov': 40},
 }
