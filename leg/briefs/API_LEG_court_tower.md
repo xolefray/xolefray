@@ -19,7 +19,7 @@ Stand-ins in the sheets: toon `milo` (scale 0.55 milo ~ the walking leg's height
 
 Landmarks `COURT`: `judge` (0,0,-10) yaw 0 + `judge_seat_y` 5.02 (use `toon.sit(pose, seat_y=...)`), `block`,
 `podium` (0,0,-1.4) (short lectern, top 2.3, faces the bench), `podium_leg` (-1.25,0,-1.2) yaw 180 = where the LEG
-stands (beside the podium, facing the bench and the podium cam), `easel` (-3,0,1) yaw 152 / `easel_board` (point the
+stands (beside the podium, facing the bench and the podium cam), `easel` (-3.3,0,1.2) yaw 150 / `easel_board` (point the
 toe here), `defendant` (5.6,0,3.2) yaw 180 + `defendant_seat_y` 1.75, `cuffs` (wrists on the table), `witness` +
 `witness_seat_y`, `bailiff` (-3,0,-6.2) yaw 160, `gallery_seats` (24 spots, yaw 180, seat_y 1.62), `door`,
 `entry_path` (doors -> aisle -> podium_leg) for the drag-in.
@@ -65,7 +65,7 @@ follow cam for a subject at hallway x.
 | `jog_items(t)` | park: faceted grass + hills, tan S-curve path along +X, edging stones, trees (clear gap behind x~0 so the sun reads), lamps, benches, pond, HUGE orange low-poly sun (centre `MONT['jog_sun']`), pink clouds, birds. |
 | `jog_track(x)` | side follow cam for a runner at path x (sun behind/above). `CAMS['jog_side']` = jog_track(0), `jog_low` (low 3/4). `MONT['jog_path']` = (start, end) along +X, y 0, z = MONT['jog'][2] (path wiggles +-1.2 in z). |
 | `tape_items(t)` | plain mint hallway; two red/white striped bollards (x +-1.9) with red-and-white "KEEP OUT" tape at y 2.25 and 0.62 + one diagonal strand (upper left), fluttering with t. LEFT LEG at `MONT['tape_leg']` (1.4 behind the tape), yaw 0. CAMS `tape` (close), `tape_wide`. |
-| `calendar_items(t=1, rate=10)` | wall tear-off calendar: MONDAY 11 / TUESDAY 12 / WEDNESDAY 13 pages flip off toward the camera one per 1/rate s, then THURSDAY 14 (red, circled) lands with a pop + sparkles (settled ~0.6 s at rate 10). CAMS `cal` (calendar y ~150-1060, number above the caption band). |
+| `calendar_items(t=1, rate=10)` | wall tear-off calendar: MONDAY 11 / TUESDAY 12 / WEDNESDAY 13 pages flip off toward the camera one per 1/rate s, then THURSDAY 14 (red, circled) lands with a pop + sparkles (settled ~0.6 s at rate 10). CAMS `cal` (day header y ~160-400, big number + circle y ~560-1080, board bottom dips into the caption band). |
 | looks | `phone_look()`, `jog_look()` (sunrise; warm front key so faces stay lit), `tape_look()`, `cal_look()`. |
 
 ```python

@@ -243,7 +243,7 @@ BENCH_TOP = 4.7
 DAIS_H = 3.4
 POD = (0.0, 0.0, -1.4)
 POD_TOP = 2.3
-EASEL_Y = 2.8       # evidence board centre height (low: the plaintiff is a leg)
+EASEL_Y = 3.1       # evidence board centre height (low: the plaintiff is a leg)
 
 _C = {}
 
@@ -735,7 +735,7 @@ COURT = {
     'witness': (-7.6, 0.0, -7.0), 'witness_yaw': 30.0, 'witness_seat_y': 2.4,
     'podium': POD, 'podium_top': POD_TOP, 'podium_yaw': 180.0,
     'podium_leg': (-1.25, 0.0, -1.2), 'podium_leg_yaw': 180.0,
-    'easel': (-3.0, 0.0, 1.0), 'easel_yaw': 152.0,
+    'easel': (-3.3, 0.0, 1.2), 'easel_yaw': 150.0,
     'defendant': (5.6, 0.0, 3.2), 'defendant_yaw': 180.0, 'defendant_seat_y': 1.75,
     'cuffs': (5.6, 2.7, 1.3),
     'plaintiff_table': (-5.7, 2.6, 1.6),
