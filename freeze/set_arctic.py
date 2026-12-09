@@ -239,7 +239,8 @@ CELL = 3.0
 def _halfw(u):
     if u < 0:
         return 0.0
-    w = 3.2 + 11.5 * min(1.0, u / 13.0) ** 0.8
+    e = max(0.0, min(1.0, (u - 3.0) / 14.0))
+    w = 3.0 + 11.0 * e * e * (3 - 2 * e)
     if u > G_LEN - 8:
         w *= max(0.25, 1 - (u - (G_LEN - 8)) / 10.0)
     return w + 1.2 * math.sin(u * 0.7) + 0.8 * math.sin(u * 1.9 + 1)
@@ -274,12 +275,13 @@ def _chunks():
     from scipy.spatial import Voronoi
     r = _rng(41, 4)
     seeds = []
-    step = 4.6
-    for row in range(-3, int(G_LEN / (step * 0.866)) + 4):
-        u = row * step * 0.866 + 1.4
-        for ci in range(-7, 8):
-            v = ci * step + (row % 2) * step * 0.5
-            seeds.append((u + r.uniform(-1.1, 1.1), v + r.uniform(-1.3, 1.3)))
+    tries = 0
+    while tries < 6000:                          # dart-throwing: irregular plates of mixed size
+        tries += 1
+        u, v = r.uniform(-6, G_LEN + 6), r.uniform(-22, 22)
+        md = 2.6 + 2.2 * r.random()
+        if all((u - a) ** 2 + (v - b) ** 2 > md * md for a, b in seeds):
+            seeds.append((u, v))
     for bu, bv, _ in BEAR_UV:                    # a broad flat plate under every bear
         seeds = [s for s in seeds if (s[0] - bu) ** 2 + (s[1] - bv) ** 2 > 3.2 ** 2]
         seeds.append((bu, bv))
@@ -310,8 +312,9 @@ def _chunks():
             # local xz: x = v, z = -u
             pts.append((dv, y, -du))
             pts.append((dv * 1.06, -1.6, -du * 1.06))
-        if not flat and r.random() < 0.6:
-            pts.append((r.uniform(-0.6, 0.6), th + r.uniform(0.3, 0.7), r.uniform(-0.6, 0.6)))
+        if not flat:
+            for _j in range(int(r.integers(1, 3))):
+                pts.append((r.uniform(-0.9, 0.9), th + r.uniform(0.25, 0.75), r.uniform(-0.9, 0.9)))
         g = _hull(('fz_plate', len(out)), pts)
         missing = [S[j] for j in nbrs[i] if not inside[j]]
         per = bool(missing)
@@ -427,10 +430,10 @@ def _glacier_state(kq, mq):
         # the floe that survives
         fs = min(1.0, m * 3.0)
         Mf = trans(fx, 0.0, fz) @ scale_m(1.0, fs, 1.0)
-        items.append(_mi(_floe_geo(), Mf, ICE_W, cast=True))
+        items.append(_mi(_floe_geo(), Mf, ICE_2, cast=True))
         items.append(spike((fx + 1.3, FLOE_TOP * fs - 0.1, fz - 0.9), (fx + 1.6, FLOE_TOP * fs + 0.9 * fs, fz - 1.2),
                            0.35, ICE_C))
-        pr = max(puddle_r, 6.5 + 10 * (1 - m))
+        pr = max(puddle_r, 4.6 + 10 * (1 - m))
         items += _slush(fx, fz, pr, m)
     _SEA[key] = items
     return items
@@ -496,7 +499,7 @@ def breath_items(t, k=1.0, origin=None, target=None, n=22):
     if FX is not None:
         for j in range(3):
             q = origin + dn * (0.6 + 1.8 * j)
-            out += FX.puff(q, ((t / 0.9) + j / 3) % 1.0, seed=20 + j, size=(0.5 + 0.35 * j) * k, color=(236, 248, 255))
+            out += FX.puff(q, ((t / 0.9) + j / 3) % 1.0, seed=20 + j, size=(0.3 + 0.22 * j) * k, color=(236, 248, 255))
     return out
 
 
@@ -526,7 +529,7 @@ def _sun_ball():
     return _hull(key, V)
 
 
-def sun_items(pos=None, r=2.6, t=0.0, beams_to=None, facing=(0, 1, 0), beams=True):
+def sun_items(pos=None, r=0.9, t=0.0, beams_to=None, facing=(0, 1, 0), beams=True):
     pos = np.asarray(ARCTIC['sun'] if pos is None else pos, float)
     if beams_to is None and beams:
         beams_to = ARCTIC['floe']
@@ -545,16 +548,15 @@ def sun_items(pos=None, r=2.6, t=0.0, beams_to=None, facing=(0, 1, 0), beams=Tru
         e2 = _unit(np.cross(d, e1))
         for i in range(5):
             a = 2 * math.pi * i / 5 + 0.3
-            off = (e1 * math.cos(a) + e2 * math.sin(a)) * (3.2 + 0.8 * (i % 2))
+            off = (e1 * math.cos(a) + e2 * math.sin(a)) * (2.2 + 0.8 * (i % 2))
             b = pos + d * 0.08
             e = tgt + off
             dd = e - b
             LL = float(np.linalg.norm(dd))
             puls = 0.8 + 0.2 * math.sin(t * 5 + i)
-            g = frus_geo(6, r * 0.45, r * (0.9 + 0.25 * (i % 3)), LL)
+            g = frus_geo(6, r * 0.5, r * (1.3 + 0.4 * (i % 3)), LL)
             out.append(_mi(g, trans(*((b + e) / 2)) @ _align_y(dd), (255, 232, 130), blend='add', unlit=True,
-                           emit=1.0, alpha=0.13 * puls, cast=False))
-        out.append(sprite(tgt + np.array([0, 0.8, 0]), 12.0, (255, 236, 150), 0.35))
+                           emit=1.0, alpha=0.05 * puls, cast=False))
     return out
 
 
@@ -600,23 +602,25 @@ ARCTIC = {
     'bears': [_bear_spot(i) for i in range(3)],
     'floe': (_fx, FLOE_TOP, _fz),
     'floe_bear': ((_fx, FLOE_TOP, _fz), 160.0),
-    'sun': (_fx - 7.5, 26.0, _fz - 12.0),
+    'sun': (_fx - 2.5, 26.0, _fz - 4.9),          # in the upper-left corner of CAMS['overhead'] (r 0.9)
+    'sun_close': (_fx - 1.05, 13.0, _fz - 2.45),   # same for CAMS['overhead_close'] (r 0.45)
 }
 
 _RA = np.array(ARCTIC['raft'])
 CAMS = {
-    'raft_wide': {'pos': (9.5, 5.2, -8.5), 'target': (-1.2, 2.6, -1.0), 'fov': 50},
-    'glacier_wide': {'pos': (2.4, 15.0, 15.0), 'target': (0.0, 0.0, -17.0), 'fov': 54},
-    'overhead': {'pos': (_fx + 0.0, 46.0, _fz + 0.01), 'target': (_fx - 0.0, 0.0, _fz), 'fov': 40, 'roll': 0.0},
-    'milo_close': {'pos': (2.2, 4.9, -6.8), 'target': (0.15, 4.35, 0.0), 'fov': 34},
+    'raft_wide': {'pos': (14.0, 5.8, -7.5), 'target': (-0.6, 2.0, -1.4), 'fov': 44},
+    'glacier_wide': {'pos': (4.0, 40.0, 9.0), 'target': (0.0, -2.0, -18.0), 'fov': 56},
+    'overhead': {'pos': (_fx, 46.0, _fz + 0.01), 'target': (_fx, 0.0, _fz), 'fov': 40},
+    'overhead_close': {'pos': (_fx + 0.3, 24.0, _fz + 0.01), 'target': (_fx + 0.3, 0.0, _fz), 'fov': 40},
+    'milo_close': {'pos': (2.3, 5.5, -7.2), 'target': (0.25, 3.85, 0.0), 'fov': 36},
 }
 
 
 # ================================================================ looks
 ARCTIC_SKY = {'top': (70, 140, 228), 'horizon': (214, 236, 250), 'bottom': (170, 210, 240),
               'glow': {'dir': (0.5, 0.35, -0.8), 'color': (255, 250, 230), 'size': 5, 'strength': 0.5}}
-ARCTIC_LIGHT = {'dir': (-0.5, -1.0, 0.6), 'ambient': 0.62, 'key': 0.5, 'color': (255, 252, 244),
-                'ambient_color': (200, 220, 255)}
+ARCTIC_LIGHT = {'dir': (-0.5, -1.0, 0.6), 'ambient': 0.64, 'key': 0.5, 'color': (255, 248, 236),
+                'ambient_color': (236, 242, 255)}
 ARCTIC_POST = {'bloom': 0.3, 'vignette': 0.2, 'grade': (246, 252, 255), 'saturation': 1.1}
 ARCTIC_FOG = {'color': (214, 236, 250), 'start': 60.0, 'end': 420.0, 'max': 0.75}
 
@@ -624,7 +628,7 @@ HEAT_SKY = {'top': (60, 140, 240), 'horizon': (255, 236, 186), 'bottom': (240, 2
             'glow': {'dir': (-0.3, 0.6, -0.5), 'color': (255, 236, 150), 'size': 10, 'strength': 0.9}}
 HEAT_LIGHT = {'dir': (0.35, -1.0, 0.45), 'ambient': 0.66, 'key': 0.6, 'color': (255, 240, 205),
               'ambient_color': (255, 236, 214)}
-HEAT_POST = {'bloom': 0.4, 'vignette': 0.2, 'grade': (255, 248, 234), 'saturation': 1.14}
+HEAT_POST = {'bloom': 0.3, 'vignette': 0.2, 'grade': (255, 248, 234), 'saturation': 1.14}
 HEAT_FOG = {'color': (255, 232, 190), 'start': 60.0, 'end': 400.0, 'max': 0.7}
 
 

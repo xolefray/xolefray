@@ -106,7 +106,7 @@ SLUSH_B = (40, 150, 255)
 SLUSH_R = (255, 50, 70)
 
 # ice ramp
-ICE_D = (110, 178, 228)
+ICE_D = (64, 136, 210)
 ICE_L = (226, 248, 255)
 ICE_GLOW = (150, 235, 255)
 
@@ -374,7 +374,7 @@ def ice_item(it, k):
             it['tex'] = {f: (_ice_img(im, (tk, f), lv) if im is not None else None) for f, im in it['tex'].items()}
             it['tex_key'] = ('gice', tk, lv)
     if not it.get('alpha'):
-        it['emit'] = max(float(it.get('emit', 0.0)), 0.16 * k)
+        it['emit'] = max(float(it.get('emit', 0.0)), 0.07 * k)
     return it
 
 
@@ -561,9 +561,11 @@ def _slushie_drums(t):
             a = ang + b * 90.0 + 22.5 * (b % 2)
             M = R @ rot_y(a) @ trans(0, 0, 0.6) @ rot_x(-14)
             g.mesh(cbox_geo(0.16, 1.4, 0.06, ch=0.02), color=_mix(col, (255, 255, 255), 0.55), M=M, emit=0.6)
-        g.mesh(frus_geo(8, 0.72, 0.7, 1.6), color=(220, 240, 255), M=R @ trans(0, 0.02, 0), alpha=0.28, cast=False)
-        g.mesh(frus_geo(8, 0.74, 0.74, 0.14), color=STEEL, M=R @ trans(0, -0.78, 0))
-        g.mesh(frus_geo(8, 0.66, 0.4, 0.22), color=(240, 240, 244), M=R @ trans(0, 0.9, 0))
+        g.mesh(frus_geo(8, 0.72, 0.7, 1.6), color=(220, 240, 255), M=R @ trans(0, 0.02, 0), alpha=0.22, cast=False)
+        g.mesh(frus_geo(8, 0.76, 0.76, 0.16), color=STEEL, M=R @ trans(0, -0.78, 0))
+        g.mesh(frus_geo(8, 0.75, 0.75, 0.08), color=_mix(col, (255, 255, 255), 0.3), M=R @ trans(0, 0.8, 0),
+               alpha=0.35, emit=0.5, cast=False)
+        g.mesh(cbox_geo(1.3, 0.3, 1.5, ch=0.08), color=(240, 240, 244), M=trans(x, yc + 0.82, mz + 0.25))   # hood
         out.append(sprite((x, yc, mz + 1.2), 3.0, col, 0.35))
     return out
 
@@ -847,7 +849,7 @@ def _floor_spikes(frozen, o):
                 continue
             if abs(x - SLUSH_X) < 2.0 and z < -12.0:     # keep Milo's spot clear
                 continue
-            if -3.5 < x < 5.5 and z > 1.0:               # keep the SWAT slide lane clear
+            if -3.5 < x < 5.5 and z > 1.0 or (x < -4.0 and -5 < z < 1):   # slide lane + slide cam clear
                 continue
             pts.append((x, z, r.uniform(0.6, 1.4)))
         _C['spk'] = pts
@@ -892,8 +894,8 @@ def frozen_block(lo, hi, k=1.0, seed=0, glints=True):
     g = _block_geo(seed, *(hi - lo))
     sc = s / (hi - lo)
     M = trans(*c2) @ scale_m(*sc)
-    a = 0.42 * _ss(0, 0.6, k)
-    out = [SL._mi(g, M, (176, 228, 255), alpha=a, emit=0.3, cast=False, noice=True)]
+    a = 0.34 * _ss(0, 0.6, k)
+    out = [SL._mi(g, M, (150, 214, 252), alpha=a, emit=0.25, cast=False, noice=True)]
     if glints and k > 0.6:
         r = _rng(seed, 21)
         for j in range(3):
@@ -1025,6 +1027,7 @@ def soda_stack(t_hit=None, origin=None, dir=None):
     if t_hit is None or t_hit < 0.5:
         g.strut((ox + 2.2, 0, oz), (ox + 2.2, 3.4, oz), 0.04, DARK, n=4)
         g.quad((1.6, 0.7), (ox + 2.2, 3.6, oz + 0.02), sign, ('gsign', 'sale'), cast=False)
+        g.quad((1.6, 0.7), (ox + 2.2, 3.6, oz - 0.02), sign, ('gsign', 'sale'), rot=(180, 0, 0), cast=False)
     can_g = frus_geo(8, CAN_R, CAN_R * 0.92, CAN_H)
     band_g = frus_geo(8, CAN_R * 1.02, CAN_R * 1.02, CAN_H * 0.3)
     top_g = frus_geo(8, CAN_R * 0.92, CAN_R * 0.7, 0.08)
@@ -1203,11 +1206,11 @@ CAMS = {
     'aisle_wide': {'pos': (-11.5, 8.6, 10.5), 'target': (3.0, 2.6, -14.0), 'fov': 62},
     'milo_close': {'pos': (_MH[0] - 0.7, _MH[1] - 0.15, _MH[2] + 5.6), 'target': (_MH[0], _MH[1] - 1.1, _MH[2]),
                    'fov': 36},
-    'milo_medium': {'pos': (_MH[0] - 2.2, _MH[1] + 1.2, _MH[2] + 9.0), 'target': (_MH[0] + 0.2, _MH[1] - 1.7, _MH[2]),
-                    'fov': 48},
-    'door': {'pos': (-1.5, 4.6, -4.0), 'target': (3.0, 3.9, Z1), 'fov': 52},
-    'slide': {'pos': (-5.2, 1.15, -0.8), 'target': (2.6, 1.2, 9.0), 'fov': 58},
-    'freeze_wide': {'pos': (12.6, 9.4, 11.2), 'target': (-2.0, 0.5, -11.0), 'fov': 72},
+    'milo_medium': {'pos': (_MH[0] - 2.0, _MH[1] + 0.9, _MH[2] + 7.6), 'target': (_MH[0] + 0.2, _MH[1] - 1.5, _MH[2]),
+                    'fov': 46},
+    'door': {'pos': (5.6, 4.8, -3.2), 'target': (3.0, 3.8, Z1), 'fov': 52},
+    'slide': {'pos': (-6.2, 0.9, -2.2), 'target': (1.6, 1.7, 8.0), 'fov': 60},
+    'freeze_wide': {'pos': (-12.6, 9.4, 11.0), 'target': (5.0, 0.5, -12.0), 'fov': 70},
 }
 
 

@@ -9,15 +9,15 @@ Project root: `/home/user/xolefray/freeze` (ALWAYS absolute paths).
 ## Read, in this order
 1. `briefs/BRIEF.md` — film, continuity rules, cast, safe zones, hard rules.
 2. `briefs/DIRECTION.md` — your shots, beat by beat (this is what you must put on screen) + the named cues.
-3. `briefs/API_SNEEZE_cast_props.md`, `briefs/API_SNEEZE_church.md`, `briefs/API_SNEEZE_launch_space.md` (new modules for THIS film) and `briefs/API_NOTES.md` (older kit digest: fx_ss, props_ss van, set_ss living room).
+3. `briefs/API_FREEZE_cast_props.md`, `briefs/API_FREEZE_gas_freezer.md`, `briefs/API_FREEZE_arctic_iceage.md` (new modules for THIS film), `briefs/API_SNEEZE_cast_props.md` (toon additions from the last film: frost, head_tint, thumbs, pinch) and `briefs/API_NOTES.md` (older kit digest: fx_ss overlays).
 4. `audio/SHOTLIST.md` — every cut, beat cue and sound cue with times.
-5. `tests/church/lookdev.py`, `tests/launch/lookdev.py`, `tests/space/lookdev.py`, `tests/cast/sneeze_sheet.py`, `tests/props/sneeze_props_sheet.py` — WORKING examples with the real cast, sets and props. Copy from them.
-6. The docstrings of world.py, toon.py (THE CHARACTER RIG: use `import toon` for every person; never avatar.py/cast.py), props.py, props_ss.py, props_sn.py, fx_ss.py, set_church.py, set_launch.py, set_space.py, set_ss.py,
+5. the lookdev / sheet scripts in `tests/gas/`, `tests/freezer/`, `tests/arctic/`, `tests/iceage/`, `tests/cast/` (freeze_*), `tests/props/` (freeze_*) — WORKING examples with the real cast, sets and props. Copy from them.
+6. The docstrings of world.py, toon.py (THE CHARACTER RIG: use `import toon` for every person; never avatar.py/cast.py), props.py, props_fz.py, props_sn.py, fx_ss.py, set_gas.py, set_freezer.py, set_arctic.py, set_ice_age.py, set_space.py,
    set_sky.py, overlay.py, engine.py.
    Do NOT edit any of those files. If one has a bug that blocks you, work around it in your own file and report it.
 7. Look at the approved sheets (Read tool): `ref/style_ref_character.png` (Brian's style reference),
    `tests/cast/toon_lineup.png`, `tests/cast/toon_faces.png`, `tests/cast/toon_poses.png`, `tests/props/sheet2.png`,
-   `tests/cast/sneeze_lineup.png`, `sneeze_faces.png`, `sneeze_poses.png`, `sneeze_thumbs.png`, `tests/props/sneeze_props.png`, `tests/church/views.png`, `tests/launch/views.png`, `tests/space/views.png`, `tests/sets/living.png`,
+   every `tests/cast/freeze_*.png`, `tests/props/freeze_*.png`, and the `views*.png` sheets in `tests/gas/`, `tests/freezer/`, `tests/arctic/`, `tests/iceage/`,
    the fx sheets in `tests/fx/`, and `ref/sheets/overlay_fx.jpg` (kit 2D overlays).
 8. `ref/film7/shots_a.py` and `ref/film6/shots_a.py` (previous films) are worked examples of the shot-function
    style: beats -> setups, cue sync, zoom punches, overlays. Skim one for technique only (its sets and cues are
@@ -53,8 +53,8 @@ SHOTS = {'S01': s01, 'S02': s02, ...}  # one entry per shot you own
    band (y 1105-1330), the top 160, the bottom 330 or the right 130 px. Use `engine.project(cam, xyz)` on
    `avatar.head_center` / `head_top` / feet to MEASURE where faces land and how tall they are; print it per setup.
    Close-up face >= 240 px tall, medium >= 130 px. The strip y 1340-1590 is ground / legs / floor only.
-2. THE NAMED THING MUST BE ON SCREEN, BIG, WHEN THE NARRATOR NAMES IT (funeral, nose pinch, duct tape, giant red head,
-   ear jets, casket, stained glass, SWAT, van, satellite, feather, Mars, blueprint, pepper, clamp, calendar, pollen, valve, BOOM, probe, galaxy, Earth, ice cube). Start big and close, then widen.
+2. THE NAMED THING MUST BE ON SCREEN, BIG, WHEN THE NARRATOR NAMES IT (slushie, halo, jug, brow icicles,
+   freeze wave, SWAT slide, soda pins, flashbang, ice cube, raft, latte, glacier, polar bears, sun, puddle, freezer, calendar, blender on tongue, helicopter, crowbar, cyan shockwave, cue-ball Earth, mammoths, ice throne). Start big and close, then widen.
    Kit overlays (`overlay.py`, e.g. speed lines / flash) go in the frame's 'overlay' list with 't' = seconds since their cue.
 3. ONE clear subject per setup, a readable silhouette against a simpler background, an obvious place to look.
    If two things matter, stage them side by side or cut between them; never one behind the other.
@@ -69,9 +69,9 @@ SHOTS = {'S01': s01, 'S02': s02, ...}  # one entry per shot you own
 7. CAMERA: always inside the set with a clear line of sight (a frame that is mostly one flat colour is a bug).
    Gentle drift or push-in on held setups so nothing is ever frozen (except deliberate deadpan holds). Hard cuts
    between setups unless DIRECTION says otherwise.
-8. LOOK: `world.look('day', ...)` for sunny town, `look('night', ...)` for the blackout / lit city, the set LOOK
-   helpers (set_church.church_look, set_launch launch_look/stadium_look, set_space look, set_ss living_look) for those sets, so all acts match. Shadow centre = the subject's feet.
-9. CONTINUITY: use the set landmarks (`set_church.CHURCH` / `EXT`, set_launch LAUNCH / STADIUM, set_space landmarks, `set_ss.LIVING`); each
+8. LOOK: `world.look('day', ...)` for sunny town, the set LOOK
+   helpers (see each set's API digest: gas station warm/frozen, freezer, arctic, Pacific heatwave, space, frozen city) for those sets, so all acts match. Shadow centre = the subject's feet.
+9. CONTINUITY: use the set landmarks (the landmark dicts in set_gas, set_freezer, set_arctic, set_ice_age — see their API digests); each
    act prompt lists the state at its start and end.
 10. PERFORMANCE: keep each setup <= 0.9 s per 1080x1920 frame; include only what the camera can see (the town is ~750 items, the storm wall and chest piles add more).
 
@@ -110,13 +110,13 @@ Do not render video. Other animators share the 4 CPU cores. Aim to finish an act
  3. Head block >= 180 px for whoever the line is about; >= 150 px for each member of a group; >= 120 px in a wide.
  4. A group of four does not fit side by side with big faces: stagger them in depth or split the beat into two
     setups. No body, arm or held prop across a face.
- 5. The background says where we are: day = blue sky and houses; blackout = dark blue sky, dark windows; the
-    church, launchpad, apartment, stadium and space are clearly different places.
+ 5. The background says where we are: each set reads instantly: the
+    gas station, arctic sea, meat freezer, Pacific, space and frozen city are clearly different places.
  6. A beat longer than ~3 s gets a HARD change inside it (cut to a closer setup on a sound cue, zoom punch).
  7. No object or character is cut by the frame edge unless it is meant to be (no half trash can, no arm chunk).
  8. (No cards in this film.) Thrown or flying props travel through open frame, not behind bodies or through the band.
- 9. Bolts, glows and flashes sit behind or beside faces, never on them (except the sneeze blasts themselves).
-10. THE LAST FRAME OF THE FILM is the picture he posts under: Milo frozen in the ice cube, face >= 400 px, high in frame.
+ 9. Bolts, glows and flashes sit behind or beside faces, never on them (except the frost breath and the WHOOSH blast themselves).
+10. THE LAST FRAME OF THE FILM is the picture he posts under: Milo on the ice throne with a slushie, face >= 400 px, high in frame.
 
 ## Final report (at most 25 lines; the director reads the weak spots, not the headline)
 Per shot ONE line: the setups with the cue that starts each, and the probe line for the main face. Then the
