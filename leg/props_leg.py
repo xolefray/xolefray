@@ -16,9 +16,10 @@ PROPS
     espresso_mug(pos, rot=(0,0,0), scale=1, m=None, level=1, t=0, steam=1)   big dark-brown "quadruple" mug,
         0.72 tall, origin = body centre, pour lip at local +Z, handle at local -Z, cream "x4" badge on +X.
         steam 0..1 = rising wisps (world-up, animated by t).  mug_lip(M) -> world lip point for a mug frame M.
-    espresso_mug_in_hand(style, pose, side='r', tilt=0, t=0, level=1, steam=1)  handle in the mitt, body in
-        front of it; tilt (deg) tips the lip forward (110 = pouring).  mug_frame(style, pose, side, tilt).
-    mug_pour(style, pose, side, target, t, tilt=115, k=1)   mug_in_hand + coffee_pour(lip -> target).
+    espresso_mug_in_hand(style, pose, side='r', tilt=0, t=0, level=1, steam=1)  at toon.mug_frame (k=tilt/125),
+        scale HAND_MUG, handle toward the mitt.  mug_frame(style, pose, side, tilt), hand_mug_lip(...).
+    mug_pour(style, pose, side, target=None, t, tilt=125, k=1)   tipped mug + coffee_pour(lip -> target; default
+        the kneecap face). Pair with toon.tip_mug.
     business_card(pos, rot=(0,0,0), scale=1, m=None)   blocky white card 0.9 x 0.52 (lies flat, normal +Y),
         grey text lines + a small orange square.  card_at_toes(style, pose, side='r', slide=0) under the toes.
     green_bottle(pos, rot=(0,0,0), scale=1, m=None, glow=1, level=0.8)   glowing neon-green night-medicine
@@ -33,11 +34,11 @@ PROPS
     wall_clock(pos, rot=(0,0,0), scale=1, m=None, time='4:00', alarm=0, t=0, bells=False)   big readable face
         (radius 1, face on local +Z), black hands, red rim. alarm 0..1 + t = red pulsing rim/glow + shake.
     tiny_tie(pos, rot=(0,0,0), scale=1, m=None, color=TIE_RED, collar=True)   knot at origin, blade down -Y,
-        front +Z, 0.34 long.          knee_tie(style, pose, side='r', dy=-0.2)
+        front +Z, 0.34 long.          knee_tie(style, pose, side='r', dy=-0.12)
     tiny_glasses(pos, rot=(0,0,0), scale=1, m=None)   rectangular black frames, origin = bridge, faces +Z,
-        0.36 wide.                    knee_glasses(style, pose, side='r', dy=-0.03)
-    knee_frame(style, pose, side='r')  4x4 on the front of the kneecap: +Z out of the kneecap (bisects thigh /
-        shin), +Y up the shin. The rig's kneecap brows sit at about +Y 0.08 in this frame.
+        0.36 wide.                    knee_glasses(style, pose, side='r', dy=-0.035)
+    knee_frame(style, pose, side='r')  = toon.knee_matrix (scaled): knee joint, +Z out of the kneecap, +Y up the
+        thigh; the kneecap face (brows at y ~0.07) is at local z KNEE_FACE_Z = 0.235.
 FX (t = seconds since the event unless noted)
     steam(pos, t, size=1, n=3, seed=0)        rising white wisps (looping).
     coffee_pour(start, end, t, k=1, width=0.1)  arcing dark-brown stream start -> end (k 0..1 grows it).
@@ -51,8 +52,8 @@ FX (t = seconds since the event unless noted)
     dust_puff(pos, t, size=1, seed=0)        tan cartoon dust cloud + pebbles (1.2 s).
     splinters(pos, t, dir=(0,0,1), n=22, size=1, seed=0, floor=0, spread=0.7)  wood shard burst (stays on
         the floor) + dust.
-    glow_rays(pos, t, size=1, k=1, seed=0)   neon-white enlightenment burst: flash, spinning rays, ring,
-        sparkles, a pulsing core (loops while k > 0).
+    glow_rays(pos, t, size=1, k=1, seed=0, core=1)   neon-white enlightenment burst: flash, spinning rays, ring,
+        sparkles, a pulsing core (loops while k > 0). Knee: pos 0.5 BEHIND the knee, core 0.3.
     speed_lines(pos, dir, t, n=12, length=3, radius=1.3)   3D white streaks sliding back along -dir (world
         space, for chases). The 2D full-screen version is overlay {'kind':'fx','name':'speed'}.
     alarm_flash(pos, t, size=1)   red pulsing glow + expanding red rings (looping, 2.5 Hz).
@@ -318,24 +319,20 @@ def smartphone(pos=None, rot=(0, 0, 0), scale=1.0, m=None, screen=SCREEN, conten
         img = _cache(('blank', tuple(screen)), lambda: Image.new('RGBA', (8, 8), tuple(screen) + (255,)))
         key = ('lgblank', tuple(screen))
     g = _clamp(glow)
-    col = tuple(int(255 * (0.55 + 0.45 * g) * bright) for _ in range(3))
     out.append(_tquad(M @ trans(0, -0.005, d + 0.004), w * 1.72, h * 1.78, img, key, unlit=True, emit=g,
-                      color=col))
+                      alpha=_clamp((0.6 + 0.4 * g) * bright)))           # alpha < 1 dims over the dark body
     if night > 0:
         gc = _mix(screen if content != 'alarm' else ALARM, (255, 255, 255), 0.45)
         c = _pt(M, 0, 0, d + 0.05)
         out.append(_glow(c, 1.6 * s, gc, 0.4 * night * bright))
         out.append(_glow(c, 0.7 * s, (255, 255, 255), 0.5 * night * bright))
-        # soft light cone off the screen (additive flat fan)
-        F = M @ trans(0, 0, d + 0.02)
-        for i in range(3):
-            L = (0.9 + 0.35 * i)
-            out.append(FX._add({'kind': 'cone', 'radius': 0.3 + 0.28 * i, 'height': L, 'segments': 10, 'color': gc,
-                                'm': F @ trans(0, 0, L / 2) @ rot_x(-90)}, 0.025 * night * bright))
+        out.append(_glow(_pt(M, 0, 0, d + 0.6), 2.6 * s, gc, 0.18 * night * bright))
     return out
 
 
 def smartphone_in_hand(style, pose, side='r', face=True, **kw):
+    if face and hasattr(T, 'phone_frame'):
+        return smartphone(m=T.phone_frame(style, pose, side), **kw)
     H = T.hand_matrix(style, pose, side)
     c = _pt(H, 0, -0.06, 0.05)
     if face:
@@ -371,12 +368,12 @@ def _steam(pos, t, size=1.0, n=3, seed=0, alpha=0.7):
         r = _rng(seed, 31, i)
         ph = r.random()
         dx, dz = r.uniform(-0.12, 0.12), r.uniform(-0.12, 0.12)
-        for j in range(5):
-            u = (t * 0.55 + j / 5.0 + ph) % 1.0
+        for j in range(9):
+            u = (t * 0.5 + j / 9.0 + ph) % 1.0
             y = u * 1.3 * size
             x = math.sin(u * 5.5 + i * 2.1 + t * 1.6) * 0.16 * size * (0.3 + u)
-            rad = size * (0.035 + 0.075 * math.sin(math.pi * min(1.0, u * 1.2)))
-            a = alpha * math.sin(math.pi * u) ** 0.8
+            rad = size * (0.05 + 0.08 * math.sin(math.pi * min(1.0, u * 1.2)))
+            a = alpha * 0.75 * math.sin(math.pi * u) ** 0.8
             if a > 0.03 and rad > 0.01:
                 out += _blob(p + np.array([dx * size + x, y, dz * size + x * 0.4]), rad, STEAM, a,
                              roll=(i * 37 + j * 53 + t * 40) % 360, emit=0.5)
@@ -405,8 +402,8 @@ def espresso_mug(pos=None, rot=(0, 0, 0), scale=1.0, m=None, level=1.0, t=0.0, s
     pts = [(0, 0.22, -0.31), (0, 0.24, -0.52), (0, 0.04, -0.6), (0, -0.16, -0.52), (0, -0.18, -0.31)]
     for a, b in zip(pts[:-1], pts[1:]):
         out.append(_bar(M, a, b, 0.065, MUG, n=6))
-    out.append(_tquad(M @ trans(0.315, 0.0, 0) @ rot_y(90) @ rot_y(0), 0.34, 0.34, _x4_img(), 'lg_x4'))
-    out.append(_tquad(M @ trans(-0.315, 0.0, 0) @ rot_y(-90), 0.34, 0.34, _x4_img(), 'lg_x4'))
+    for yaw in (0, 90, -90):
+        out.append(_tquad(M @ rot_y(yaw) @ trans(0, 0.0, 0.322) @ rot_x(-2), 0.36, 0.36, _x4_img(), 'lg_x4'))
     if steam_k > 0:
         top = _pt(M, 0, 0.4, 0)
         out += _steam(top, t, size=1.1 * s, n=3, seed=7, alpha=0.75 * _clamp(steam_k))
@@ -414,20 +411,41 @@ def espresso_mug(pos=None, rot=(0, 0, 0), scale=1.0, m=None, level=1.0, t=0.0, s
 
 
 def mug_lip(M):
+    """World pour-lip point of an espresso_mug drawn with frame M (front rim, local +Z)."""
     return _pt(M, 0, 0.37, 0.34)
 
 
+HAND_MUG = 0.82         # mug scale in the mitt (0.5 tall, matches toon.mug_frame's ~0.5 x r0.24 mug)
+
+
 def mug_frame(style, pose, side='r', tilt=0.0):
-    H = T.hand_upright(style, pose, side)
-    return H @ trans(0, 0.0, 0.55) @ rot_x(tilt) @ trans(0, 0.02, 0.0)
+    """4x4 for espresso_mug(m=...) in the mitt: handle toward the hand, lip forward, tipped `tilt` deg forward.
+    Uses toon.mug_frame (k = tilt/125) when the rig provides it."""
+    sign = -1.0 if side == 'l' else 1.0
+    if hasattr(T, 'mug_frame'):
+        F = T.mug_frame(style, pose, k=tilt / 125.0, side=side)
+    else:
+        H = T.hand_upright(style, pose, side)
+        F = H @ trans(-sign * 0.3, 0.0, 0.0) @ rot_x(tilt)
+    return F @ scale_m(HAND_MUG)
+
+
+def _mug_draw(F, side):
+    sign = -1.0 if side == 'l' else 1.0
+    return F @ rot_y(-90 * sign)            # handle (local -Z) -> toward the hand; badge on +X faces forward
 
 
 def espresso_mug_in_hand(style, pose, side='r', tilt=0.0, t=0.0, level=1.0, steam=1.0, scale=1.0):
-    M = mug_frame(style, pose, side, tilt) @ scale_m(scale)
-    return espresso_mug(m=M, level=level, t=t, steam_k=steam if tilt < 70 else 0.4 * steam)
+    F = mug_frame(style, pose, side, tilt) @ scale_m(scale)
+    return espresso_mug(m=_mug_draw(F, side), level=level, t=t, steam_k=steam if tilt < 70 else 0.4 * steam)
 
 
-def coffee_pour(start, end, t, k=1.0, width=0.1, seed=0):
+def hand_mug_lip(style, pose, side='r', tilt=0.0):
+    """World lip point (front rim) of espresso_mug_in_hand."""
+    return _pt(mug_frame(style, pose, side, tilt), 0, 0.37, 0.34)
+
+
+def coffee_pour(start, end, t, k=1.0, width=0.12, seed=0):
     """Arcing dark-brown stream from start to end; k 0..1 = how far the stream front has travelled."""
     a, b = _v(start), _v(end)
     k = _clamp(k)
@@ -439,13 +457,14 @@ def coffee_pour(start, end, t, k=1.0, width=0.1, seed=0):
 
     def P_(u):
         return (1 - u) ** 2 * a + 2 * u * (1 - u) * c + u * u * b
-    n = 12
+    n = 16
     out = []
     pts = [P_(k * i / n) for i in range(n + 1)]
     for i in range(n):
         wob = 1.0 + 0.18 * math.sin(t * 22 + i * 1.7)
         r = width * (1.0 - 0.35 * i / n) * wob
-        out.append(_bar(np.eye(4), pts[i], pts[i + 1], r, COFFEE, n=6, emit=0.1))
+        e = (pts[i + 1] - pts[i]) * 0.08
+        out.append(_bar(np.eye(4), pts[i] - e, pts[i + 1] + e, r, COFFEE, n=6, emit=0.1))
     for i in range(6):
         u = ((t * 2.6 + i / 6.0) % 1.0) * k
         q = P_(u)
@@ -458,9 +477,13 @@ def coffee_pour(start, end, t, k=1.0, width=0.1, seed=0):
     return out
 
 
-def mug_pour(style, pose, side='r', target=(0, 1, 0), t=0.0, tilt=115.0, k=1.0, level=0.6):
-    M = mug_frame(style, pose, side, tilt)
-    return espresso_mug(m=M, level=level, t=t, steam_k=0.4) + coffee_pour(mug_lip(M), target, t, k)
+def mug_pour(style, pose, side='r', target=None, t=0.0, tilt=125.0, k=1.0, level=0.6):
+    """Tipped mug in the mitt + the stream from its lip to target (default: the kneecap, toon.knee_point)."""
+    F = mug_frame(style, pose, side, tilt)
+    if target is None:
+        target = _pt(knee_frame(style, pose, 'r'), 0, 0.03, 0.235)
+    return espresso_mug(m=_mug_draw(F, side), level=level, t=t, steam_k=0.4) + \
+        coffee_pour(_pt(F, 0, 0.37, 0.34), target, t, k, width=0.1)
 
 
 def coffee_splash(pos, t, normal=(0, 1, 0), size=1.0, seed=0, stain=True, steam_s=4.0):
@@ -483,14 +506,16 @@ def coffee_splash(pos, t, normal=(0, 1, 0), size=1.0, seed=0, stain=True, steam_
             rad = size * r.uniform(0.05, 0.1) * (1 - t / 0.9)
             out.append(_gem(trans(*q) @ rot_y(i * 40), (rad, rad * 1.4, rad), COFFEE if i % 3 else COFFEE_HI, emit=0.1))
     # crown sheet: ring of upward spikes
-    if t < 0.35:
-        u = t / 0.35
-        for i in range(9):
-            a = 2 * math.pi * (i + 0.5) / 9
+    if t < 0.3:
+        u = t / 0.3
+        for i in range(10):
+            a = 2 * math.pi * (i + 0.5) / 10
             lat = F[:3, 0] * math.cos(a) + F[:3, 1] * math.sin(a)
-            base = p + lat * size * (0.12 + 0.35 * u)
-            out += [T._icicle_dir(np.eye(4), tuple(base), tuple(_unit(nrm * 1.0 + lat * 0.6)),
-                                           size * 0.45 * math.sin(math.pi * u) + 0.01, size * 0.07, COFFEE, i)]
+            base = p + lat * size * (0.15 + 0.4 * u)
+            tip = base + _unit(nrm + lat * 0.7) * size * 0.5 * math.sin(math.pi * min(1.0, u * 1.3))
+            out.append(_bar(np.eye(4), base, tip, size * 0.05 * (1 - 0.5 * u) + 0.005, COFFEE_HI if i % 2 else COFFEE,
+                            n=5, emit=0.1))
+            out.append(_gem(trans(*tip), size * 0.07 * (1 - 0.5 * u), COFFEE_HI, emit=0.15))
     # splat stain
     if stain:
         g = _ease_out(t / 0.12)
@@ -517,9 +542,9 @@ def coffee_splash(pos, t, normal=(0, 1, 0), size=1.0, seed=0, stain=True, steam_
                 tw = 0.5 + 0.5 * math.sin(t * 30 + i * 2)
                 out.append(_glow(q, 0.35 * size * tw, (255, 240, 200), 0.8 * (1 - t), kind='sparkle', roll=i * 25))
     # steam
-    if t < steam_s:
-        fade = _clamp((steam_s - t) / 1.0) * _clamp(t / 0.15)
-        out += _steam(p + nrm * 0.1, t, size=1.3 * size, n=4, seed=seed + 3, alpha=0.8 * fade)
+    if 0.12 < t < steam_s:
+        fade = _clamp((steam_s - t) / 1.0) * _clamp((t - 0.12) / 0.3)
+        out += _steam(p + nrm * 0.1, t, size=1.2 * size * (0.5 + 0.5 * fade), n=4, seed=seed + 3, alpha=0.7 * fade)
     return out
 
 
@@ -553,12 +578,15 @@ def business_card(pos=None, rot=(0, 0, 0), scale=1.0, m=None):
 
 
 def card_at_toes(style, pose, side='r', slide=0.0, scale=1.0):
+    """Card lying flat (long side along the foot) with its near edge under the toe tip; slide pushes it ahead."""
     F = T.foot_matrix(style, pose, side)
-    c = _pt(F, 0, 0.0, 0.42 + slide)
+    toe = _v(T.toe_point(style, pose, side)) if hasattr(T, 'toe_point') else _pt(F, 0, 0.03, 0.38)
     z = F[:3, 2].copy()
     z[1] = 0
-    yaw = math.degrees(math.atan2(z[0], z[2])) if np.linalg.norm(z) > 1e-6 else 0
-    return business_card(m=trans(c[0], c[1] + 0.02, c[2]) @ rot_y(yaw + 90), scale=scale)
+    z = _unit(z) if np.linalg.norm(z) > 1e-6 else np.array([0.0, 0.0, 1.0])
+    c = toe + z * (0.33 * scale + slide) - np.array([0, 0.03, 0])
+    yaw = math.degrees(math.atan2(z[0], z[2]))
+    return business_card(m=trans(*c) @ rot_y(yaw + 90), scale=scale)
 
 
 # ================================================================= green bottle
@@ -646,12 +674,12 @@ def _arc(M, r, a0, a1, n, rad, color):
 def _cuff(M, k):
     """One cuff, ring in local XZ (wrist along Y), hinge at +X; k 0 open .. 1 shut."""
     r = 0.15
-    out = _arc(M, r, -80, 80, 4, 0.045, STEEL)                           # fixed half (with the hinge box)
+    out = _arc(M, r, -80, 80, 4, 0.05, STEEL)                           # fixed half (with the hinge box)
     out.append(_flat(M @ trans(r + 0.02, 0, 0), (0.1, 0.08, 0.16), STEEL_D))
     sw = (1 - _clamp(k)) * 110.0
     J = M @ trans(r * math.cos(math.radians(80)), 0, r * math.sin(math.radians(80)))
     J = J @ rot_y(-sw) @ trans(-r * math.cos(math.radians(80)), 0, -r * math.sin(math.radians(80)))
-    out += _arc(J, r, 80, 270, 6, 0.04, STEEL)
+    out += _arc(J, r, 80, 270, 6, 0.045, STEEL)
     out.append(_gem(J @ trans(r * math.cos(math.radians(270)), 0, r * math.sin(math.radians(270))), 0.04, (240, 244, 250),
                     emit=0.3))
     return out
@@ -667,8 +695,8 @@ def _chain(a, b, n=4, sag=0.12, color=STEEL):
         F = _frame_to(q, d)
         if i % 2:
             F = F @ rot_z(90)
-        L = np.linalg.norm(b - a) / n * 0.6
-        out += _arc(F @ rot_x(90) @ scale_m(1, 1, L / 0.14), 0.07, 0, 360, 6, 0.022, color)
+        L = np.linalg.norm(b - a) / n * 1.35
+        out += _arc(F @ scale_m(1, 1, L / 0.11), 0.055, 0, 360, 8, 0.018, color)
     return out
 
 
@@ -745,13 +773,11 @@ def _clock_img():
             r1 = c - 12
             d.line((c + r0 * math.sin(a), c - r0 * math.cos(a), c + r1 * math.sin(a), c - r1 * math.cos(a)),
                    fill=INK, width=12 if i % 5 == 0 else 4)
-        f = _font(78)
-        for h in range(1, 13):
+        f = _font(104)
+        for h in (12, 3, 6, 9):
             a = math.radians(h * 30)
-            rr = c - 100
-            big = h % 3 == 0
-            d.text((c + rr * math.sin(a), c - rr * math.cos(a) + 2), str(h), font=_font(92) if big else f,
-                   fill=INK if big else (70, 70, 80), anchor='mm')
+            rr = c - 112
+            d.text((c + rr * math.sin(a), c - rr * math.cos(a) + 4), str(h), font=f, fill=INK, anchor='mm')
         return im
     return _cache('clockface', make)
 
@@ -771,8 +797,8 @@ def wall_clock(pos=None, rot=(0, 0, 0), scale=1.0, m=None, time='4:00', alarm=0.
     hh, mm = (int(v) for v in str(time).split(':'))
     ah = (hh % 12 + mm / 60.0) * 30.0
     am = mm * 6.0
-    out.append(_flat(M @ trans(0, 0, 0.13) @ rot_z(-ah) @ trans(0, 0.24, 0), (0.12, 0.62, 0.04), INK))
-    out.append(_flat(M @ trans(0, 0, 0.16) @ rot_z(-am) @ trans(0, 0.36, 0), (0.08, 0.86, 0.04), INK))
+    out.append(_flat(M @ trans(0, 0, 0.13) @ rot_z(-ah) @ trans(0, 0.24, 0), (0.15, 0.6, 0.04), INK))
+    out.append(_flat(M @ trans(0, 0, 0.16) @ rot_z(-am) @ trans(0, 0.36, 0), (0.09, 0.86, 0.04), INK))
     out.append(_mesh(_loft('clkpin', [(0, 0.07, 0.07), (0.05, 0.07, 0.07)], ('ngon', 8)), M @ trans(0, 0, 0.16) @ rot_x(90),
                      TAPE_R))
     if bells:
@@ -833,27 +859,28 @@ def tiny_glasses(pos=None, rot=(0, 0, 0), scale=1.0, m=None, frame=INK):
     return out
 
 
+KNEE_FACE_Z = getattr(T, 'KNEE_FACE_Z', 0.235)
+
+
 def knee_frame(style, pose, side='r'):
-    pm = T.part_matrices(style, pose)
-    Sm, (sx, sy, sz) = pm['shin_' + side]
-    Th = pm['thigh_' + side][0]
+    """Scaled 4x4 at the knee joint = toon.knee_matrix (+Z out of the kneecap, +Y up the thigh); the kneecap
+    'face' (brows) is at local z KNEE_FACE_Z (0.235), brows at y ~0.07."""
     st, p = T._resolve(style, pose)
-    knee = Sm[:3, 3] + Sm[:3, 1] * sy / 2
-    z = _unit(Sm[:3, 2] + Th[:3, 2])
-    y = _unit(Sm[:3, 1] - np.dot(Sm[:3, 1], z) * z)
-    x = np.cross(y, z)
-    M = np.eye(4)
-    M[:3, 0], M[:3, 1], M[:3, 2] = x, y, z
-    M[:3, 3] = knee + z * sz * 0.56
-    return M @ scale_m(p['_s'])
+    if hasattr(T, 'knee_matrix'):
+        return T.knee_matrix(style, pose, side) @ scale_m(p['_s'])
+    M = T._thigh_m(p, side) @ trans(0, -T.THIGH_L, 0) @ rot_x(p['knee_' + side] * 0.5)
+    return T._rigid(M) @ scale_m(p['_s'])
 
 
-def knee_tie(style, pose, side='r', dy=-0.2, scale=1.0, **kw):
-    return tiny_tie(m=knee_frame(style, pose, side) @ trans(0, dy, 0.0) @ rot_x(-8) @ scale_m(scale), **kw)
+def knee_tie(style, pose, side='r', dy=-0.12, scale=1.0, **kw):
+    """tiny_tie hanging under the kneecap face (same spot as the rig's knee_r_tie pose key)."""
+    return tiny_tie(m=knee_frame(style, pose, side) @ trans(0, dy, KNEE_FACE_Z - 0.03) @ rot_x(-6) @ scale_m(scale), **kw)
 
 
-def knee_glasses(style, pose, side='r', dy=-0.03, scale=1.0, **kw):
-    return tiny_glasses(m=knee_frame(style, pose, side) @ trans(0, dy, 0.03) @ scale_m(scale), **kw)
+def knee_glasses(style, pose, side='r', dy=-0.035, scale=1.0, **kw):
+    """tiny_glasses on the kneecap face just under the brows (dy -0.035 = the rig's knee_r_glasses='low')."""
+    return tiny_glasses(m=knee_frame(style, pose, side) @ trans(0, dy, KNEE_FACE_Z + 0.015) @ scale_m(0.9 * scale),
+                        **kw)
 
 
 # ================================================================= tears
@@ -911,12 +938,14 @@ def tear_stream(face_point, t, rate=7.0, dir=(0, 0, 1), floor=0.0, size=0.14, se
 
 
 def eye_points(style, pose):
+    if hasattr(T, 'eye_points'):
+        return [tuple(q) for q in T.eye_points(style, pose)]
     hm = T.head_matrix(style, pose)
     z = T._front_z(T.EYE_Y) + 0.02
     return [_pt(hm, s * T.EYE_X, T.EYE_Y - 0.03, z) for s in (-1, 1)]
 
 
-def tears_from_eyes(style, pose, t, floor=0.0, rate=6.0, size=0.14, seed=0, speed=1.4):
+def tears_from_eyes(style, pose, t, floor=0.0, rate=6.0, size=0.11, seed=0, speed=1.4):
     fwd = _v(T.face_forward(style, pose))
     return tear_stream(eye_points(style, pose), t, rate=rate, dir=fwd, floor=floor, size=size, seed=seed, speed=speed)
 
@@ -928,10 +957,13 @@ def _z_img():
         im = Image.new('RGBA', (N, N), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         pts = [(18, 16), (110, 16), (110, 36), (50, 92), (110, 92), (110, 112), (18, 112), (18, 92), (78, 36), (18, 36)]
-        d.polygon(pts, fill=(255, 255, 255, 255), outline=(40, 70, 170, 255))
+        sh = [(x + 6, y + 6) for x, y in pts]
+        d.polygon(sh, fill=(20, 30, 90, 150))
         for k in range(len(pts)):
-            d.line([pts[k], pts[(k + 1) % len(pts)]], fill=(40, 70, 170, 255), width=9)
-        d.polygon(pts, fill=(235, 244, 255, 255))
+            d.line([pts[k], pts[(k + 1) % len(pts)]], fill=(28, 46, 140, 255), width=16)
+        for x, y in pts:
+            d.ellipse((x - 8, y - 8, x + 8, y + 8), fill=(28, 46, 140, 255))
+        d.polygon(pts, fill=(255, 255, 255, 255))
         return im
     return _cache('zimg', make)
 
@@ -978,10 +1010,10 @@ def splinters(pos, t, dir=(0, 0, 1), n=22, size=1.0, seed=0, floor=0.0, spread=0
     out = []
     for i in range(n):
         r = _rng(seed, 71, i)
-        v = (d + e1 * r.uniform(-spread, spread) + e2 * r.uniform(-spread, spread)) * size * r.uniform(5, 10)
+        v = (d + e1 * r.uniform(-spread, spread) + e2 * r.uniform(-spread, spread)) * size * r.uniform(3, 7)
         v = v + np.array([0, size * r.uniform(1.0, 4.0), 0])
-        L = size * r.uniform(0.25, 0.6)
-        w = L * r.uniform(0.12, 0.22)
+        L = size * r.uniform(0.35, 0.8)
+        w = L * r.uniform(0.2, 0.32)
         h = p0[1] - floor
         tl = (v[1] + math.sqrt(max(0.0, v[1] ** 2 + 2 * g * max(0.0, h)))) / g
         tt = min(t, tl)
@@ -995,15 +1027,17 @@ def splinters(pos, t, dir=(0, 0, 1), n=22, size=1.0, seed=0, floor=0.0, spread=0
         col = (WOOD, WOOD_L, (190, 124, 66), WOOD_D)[i % 4]
         out.append(_mesh(_shard_geo(), trans(*q) @ R @ scale_m(w, L, w * 0.6), col))
     if dust and t < 1.2:
-        out += dust_puff(p0, t, size=1.2 * size, seed=seed + 5, color=(226, 210, 180))
+        out += dust_puff(p0, t, size=0.7 * size, seed=seed + 5, color=(226, 210, 180))
     if t < 0.1:
-        out.append(_glow(p0, 3.0 * size, (255, 250, 230), 1 - t / 0.1))
+        out.append(_glow(p0, 1.8 * size, (255, 250, 230), 0.8 * (1 - t / 0.1)))
     return out
 
 
 # ================================================================= enlightenment rays
-def glow_rays(pos, t, size=1.0, k=1.0, seed=0, n=14):
-    """Neon-white enlightenment burst. t = seconds since the power-up pop; loops (spin + pulse) while k > 0."""
+def glow_rays(pos, t, size=1.0, k=1.0, seed=0, n=14, core=1.0):
+    """Neon-white enlightenment burst. t = seconds since the power-up pop; loops (spin + pulse) while k > 0.
+    core 0..1 scales the white centre glow: for the kneecap put pos ~0.5 BEHIND the knee (the leg occludes the
+    centre, rays fan out around it) and use core ~0.3 so the brows stay readable."""
     if t < 0 or k <= 0:
         return []
     p = _v(pos)
@@ -1012,8 +1046,8 @@ def glow_rays(pos, t, size=1.0, k=1.0, seed=0, n=14):
     out = []
     if t < 0.2:
         out.append(_glow(p, 9.0 * size * (0.5 + t / 0.2), (255, 255, 255), k * (1 - t / 0.2)))
-    out.append(_glow(p, 3.4 * size * pop * pulse, RAY_C, 0.7 * k))
-    out.append(_glow(p, 1.6 * size * pop, (255, 255, 255), 0.9 * k))
+    out.append(_glow(p, 3.4 * size * pop * pulse, RAY_C, 0.7 * k * core))
+    out.append(_glow(p, 1.6 * size * pop, (255, 255, 255), 0.9 * k * core))
     img = P._radial('streak_flat', RAY_W)
     for i in range(n):
         r = _rng(seed, 91, i)
@@ -1038,7 +1072,8 @@ def glow_rays(pos, t, size=1.0, k=1.0, seed=0, n=14):
 
 
 # ================================================================= speed lines / gavel impact
-def speed_lines(pos, dir, t, n=12, length=3.0, radius=1.3, seed=0, color=(255, 255, 255), alpha=0.6, rate=3.0):
+def speed_lines(pos, dir, t, n=14, length=3.0, radius=1.3, seed=0, color=(255, 255, 255), alpha=0.7, rate=2.5,
+                width=0.07):
     p = _v(pos)
     d = _unit(dir)
     e1, e2 = FX._perp(d)
@@ -1049,11 +1084,11 @@ def speed_lines(pos, dir, t, n=12, length=3.0, radius=1.3, seed=0, color=(255, 2
         rr = radius * r.uniform(0.6, 1.3)
         u = (t * rate * r.uniform(0.8, 1.3) + r.random()) % 1.0
         L = length * r.uniform(0.5, 1.0) * math.sin(math.pi * u)
-        c = p + (e1 * math.cos(a) + e2 * math.sin(a)) * rr - d * (0.3 + 2.2 * length * u)
+        c = p + (e1 * math.cos(a) + e2 * math.sin(a)) * rr - d * (0.4 + 0.8 * length * u)
         if L < 0.05:
             continue
         M, _ = _seg_frame(c, c - d * L)
-        out.append(FX._add({'kind': 'box', 'size': (0.045, L, 0.045), 'color': color,
+        out.append(FX._add({'kind': 'box', 'size': (width, L, width), 'color': color,
                             'm': M @ trans(0, L / 2, 0)}, alpha))
     return out
 

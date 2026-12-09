@@ -239,7 +239,7 @@ WHITE = (250, 248, 242)
 X0, X1, Z0, Z1, CEIL = -13.0, 13.0, -14.0, 16.0, 13.0
 BENCH_Z = -7.9            # bench front face
 BENCH_TOP = 4.7
-DAIS_H = 3.0
+DAIS_H = 3.4
 POD = (0.0, 0.0, -1.4)
 POD_TOP = 2.3
 EASEL_Y = 2.8       # evidence board centre height (low: the plaintiff is a leg)
@@ -633,7 +633,7 @@ def _static():
 
 
 # ================================================================ gavel
-BLOCK = (1.9, BENCH_TOP + 0.1, BENCH_Z - 0.7)
+BLOCK = (1.9, BENCH_TOP + 0.1, BENCH_Z - 0.6)     # beside the judge's 'r' hand (+x = screen right in front cams)
 G_LEN = 1.15          # grip -> head centre
 G_HEAD_R = 0.24
 
@@ -661,10 +661,10 @@ def _gavel_M(t, t_slam):
     bx, by, bz = BLOCK
     hy = by + 0.16 + G_HEAD_R          # head centre height when resting on the block
     if a is None:                      # lying on the block, handle toward the judge's right (+x), slightly back
-        return trans(bx, by + 0.16 + 0.17, bz) @ rot_y(-25.0) @ rot_z(0.0), 'rest'
-    grip = np.array([bx + G_LEN, hy, bz])
-    # rotate about the grip: handle points -x from the grip, tilt raises the head
-    return trans(*grip) @ rot_z(-a) @ trans(-G_LEN, 0, 0), 'held'
+        return trans(bx, by + 0.16 + 0.17, bz) @ rot_y(180.0 + 25.0), 'rest'
+    grip = np.array([bx - G_LEN, hy, bz])
+    # frame origin = head centre, local +x = toward the grip; rotating about the grip raises the head
+    return trans(*grip) @ rot_z(a) @ trans(G_LEN, 0, 0) @ rot_y(180.0), 'held'
 
 
 def gavel_grip(t, t_slam=None):
@@ -765,7 +765,7 @@ def court_look(center=None, radius=22):
 CAMS = {
     'wide': {'pos': (3.2, 9.2, 15.2), 'target': (0.0, 3.6, -6.0), 'fov': 62},
     'podium': {'pos': (0.9, 2.3, -7.0), 'target': (-1.8, 1.1, -0.4), 'fov': 46},
-    'bench_low': {'pos': (2.4, 2.6, -3.2), 'target': (1.0, 5.0, -9.6), 'fov': 46},
+    'bench_low': {'pos': (1.5, 3.3, -2.8), 'target': (0.9, 5.7, -9.6), 'fov': 46},
     'defendant': {'pos': (5.2, 4.3, -1.6), 'target': (5.6, 3.3, 3.0), 'fov': 42},
     'door': {'pos': (-2.6, 4.6, 4.0), 'target': (0.0, 2.4, 14.0), 'fov': 56},
 }

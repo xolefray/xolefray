@@ -433,8 +433,8 @@ def _head_local(p):
 def _thigh_m(p, side):
     sign = -1.0 if side == 'l' else 1.0
     fwd, sd = p['leg_' + side]
-    if side == 'r' and (p.get('leg_root') or p.get('leg_vibe')):
-        return _lg_thigh_r(p, fwd, sd)
+    if (side == 'r' and (p.get('leg_root') or p.get('leg_vibe'))) or p.get('leg_%s_fold' % side):
+        return _lg_thigh(p, side, fwd, sd)
     return _root(p) @ trans(HIP_X * sign, HIP_Y, 0) @ rot_x(-fwd) @ rot_z(sign * sd)
 
 
@@ -2166,3 +2166,763 @@ def shiver(pose=None, t=0.0, amp=1.0):
                  roll=float(base.get('roll', 0.0)) + 1.1 * a * j2, head_yaw=2.5 * a * j1,
                  arm_l=(8, -4), arm_r=(8, -4), elbow_l=24 + 4 * a * j2, elbow_r=24 - 4 * a * j1, bend=5,
                  leg_l=(0, -1), leg_r=(0, -1), head_pitch=4)
+
+
+# =====================================================================================================================
+# LEG FILM ADDITIONS ("Why does your leg fall asleep on the toilet?"). All backward compatible: every new key is
+# inert by default, so old styles / poses build identical items. Digest: briefs/API_LEG_cast.md.
+#   styles: milo_boxers (tee + white boxers w/ red hearts, bare legs + feet), milo_robe (+ sad dusty-blue bathrobe),
+#       barista (green apron), judge (black robe, white curly hair, glasses), bailiff (tan uniform), street1..3.
+#       Style keys: boxers{color,print,band,pattern}, shoe_kind 'bare' (implied by boxers), apron{color,strap},
+#       robe{color,belt,tee}.
+#   pose keys (per leg, side = l|r): leg_<side>_state 'normal'|'asleep'|'awake' (or 'leg_r': 'asleep'),
+#       leg_<side>_k 0..1 blend toward that state, leg_vibe 0..1 + leg_t (s) right-leg vibration,
+#       leg_rays 0..1 light rays off the awake knee, leg_<side>_fold 0..1 noodle buckle, ankle_<side> deg,
+#       knee_<side>_brows expr|True, knee_brow_pop 0..1, knee_<side>_tie True|col, knee_<side>_glasses True|'low',
+#       leg_root True (HIP-ROOTED ragdoll: the right leg is the root, the rest of Milo hangs off its hip) with
+#       drag_tilt / drag_roll / drag_yaw.
+#   faces: panicked (/ \), scheming (\ / narrowed + smirk), defeated, cry.
+#   landmarks: knee_point, knee_matrix, toe_point, hip_point, eye_points, phone_frame (+ phone_items), mug_frame.
+#   helpers: leg_ik, leg_walk, leg_sprint, leg_lunge, leg_toe_slide, leg_podium, leg_drag, drag_floor,
+#       sit_toilet_scroll, stand_wobble, faceplant_tub, tip_mug, reach_down, cuffed, face_down_cry, slide_phone.
+# =====================================================================================================================
+LG_ASLEEP = (132, 138, 148)          # dull grey dead-meat skin
+LG_AWAKE = (232, 246, 255)           # neon white
+LG_GLOW_COL = (190, 236, 255)
+LG_HEART = (228, 40, 70)
+BOXER_W = (246, 246, 250)
+
+_FACE.update({
+    'panicked': (1.3, 1.35, 0.008, (0.046, -30, 0.046, -30), 'o', 1.0),
+    'scheming': (1.05, 0.4, -0.008, (-0.022, 30, -0.022, 30), 'smirk_line', 1.0),
+    'defeated': (0.95, 0.42, -0.016, (-0.004, -26, -0.004, -26), 'frown', 0.7),
+    'cry': (1.25, -1.0, 0.0, (0.03, -28, 0.03, -28), 'open', 1.1),
+})
+_BROW_H.update({'scheming': 0.036, 'panicked': 0.028, 'cry': 0.028})
+_ALIAS.update({'sob': 'cry', 'crying': 'cry', 'scheme': 'scheming', 'narrowed': 'scheming', 'beaten': 'defeated',
+               'panicking': 'panicked'})
+EXPRESSIONS = tuple(_FACE) + tuple(_ALIAS)
+
+
+# ---------------------------------------------------------------- styles
+def _boxer_milo():
+    return dict(MILO, name='milo_boxers', pants=BOXER_W, shoes=SKIN, shoe_kind='bare',
+                boxers={'color': BOXER_W, 'print': LG_HEART, 'band': (210, 40, 64), 'pattern': 'hearts'})
+
+
+LEG = {'milo_boxers': _boxer_milo()}
+LEG['milo_robe'] = dict(LEG['milo_boxers'], name='milo_robe', shirt=(150, 170, 198), sleeve_len=2.0,
+                        robe={'color': (150, 170, 198), 'belt': (112, 130, 160),
+                                                    'tee': MILO['shirt']}, wristband=None, face='defeated')
+LEG['barista'] = {'name': 'barista', 'skin': (214, 166, 128), 'hair': ('bun', (60, 36, 26)), 'shirt': (38, 38, 42),
+                  'sleeve_len': 0.5, 'pants': (48, 50, 58), 'shoes': (30, 30, 34),
+                  'apron': {'color': (36, 120, 84), 'strap': (24, 84, 58)}, 'nametag': (250, 250, 246),
+                  'face': 'neutral', 'scale': 0.97}
+LEG['judge'] = _dress('judge', (230, 190, 160), ('curly', (240, 240, 244)), scale=1.04, skirt=(20, 20, 24),
+                      legs=(26, 26, 30), shirt=(20, 20, 24), glasses=True, face='angry',
+                      suit={'shirt': (250, 250, 250), 'tie': (250, 250, 250), 'lapel': (34, 34, 40)})
+LEG['bailiff'] = dict(COP, name='bailiff', skin=(176, 124, 90), hair=('buzz', (30, 24, 22)),
+                      hat=('police', (64, 52, 36)), shirt=(196, 172, 120), pants=(74, 60, 44), moustache=None,
+                      belt=(30, 26, 22), face='deadpan', scale=1.06)
+LEG['street1'] = {'name': 'street1', 'skin': (196, 140, 100), 'hair': ('short', (30, 24, 22)),
+                  'hat': ('cap', (40, 40, 46)), 'shirt': (70, 160, 90), 'sleeve_len': 2.0, 'pants': (54, 74, 120),
+                  'shoes': (240, 240, 240), 'face': 'neutral'}
+LEG['street2'] = _dress('street2', (240, 204, 178), ('long', (50, 32, 24)), skirt=(62, 66, 96), shirt=(62, 66, 96),
+                        legs=(232, 196, 170), shoes=(150, 30, 40), face='neutral',
+                        suit={'shirt': SHIRT_W, 'tie': SHIRT_W, 'lapel': (80, 84, 118)})
+LEG['street3'] = {'name': 'street3', 'skin': (226, 186, 160), 'hair': ('bald', (200, 200, 206)),
+                  'hat': ('fedora', (96, 70, 46)), 'shirt': (176, 140, 92), 'sleeve_len': 2.0,
+                  'coat': (176, 140, 92), 'pants': (70, 64, 60), 'shoes': (60, 40, 30), 'glasses': True,
+                  'moustache': (214, 214, 218), 'belt': (100, 76, 50), 'face': 'deadpan', 'scale': 1.02}
+STREET = ['street1', 'street2', 'street3']
+TOON_STYLES.update(LEG)
+
+
+# ---------------------------------------------------------------- hip-rooted ragdoll frames
+def _lg_leg_frame(p):
+    """Right-hip frame in leg_root mode: pos = ground point under the hip, hip at HIP_Y*s + lift above it."""
+    px, py, pz = p['pos']
+    s = p['_s']
+    return (mat_trs((px, py + p['lift'] + p.get('_shift', 0.0), pz), (p['yaw'], p['pitch'], p['roll']), (s, s, s))
+            @ trans(0, HIP_Y, 0))
+
+
+def _lg_body_root(p):
+    """The rest of the body hangs off the right hip: facing backward, tipped drag_tilt deg (90 = horizontal behind,
+    face down; >90 head lower than the hip), rolled drag_roll about its own long axis, swung drag_yaw."""
+    tilt = float(p.get('drag_tilt', 90.0) if p.get('drag_tilt') is not None else 90.0)
+    return (_lg_leg_frame(p) @ rot_y(float(p.get('drag_yaw') or 0.0)) @ rot_x(-tilt)
+            @ rot_y(180.0 + float(p.get('drag_roll') or 0.0)) @ trans(-HIP_X, -HIP_Y, 0))
+
+
+def _lg_jitter(p, salt=0.0):
+    v = float(p.get('leg_vibe') or 0.0)
+    if v <= 0:
+        return np.eye(4)
+    f = 2 * math.pi * float(p.get('leg_t') or 0.0) + salt
+    j1 = math.sin(f * 31.0) + 0.5 * math.sin(f * 47.0 + 1.1)
+    j2 = math.sin(f * 37.0 + 0.4) + 0.5 * math.sin(f * 53.0 + 2.3)
+    j3 = math.sin(f * 43.0 + 1.7)
+    return trans(0.03 * v * j1, 0.015 * v * j3, 0.03 * v * j2) @ rot_x(2.2 * v * j2) @ rot_z(2.2 * v * j1)
+
+
+def _lg_thigh(p, side, fwd, sd):
+    sign = -1.0 if side == 'l' else 1.0
+    if side == 'r' and p.get('leg_root'):
+        B = _lg_leg_frame(p)
+    else:
+        B = _root(p) @ trans(HIP_X * sign, HIP_Y, 0)
+    if side == 'r':
+        B = B @ _lg_jitter(p)
+    M = B @ rot_x(-fwd) @ rot_z(sign * sd)
+    k = max(0.0, min(1.0, float(p.get('leg_%s_fold' % side) or 0.0)))
+    return M @ rot_z(sign * 38 * k) if k > 0 else M
+
+
+def _lg_shin_fold(p, side):
+    """Noodle: thigh kinks outward, shin snaps back the other way (stiff segments, clearly wrong)."""
+    k = max(0.0, min(1.0, float(p.get('leg_%s_fold' % side) or 0.0)))
+    sign = -1.0 if side == 'l' else 1.0
+    T = _thigh_m(p, side)
+    return T @ trans(0, -THIGH_L, 0) @ rot_z(-sign * 96 * k) @ rot_x(p['knee_' + side] + 14 * k)
+
+
+# ---------------------------------------------------------------- legs: boxers, bare skin, state colours
+def _lg_state(p, side):
+    stt = p.get('leg_%s_state' % side)
+    if not stt or stt == 'normal':
+        return None, 0.0
+    k = p.get('leg_%s_k' % side)
+    k = 1.0 if k is None else max(0.0, min(1.0, float(k)))
+    return stt, k
+
+
+def _lg_skin(skin, p, side):
+    stt, k = _lg_state(p, side)
+    if stt == 'asleep':
+        return _lerp3(skin, LG_ASLEEP, k), {}
+    if stt == 'awake':
+        return _lerp3(skin, LG_AWAKE, k), {'emit': 0.3 * k}
+    return tuple(skin[:3]), {}
+
+
+def _bare_foot_geo():
+    rings = [(0.0, 0.125, 0.27, 0, 0.07), (0.07, 0.135, 0.28, 0, 0.07), (0.16, 0.115, 0.19, 0, 0.03),
+             (0.3, 0.095, 0.11, 0, 0.0)]
+    return _loft(('barefoot',), rings, shape=('oct', 0.6, 0.5))
+
+
+def _lg_foot(so, col, kw, side):
+    out = [_mesh(_bare_foot_geo(), so, col, **kw)]
+    sign = -1.0 if side == 'l' else 1.0
+    for i, (x, r) in enumerate(((-0.085, 0.052), (-0.03, 0.04), (0.017, 0.036), (0.06, 0.032), (0.098, 0.028))):
+        out.append(_mesh(_ico(), so @ trans(x * sign, 0.045, 0.335 - 0.022 * i * i / 4) @ scale_m(r, r * 0.9, r * 1.2),
+                         col, **kw))
+    return out
+
+
+def _lg_leg_items(st, p, sd, t, s, so, skin):
+    bx = st['boxers']
+    col, kw = _lg_skin(skin, p, sd)
+    out = []
+    bc = bx.get('color', BOXER_W)
+    out.append(_mesh(_loft(('boxleg',), [(0.06, 0.225, 0.235), (-0.36, 0.245, 0.255), (-0.7, 0.262, 0.272)],
+                           shape=('ngon', 7)), t, bc))
+    out.append(_mesh(_loft(('boxhem',), [(-0.64, 0.268, 0.278), (-0.73, 0.268, 0.278)], shape=('ngon', 7)), t,
+                     bx.get('band', bc)))
+    pat = bx.get('pattern')
+    if pat == 'hearts':
+        pc = bx.get('print', LG_HEART)
+        disc = _disc_geo()
+        for i, (y, ang) in enumerate(((-0.16, 0), (-0.2, 103), (-0.22, -103), (-0.46, 51), (-0.46, -51),
+                                      (-0.5, 154), (-0.18, 180), (-0.44, -154))):
+            r = float(np.interp(-y, [0.0, 0.7], [0.232, 0.258])) * math.cos(math.pi / 7) + 0.008
+            H = t @ trans(0, y, 0) @ rot_y(ang) @ trans(0, 0, r)
+            for sx in (-1, 1):
+                out.append(_mesh(disc, H @ trans(sx * 0.024, 0.01, 0) @ scale_m(0.03, 0.03, 0.01), pc, cast=False))
+            out.append(_flat(H @ trans(0, -0.012, 0) @ rot_z(45), (0.044, 0.044, 0.012), pc, cast=False))
+    out.append(_mesh(_limb_geo('thighK', THIGH_L, 0.17, 0.13), t, col, **kw))
+    out.append(_mesh(_limb_geo('shin', SHIN_L + 0.04, 0.13, 0.095, top=0.04), s, col, **kw))
+    out.append(_mesh(_ico(), s @ trans(0, -0.02, 0.1) @ scale_m(0.115, 0.12, 0.085), _shade(col, 1.04), **kw))
+    out += _lg_foot(so, col, kw, sd)
+    tc = st.get('coat') or (st.get('robe') or {}).get('color')
+    if tc:
+        out.append(_mesh(_loft(('coattail',), [(0.04, 0.25, 0.25, 0, -0.01), (-0.98, 0.28, 0.27, 0, -0.02)],
+                               shape=('ngon', 7)), t, tc))
+    stt, k = _lg_state(p, sd)
+    if stt == 'awake' and k > 0:
+        out += _lg_glow(p, sd, t, s, k)
+    return out
+
+
+def _lg_glow(p, sd, t, s, k):
+    """Additive halo sprites along the awake leg (centred behind it so the leg + brows stay crisp) + rays."""
+    import avatar
+    sc = p['_s']
+    out = []
+    for M, y, sz in ((t, -0.55, 2.4), (s, 0.0, 2.6), (s, -0.75, 2.0)):
+        c = _pt(M, 0, y, -0.25)
+        out.append({'kind': 'quad', 'size': (sz * sc, sz * sc), 'img': avatar._glow_img(), 'tex_key': ('avatar_glow',),
+                    'm': trans(*c), 'billboard': True, 'blend': 'add', 'unlit': True, 'alpha': 0.55 * k,
+                    'cast': False, 'emit': 1.0, 'color': LG_GLOW_COL})
+    rays = float(p.get('leg_rays') or 0.0) * k
+    if rays > 0 and sd == 'r':
+        K = _lg_knee_frame(p, sd)
+        tt = float(p.get('leg_t') or 0.0)
+        for i in range(12):
+            a = i * 30.0 + 7 * math.sin(tt * 3 + i)
+            L = (1.4 + 0.6 * ((i * 37) % 5) / 4) * rays
+            R_ = K @ trans(0, 0, 0.05) @ rot_z(a) @ trans(0, 0.3 + L / 2, -0.05)
+            out.append(_flat(R_, (0.05 + 0.03 * (i % 2), L, 0.02), (255, 250, 220), blend='add', unlit=True,
+                             alpha=0.5 * rays, cast=False))
+    return out
+
+
+# ---------------------------------------------------------------- kneecap face + accessories
+KNEE_BROWS = {           # (dy_l, ang_l, dy_r, ang_r, thickness); ang + raises the OUTER end (\ / = angry)
+    'neutral': (0.0, 0, 0.0, 0, 0.05),
+    'angry': (-0.01, 26, -0.01, 26, 0.06),
+    'polite': (0.05, -8, 0.05, -8, 0.045),
+    'smug': (0.05, -12, -0.015, 12, 0.055),
+    'curious': (0.08, -14, -0.005, 6, 0.05),
+    'sad': (0.03, -26, 0.03, -26, 0.05),
+    'scheming': (-0.03, 32, -0.03, 32, 0.065),
+    'shocked': (0.09, -6, 0.09, -6, 0.045),
+}
+_KNEE_ALIAS = {'glare': 'angry', 'stern': 'angry', 'happy': 'polite', 'friendly': 'polite', 'worried': 'sad',
+               'droopy': 'sad', 'evil': 'scheming', 'narrowed': 'scheming', 'surprised': 'shocked'}
+KNEE_FACE_Z = 0.235               # brows float this far in front of the knee axis (knee frame units)
+
+
+def _lg_any_knee(p):
+    return any(p.get(k) for k in ('knee_r_brows', 'knee_l_brows', 'knee_r_tie', 'knee_l_tie', 'knee_r_glasses',
+                                  'knee_l_glasses'))
+
+
+def _lg_knee_frame(p, side):
+    """Scaled 4x4 at the knee joint, +Z = kneecap front (half-way between thigh and shin), +Y = up the thigh."""
+    T = _thigh_m(p, side)
+    k = p['knee_' + side]
+    tw = float(p.get('knee_%s_turn' % side) or 0.0)
+    if p.get('leg_%s_fold' % side):
+        K = _lg_shin_fold(p, side) @ rot_x(-k * 0.5)
+    else:
+        K = T @ trans(0, -THIGH_L, 0) @ rot_x(k * 0.5)
+    return K @ rot_y(tw) if tw else K
+
+
+def _lg_knee_items(st, p):
+    out = []
+    nk = dict(cast=False)
+    for sd in ('l', 'r'):
+        K = _lg_knee_frame(p, sd)
+        ex = p.get('knee_%s_brows' % sd)
+        if ex:
+            ex = 'angry' if ex is True else _KNEE_ALIAS.get(ex, ex)
+            bl, al, br, ar, th = KNEE_BROWS.get(ex, KNEE_BROWS['neutral'])
+            pop = p.get('knee_brow_pop')
+            g = 1.0 if pop is None else max(0.0, _ease_back(float(pop)))
+            if g > 0.01:
+                for sx, dy, ang in ((-1, bl, al), (1, br, ar)):
+                    M = K @ trans(sx * 0.1, 0.07 + dy, KNEE_FACE_Z) @ rot_z(sx * ang) @ scale_m(g)
+                    out.append(_flat(M, (0.15, th, 0.04), INK, **nk))
+        tie = p.get('knee_%s_tie' % sd)
+        if tie:
+            tc = tie if isinstance(tie, tuple) else (200, 30, 44)
+            out.append(_flat(K @ trans(0, -0.12, 0.2), (0.075, 0.06, 0.04), tc, **nk))
+            for sx in (-1, 1):            # tiny white collar points
+                out.append(_flat(K @ trans(sx * 0.065, -0.1, 0.19) @ rot_z(sx * 35), (0.09, 0.045, 0.025),
+                                 (250, 250, 250), **nk))
+            out.append(_mesh(_loft(('kneetie',), [(0.0, 0.032, 0.012), (-0.26, 0.06, 0.012), (-0.32, 0.0, 0.012)],
+                                   shape=('ngon', 4)), K @ trans(0, -0.14, 0.195) @ rot_x(-6), tc, **nk))
+            out.append(_flat(K @ trans(0, -0.27, 0.21) @ rot_z(-35), (0.11, 0.018, 0.01), _shade(tc, 0.7), **nk))
+        gl = p.get('knee_%s_glasses' % sd)
+        if gl:
+            y = -0.035 if gl == 'low' else 0.17
+            fc = (30, 30, 36)
+            for sx in (-1, 1):
+                C = K @ trans(sx * 0.095, y, KNEE_FACE_Z + 0.012)
+                out.append(_flat(C, (0.15, 0.085, 0.006), (200, 236, 255), alpha=0.45, unlit=True, **nk))
+                for (dx, dy, sz) in ((0, 0.046, (0.165, 0.016)), (0, -0.046, (0.165, 0.016)),
+                                     (0.078, 0, (0.016, 0.1)), (-0.078, 0, (0.016, 0.1))):
+                    out.append(_flat(C @ trans(dx, dy, 0.004), sz + (0.02,), fc, **nk))
+                out.append(_flat(K @ trans(sx * 0.19, y + 0.03, KNEE_FACE_Z - 0.07) @ rot_y(sx * 70),
+                                 (0.16, 0.014, 0.014), fc, **nk))
+            out.append(_flat(K @ trans(0, y + 0.02, KNEE_FACE_Z + 0.016), (0.04, 0.014, 0.016), fc, **nk))
+    return out
+
+
+# ---------------------------------------------------------------- outfits: boxer waistband, apron, bathrobe
+def _lg_outfit_items(st, U, R):
+    out = []
+    bx = st.get('boxers')
+    if bx:
+        out.append(_mesh(_loft(('boxband',), [(2.47, 0.392, 0.228), (2.6, 0.392, 0.228)], shape=('oct', 0.62, 0.6)),
+                         R, bx.get('band', BOXER_W)))
+        out.append(_flat(R @ trans(0, 2.28, 0.226), (0.03, 0.16, 0.02), _shade(bx.get('color', BOXER_W), 0.86)))
+    ap = st.get('apron')
+    if ap:
+        ac = ap['color']
+        out.append(_mesh(_panel_geo('apbib', [(-0.27, 3.72), (0.27, 3.72), (0.34, 2.9), (-0.34, 2.9)], dz=0.03), U, ac))
+        out.append(_flat(R @ trans(0, 2.05, 0.3) @ rot_x(-4), (0.8, 1.0, 0.03), ac))
+        out.append(_flat(R @ trans(0, 1.95, 0.32) @ rot_x(-4), (0.5, 0.26, 0.012), ap.get('strap', ac)))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('apstrap', sx), [(sx * 0.2, 3.99), (sx * 0.27, 3.97), (sx * 0.27, 3.72),
+                                                          (sx * 0.2, 3.72)][::sx], dz=0.035), U, ap.get('strap', ac)))
+        out.append(_mesh(_loft(('aptie',), [(2.55, 0.405, 0.24), (2.62, 0.405, 0.24)], shape=('oct', 0.62, 0.6)),
+                         R, ap.get('strap', ac)))
+    rb = st.get('robe')
+    if rb:
+        rc, bc = rb['color'], rb.get('belt', rb['color'])
+        out.append(_mesh(_panel_geo('robev', [(-0.17, 3.98), (0.17, 3.98), (0.0, 3.05)], dz=0.014), U, rb['tee']))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('robesh', sx), [(sx * 0.17, 4.0), (sx * 0.3, 3.98), (sx * 0.06, 3.0),
+                                                         (sx * 0.0, 3.05)][::sx], dz=0.028), U, _shade(rc, 1.08)))
+        out.append(_mesh(_loft(('robebelt',), [(2.86, 0.41, 0.25), (2.96, 0.41, 0.25)], shape=('oct', 0.62, 0.6)),
+                         U, bc))
+        out.append(_flat(U @ trans(0.12, 2.9, 0.27), (0.12, 0.1, 0.05), bc))
+        for i, sx in enumerate((0.09, 0.15)):
+            out.append(_flat(U @ trans(sx, 2.66, 0.27) @ rot_z(8 - 16 * i), (0.06, 0.44, 0.03), bc))
+        out.append(_mesh(_loft(('coathip',), [(2.12, 0.41, 0.25), (2.6, 0.415, 0.252)], shape=('oct', 0.62, 0.6)),
+                         R, rc))
+    return out
+
+
+# ---------------------------------------------------------------- landmarks
+def knee_matrix(style, pose=None, side='r'):
+    """Rigid 4x4 at the knee joint: +Z = out of the kneecap (the knee 'face' direction), +Y = up the thigh."""
+    st, p = _resolve(style, pose)
+    return _rigid(_lg_knee_frame(p, side))
+
+
+def knee_point(style, pose=None, side='r', out=0.0):
+    """World point on the kneecap face (where the brows float); out pushes further off the knee (world units)."""
+    st, p = _resolve(style, pose)
+    return _pt(_lg_knee_frame(p, side), 0, 0.03, KNEE_FACE_Z + out / p['_s'])
+
+
+def toe_point(style, pose=None, side='r'):
+    """World point at the tip of the toes (sole height)."""
+    st, p = _resolve(style, pose)
+    return _pt(_sole_m(p, side), 0, 0.03, 0.38)
+
+
+def hip_point(style, pose=None, side='r'):
+    """World hip joint (in leg_root mode the right one is the ROOT)."""
+    st, p = _resolve(style, pose)
+    if side == 'r' and p.get('leg_root'):
+        return _pt(_lg_leg_frame(p), 0, 0, 0)
+    sign = -1.0 if side == 'l' else 1.0
+    return _pt(_root(p), HIP_X * sign, HIP_Y, 0)
+
+
+def eye_points(style, pose=None, below=0.06):
+    """((x,y,z) left, right) just under each eye on the face surface (tear spawn points)."""
+    st, p = _resolve(style, pose)
+    hm = _root(p) @ _upper(p) @ _head_local(p)
+    y = EYE_Y - below
+    return tuple(_pt(hm, s * EYE_X, y, _front_z(y) + 0.02) for s in (-1, 1))
+
+
+def phone_frame(style, pose=None, side='r'):
+    """4x4 of a phone held in the mitt: origin = phone centre, +Z = screen normal aimed at the eyes, +Y = phone up.
+    Phone size ~0.42 x 0.78 (see phone_items)."""
+    st, p = _resolve(style, pose)
+    H = hand_matrix(st, p, side)
+    c = np.array(_pt(H, 0, -0.02, 0.0))
+    hc = np.array(head_center(st, p))
+    B = _rigid(_root(p) @ _upper(p))
+    z = hc - c
+    z /= (np.linalg.norm(z) + 1e-9)
+    up = B[:3, 1]
+    y = up - z * np.dot(up, z)
+    if np.linalg.norm(y) < 1e-3:
+        y = B[:3, 2] - z * np.dot(B[:3, 2], z)
+    y /= np.linalg.norm(y)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = np.cross(y, z), y, z, c + z * 0.06 * p['_s']
+    return M @ scale_m(p['_s'])
+
+
+def phone_items(style=None, pose=None, side='r', glow=1.0, t=None, m=None, scale=1.0):
+    """Simple faceted phone with a glowing screen (+ a skin thumb flicking up the screen when t is given).
+    m = explicit 4x4 (e.g. lying on tiles, screen +Z); else phone_frame(style, pose, side)."""
+    M = (phone_frame(style, pose, side) if m is None else np.asarray(m, float)) @ scale_m(scale)
+    out = [_flat(M, (0.42, 0.78, 0.06), (30, 32, 40)),
+           _flat(M @ trans(0, 0.0, 0.032), (0.36, 0.68, 0.01), (150, 210, 255), unlit=True, emit=glow, cast=False)]
+    for i, (y, w) in enumerate(((0.22, 0.26), (0.1, 0.3), (-0.02, 0.22), (-0.14, 0.28))):
+        out.append(_flat(M @ trans(-0.02, y, 0.039), (w, 0.05, 0.004), (255, 255, 255), unlit=True, cast=False))
+    if glow > 0:
+        import avatar
+        out.append({'kind': 'quad', 'size': (1.6, 1.6), 'img': avatar._glow_img(), 'tex_key': ('avatar_glow',),
+                    'm': M @ trans(0, 0, 0.15), 'billboard': True, 'blend': 'add', 'unlit': True,
+                    'alpha': 0.5 * glow, 'cast': False, 'emit': 1.0, 'color': (160, 220, 255)})
+    if t is not None and style is not None:
+        st, p = _resolve(style, pose)
+        u = (float(t) * 2.2) % 1.0
+        y = -0.18 + 0.36 * min(1.0, u / 0.35)
+        out.append(_mesh(_limb_geo('pthumb', 0.24, 0.045, 0.04, n=6, top=0.0),
+                         M @ trans(0.16, y, 0.075) @ rot_z(-60), st.get('skin', SKIN)))
+    return out
+
+
+def mug_frame(style, pose=None, k=0.0, side='r'):
+    """4x4 of a mug in the mitt (use with tip_mug): origin = mug centre, +Y = mug up, tipped forward k*125 deg
+    about the body X axis. Mug assumed ~0.5 tall, radius 0.24; the lip is at local y=+0.25."""
+    st, p = _resolve(style, pose)
+    H = hand_matrix(st, p, side)
+    B = _rigid(_root(p) @ _upper(p))
+    sign = -1.0 if side == 'l' else 1.0
+    c = np.array(_pt(H, 0, 0, 0)) - B[:3, 0] * sign * 0.3 * p['_s']
+    R = B.copy()
+    R[:3, 3] = c
+    return R @ rot_x(125.0 * max(0.0, min(1.0, float(k)))) @ scale_m(p['_s'])
+
+
+# ---------------------------------------------------------------- leg IK
+def leg_ik(pose, side, sole, style='milo', flat=True):
+    """2-leg-bone IK: put the sole centre on world point `sole` (knee forward). flat=True also sets ankle_<side> so
+    the sole stays parallel to the hip frame's ground (the upright leg frame in leg_root mode, else the body
+    root). Exact for points in front/behind; sideways offsets are approximate. Returns a new pose."""
+    q = dict(pose or {})
+    st, p = _resolve(style, q)
+    sign = -1.0 if side == 'l' else 1.0
+    if side == 'r' and p.get('leg_root'):
+        B = _lg_leg_frame(p)
+    else:
+        B = _root(p) @ trans(HIP_X * sign, HIP_Y, 0)
+    tgt = np.array(sole, float)
+    v = (np.linalg.inv(B) @ np.append(tgt, 1.0))[:3]
+    if flat:
+        v = v + np.array([0.0, ANKLE_Y, 0.0])
+        a, b = THIGH_L, SHIN_L
+    else:
+        a, b = THIGH_L, SHIN_L + ANKLE_Y
+    d3 = float(np.linalg.norm(v))
+    sd = math.degrees(math.asin(max(-0.6, min(0.6, v[0] / max(d3, 1e-6))))) * sign
+    d = math.hypot(v[1], v[2])
+    d = max(abs(a - b) + 1e-3, min(a + b - 1e-4, d))
+    phi = math.degrees(math.atan2(v[2], -v[1]))
+    al = math.degrees(math.acos(max(-1, min(1, (a * a + d * d - b * b) / (2 * a * d)))))
+    be = math.degrees(math.acos(max(-1, min(1, (b * b + d * d - a * a) / (2 * b * d)))))
+    f, g = phi + al, phi - be
+    q['leg_' + side] = (f, sd)
+    q['knee_' + side] = f - g
+    q['ankle_' + side] = g if flat else 0.0
+    return q
+
+
+# ---------------------------------------------------------------- the dragged body
+def leg_drag(pose=None, t=0.0, tilt=96.0, flop=1.0, face_side=1.0):
+    """Base hip-rooted ragdoll: leg_root on, body trailing behind the right leg face-down, arms trailing past the
+    head, left leg hanging, head turned (face_side +1/-1 picks which cheek) so the face reads from the side.
+    pos = ground point under the right hip; the right leg is posed separately (leg_walk etc. / leg_ik)."""
+    ph = 2 * math.pi * float(t)
+    f = float(flop)
+    base = dict(pose or {})
+    q = _with(base, leg_root=True, drag_tilt=float(tilt), ground=False,
+              drag_roll=float(base.get('drag_roll', 0.0) or 0.0) + 4 * f * math.sin(ph * 1.3),
+              arm_l=(158 + 8 * f * math.sin(ph + 0.9), 16 + 6 * f * math.sin(ph * 0.7)),
+              arm_r=(160 + 8 * f * math.sin(ph + 0.4), 12 + 6 * f * math.sin(ph * 0.8 + 1)),
+              elbow_l=14 + 8 * f * math.sin(ph + 2), elbow_r=10 + 8 * f * math.sin(ph + 1),
+              leg_l=(124 + 8 * f * math.sin(ph + 0.5), 12), knee_l=-18 + 12 * f * math.sin(ph + 1.5),
+              head_yaw=-62 * float(face_side), head_pitch=-6, bend=-4)
+    q.setdefault('face', 'deadpan')
+    return q
+
+
+def drag_floor(pose, style='milo_boxers', floor_y=None, margin=0.04):
+    """Clamp drag_tilt so no part of the dragged body (all but the right leg) sinks below floor_y (default
+    pos y). Returns a new pose with the largest tilt <= the requested one that stays above the floor."""
+    q = dict(pose)
+    fy = float(q.get('pos', (0, 0, 0))[1]) if floor_y is None else float(floor_y)
+    st = _style(style)
+
+    def low(tilt):
+        q2 = dict(q)
+        q2['drag_tilt'] = tilt
+        _s, p = _resolve(st, q2)
+        lo = 1e9
+        for name, M, (sx, sy, sz) in _parts_local(st, p):
+            if name in ('thigh_r', 'shin_r', 'foot_r'):
+                continue
+            for x in (-sx / 2, sx / 2):
+                for y in (-sy / 2, sy / 2):
+                    for z in (-sz / 2, sz / 2):
+                        lo = min(lo, (M @ np.array([x, y, z, 1.0]))[1])
+        return lo
+    hi = float(q.get('drag_tilt', 90.0))
+    if low(hi) >= fy + margin:
+        return q
+    lo_t = min(float(q.get('drag_min', 78.0)), hi)
+    for _ in range(12):
+        mid = 0.5 * (lo_t + hi)
+        if low(mid) >= fy + margin:
+            lo_t = mid
+        else:
+            hi = mid
+    q['drag_tilt'] = lo_t
+    return q
+
+
+def _gait(t, speed, stance):
+    u = (float(t) * float(speed)) % 1.0
+    return u, u < stance
+
+
+def leg_walk(pose=None, t=0.0, speed=1.0, stride=1.5, crouch=0.18, step_h=0.75, style='milo_boxers',
+             tilt=118.0, floor=True):
+    """STIFF MARCH of the awake right leg dragging the limp body. One cycle = one step of `stride` (planted
+    stance then a high-knee swing). The hip travels `stride*speed` units/s: advance pos along yaw by
+    leg_walk_dist(t, speed, stride) (or keep pos fixed for a treadmill). floor=True clamps the body above
+    the ground (head/arms scrape). Returns a pose (leg_root on)."""
+    base = dict(pose or {})
+    u, st_ = _gait(t, speed, 0.58)
+    ph = 2 * math.pi * float(t) * float(speed)
+    if st_:
+        w = u / 0.58
+        z, y = stride * (0.5 - w), 0.0
+        lift = -crouch + 0.05 * math.sin(math.pi * w)
+    else:
+        w = (u - 0.58) / 0.42
+        e = w * w * (3 - 2 * w)
+        z = stride * (-0.5 + e)
+        y = step_h * math.sin(math.pi * w) ** 0.8
+        lift = -crouch + 0.12 * math.sin(math.pi * w)
+    q = leg_drag(_with(base, lift=float(base.get('lift', 0.0) or 0.0) + lift), t * speed,
+                 tilt + 7 * math.sin(2 * ph + 0.8), 1.0, base.get('face_side', 1.0))
+    q = _lg_place_foot(q, style, z, y)
+    if not st_:
+        q['ankle_r'] = q['ankle_r'] + 25 * math.sin(math.pi * w)       # toes point on the swing
+    return drag_floor(q, style) if floor else q
+
+
+def leg_walk_dist(t, speed=1.0, stride=1.5):
+    return float(t) * float(speed) * float(stride)
+
+
+def _lg_place_foot(q, style, z, y):
+    st, p = _resolve(style, q)
+    L = _lg_leg_frame(p)
+    s = p['_s']
+    fwd = L[:3, 2] / np.linalg.norm(L[:3, 2])
+    gp = np.array([float(v) for v in q.get('pos', (0.0, 0.0, 0.0))])
+    return leg_ik(q, 'r', tuple(gp + fwd * z * s + np.array([0.0, y * s, 0.0])), style)
+
+
+def leg_sprint(pose=None, t=0.0, speed=2.6, stride=2.1, style='milo_boxers'):
+    """Four-minute-mile SPRINT: huge leaps, knee pumping high, hip bouncing; the body FLAPS behind like a flag
+    (near horizontal, rolling, arms + left leg whipping). Advance pos by leg_walk_dist(t, speed, stride)."""
+    base = dict(pose or {})
+    u, st_ = _gait(t, speed, 0.38)
+    ph = 2 * math.pi * float(t) * float(speed)
+    if st_:
+        w = u / 0.38
+        z, y = stride * (0.45 - 0.9 * w), 0.0
+        lift = -0.3 + 0.08 * math.sin(math.pi * w)
+    else:
+        w = (u - 0.38) / 0.62
+        e = w * w * (3 - 2 * w)
+        z = stride * (-0.45 + 0.9 * e)
+        y = 1.15 * math.sin(math.pi * w) ** 0.7
+        lift = -0.3 + 0.45 * math.sin(math.pi * w)
+    q = leg_drag(_with(base, lift=float(base.get('lift', 0.0) or 0.0) + lift), t * speed * 0.5, 84.0, 0.0,
+                 base.get('face_side', 1.0))
+    q['drag_tilt'] = 84 + 14 * math.sin(ph - 1.2)
+    q['drag_roll'] = 16 * math.sin(ph * 0.5)
+    q['drag_yaw'] = 8 * math.sin(ph * 0.5 + 0.6)
+    q['arm_l'] = (172 + 14 * math.sin(ph - 2.0), 18 + 14 * math.sin(ph - 1.4))
+    q['arm_r'] = (172 + 14 * math.sin(ph - 2.4), 14 + 14 * math.sin(ph - 1.0))
+    q['elbow_l'] = 10 + 14 * max(0.0, math.sin(ph - 2.6))
+    q['elbow_r'] = 10 + 14 * max(0.0, math.sin(ph - 2.9))
+    q['leg_l'] = (166 + 12 * math.sin(ph - 1.6), 10)
+    q['knee_l'] = 10 + 30 * max(0.0, math.sin(ph - 2.2))
+    q['bend'] = 6 * math.sin(ph - 1.8)
+    q['head_pitch'] = -10 + 10 * math.sin(ph - 2.2)
+    q = _lg_place_foot(q, style, z, y)
+    if not st_:
+        q['ankle_r'] = q['ankle_r'] + 35 * math.sin(math.pi * w)
+    return drag_floor(q, style)
+
+
+def leg_lunge(pose=None, t=0.0, rate=1.5, depth=1.0, style='milo_boxers'):
+    """4 AM aggressive LUNGES: the leg snaps down into a deep one-legged lunge and back up (snappy ease, short
+    hold at the bottom); the limp upper half flops onto the floor each rep and bounces back."""
+    base = dict(pose or {})
+    u = (float(t) * float(rate)) % 1.0
+    if u < 0.22:
+        e = 1 - (1 - u / 0.22) ** 3                       # snap down
+    elif u < 0.45:
+        e = 1.0                                           # hold low
+    elif u < 0.7:
+        w = (u - 0.45) / 0.25
+        e = 1 - w * w * (3 - 2 * w)                       # drive up
+    else:
+        e = 0.0
+    dd = float(depth)
+    lift = -1.05 * dd * e
+    ph = 2 * math.pi * u
+    q = leg_drag(_with(base, lift=float(base.get('lift', 0.0) or 0.0) + lift), t, 120.0, 0.6,
+                 base.get('face_side', 1.0))
+    q['drag_tilt'] = 112 + 40 * dd * (e ** 0.7) - 8 * math.sin(ph)
+    q['arm_l'] = (176 - 6 * e, 22 - 8 * e)
+    q['arm_r'] = (178 - 6 * e, 16 - 8 * e)
+    q['head_pitch'] = -14 * e
+    q = _lg_place_foot(q, style, 0.35 + 0.5 * dd * e, 0.0)
+    return drag_floor(q, style)
+
+
+def leg_toe_slide(pose=None, k=0.0, counter_y=2.75, reach=1.0, hip_y=1.7, style='milo_boxers'):
+    """Café beat: hip propped low (hip_y above pos) by the body slumped on the floor behind, the leg lifts its knee
+    high and lays the foot flat on a counter top at counter_y, then slides it forward k 0..1 (by 0.8): the toes
+    push a card. Card goes at toe_point(...) + a little forward. Counter front edge ~ pos + 0.6 fwd."""
+    base = dict(pose or {})
+    s = float(_style(style).get('scale', 1.0))
+    q = leg_drag(_with(base, lift=hip_y - HIP_Y * s), 0.0, 150.0, 0.0, base.get('face_side', 1.0))
+    q.update(arm_l=(150, 40), arm_r=(120, 30), elbow_l=30, elbow_r=50, leg_l=(100, 24), knee_l=90)
+    q['pitch'] = float(base.get('pitch', 0.0) or 0.0)
+    q = _lg_place_foot(q, style, 0.75 + 0.8 * float(reach) * max(0.0, min(1.0, float(k))), counter_y)
+    return drag_floor(q, style)
+
+
+def leg_podium(pose=None, point=0.0, t=0.0, style='milo_boxers'):
+    """Courtroom: the leg stands TALL and proud (straight, slight chest-out lean back), the body slumped in a heap
+    on the floor behind it. point 0..1 raises the leg forward with pointed toes (toward an easel) -- the hip
+    stays up (the podium hides the cheat)."""
+    base = dict(pose or {})
+    k = max(0.0, min(1.0, float(point)))
+    q = leg_drag(_with(base, lift=float(base.get('lift', 0.0) or 0.0)), t, 170.0, 0.3, base.get('face_side', 1.0))
+    q['pitch'] = float(base.get('pitch', 0.0) or 0.0) - 4.0
+    q['leg_r'] = (62 * k, 0.0)
+    q['knee_r'] = 8 * k
+    q['ankle_r'] = 50 * k
+    q.update(arm_l=(170, 40), arm_r=(160, 30), bend=30, head_pitch=-20)
+    return drag_floor(q, style)
+
+
+# ---------------------------------------------------------------- Milo poses
+def sit_toilet_scroll(pose=None, t=0.0, seat_y=1.3, style='milo_boxers'):
+    """Slumped on the toilet, knees apart, phone held up close to the face (right hand), left forearm on the
+    thigh. Thumb flicks with t: draw the phone with phone_items(style, pose, 'r', t=t)."""
+    q = sit(pose, seat_y)
+    q.update(leg_l=(84, 12), leg_r=(84, 12), knee_l=80, knee_r=80, bend=16, head_pitch=22, arm_l=(36, 8),
+             elbow_l=44)
+    q.setdefault('face', 'deadpan')
+    st, p = _resolve(style, q)
+    hc = np.array(head_center(st, p))
+    fw = np.array(face_forward(st, p))
+    B = _rigid(_root(p) @ _upper(p))
+    u = (float(t) * 2.2) % 1.0
+    flick = 0.05 * math.sin(math.pi * min(1.0, u / 0.35))
+    tgt = hc + fw * 0.95 * p['_s'] - B[:3, 1] * (0.5 - flick) * p['_s'] + B[:3, 0] * 0.08
+    return reach(q, 'r', tuple(tgt), st)
+
+
+def stand_wobble(pose=None, t=0.0, amp=1.0):
+    """Standing up on a dead leg: knock-kneed, arms out for balance, wobbling; pair with leg_r_fold."""
+    ph = 2 * math.pi * float(t)
+    a = float(amp)
+    base = dict(pose or {})
+    return _with(base, roll=float(base.get('roll', 0.0) or 0.0) + 6 * a * math.sin(ph * 1.7),
+                 pitch=float(base.get('pitch', 0.0) or 0.0) + 3 * a * math.sin(ph * 1.1 + 1),
+                 arm_l=(20 + 10 * a * math.sin(ph * 2.1), 62 + 14 * a * math.sin(ph * 1.7 + 1)),
+                 arm_r=(20 + 10 * a * math.sin(ph * 2.1 + 2), 62 + 14 * a * math.sin(ph * 1.7 + 2.5)),
+                 elbow_l=24, elbow_r=24, leg_l=(4, 6), knee_l=12, bend=6 + 4 * a * math.sin(ph * 1.3),
+                 head_pitch=8, face=base.get('face') or 'panicked')
+
+
+def faceplant_tub(pose=None, k=1.0, t=0.0):
+    """Face-first dive: rotates about the HEAD TOP, which lands at pos. k 0 upright -> 1 nearly upside-down (head
+    in the tub, legs up in a V, kicking with t), arms flung forward past the head."""
+    k = max(0.0, min(1.0, float(k)))
+    ph = 2 * math.pi * float(t) * 2.0
+    base = dict(pose or {})
+    return _with(base, pivot=(0.0, 5.3, 0.0), pitch=float(base.get('pitch', 0.0) or 0.0) + 162 * k, ground=False,
+                 leg_l=(-12 * k + 8 * k * math.sin(ph), 16 * k), leg_r=(-12 * k + 8 * k * math.sin(ph + 2), 16 * k),
+                 knee_l=30 * k + 20 * k * max(0.0, math.sin(ph)), knee_r=30 * k + 20 * k * max(0.0, math.sin(ph + 2)),
+                 arm_l=(150 * k, 30 * k), arm_r=(150 * k, 30 * k), elbow_l=20, elbow_r=20, bend=-6 * k,
+                 face=base.get('face') or 'shocked')
+
+
+def tip_mug(pose=None, k=0.0, style='milo_boxers', side='r', above=1.0):
+    """Rigid arm holding a mug above the own (right) knee; k 0 upright -> 1 tipped 125 deg so it dumps onto the
+    kneecap. Works seated (sit / sit on tub edge) or standing. Draw the mug at mug_frame(style, pose, k)."""
+    q = dict(pose or {})
+    st, p = _resolve(style, q)
+    B = _rigid(_root(p) @ _upper(p))
+    kp = np.array(knee_point(st, p, 'r'))
+    sign = -1.0 if side == 'l' else 1.0
+    tgt = kp + B[:3, 1] * float(above) * p['_s'] - B[:3, 2] * 0.15 * p['_s'] + B[:3, 0] * sign * 0.3 * p['_s']
+    q = reach(q, side, tuple(tgt), st)
+    q['hand_' + side] = 'fist'
+    q.setdefault('head_pitch', 18)
+    return q
+
+
+def reach_down(pose=None, k=1.0, style='milo_boxers', side='r', target=None):
+    """Awkward reach toward the right knee (or `target`), k 0 hanging -> 1 hand just above/in front of the
+    kneecap. Works in normal AND leg_root (dragged) mode. Hold the bottle at hand_matrix / hand_upright."""
+    q = dict(pose or {})
+    k = max(0.0, min(1.0, float(k)))
+    e0 = k * k * (3 - 2 * k)
+    if q.get('leg_root'):                 # dragged: the body swings up behind the hip, turns to face the knee
+        q['drag_tilt'] = float(q.get('drag_tilt', 90.0)) * (1 - e0) + 22.0 * e0
+        q['drag_roll'] = float(q.get('drag_roll', 0.0) or 0.0) * (1 - e0) + 180.0 * e0
+        q['bend'] = 50.0 * e0
+        q['head_yaw'] = float(q.get('head_yaw', 0.0) or 0.0) * (1 - e0)
+        q['head_pitch'] = 10.0 * e0
+        q['leg_l'] = (6.0 * e0 + 70 * (1 - e0), 8.0)
+        q['knee_l'] = 20.0
+        a0 = q.get('arm_l', (0.0, 0.0))
+        a0 = a0 if isinstance(a0, (tuple, list)) else (float(a0), 0.0)
+        q['arm_l'] = (a0[0] * (1 - e0) + 30 * e0, a0[1] * (1 - e0) + 20 * e0)
+        q['elbow_l'] = 40 * e0
+    st, p = _resolve(style, q)
+    if target is None:
+        target = np.array(knee_point(st, p, 'r', out=0.35))
+    target = np.array(target, float)
+    rest = np.array(_pt(hand_matrix(st, p, side), 0, 0, 0))
+    e = k * k * (3 - 2 * k)
+    q = reach(q, side, tuple(rest + (target - rest) * e), st)
+    q['head_pitch'] = float(q.get('head_pitch', 0.0) or 0.0) + 14 * e
+    return q
+
+
+def cuffed(pose=None, style='milo_boxers', behind=False):
+    """Wrists together (handcuffs): in front of the pelvis, or behind the back. Cuffs at hand_matrix wrists."""
+    q = dict(pose or {})
+    st, p = _resolve(style, q)
+    R = _root(p) @ _upper(p)
+    z = -0.5 if behind else 0.5
+    for sd, sx in (('l', -1), ('r', 1)):
+        q = reach(q, sd, _pt(R, sx * 0.07, 2.55, z), st)
+    q['hand_l'] = q['hand_r'] = 'fist'
+    return q
+
+
+def face_down_cry(pose=None, t=0.0, face_side=1.0):
+    """Lying face-down on the rug (pos = floor point under the middle), head turned so one cheek is on the rug and
+    the face reads from the side (face_side +1/-1), fists by the head, sob shudder with t. Tears: eye_points()."""
+    ph = 2 * math.pi * float(t) * 2.4
+    base = dict(pose or {})
+    px, py, pz = base.get('pos', (0.0, 0.0, 0.0))
+    q = plank(base, 90, y=py)
+    q.update(head_yaw=78 * float(face_side), head_pitch=16, arm_l=(8, 26), arm_r=(8, 26), elbow_l=20,
+             elbow_r=20, leg_l=(0, 6), leg_r=(0, 6), knee_l=12, knee_r=8, hand_l='fist', hand_r='fist',
+             roll=1.5 * math.sin(ph), lift=0.03 * max(0.0, math.sin(ph)))
+    q['face'] = base.get('face') or 'cry'
+    return q
+
+
+def slide_phone(pose=None, k=0.0):
+    """Lying low on the floor (pos = floor point under the middle), head up looking ahead, right arm sliding
+    forward along the floor (k 0 bent near the face -> 1 fully extended). Phone: phone_items(m=...) at
+    hand_matrix, screen up."""
+    k = max(0.0, min(1.0, float(k)))
+    base = dict(pose or {})
+    px, py, pz = base.get('pos', (0.0, 0.0, 0.0))
+    q = plank(base, 88, y=py)
+    q.update(head_pitch=-48, arm_r=(172 - 10 * (1 - k), -2), elbow_r=70 * (1 - k), arm_l=(80, 34), elbow_l=95,
+             leg_l=(0, 8), leg_r=(0, 4), knee_l=10, knee_r=6)
+    q['face'] = base.get('face') or 'scheming'
+    return q
