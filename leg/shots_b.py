@@ -795,7 +795,7 @@ def _s06c_pose(g, k):
     p = awake(g, brows='smug', face='defeated', knee_r_glasses=True, knee_r_tie=True, leg_vibe=0.05)
     p.update(pos=S06C_POS, yaw=lerp(180.0, yaw_e, k))
     q = toon.leg_podium(p, point=k, t=g)
-    q['knee_r_turn'] = S06C_TURN * k
+    q['knee_r_turn'] = S06C_TURN * k / S06C_POINT
     q['lift'] = float(q.get('lift', 0.0)) + 0.04 * math.sin(g * 3.0)
     return q
 
