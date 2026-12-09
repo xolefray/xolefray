@@ -349,7 +349,7 @@ def _fridge(out):
                     for dz in (0.55, 1.05):
                         _yog_cup(B, xx, y + 0.04, FR_ZG - dz, col)
                     _yog_cup(B, xx, y + 0.42, FR_ZG - 0.55, col)
-        B.emit(out)
+        B.emit(out, cast=False)
         # frame + glass + handle
         g.cbox((0.16, FR_Y1 - FR_Y0 + 0.4, 0.22), (x0 + 0.08, (FR_Y0 + FR_Y1) / 2, FR_ZG), DARK, ch=0.04)
         g.cbox((FR_DW, 0.2, 0.22), (xm, FR_Y0 - 0.05, FR_ZG), DARK, ch=0.04)
@@ -433,7 +433,7 @@ def _banana_stand(out):
                 M = trans(xx + dx, h - 0.05, zz + r.uniform(-0.1, 0.1)) @ rot_y(180 + r.uniform(-25, 25)) @ \
                     rot_x(r.uniform(-12, 12)) @ scale_m(0.9)
                 B.add(gm, M, BANANA if r.random() < 0.8 else BANANA_D)
-    B.emit(out)
+    B.emit(out, cast=False)
     # banana poster on the stand front
     _quad(out, (1.5, 1.3), trans(4.93, 0.9, zc) @ rot_y(-90), _sign('banp', '29c', RED, WHITE, W=256, H=200,
           border=YEL), 'banp')
@@ -462,7 +462,7 @@ def _produce(out):
                         y = 2.8 + rad * 0.8 + max(0.0, tilt) + r.uniform(0, 0.08)
                         B.add(rock_geo(int(r.integers(0, 4)), 0, 0.08, (rad, rad * 0.92, rad)), trans(x, y, z),
                               col if r.random() < 0.85 else _sh(col, 0.85))
-            B.emit(out)
+            B.emit(out, cast=False)
             k += 1
     # back produce wall (x 8..22 at the back): green misted rack
     g.cbox((13.4, 5.6, 2.2), (15.2, 2.8, Z0 + 1.1), GREEN_D, ch=0.12)
@@ -473,7 +473,7 @@ def _produce(out):
         for x in np.arange(9.0, 21.5, 0.6):
             col = [(70, 190, 70), (40, 150, 60), (130, 210, 70), (240, 120, 30), (200, 40, 70)][int(r.integers(0, 5))]
             B.add(rock_geo(int(r.integers(0, 4)), 0, 0.12, (0.34, 0.3, 0.34)), trans(x, y + 0.4, Z0 + 1.9), col)
-    B.emit(out)
+    B.emit(out, cast=False)
     # PRODUCE sign + green awning stripe
     g.cbox((13.6, 0.9, 1.4), (15.2, 6.3, Z0 + 2.2), GREEN, ch=0.1)
     for i in range(9):
@@ -534,7 +534,7 @@ def _checkouts(out):
             for k in range(5):
                 B.cbox(I4, (0.25, 0.45, 0.36), (x - 1.6, y + 0.22, zc + 0.2 + k * 0.4), PROD[int(r.integers(0, 11))],
                        ch=0.03)
-        B.emit(out)
+        B.emit(out, cast=False)
 
 
 def _carts_row(out, key, x0, z, n, yaw, dx):
