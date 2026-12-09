@@ -72,7 +72,7 @@ DOOR_CX = (DOOR_X0 + DOOR_X1) / 2
 DOOR_W = DOOR_X1 - DOOR_X0 - 0.12
 DOOR_T = 0.22
 SINK_X = -1.6
-TX, TZ = 1.4, -2.65           # toilet bowl centre
+TX, TZ = 1.4, -2.95           # toilet bowl centre
 SEAT_TOP = 1.47
 TUB_X0, TUB_X1, TUB_Z0, TUB_Z1 = 3.3, 8.9, -4.95, -2.1
 TUB_RIM = 2.15
@@ -329,14 +329,14 @@ def _clock_img(alarm_on):
 def _toilet(g):
     """Toilet at (TX, 0, TZ): pedestal + bowl + seat ring (down) + LID UP against the tank + tank."""
     T = g.sub(trans(TX, 0, 0))
-    T.mesh(oval_geo([(0.0, 0.62, 0.78, -0.1), (0.95, 0.46, 0.56, -0.25)], 10), (0, 0, TZ), PORC)       # pedestal
-    T.mesh(oval_geo([(0.75, 0.6, 0.72, -0.15), (1.12, 0.96, 1.22, 0.0), (1.34, 0.98, 1.26, 0.02)], 12),
+    T.mesh(oval_geo([(0.0, 0.62, 0.66, -0.05), (0.95, 0.46, 0.48, -0.15)], 10), (0, 0, TZ), PORC)       # pedestal
+    T.mesh(oval_geo([(0.75, 0.6, 0.6, -0.1), (1.12, 0.94, 0.9, 0.0), (1.34, 0.96, 0.92, 0.0)], 12),
            (0, 0, TZ), PORC)                                                                         # bowl
-    T.mesh(oval_geo([(1.335, 0.62, 0.82, 0.08), (1.345, 0.62, 0.82, 0.08)], 12), (0, 0, TZ), WATER, emit=0.1)
-    T.mesh(ring_geo(14, 1.0, 1.28, 0.36, 0.12), (0, SEAT_TOP - 0.06, TZ + 0.02), PORC_D)              # seat ring
+    T.mesh(oval_geo([(1.335, 0.6, 0.58, 0.05), (1.345, 0.6, 0.58, 0.05)], 12), (0, 0, TZ), WATER, emit=0.1)
+    T.mesh(ring_geo(14, 0.98, 0.95, 0.34, 0.12), (0, SEAT_TOP - 0.06, TZ + 0.01), PORC_D)              # seat ring
     T.cbox((1.1, 0.75, 1.1), (0, 1.0, -3.75), PORC, ch=0.12)                                         # neck to tank
     # lid UP: oval slab hinged at the back of the seat, leaning on the tank
-    lid = oval_geo([(-0.06, 0.92, 1.18, 1.18), (0.06, 0.9, 1.16, 1.18)], 12)
+    lid = oval_geo([(-0.06, 0.94, 0.98, 0.98), (0.06, 0.92, 0.96, 0.98)], 12)
     T.mesh(lid, M=trans(0, SEAT_TOP + 0.02, -3.82) @ rot_x(-101), color=PORC_D)
     T.cbox((0.5, 0.18, 0.16), (-0.45, SEAT_TOP + 0.02, -3.85), CHROME, ch=0.05)
     T.cbox((0.5, 0.18, 0.16), (0.45, SEAT_TOP + 0.02, -3.85), CHROME, ch=0.05)
@@ -383,7 +383,7 @@ def _tub(g):
     for dz, col in ((-0.45, (230, 60, 60)), (0.45, (60, 120, 230))):
         g.mesh(frus_geo(6, 0.14, 0.14, 0.25), (fx, TUB_RIM + 0.25, cz + dz), col)
     # rubber duck on the front rim, left end
-    dx, dz, dy = TUB_X0 + 1.1, TUB_Z1 - 0.2, TUB_RIM + 0.04
+    dx, dz, dy = TUB_X1 - 1.6, TUB_Z1 - 0.2, TUB_RIM + 0.04
     g.mesh(rock_geo(41, 1, 0.05, (0.42, 0.34, 0.32)), (dx, dy + 0.3, dz), DUCK)
     g.mesh(rock_geo(42, 1, 0.05, (0.26, 0.26, 0.26)), (dx + 0.22, dy + 0.75, dz), DUCK)
     g.mesh(frus_geo(4, 0.12, 0.02, 0.24), (dx + 0.5, dy + 0.72, dz), (255, 130, 40), rot=(0, 0, -90))
@@ -738,7 +738,7 @@ SKY_DAY = {'top': (70, 150, 245), 'horizon': (200, 232, 255), 'bottom': (180, 21
 SKY_NIGHT = {'top': (8, 12, 30), 'horizon': (20, 30, 70), 'bottom': (10, 14, 30), 'stars': 0.6}
 LIGHT_DAY = {'dir': (0.35, -1.0, -0.55), 'ambient': 0.66, 'key': 0.44, 'color': (255, 246, 226),
              'ambient_color': (255, 244, 232)}
-LIGHT_NIGHT = {'dir': (-0.3, -1.0, -0.4), 'ambient': 0.36, 'key': 0.26, 'color': (120, 150, 255),
+LIGHT_NIGHT = {'dir': (-0.3, -1.0, -0.4), 'ambient': 0.42, 'key': 0.3, 'color': (120, 150, 255),
                'ambient_color': (96, 120, 210)}
 POST_DAY = {'bloom': 0.38, 'vignette': 0.24, 'grade': (255, 250, 240), 'saturation': 1.14}
 POST_NIGHT = {'bloom': 0.7, 'vignette': 0.48, 'grade': (190, 210, 255), 'saturation': 1.1}
@@ -754,8 +754,8 @@ def bath_look(mode='day', center=None, radius=14, strength=None):
 
 # ================================================================ landmarks / cams
 BATH = {
-    'seat': (TX, SEAT_TOP, TZ - 0.25), 'seat_y': SEAT_TOP, 'yaw': 0.0,
-    'toilet': (TX, 0.0, TZ), 'toilet_base': (TX, 0.0, TZ + 0.75), 'bowl': (TX, 1.35, TZ),
+    'seat': (TX, SEAT_TOP, TZ - 0.05), 'seat_y': SEAT_TOP, 'yaw': 0.0,
+    'toilet': (TX, 0.0, TZ), 'toilet_base': (TX, 0.0, TZ + 0.62), 'bowl': (TX, 1.35, TZ),
     'tank': (TX, 3.0, -4.5),
     'tub': ((TUB_X0 + TUB_X1) / 2, TUB_FLOOR, (TUB_Z0 + TUB_Z1) / 2),
     'tub_in': (TUB_X0 + 2.0, TUB_FLOOR + 0.35, (TUB_Z0 + TUB_Z1) / 2),
@@ -766,7 +766,7 @@ BATH = {
     'exit_path': [(TX + 0.2, 0.0, -0.8), (DOOR_CX + 0.3, 0.0, -1.6), (DOOR_CX, 0.0, Z0 + 0.4), (DOOR_CX, 0.0, -9.0),
                   (DOOR_CX + 2.0, 0.0, -18.0)],
     'clock': (TX, 7.45, Z0 + 0.02),
-    'phone_slide': ((-0.9, 0.0, 3.4), (TX - 0.1, 0.0, TZ + 1.55)),
+    'phone_slide': ((-0.9, 0.0, 3.4), (TX - 0.1, 0.0, TZ + 1.3)),
     'floor_front': (0.0, 0.0, 3.5),
     'window': (6.1, 6.5, Z0 + 0.17),
     'floor_y': 0.0, 'ceil_y': CEIL,
@@ -802,6 +802,8 @@ CAMS = {
     'tub_edge': {'pos': (5.0, 4.6, 7.6), 'target': (5.7, 3.0, -2.2), 'fov': 54},
     'door': {'pos': (-1.2, 4.2, 5.6), 'target': (-4.6, 3.0, -6.0), 'fov': 56},
     'low': {'pos': (-1.6, 0.55, 6.2), 'target': (TX - 0.2, 1.3, TZ), 'fov': 54},
+    'face_alarm': {'pos': (_H[0] + 0.9, _H[1] - 1.5, _H[2] + 4.6), 'target': (_H[0] + 0.1, _H[1] + 0.9, _H[2]),
+                   'fov': 44},
     'face': {'pos': (_H[0] + 0.2, _H[1] + 0.05, _H[2] + 4.4), 'target': (_H[0], _H[1] - 0.9, _H[2]), 'fov': 36},
     'clock': {'pos': (TX, 6.5, 2.0), 'target': (TX, 7.2, Z0), 'fov': 40},
 }

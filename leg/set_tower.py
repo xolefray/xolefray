@@ -535,8 +535,8 @@ CAMS = {
     'ext_near': {'pos': (-1.0, 58.0, 34.0), 'target': (-1.6, 61.0, 0.0), 'fov': 36},
     'int_wide': {'pos': (-3.0, 6.6, APZ + 9.0), 'target': (2.0, 2.8, APZ - 7.0), 'fov': 62},
     'lunge': {'pos': (-1.6, 3.6, APZ + 2.0), 'target': (4.0, 3.6, APZ - 8.0), 'fov': 50},
-    'rug': {'pos': (TOWER['cry_head'][0] + 2.6, 2.0, TOWER['cry_head'][2] + 1.0),
-            'target': (TOWER['cry_head'][0] - 0.2, 0.55, TOWER['cry_head'][2]), 'fov': 40},
+    'rug': {'pos': (TOWER['cry_head'][0] + 0.9, 1.5, TOWER['cry_head'][2] + 4.4),
+            'target': (TOWER['cry_head'][0] - 0.5, 0.7, TOWER['cry_head'][2]), 'fov': 40},
     'hall': {'pos': (-13.2, 4.6, APZ - 0.4), 'target': (-30.0, 2.4, APZ - 1.0), 'fov': 50},
     'hall_side': hall_track(-26.0),
 }

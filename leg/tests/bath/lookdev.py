@@ -69,7 +69,7 @@ def main():
     out.append(shot('tub', C['tub'], S.bath_items(0) + faceplant(), L(center=B['tub'])))
     out.append(shot('tub_edge', C['tub_edge'], S.bath_items(0) + seated('angry', False, B['tub_edge']),
                     L(center=B['tub_edge'])))
-    out.append(shot('face_alarm', C['face'], S.bath_items(0, alarm=1.0) + seated('worried', False), L()))
+    out.append(shot('face_alarm', C['face_alarm'], S.bath_items(0, alarm=1.0) + seated('worried', False), L()))
     for tag, tau in (('a', -0.1), ('b', 0.08), ('c', 0.22), ('d', 0.9)):
         out.append(shot('door_' + tag, C['door'], S.bath_items(1.0 + tau, t_kick=1.0), L(center=B['door'], radius=20)))
     for k, tag in ((0.0, '0'), (1.0, '1')):
