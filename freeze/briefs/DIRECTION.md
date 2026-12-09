@@ -1,95 +1,67 @@
-# DIRECTION — shot by shot ("Why shouldn't you hold in a sneeze?")
+# DIRECTION — shot by shot ("Why do you get brain freeze?")
 
-Times come from `timing.CUT` / `timing.CUE` (see audio/SHOTLIST.md: every beat, word and sound cue). Beat cue =
-`sNN_bK`, word cues `w_*`, sound cues `fx_sNN_*`. Captions are LOWER-middle (y 1105-1330): faces and action in
-y 200-1080. Pace: hard cut on every beat; inside a beat > 2.5 s add a zoom punch or a cut on a sound cue. Stiff,
-snappy poses (3-4 frame snaps with a small overshoot), then holds. Camera shake on every impact (2-4 frames,
-10-25 px). Hero = Milo (toon `milo_black` in the church = black funeral suit; `milo` elsewhere), deadpan-manic;
-his BROWS carry the jokes: confident/angry bars, worried (/ \), excited, wide unhinged grin.
-Head gags use toon pose keys `head_scale` and `head_tint`; helpers nose_point / mouth_point / ear_points.
-Sets: set_church.py (S01-S04), set_launch.py (S05-S06 launchpad, S08 stadium), set_space.py (Mars, galaxy,
-Earth), set_ss.living_items as the APARTMENT (S07), props_sn.py (tape, ear_jets, pepper, clamp, pollen, ice_cube),
-props_ss.prop('van') for the SWAT van, fx_ss (shockwave, puff, explode, sparks).
+Times come from `timing.CUT` / `timing.CUE` (audio/SHOTLIST.md lists every beat, word and sound cue). Beat cue
+= `sNN_bK`, word cues `w_*`, sound cues `fx_sNN_*` (impact frames: fx_s03_bowling_peak, fx_s05_gust_peak,
+fx_s08_blizzard_peak). Captions are LOWER-middle (y 1105-1330): faces and action in y 200-1080. Pace: hard cut on
+every beat; inside a beat > 2.5 s add a zoom punch or a cut on a sound cue. Stiff, snappy poses (3-4 frame snaps,
+small overshoot), then holds. Camera shake on every impact. Hero = Milo (toon `milo`), deadpan-manic; brows carry the
+jokes. ESCALATION CONTRAST: warm before every freeze, bright cyan after.
 
-## ACT A (shots_a.py): S01-S03 — the funeral
-S01 b1 "You're at a dead-silent funeral" — FRAME 0 MUST ALREADY BE INTERESTING: church nave, pews packed with stiff
-  mourners (mourner1-6) facing the casket + stained-glass window, Milo in the middle pew. Whoosh cue at 0.145 =
-  start already moving: a fast push from the wide toward Milo. Mourners each with tiny sad bob / sniffle phases.
-S01 b2 "and feel a sneeze coming" — SNAP-ZOOM onto Milo's face (close, face >= 380 px): nostrils flare, eyes water,
-  head tilts back a little in sneeze anticipation (head_pitch up), on fx_s01_inhale small twitches.
-S01 b3 "so you pinch your nose" — his hand snaps to his nose (pinch_nose) in 3 frames; eyes squeeze into tight
-  black lines ('eyes_squeeze'); hold, vibrating slightly. A mourner beside him glances over.
-S02 b1 "Then you, being a semigenius" — same close-ish framing, brows snap to CONFIDENT angled bars, tiny push.
-S02 b2 "slap duct tape over your mouth too" — ON fx_s02_rip he yanks a strip of chunky grey tape; ON fx_s02_slap it
-  slaps flat across his mouth (props_sn tape_on_mouth), shake 3 frames. Other hand still pinching the nose.
-S02 b3 "so zero sound escapes" — rigid THUMBS-UP to camera, confident brows, face >= 300 px, hold.
-S03 b1 "Your head inflates like a fucking beach ball" — ON fx_s03_balloon his head swells from 1x to 3x
-  (head_scale, eased with little wobbles) and goes bright red (head_tint 0->1). Medium framing so the giant head
-  fits; neighbours lean away. Tape and pinch stay.
-S03 b2 "and vents straight out your ears" — ON fx_s03_jet twin white low-poly puff cones blast sideways from both
-  ears (props_sn.ear_jets), mourners' hair/hats blown, camera shake.
-S03 b3 "Two air jets launch the casket" — cut to the altar cam: the jets hit the casket, it slides off its stand
-  and rockets toward the stained-glass window (casket_items moving fast, slight spin), mourners' heads follow.
-S03 b4 "through the stained-glass window" — ON fx_s03_glass the casket smashes through: flat colourful shards
-  burst out (stained_glass(broken) + shards), bright sky in the hole. Payoff hold >= 0.5 s on the hole + shards.
+## ACT A (shots_a.py): S01-S03 — the gas station
+S01 b1 "You take one sip of a slushie" — FRAME 0 INTERESTING: medium-close on Milo at the glowing slushie machine,
+  neon-blue cup already at his lips (props_fz.slushie_cup, toon drink), warm store behind. Slurp on fx_s01_slurp.
+S01 b2 "and get a brain freeze" — snap closer: eyes SNAP wide (shocked), head_flash rises bright cyan, a crack of
+  frost on the cup. b3 "so fucking sharp" — tighter, head vibrates, ping (fx_s01_ping).
+S01 b4 "you see God" — ON fx_s01_choir the stiff golden HALO pops above him (props_fz.halo) with god-rays from above,
+  his face blissed/blank; hold ≥ 0.6 s.
+S02 b1 "So you, being a semigenius" — whoosh at the cut: snap-zoom onto ANGRY brows (\ /), face ≥ 420 px.
+S02 b2 "chug the whole gallon" — jaw_unhinged, he hoists the oversized slushie jug (chug_overhead) and dumps it
+  straight down his throat on fx_s02_glug; jug glugging, cheeks unchanged (rigid), small shake.
+S02 b3 "to numb the nerve permanently" — jug empties; deadpan stare, faint frost creeping over his face.
+S03 b1 "Your head hits absolute zero" — close: brow_icicles SNAP out of his eyebrows, frost ~0.4, crackle.
+S03 b2 "You exhale and flash-freeze the entire gas station" — ON fx_s03_flashfreeze a spiky white frost_breath puff,
+  then the store freeze WAVE (set_gas frozen 0->1 from his mouth) sweeping over shelves and the CASHIER (ice=1),
+  warm look → cyan. Show it wide (freeze_wide) so the wave reads; hold the frozen store.
+S03 b3 "SWAT kicks the door in" — door cam: glass door kicked on fx_s03_door, SWAT (swat1-4) step in and immediately
+  go HORIZONTAL on the ice (stiff planks, toon.plank style) — b4 "and slides into" — low floor cam: they slide
+  stiffly along the ice toward the soda pyramid — b5 "a fucking bowling strike" — ON fx_s03_bowling_peak they hit
+  the pyramid: cans scatter like pins (soda_stack), shake. Hold ≥ 0.5 s.
 
-## ACT B (shots_b.py): S04-S06 — SWAT, NASA, the probe idea
-S04 b1 "SWAT kicks in the church doors" — doors cam: ON fx_s04_doors the double doors slam open, 3-4 SWAT
-  (swat1-swat4) burst in stiffly, staggered in depth, aiming. Shake.
-S04 b2 "You unplug one nostril" — close on Milo (head back to normal size, red fading, still taped): he lifts ONE
-  finger off his nose (one hand pinching, w_unplug), tiny anticipation.
-S04 b3 "and blow their fucking van into the next county" — ON fx_s04_aircannon a massive white shockwave ring blasts
-  from his nostril (cut to EXTERIOR wide right on the cue or just after): the SWAT van flips and tumbles end over
-  end in a huge arc over the treeline (fx_s04_vantumble), dust puffs; siren doppler fading = van shrinking away.
-S04 b4 "Fuck." — close-up of Milo, WORRIED brows, dead still, face >= 420 px.
-S05 b1 "Wait — I know" — cut lands on the record scratch (before "Wait"): same close-up, brows snap UP to excited,
-  eyes wide, small zoom punch (flat bright backdrop or the church).
-S05 b2 "NASA hires you as a reusable rocket booster" — LAUNCHPAD wide: Milo (`milo`) lies flat on his back on the
-  cradle, gantry behind, a NASA-ish flag/sign optional (no real logos), technician beside him.
-S05 b3 "Strap a satellite to your face" — medium on his face: the boxy satellite strapped to his forehead, straps,
-  deadpan thumbs-up from the lying position.
-S05 b4 "wave a feather" — the technician (`tech`) tickles his nose with a giant white feather ON fx_s05_tickle;
-  his face crinkles, eyes squeeze, nose twitches, head tilt building.
-S05 b5 "ACHOO" — ON fx_s05_sneeze_peak: blinding flash, heavy shake, white blast cone from his nose, the satellite
-  rockets off his face straight up (pad_launch cam), smoke trail; fx_s05_rocket roar.
-S05 b6 "Straight to Mars" — SPACE: the satellite streaks across and BONKS into a flat red faceted Mars ON
-  fx_s05_bonk (comic dent / bounce, stars). Hold the bonk >= 0.5 s.
-S05 b7 "Zero fuel. Genius." — back on the pad: Milo lying, smug grin, technician claps; ON fx_s05_brass a little
-  sparkle / push-in. 
-S06 b1 "Wait, fuck" — close-up, worried brows, whoosh on the cut.
-S06 b2 "they need to launch a deep-space probe" — the technician holds up the BLUEPRINT (set_launch.blueprint_items)
-  with a tiny solar system and a big arrow pointing way past it; blueprint big in frame, readable.
-S06 b3 "Perfect." — Milo snaps to a WIDE UNHINGED GRIN ('grin_wide'), eyes narrowed.
-S06 b4-b5 "The longer you hold it, the bigger the blast" — slow push-in on the grin under the riser
-  (fx_s06_riser), a faint glint in his eyes; face very big (>= 450 px) by the end.
+## ACT B (shots_b.py): S04-S06 — flashbang, the UN, July
+S04 b1 "They throw a flashbang" — a silver flashbang (props_fz.flashbang) arcs across the frozen store (pin on
+  fx_s04_pin), Milo in frame. b2 "you blow on it" — one casual puff (frost_breath small) on fx_s04_puff.
+S04 b3 "and turn it into an ice cube" — it freezes MID-AIR into a translucent blue cube (flashbang_ice k 0->1) and
+  drops, clinking harmlessly on the tiles ON fx_s04_clink (bounce). b4 "Fuck." — close-up, WORRIED brows, dead still.
+S05 b1 "Wait — I know" — cut lands on the record scratch: close-up, brows snap UP excited, zoom punch.
+S05 b2 "The UN hires you to refreeze the ice caps" — ARCTIC wide: Milo alone on a tiny raft in open dark-blue water
+  (optional: a UN-style official on a small boat handing him a coffee — no real emblem).
+S05 b3 "One iced latte" — he sips an iced latte (props_fz.iced_latte), slurp.
+S05 b4-b5 "big exhale — boom" — huge frost_breath; ON fx_s05_gust_peak a massive jagged white glacier slab bursts
+  out across the water (set_arctic glacier 0->1), shake, ice shards.
+S05 b6 "Glacier's back." — glacier_wide hold, Milo tiny on it/raft beside it.
+S05 b7 "Polar bears are thriving." — three polar bears POP onto the slab and do stiff arm-flailing dances.
+S05 b8 "Genius." — Milo smug on the raft, brass hit sparkle (fx_s05_brass).
+S06 b1 "Wait, fuck" — close-up worried. b2 "it's July and it melts in ten minutes" — OVERHEAD: a bright yellow
+  low-poly sun beams down, the glacier shrinks to a puddle (melt 0->1) on fx_s06_sizzle, ending with ONE annoyed
+  polar bear on a tiny floe. b3 "Perfect." — snap to Milo's WIDE grin (grin_wide). b4 "Colder drink means bigger
+  freeze" — slow push-in on the grin under the riser, face ≥ 450 px.
 
-## ACT C (shots_c.py): S07-S09 — the year-long sneeze, BOOM, the ending
-S07 b1 "So you snort a pound of black pepper" — APARTMENT (set_ss living room as his apartment; skip the treadmill
-  /cocoon or keep the treadmill out of frame): Milo seated rigidly on a chair/sofa, a pile of black pepper cubes on
-  the table; ON fx_s07_snort the cubes stream up into his nose (pepper_pile k 0->1).
-S07 b2 "clamp your nose with a vise grip" — ON fx_s07_ratchet a giant RED clamp locks onto his nose (clamp_on_nose),
-  ratchet jerks, eyes squeeze.
-S07 b3 "and hold one sneeze for a fucking year" — TIMELAPSE: he sits rigidly VIBRATING, calendar pages fly off the
-  wall fast (fx_s07_flips), window light cycling day/night, his head swelling steadily (head_scale 1 -> 3.5 over
-  S07, red tint growing), rumble building.
-S07 b4 "Allergy season hits?" — outside the window thick yellow POLLEN clouds swirl (pollen_clouds), pollen
-  drifting in; head now boulder-sized.
-S07 b5 "Good — extra thrust." — deadpan face (as deadpan as the giant head allows), dead still, tiny vibration.
-S08 b1 "One year later, launch day" — STADIUM launchpad wide: huge bowl, floodlights, Milo at centre with the giant
-  head + red stadium clamp, the probe mounted in front of his face pointing at the sky. Crowd optional.
-S08 b2 "They aim your face at the sky" — his body tilts back so the face points up (stadium_low or a side view).
-S08 b3 "and unscrew the clamp" — workers in yellow vests (worker1-3) spin the valve wheel ON fx_s08_valve, then
-  sprint away with flailing arms.
-S08 b4 "BOOM" — ON fx_s08_boom: blinding white flash, giant shockwave ring, violent shake (25-40 px, 6-8 frames),
-  the probe blasts up in a pillar of white.
-S08 b5 "The probe leaves the Milky Way" — SPACE galaxy cam: the probe zips out of the flat spiral galaxy, streak
-  (fx_s08_probe).
-S08 b6 "and Earth gets knocked backwards out of orbit" — Earth recoils like a struck billiard ball ON
-  fx_s08_billiard (sudden jolt + travel, moon left behind), speed lines.
-S09 b1 "Everyone's freezing in deep space" — Earth covered in flat white ice (earth_ice), ice crackle on the cut;
-  then cut to the ground: icy landscape, Milo (normal-size head, clamp gone) FROZEN inside an ice cube
-  (props_sn.ice_cube + frost=1), frost everywhere, wind.
-S09 b2 "Somebody still says bless you" — a frozen bystander in the background (frost) gives a stiff thumbs-up ON
-  fx_s09_blessyou; Milo BLINKS once.
-S09 b3 "Fucking genius." — push in to a medium-close of Milo in the ice cube, deadpan smile; this becomes the FINAL
-  FREEZE (cue `freeze`): face >= 400 px, whole ice cube top + bystander readable. Crowd cheer cue.
+## ACT C (shots_c.py): S07-S09 — the freezer year, WHOOSH, Ice Age
+S07 b1 "So you lock yourself in a meat freezer" — FREEZER wide: door slams, Milo inside among hanging meat.
+S07 b2 "eating dry-ice smoothies" — he drinks a smoking smoothie from the blender (props_fz.blender), fog.
+S07 b3 "for a fucking year" — TIMELAPSE: calendar pages fly (fx_s07_flips), Milo stands rigidly SHIVERING, frost
+  building on everything, his whole model shifting skin-tone → solid frost-blue (frost/ice 0 -> 1 over S07).
+S07 b4 "Your tongue freezes to the blender?" — close: tongue_out, the vibrating blender stuck straight to his pink
+  tongue (blender_on_tongue), blender whir. b5 "Good — more surface area." — deadpan hold.
+S08 b1 "One year later, record heatwave" — PACIFIC: hazy hot sky, steaming blue water, sweat-hot look.
+S08 b2-b3 "They dangle you over the Pacific" — helicopter (chopper) with Milo (frozen, blender on tongue) dangling
+  on the cable (toon dangle); two parka crew (parka1/2) on the platform/door.
+S08 b4 "and crowbar the blender off" — ON fx_s08_crowbar the crew pry it off: POP, the blender flies.
+S08 b5 "WHOOSH" — ON fx_s08_blizzard_peak: violent shake, a blinding CYAN shockwave ring blasts out from his mouth
+  across the ocean; cut to SPACE b6 "One exhale turns the entire planet" — the cyan ring sweeps across Earth
+  (set_ice_age.earth_freeze k 0->1), b7 "into a fucking cue ball" — Earth = smooth glossy white ball; hold ≥ 0.5 s.
+S09 b1 "Welcome back, Ice Age." — FROZEN CITY street wide: two woolly mammoths stroll past ice-covered cars, snow.
+S09 b2 "At least the headache's gone." — Milo seated stiffly on the ICE THRONE, deadpan; calm slushie sip in the gap
+  (fx_s09_sip).
+S09 b3 "Fucking genius." — push in to a medium-close: deadpan smile, slushie in hand, a mammoth passing behind;
+  this is the FINAL FREEZE (cue `freeze`): face ≥ 400 px, high in frame, throne readable. Crowd cheer.

@@ -1,0 +1,60 @@
+{
+ "fps": 30,
+ "end": 50.933333,
+ "shots": [
+  {
+   "id": "S01",
+   "start": 0.0,
+   "end": 4.0,
+   "line": "You take one sip of a slushie and get a brain freeze so fucking sharp you see God."
+  },
+  {
+   "id": "S02",
+   "start": 4.0,
+   "end": 8.0,
+   "line": "So you, being a semigenius, chug the whole gallon to numb the nerve permanently."
+  },
+  {
+   "id": "S03",
+   "start": 8.0,
+   "end": 15.233333,
+   "line": "Your head hits absolute zero. You exhale and flash-freeze the entire gas station. SWAT kicks the door in and slides into a fucking bowling strike."
+  },
+  {
+   "id": "S04",
+   "start": 15.233333,
+   "end": 18.833333,
+   "line": "They throw a flashbang — you blow on it and turn it into an ice cube. Fuck."
+  },
+  {
+   "id": "S05",
+   "start": 18.833333,
+   "end": 27.333333,
+   "line": "Wait — I know. The UN hires you to refreeze the ice caps. One iced latte, big exhale — boom. Glacier's back. Polar bears are thriving. Genius."
+  },
+  {
+   "id": "S06",
+   "start": 27.333333,
+   "end": 32.133333,
+   "line": "Wait, fuck — it's July and it melts in ten minutes. Perfect. Colder drink means bigger freeze."
+  },
+  {
+   "id": "S07",
+   "start": 32.133333,
+   "end": 38.566667,
+   "line": "So you lock yourself in a meat freezer eating dry-ice smoothies for a fucking year. Your tongue freezes to the blender? Good — more surface area."
+  },
+  {
+   "id": "S08",
+   "start": 38.566667,
+   "end": 46.533333,
+   "line": "One year later, record heatwave. They dangle you over the Pacific and crowbar the blender off. WHOOSH. One exhale turns the entire planet into a fucking cue ball."
+  },
+  {
+   "id": "S09",
+   "start": 46.533333,
+   "end": 50.933333,
+   "line": "Welcome back, Ice Age. At least the headache's gone. Fucking genius."
+  }
+ ]
+}

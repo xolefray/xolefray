@@ -3,31 +3,31 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "YOU'RE AT A *DEAD-SILENT*"), (4, "*FUNERAL*"), (5, "AND FEEL A *SNEEZE* COMING,"),
- (10, "SO YOU *PINCH* YOUR NOSE"), (15, "TO HOLD IT IN."),
- (19, "THEN YOU,"), (21, "BEING A *SEMIGENIUS,*"), (24, "SLAP *DUCT TAPE*"), (27, "OVER YOUR MOUTH TOO"),
- (31, "SO *ZERO* SOUND ESCAPES."),
- (35, "YOUR HEAD *INFLATES*"), (38, "LIKE A *F###ING*"), (41, "*BEACH BALL*"), (43, "AND VENTS STRAIGHT"),
- (46, "OUT YOUR *EARS.*"), (49, "TWO *AIR JETS*"), (52, "LAUNCH THE *CASKET*"), (55, "THROUGH THE *STAINED-GLASS*"), (58, "*WINDOW.*"),
- (59, "*SWAT* KICKS IN"), (62, "THE CHURCH DOORS."), (65, "YOU UNPLUG"), (67, "ONE *NOSTRIL*"),
- (69, "AND BLOW THEIR"), (72, "*F###ING VAN*"), (74, "INTO THE NEXT *COUNTY.*"), (78, "*F###.*"),
- (79, "WAIT— I KNOW."), (82, "*NASA* HIRES YOU"), (85, "AS A REUSABLE"), (88, "*ROCKET BOOSTER.*"),
- (90, "STRAP A *SATELLITE*"), (93, "TO YOUR FACE,"), (96, "WAVE A *FEATHER—*"), (99, "*ACHOO!*"),
- (100, "STRAIGHT TO *MARS.*"), (103, "*ZERO* FUEL."), (105, "*GENIUS.*"),
- (106, "WAIT, *F###—*"), (108, "THEY NEED TO LAUNCH"), (112, "A *DEEP-SPACE PROBE.*"), (115, "*PERFECT.*"),
- (116, "THE *LONGER* YOU HOLD IT,"), (121, "THE *BIGGER* THE BLAST."),
- (125, "SO YOU *SNORT*"), (128, "A POUND OF *BLACK PEPPER,*"), (133, "*CLAMP* YOUR NOSE"),
- (136, "WITH A *VISE GRIP,*"), (140, "AND HOLD ONE SNEEZE"), (144, "FOR A *F###ING YEAR.*"),
- (148, "*ALLERGY SEASON* HITS?"), (151, "*GOOD—*"), (152, "EXTRA *THRUST.*"),
- (154, "*ONE YEAR* LATER,"), (157, "*LAUNCH DAY.*"), (159, "THEY AIM YOUR FACE"), (163, "AT THE SKY"),
- (166, "AND *UNSCREW* THE CLAMP."), (170, "*BOOM!*"),
- (171, "THE *PROBE* LEAVES"), (174, "THE *MILKY WAY*"), (177, "AND *EARTH* GETS"), (180, "KNOCKED BACKWARDS"),
- (182, "OUT OF *ORBIT.*"),
- (185, "EVERYONE'S *FREEZING*"), (187, "IN DEEP SPACE."), (190, "SOMEBODY STILL SAYS"), (193, '"*BLESS YOU.*"'),
- (195, "*F###ING GENIUS.*"),
+ (0, "YOU TAKE ONE *SIP*"), (4, "OF A *SLUSHIE*"), (7, "AND GET A *BRAIN FREEZE*"), (12, "SO *F###ING* SHARP"),
+ (15, "YOU *SEE GOD.*"),
+ (18, "SO YOU,"), (20, "BEING A *SEMIGENIUS,*"), (23, "*CHUG* THE WHOLE *GALLON*"),
+ (27, "TO *NUMB* THE NERVE *PERMANENTLY.*"),
+ (32, "YOUR HEAD HITS"), (35, "*ABSOLUTE ZERO.*"), (37, "YOU *EXHALE*"), (39, "AND *FLASH-FREEZE*"),
+ (41, "THE ENTIRE *GAS STATION.*"), (45, "*SWAT* KICKS"), (47, "THE DOOR IN"), (50, "AND SLIDES INTO"),
+ (53, "A *F###ING BOWLING STRIKE.*"),
+ (57, "THEY THROW A *FLASHBANG—*"), (61, "YOU *BLOW* ON IT"), (65, "AND TURN IT INTO"), (69, "AN *ICE CUBE.*"),
+ (72, "*F###.*"),
+ (73, "WAIT— I KNOW."), (76, "THE *UN* HIRES YOU"), (80, "TO *REFREEZE*"), (82, "THE *ICE CAPS.*"),
+ (85, "ONE *ICED LATTE,*"), (88, "BIG *EXHALE—*"), (90, "*BOOM.*"), (91, "*GLACIER'S BACK.*"),
+ (93, "*POLAR BEARS* ARE *THRIVING.*"), (97, "*GENIUS.*"),
+ (98, "WAIT, *F###—*"), (100, "IT'S *JULY*"), (102, "AND IT *MELTS*"), (105, "IN *TEN MINUTES.*"),
+ (108, "*PERFECT.*"), (109, "*COLDER* DRINK"), (111, "MEANS *BIGGER FREEZE.*"),
+ (114, "SO YOU *LOCK* YOURSELF"), (118, "IN A *MEAT FREEZER*"), (122, "EATING *DRY-ICE SMOOTHIES*"),
+ (125, "FOR A *F###ING YEAR.*"), (129, "YOUR *TONGUE* FREEZES"), (132, "TO THE *BLENDER?*"), (135, "*GOOD—*"),
+ (136, "MORE *SURFACE AREA.*"),
+ (139, "*ONE YEAR* LATER,"), (142, "RECORD *HEATWAVE.*"), (144, "THEY *DANGLE* YOU"), (147, "OVER THE *PACIFIC*"),
+ (150, "AND *CROWBAR*"), (152, "THE BLENDER OFF."), (155, "*WHOOSH.*"), (156, "ONE *EXHALE* TURNS"),
+ (159, "THE ENTIRE *PLANET*"), (162, "INTO A *F###ING*"), (165, "*CUE BALL.*"),
+ (167, "WELCOME BACK,"), (169, "*ICE AGE.*"), (171, "AT LEAST THE *HEADACHE'S GONE.*"),
+ (176, "*F###ING GENIUS.*"),
 ]
 NUM = {'f###ing': 'fucking', 'f###': 'fuck'}
-assert len(W) == 197, len(W)
+assert len(W) == 178, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):

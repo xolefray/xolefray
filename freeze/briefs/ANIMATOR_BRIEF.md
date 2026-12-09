@@ -1,10 +1,10 @@
 # ANIMATOR brief (common to all four animator agents)
 
-You are staging and animating one act of a 54.8 s vertical animated comedy short ("Why shouldn't you hold in a sneeze?"). Everything you need already exists and has been approved: renderer, cast, props, sets, overlays, audio
+You are staging and animating one act of a ~51 s vertical animated comedy short ("Why do you get brain freeze?"). Everything you need already exists and has been approved: renderer, cast, props, sets, overlays, audio
 timeline. Your job is the direction of each shot: staging, camera, acting, timing to the sound, comic clarity.
 The bar is a polished, appealing animated short that reads instantly on a phone, even muted.
 
-Project root: `/home/user/xolefray/sneeze` (ALWAYS absolute paths).
+Project root: `/home/user/xolefray/freeze` (ALWAYS absolute paths).
 
 ## Read, in this order
 1. `briefs/BRIEF.md` — film, continuity rules, cast, safe zones, hard rules.
@@ -23,8 +23,8 @@ Project root: `/home/user/xolefray/sneeze` (ALWAYS absolute paths).
    style: beats -> setups, cue sync, zoom punches, overlays. Skim one for technique only (its sets and cues are
    from another film).
 
-You own exactly ONE file: `/home/user/xolefray/sneeze/shots_<act>.py`. Scratch only in
-`/home/user/xolefray/sneeze/tests/anim_<act>/`. Do not run git.
+You own exactly ONE file: `/home/user/xolefray/freeze/shots_<act>.py`. Scratch only in
+`/home/user/xolefray/freeze/tests/anim_<act>/`. Do not run git.
 
 ## Shot function contract
 ```python
@@ -81,19 +81,19 @@ frame without resuming you. Put what you measure in `fr['_dbg']` (faces as `prob
 key props / cards as `(x, y, size_px)`); the renderer ignores that key.
 For each shot:
  a. Block the setups with cameras and key poses, then run
-    `python3 /home/user/xolefray/sneeze/tools/probe.py S04`
+    `python3 /home/user/xolefray/freeze/tools/probe.py S04`
     It prints, at the cut and at every cue, the item count and each measured face / prop with FLAGS (in the caption
     band, outside the safe area). It renders nothing and costs almost nothing to read: fix the numbers until the
     pre-flight list below passes BEFORE you open any picture.
  b. Animate; render ONE contact sheet per pass with
-    `python3 /home/user/xolefray/sneeze/tools/preview.py S04 --step 0.3 --scale 0.25 --cols 10 --out /home/user/xolefray/sneeze/tests/anim_<act>/s04_p1.png`
+    `python3 /home/user/xolefray/freeze/tools/preview.py S04 --step 0.3 --scale 0.25 --cols 10 --out /home/user/xolefray/freeze/tests/anim_<act>/s04_p1.png`
     (it composes overlays and captions exactly as the final film does), OPEN it with the Read tool and critique it
     like a film director: Is the subject big and clear? Is anything hidden, cropped, tiny, or inside the caption
     band? Is every card readable and inside the safe zone? Does each beat read without the narration? Does the
     joke land on the cue? Is there dead time?
  c. Fix and repeat: 3 sheet passes per shot is the norm, 4 the limit. Do not open single stills while blocking
     (use probe). On the LAST pass only, render full-size stills
-    (`python3 /home/user/xolefray/sneeze/tools/still.py <global_time> out.png`) at the 3-5 biggest cues of
+    (`python3 /home/user/xolefray/freeze/tools/still.py <global_time> out.png`) at the 3-5 biggest cues of
     the act, put them side by side in one half-scale image, and open that one image to check details (faces, props
     in hands, helmets on heads, clipping, floating feet, limbs through walls).
  d. One strip of 4-6 CONSECUTIVE frames (1/30 s apart) of each busy moment (fight cloud, chest rain, sparks, beams)
