@@ -73,6 +73,7 @@ SHOTS = {
     'heli_crew': ('heli_crew', lambda: I.pacific_items(t, 1.0) + dangle(), I.pacific_look(radius=12)),
     'earth_k0': ('earth', lambda: I.earth_freeze(t, 0.0), I.earth_look()),
     'earth_k02': ('earth', lambda: I.earth_freeze(t, 0.2), I.earth_look()),
+    'earth_k035': ('earth', lambda: I.earth_freeze(t, 0.35), I.earth_look()),
     'earth_k05': ('earth', lambda: I.earth_freeze(t, 0.5), I.earth_look()),
     'earth_k085': ('earth', lambda: I.earth_freeze(t, 0.85), I.earth_look()),
     'earth_k1': ('earth', lambda: I.earth_freeze(t, 1.0), I.earth_look()),

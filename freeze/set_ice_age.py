@@ -310,11 +310,23 @@ def steam_items(t, steam=1.0, center=PAC_C, n=26, area=(90.0, 70.0), z0=-80.0, s
             y = 0.3 + u * 9.0 * base_s
             wob = math.sin(u * 6.0 + i) * 0.8 * u * base_s
             s = base_s * (0.5 + 0.9 * u)
-            a = steam * 0.3 * math.sin(math.pi * u) ** 0.8
+            a = steam * 0.22 * math.sin(math.pi * u) ** 0.8
             if a < 0.03:
                 continue
             M = trans(x + wob, y, z + 0.4 * math.cos(u * 5 + i)) @ rot_y(i * 40 + u * 60) @ scale_m(s * 0.75, s * 2.0, s * 0.75)
             out.append(_mi(geos[(i + j) % 3], M, (246, 248, 252), alpha=a, cast=False, unlit=True))
+    return out
+
+
+def _haze(steam, n=14, seed=9):
+    """Low steam haze hugging the water: big soft additive sprites."""
+    out = []
+    if steam <= 0.01:
+        return out
+    r = _rng(seed, 2)
+    for i in range(n):
+        p = PAC_C + np.array([r.uniform(-45, 45), r.uniform(0.8, 2.5), r.uniform(-90, 10)])
+        out.append(sprite(p, r.uniform(16, 30), (255, 255, 255), 0.22 * steam))
     return out
 
 
@@ -339,6 +351,7 @@ def pacific_items(t=0.0, steam=1.0, heli=True):
     out = AR.sea_items(tuple(PAC_C), t, AR.SEA_PACIFIC, amp=0.3, key='pacific', seed=11)
     out += _haze_islands()
     out += steam_items(t, steam)
+    out += _haze(steam)
     if heli:
         out += helicopter_items(HELI_POS, HELI_ROT, t)
         out += _hook_items()
@@ -470,8 +483,8 @@ EARTH_FZ = {'center': tuple(float(v) for v in FE_C), 'r': FE_R,
 
 
 # ================================================================ FROZEN CITY
-ROAD_Z = 5.0
-SW_Z = 9.0
+ROAD_Z = 6.0
+SW_Z = 10.5
 SW_Y = 0.2
 X0, X1 = -140.0, 40.0
 ROAD_C = (178, 192, 214)
@@ -638,11 +651,11 @@ def _drift(b, x, z, s, r, sq=(1.0, 0.3, 0.7)):
     b.add(g, trans(x, SW_Y * 0.5, z) @ rot_y(r.uniform(0, 360)) @ scale_m(s), SNOW, cast=False)
 
 
-CARS = [((-14.0, SW_Y, 6.7), -8.0, (60, 110, 220)), ((-25.0, SW_Y, -6.8), 172.0, (226, 70, 52)),
-        ((-38.0, SW_Y, 6.8), 4.0, (250, 196, 50)), ((10.0, SW_Y, -6.9), 186.0, (70, 170, 110)),
-        ((-56.0, SW_Y, -6.7), 176.0, (240, 240, 236)), ((17.0, SW_Y, 6.9), -10.0, (150, 80, 180))]
-HYDRANT = (-5.5, SW_Y, -7.0)
-MAMMOTH_PATHS = [((-70.0, 0.0, 3.0), (-6.0, 0.0, 3.0)), ((-90.0, 0.0, -3.0), (-14.0, 0.0, -3.0))]
+CARS = [((-12.0, SW_Y, 8.0), -8.0, (60, 110, 220)), ((-24.0, SW_Y, -8.1), 172.0, (226, 70, 52)),
+        ((-38.0, SW_Y, 8.1), 4.0, (250, 196, 50)), ((9.0, SW_Y, -8.2), 186.0, (70, 170, 110)),
+        ((-55.0, SW_Y, -8.0), 176.0, (240, 240, 236)), ((15.0, SW_Y, 8.2), -10.0, (150, 80, 180))]
+HYDRANT = (-4.0, SW_Y, -7.6)
+MAMMOTH_PATHS = [((-70.0, 0.0, 4.5), (-4.0, 0.0, 4.5)), ((-88.0, 0.0, -4.5), (-12.0, 0.0, -4.5))]
 
 
 def _city_static():
@@ -659,7 +672,7 @@ def _city_static():
                SIDEWALK_C, ch=0.08, cast=False)
         b.cbox((L, 0.42, 0.35), ((X0 + X1) / 2, 0.01, s * ROAD_Z), (236, 242, 250), ch=0.08, cast=False)
     # packed-snow ridges along the lanes (low, wide)
-    for z in (-3.6, 3.6):
+    for z in (-4.5, 4.5):
         for i in range(9):
             x = X0 + 12 + i * 19 + r.uniform(-4, 4)
             b.add(rock_geo(1200 + i % 5, 0, 0.2, (1.0, 0.1, 0.35)), trans(x, 0.0, z + r.uniform(-0.3, 0.3))
@@ -819,14 +832,14 @@ _PF = np.array(PACIFIC['face'])
 _E = FE_C
 _F = np.array(ICEAGE['face'])
 CAMS = {
-    'heli_wide': {'pos': tuple(_PF + np.array([-4.0, 2.0, 40.0])), 'target': tuple(_PF + np.array([-2.0, 4.6, 0.0])),
-                  'fov': 46},
-    'heli_crew': {'pos': tuple(_PF + np.array([-1.6, 0.6, 9.5])), 'target': tuple(_PF + np.array([0.6, 1.2, 0.0])),
+    'heli_wide': {'pos': tuple(_PF + np.array([-9.0, 6.0, 44.0])), 'target': tuple(_PF + np.array([-2.5, -1.9, 0.0])),
                   'fov': 44},
+    'heli_crew': {'pos': tuple(_PF + np.array([-2.6, 0.9, 9.0])), 'target': tuple(_PF + np.array([-1.0, -1.3, 0.0])),
+                  'fov': 46},
     'earth': {'pos': tuple(_E + np.array([0.0, -8.0, 160.0])), 'target': tuple(_E + np.array([0.0, -16.0, 0.0])),
               'fov': 42},
-    'street_wide': {'pos': (26.0, 8.5, 1.5), 'target': (-14.0, 3.2, -0.5), 'fov': 50},
-    'throne_medium': {'pos': tuple(_F + np.array([7.5, -0.3, 1.6])), 'target': tuple(_F + np.array([0.0, -1.2, 0.2])),
+    'street_wide': {'pos': (34.0, 12.0, 1.2), 'target': (-12.0, -1.2, 0.0), 'fov': 46},
+    'throne_medium': {'pos': tuple(_F + np.array([6.4, -0.2, 4.6])), 'target': tuple(_F + np.array([0.0, -1.3, 0.3])),
                       'fov': 40},
 }
 
@@ -834,7 +847,7 @@ CAMS = {
 def iceage_look(center=None, radius=30, strength=0.25):
     return {'sky': {'top': (126, 150, 190), 'horizon': (206, 216, 232), 'bottom': (190, 204, 224)},
             'light': {'dir': (-0.35, -1.0, -0.45), 'ambient': 0.72, 'key': 0.4, 'color': (236, 244, 255),
-                      'ambient_color': (214, 226, 255)},
+                      'ambient_color': (226, 232, 252)},
             'post': {'bloom': 0.25, 'vignette': 0.24, 'grade': (240, 246, 255), 'saturation': 1.0},
             'fog': {'color': (206, 216, 232), 'start': 25.0, 'end': 170.0, 'max': 0.75},
             'shadows': {'strength': strength, 'radius': radius,

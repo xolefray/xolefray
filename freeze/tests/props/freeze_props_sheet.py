@@ -40,16 +40,16 @@ if 'props' in ARGS:
         print(f'{name}: {len(items)} items {time.time()-t0:.2f}s')
         tiles.append((name, im))
     cam = {'pos': (0.6, 1.6, 4.6), 'target': (0, 0.9, 0), 'fov': 34}
-    it = F.slushie_cup((-0.7, 0.4, 0)) + F.iced_latte((0.0, 0.45, 0)) + F.flashbang((0.65, 0.23, 0), (0, 30, 0)) + \
-        F.flashbang((0.75, 0.15, 0.7), (0, 0, 90), pin=False) + F.crowbar((0.2, 0.05, 0.9), (0, 20, 90), scale=0.7)
-    tile('cup / latte / flashbang / crowbar', it, cam)
+    it = F.slushie_cup((-0.5, 0.36, 0)) + F.iced_latte((0.1, 0.41, 0)) + F.flashbang((0.6, 0.23, 0.1), (0, 30, 0)) + \
+        F.flashbang((0.55, 0.13, 0.75), (0, 0, 90), pin=False) + F.crowbar((-0.1, 0.05, 1.0), (0, 10, 90), scale=0.6)
+    tile('cup / latte / flashbang / crowbar', it, {'pos': (0.4, 2.2, 5.4), 'target': (0.05, 0.5, 0.3), 'fov': 32})
     it = F.slushie_jug((-0.5, 0.56, 0), (0, -20, 0)) + F.blender((0.65, 0, 0), (0, -25, 0), spin_t=0.3, frost=0.6)
     tile('jug / blender(frost .6)', it, {'pos': (0.4, 1.6, 4.8), 'target': (0, 0.8, 0), 'fov': 36})
     it = []
     for i, k in enumerate((0.0, 0.4, 1.0)):
         it += F.flashbang_ice((-0.9 + 0.9 * i, 0.4, 0), (10, 25, 0), k=k)
     it += F.flashbang_ice((0.0, 0.33, 1.0), (0, 40, 0), k=1.0, clink=0.08)
-    tile('flashbang_ice k 0/.4/1 + clink', it, {'pos': (0, 1.5, 3.6), 'target': (0, 0.4, 0.3), 'fov': 38})
+    tile('flashbang_ice k 0/.4/1 + clink', it, {'pos': (0.2, 2.2, 5.2), 'target': (0, 0.4, 0.3), 'fov': 36})
     tile('icicles + ice_throne', F.ice_throne((0, 0, -1.0)) + F.icicle((2.2, 2.5, 0), (0, -1, 0), 1.6, 0.3) +
          F.icicle((-2.3, 0, 0.5), (0.2, 1, 0), 2.0, 0.35, seed=2),
          {'pos': (2.5, 3.6, 9), 'target': (0, 2.0, 0), 'fov': 40}, (0, 1, 0), 8)
@@ -59,7 +59,7 @@ if 'props' in ARGS:
     tile('S01 sip + head_flash + halo', it, {'pos': (2.5, 5.4, 9.0), 'target': (0, 4.0, 0), 'fov': 40}, (0, 2, 0), 8)
     p = {'face': 'angry', 'brow_icicles': 1.0, 'yaw': 60, 'mouth': 0.6}
     it = T.avatar_items('milo', p) + F.frost_breath('milo', p, 0.35, power=1.3)
-    tile('frost_breath + brow_icicles', it, {'pos': (1.5, 4.8, 10), 'target': (1.9, 3.9, 0), 'fov': 44}, (2, 2, 0), 10)
+    tile('frost_breath + brow_icicles', it, {'pos': (3.5, 5.5, 13), 'target': (3.4, 4.0, 0), 'fov': 40}, (2, 2, 0), 10)
     p = T.shiver({'face': 'tongue_out', 'ice': 0.6}, 0.3)
     it = T.avatar_items('milo', p) + F.blender_on_tongue('milo', p, spin_t=0.3)
     tile('S07 blender_on_tongue + shiver', it, {'pos': (3.4, 4.2, 7.5), 'target': (0, 3.4, 0.4), 'fov': 40}, (0, 2, 0), 8)

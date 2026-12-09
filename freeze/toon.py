@@ -1907,7 +1907,7 @@ def _fz_hat_items(st, hm, kind, col):
                          hm @ trans(0, -0.5, -0.06), col))
         lens = st.get('goggles')
         if lens:
-            G = hm @ trans(0, 0.43, 0.18) @ rot_x(-38)
+            G = hm @ trans(0, 0.4, 0.235) @ rot_x(-28)
             out.append(_flat(G @ trans(0, 0, -0.01), (0.46, 0.06, 0.03), (30, 30, 34)))
             for s in (-1, 1):
                 out.append(_mesh(_loft(('fzgogf',), [(-0.025, 0.1, 0.07), (0.025, 0.1, 0.07)], shape=('oct', 0.7, 0.6)),
