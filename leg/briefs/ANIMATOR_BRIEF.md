@@ -6,22 +6,15 @@ The bar is a polished, appealing animated short that reads instantly on a phone,
 
 Project root: `/home/user/xolefray/leg` (ALWAYS absolute paths).
 
-## Read, in this order
-1. `briefs/BRIEF.md` — film, continuity rules, cast, safe zones, hard rules.
-2. `briefs/DIRECTION.md` — your shots, beat by beat (this is what you must put on screen) + the named cues.
-3. `briefs/API_LEG_cast.md`, `briefs/API_LEG_props.md`, `briefs/API_LEG_bath_street.md`, `briefs/API_LEG_court_tower.md` (new modules for THIS film), `briefs/API_FREEZE_cast_props.md` + `briefs/API_SNEEZE_cast_props.md` (earlier toon additions) and `briefs/API_NOTES.md` (older kit digest: fx_ss overlays).
-4. `audio/SHOTLIST.md` — every cut, beat cue and sound cue with times.
-5. the lookdev / sheet scripts in `tests/bath/`, `tests/street/`, `tests/court/`, `tests/tower/`, `tests/montage/`, `tests/cast/` (leg_*), `tests/props/` (leg_*) — WORKING examples with the real cast, sets and props. Copy from them.
-6. The docstrings of world.py, toon.py (THE CHARACTER RIG: use `import toon` for every person; never avatar.py/cast.py), props.py, props_leg.py, props_fz.py, fx_ss.py, set_bath.py, set_street.py, set_court.py, set_tower.py, set_montage.py,
-   set_sky.py, overlay.py, engine.py.
-   Do NOT edit any of those files. If one has a bug that blocks you, work around it in your own file and report it.
-7. Look at the approved sheets (Read tool): `ref/style_ref_character.png` (Brian's style reference),
-   `tests/cast/toon_lineup.png`, `tests/cast/toon_faces.png`, `tests/cast/toon_poses.png`, `tests/props/sheet2.png`,
-   every `tests/cast/leg_*.png`, `tests/props/leg_*.png`, and the `views*.png` sheets in `tests/bath/`, `tests/street/`, `tests/court/`, `tests/tower/`, `tests/montage/`,
-   the fx sheets in `tests/fx/`, and `ref/sheets/overlay_fx.jpg` (kit 2D overlays).
-8. `ref/freeze/shots_a.py` (previous film, same plumbing) are worked examples of the shot-function
-   style: beats -> setups, cue sync, zoom punches, overlays. Skim one for technique only (its sets and cues are
-   from another film).
+## Read, in this order (ONLY these; every extra doc or image you open costs the whole film tokens)
+1. `briefs/BRIEF.md` (film, cast, hard rules) and YOUR act's section of `briefs/DIRECTION.md`.
+2. Your shots' rows in `audio/SHOTLIST.md` (grep for your shot ids; don't read the whole file).
+3. The `briefs/API_*.md` digests of the sets/props/rig features YOUR act uses (the act prompt names them).
+   Use module docstrings only to look up a function you are about to call (grep `def name` + read that function).
+4. ONE image per set you use: its `tests/<set>/views.png`, plus the cast sheet `tests/cast/*_lineup.png`.
+   Don't open other sheets, ref images or the style reference: the sets are approved and already on-style.
+5. Technique: copy patterns from the previous film's worked example `ref/<prevfilm>/shots_*.py` (one file,
+   skim) and the lookdev scripts in `tests/<set>/`. Never edit shared modules; work around bugs in your file.
 
 You own exactly ONE file: `/home/user/xolefray/leg/shots_<act>.py`. Scratch only in
 `/home/user/xolefray/leg/tests/anim_<act>/`. Do not run git.
@@ -91,7 +84,7 @@ For each shot:
     like a film director: Is the subject big and clear? Is anything hidden, cropped, tiny, or inside the caption
     band? Is every card readable and inside the safe zone? Does each beat read without the narration? Does the
     joke land on the cue? Is there dead time?
- c. Fix and repeat: 3 sheet passes per shot is the norm, 4 the limit. Do not open single stills while blocking
+ c. Fix and repeat: 2 sheet passes per shot is the norm, 3 the limit. Do not open single stills while blocking
     (use probe). On the LAST pass only, render full-size stills
     (`python3 /home/user/xolefray/leg/tools/still.py <global_time> out.png`) at the 3-5 biggest cues of
     the act, put them side by side in one half-scale image, and open that one image to check details (faces, props
@@ -100,7 +93,7 @@ For each shot:
     to make sure nothing reshuffles or pops between frames. Also one strip across any pose change that is not on
     a sound cue (film 8 shipped a one-frame arm snap that only the stability audit found).
  e. `python3 tools/probe.py S04 --time` once at the end for warm render times.
-Do not render video. Other animators share the 4 CPU cores. Aim to finish an act in about 100 tool calls.
+Do not render video. Other animators share the 4 CPU cores. Aim to finish an act in about 60-80 tool calls; probe numbers are cheap, pictures are expensive.
 
 ## Pre-flight list (every item was a director fix note on an earlier film; pass it before you report)
  1. Frame 0 of the film and the first frame of every setup: the subject is big and HIGH (faces in y 250-900; the
@@ -118,7 +111,22 @@ Do not render video. Other animators share the 4 CPU cores. Aim to finish an act
  9. Bolts, glows and flashes sit behind or beside faces, never on them (except the leg's own glow).
 10. THE LAST FRAME OF THE FILM is the picture he posts under: Milo's scheming face (>= 400 px, high in frame) with the glowing phone bait by the open toilet and the curious neon leg.
 
+11. GLOW WASH (hit every act of the leg film): a white / emissive / glowing subject on a bright background turns
+    into a blob. Default recipe in your look for those setups: the subject's halo ~0.2x, bloom ~0.08, vignette
+    ~0.55, ambient x0.72, and darken whatever sits directly behind the subject (x0.6-0.8). Faces/brows on it must
+    read as crisp dark marks.
+12. FACES TO THE LENS: the face the line is about must face the camera (yaw the head / turn the face decal toward
+    the lens). Top of a head, back of a phone, edge-on face = fix. A dragged or lying character still shows his face.
+13. DARK LOOKS (night, interiors): add your own key light / emissive on the subject; emissive subjects are exempt
+    from the night tint. Keep fog, haze, sun shafts and bloom low so every set reads crisp, not misty.
+14. The NAMED subject is >= 200 px when named; wides are for geography only and never carry the named thing.
+15. When a set's wall blocks the angle you need, cut to another setup instead of shooting a small subject.
+
+## Hand-off image (the director reviews ONLY this)
+Make `tests/anim_<act>/review.png`: full-res stills at the 8-12 most important cue frames of your act, captions on,
+scaled to 0.25 and tiled in one row or two (tools/still.py + PIL). Name the shot and time on each tile.
+
 ## Final report (at most 25 lines; the director reads the weak spots, not the headline)
 Per shot ONE line: the setups with the cue that starts each, and the probe line for the main face. Then the
 pre-flight items you could NOT meet and why, then weak spots worst first, then the paths of your final sheet and
-stills image. No step-by-step history.
+`tests/anim_<act>/review.png`. No step-by-step history.
