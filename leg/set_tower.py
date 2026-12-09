@@ -508,7 +508,7 @@ def apartment_look(center=None, radius=16):
 # ================================================================ landmarks
 TOWER = {
     'base': (0.0, 0.0, 0.0),
-    'lit_window': (-1.6, LIT_FLOOR_Y, TIERS[1][2] / 2 + 0.05),
+    'lit_window': (-0.8, LIT_FLOOR_Y, TIERS[1][2] / 2 + 0.05),
     'apt_origin': (0.0, 0.0, APZ),
     'clock': (6.6, 6.5, APZ - 10.0), 'clock_r': 1.7,
     'desk': (5.4, 0.0, APZ - 8.3), 'desk_yaw': 0.0, 'desk_top': 3.3,
@@ -532,11 +532,11 @@ def hall_track(x):
 # ================================================================ cameras
 CAMS = {
     'ext_far': {'pos': (18.0, 22.0, 150.0), 'target': (0.0, 56.0, 0.0), 'fov': 50},
-    'ext_near': {'pos': (-1.0, 58.0, 34.0), 'target': (-1.6, 61.0, 0.0), 'fov': 36},
+    'ext_near': {'pos': (-0.6, 58.0, 30.0), 'target': (-0.8, 61.0, 0.0), 'fov': 36},
     'int_wide': {'pos': (-3.0, 6.6, APZ + 9.0), 'target': (2.0, 2.8, APZ - 7.0), 'fov': 62},
     'lunge': {'pos': (-1.6, 3.6, APZ + 2.0), 'target': (4.0, 3.6, APZ - 8.0), 'fov': 50},
     'rug': {'pos': (TOWER['cry_head'][0] + 0.9, 1.5, TOWER['cry_head'][2] + 4.4),
-            'target': (TOWER['cry_head'][0] - 0.5, 0.7, TOWER['cry_head'][2]), 'fov': 40},
+            'target': (TOWER['cry_head'][0] - 0.05, 0.7, TOWER['cry_head'][2]), 'fov': 40},
     'hall': {'pos': (-13.2, 4.6, APZ - 0.4), 'target': (-30.0, 2.4, APZ - 1.0), 'fov': 50},
     'hall_side': hall_track(-26.0),
 }

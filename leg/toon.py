@@ -42,6 +42,11 @@ SNEEZE FILM ADDITIONS (all backward compatible; old styles/poses render identica
     landmarks: head_matrix, head_size, nose_point(out=), mouth_point(out=), face_forward, ear_points.
     helpers: reach(pose, side, target, style) 2-bone IK (mitt centre to a world point), thumbs_up(pose,
         side, k, both), pinch_nose(pose, style, side, k).
+
+LEG FILM ADDITIONS (backward compatible; see the LEG FILM section at the end + briefs/API_LEG_cast.md)
+    styles milo_boxers, milo_robe, barista, judge, bailiff, street1..3; per-leg state (leg_r_state / 'leg_r':
+    'asleep'|'awake'), leg_r_fold noodle, ankle_l/r, kneecap brows/tie/glasses, leg_root hip-rooted ragdoll drag,
+    faces panicked/scheming/defeated/cry, helpers leg_walk/leg_sprint/leg_lunge/leg_toe_slide/leg_podium/leg_ik.
 """
 import math
 
