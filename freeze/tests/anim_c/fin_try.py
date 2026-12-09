@@ -6,8 +6,8 @@ from PIL import Image
 R=Renderer(540,960)
 tiles=[]
 F=np.array(C.IA['face'])
-for off,mx,lane in [((6.0,-0.6,1.0),-24.0,1),((6.0,0.4,1.0),-20.0,1),((6.0,0.6,1.0),-26.0,1),((6.5,0.8,0.5),-22.0,1)]:
-    C.S09C_POS1=tuple(F+np.array(off)); C.FINAL_CUP=0.65
+for off,mx,lane in [((6.0,0.0,0.0),-30.0,1),((6.0,0.0,0.0),-36.0,1),((6.0,-0.6,1.0),-16.0,1),((5.0,-0.4,-3.0),-18.0,0)]:
+    C.S09C_POS1=tuple(F+np.array(off)); C.FINAL_CUP=0.65; C.S09C_HXY1=(420,480)
     m=list(C.MAM_AT_FREEZE); m[lane]=mx; C.MAM_AT_FREEZE=tuple(m)
     fr=C.s09(0,CUE['freeze']); print(off,mx,fr['_dbg'])
     fr=dict(fr); fr.pop('overlay',None); fr.pop('_dbg',None)

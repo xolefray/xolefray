@@ -67,11 +67,13 @@ FB_FREEZE = (0.10, 0.55)                        # flashbang_ice k 0->1 window: (
 FB_DROP_T = 0.56                                # fall time to the tiles (lands ON fx_s04_clink)
 S04C_CUT = 0.30                                 # s before fx_s04_clink: cut to the floor view
 # S04 C: high medium, the cube lands at his feet
-S04C_OFF = (-2.0, -0.2, 9.0)                    # from the landing point
-S04C_FOV = 54.0
-S04C_LXY = (470, 950)                           # landing point on screen
+S04C_OFF = (-1.0, -0.2, 8.0)                    # from the landing point (floor-level lens)
+S04C_FOV = (62.0, 59.0)                         # slow push from the cut to clink + 0.4
+S04C_LXY = (470, 935)                           # landing point on screen
+FB_SLIDE = 3.0                                  # after the clink the cube skids this far toward the lens
+FB_SLIDE_T = 0.6
 # S04 D: "Fuck." close
-S04D_OFF = (-0.75, 0.1, 6.9)
+S04D_OFF = (-0.5, 0.1, 4.6)
 S04D_FOV = 40.0
 S04D_HXY = (540, 600)
 
@@ -84,16 +86,21 @@ CLOSE_HXY = (540, 560)
 S05A_PUNCH = 0.16
 # S05 B: raft wide
 CAM_S05B = dict(A.CAMS['raft_wide'])
+S05B2_LEAD = 0.18                               # cut to the tighter 3/4 this long before w_caps (on 'ice')
+S05B2_OFF = (7.6, 1.0, -5.2)                    # camera offset from his head (3/4 front, icebergs behind)
+S05B2_FOV = 40.0
+S05B2_HXY = (470, 520)
 S05B_PUSH = 0.10
 # S05 C: latte medium-close (Milo faces -Z: camera on the glacier side)
 S05C_OFF = (2.4, -0.9, -6.6)
 S05C_FOV = 44.0
 S05C_HXY = (520, 400)
 # S05 D: exhale (3/4 from the side, the glacier grows into screen-left/back)
-S05D_POS = (10.0, 5.6, -6.5)
-S05D_FOV = 46.0
-S05D_HXY = (330, 470)
-GL_GROW = (0.10, 0.55)                          # glacier: starts this long before gust_peak, then grows to 1 in ...
+S05D_POS = (12.0, 9.0, -5.0)
+S05D_FOV = 56.0
+S05D_HXY = (220, 320)
+S05D_HOLD = 0.15                                # the burst holds this long past s05_b6 before glacier_wide
+GL_GROW = (0.0, 0.45)                          # glacier: starts this long before gust_peak, then grows to 1 in ...
 # S05 E: glacier wide, reframed (raft high enough: nothing under the caption band but sea/ice)
 CAM_S05E = {'pos': (3.0, 11.97, 26.89), 'target': (0.0, 0.0, -6.0), 'fov': 58}
 # S05 F: bears on the slab
@@ -278,8 +285,26 @@ def yaw_to(pos, yaw, target):
 
 
 # ================================================================== S04: the frozen store
+MILO_FROST_S04 = 0.1
+SKIN_WARM = 0.9                                # blend of the frozen key light toward the warm store key
+
+
+def gas_look_s04(center=None, radius=14):
+    """gas_look(1) with a warm-ish key so Milo's skin reads as skin in the frozen store."""
+    lk = S.gas_look(1, center=center if center is not None else GAS['milo'], radius=radius)
+    li = dict(lk['light'])
+    for key, warm in (('color', (255, 226, 190)), ('ambient_color', (236, 222, 214))):
+        c = li[key]
+        li[key] = tuple(int(round(a + (b - a) * SKIN_WARM)) for a, b in zip(c, warm))
+    lk['light'] = li
+    po = dict(lk['post'])
+    po['grade'] = tuple(int(round(a + (b - a) * 0.6)) for a, b in zip(po['grade'], (250, 246, 240)))
+    lk['post'] = po
+    return lk
+
+
 def milo_gas(g, extra=None):
-    p = {'pos': GAS['milo'], 'yaw': 0.0, 'face': 'deadpan', 'brow_icicles': 1.0, 'frost': 0.3,
+    p = {'pos': GAS['milo'], 'yaw': 0.0, 'face': 'deadpan', 'brow_icicles': 1.0, 'frost': MILO_FROST_S04,
          'lift': 0.012 * math.sin(g * 2.3), 'blink': blink_at(g, 3.1, 0.7)}
     if extra:
         p.update(extra)
@@ -332,7 +357,10 @@ def fb_state(g):
             if st <= tb < st + d:
                 hop = h * 4 * ((tb - st) / d) * (1 - (tb - st) / d)
         last = rot
-        pos = add(_FB_LAND, (0.0, hop, 0.0))
+        d = np.array([S04C_OFF[0], 0.0, S04C_OFF[2]], float)
+        d /= np.linalg.norm(d)
+        sl = FB_SLIDE * ease_out(tb / FB_SLIDE_T, 2.2)
+        pos = add(_FB_LAND, (d[0] * sl, hop, d[2] * sl))
         rot = (last[0] + 90 + 15 * math.exp(-6 * tb) * math.sin(tb * 30), 0.0, 0.0)
         rot = (round(rot[0] / 90.0) * 90.0 + 12.0 * math.exp(-5 * tb) * math.sin(tb * 26), 0.0, 0.0)
     return pos, rot, ice, clink, g < tp
@@ -420,7 +448,7 @@ def _s04_a(g):
         q = pt_px(cam, fb_path(FB_K_PIN))
         ov.append(fx('pop', (q[0] - 30, q[1] - 60), tp, size=70))
     pos = fb_state(g)[0]
-    fr = {'cam': cam, 'items': items, **S.gas_look(1, center=GAS['milo'], radius=14), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **gas_look_s04(radius=14), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'flashbang': size_px(cam, pos, 0.2 * FB_SCALE)}
     return fr
 
@@ -441,7 +469,7 @@ def _s04_b(g):
         q = pt_px(cam, fb_state(g)[0])
         ov.append(fx('sparkle', (q[0] + 40, q[1] - 40), ti, size=150, n=3))
     pos = fb_state(g)[0]
-    fr = {'cam': cam, 'items': items, **S.gas_look(1, center=GAS['milo'], radius=12), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **gas_look_s04(radius=12), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'cube': size_px(cam, pos, 0.33 * FB_SCALE)}
     return fr
 
@@ -451,29 +479,30 @@ def _s04_c(g):
     land = _FB_LAND
     p = milo_gas(g, {'face': 'deadpan', 'look': (-0.3, -0.9), 'head_pitch': 14.0,
                      'head_yaw': yaw_to(GAS['milo'], 0.0, land) * 0.5})
-    cam = framed(add(land, S04C_OFF), land, S04C_FOV, S04C_LXY)
-    cam['fov'] = S04C_FOV * (1 - 0.03 * smooth((g - (CUE['fx_s04_clink'] - S04C_CUT)) / 1.0))
+    cam = framed(add(land, S04C_OFF), land, S04C_FOV[0], S04C_LXY)
+    cam['fov'] = lerp(S04C_FOV[0], S04C_FOV[1], smooth((g - (CUE['fx_s04_clink'] - S04C_CUT)) / (S04C_CUT + 0.4)))
     if tc >= 0:
         cam = shake_screen(cam, tc, px=9, dur=0.2, freq=22)
     items = gas_bg(g) + toon.avatar_items(MILO, p) + fb_items(g)
     ov = []
     if tc >= 0:
         q = pt_px(cam, land)
-        ov.append(fx('pop', (q[0], q[1] + 10), tc, size=110))
-        ov.append(fx('sparkle', (q[0] + 30, q[1] - 50), tc, size=120, n=3))
+        ov.append(fx('pop', (q[0], q[1] + 10), tc, size=130))
+        q2 = pt_px(cam, fb_state(g)[0])
+        ov.append(fx('sparkle', (q2[0] + 60, q2[1] - 90), tc, size=130, n=3))
     pos = fb_state(g)[0]
-    fr = {'cam': cam, 'items': items, **S.gas_look(1, center=GAS['milo'], radius=14), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **gas_look_s04(radius=14), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, MILO, p), 'cube': size_px(cam, pos, 0.33 * FB_SCALE)}
     return fr
 
 
 def _s04_d(g):
     # dead still: no breathing, no blink
-    p = {'pos': GAS['milo'], 'yaw': 0.0, 'face': 'worried', 'brow_icicles': 1.0, 'frost': 0.3,
+    p = {'pos': GAS['milo'], 'yaw': 0.0, 'face': 'worried', 'brow_icicles': 1.0, 'frost': MILO_FROST_S04,
          'look': (-0.15, -0.35), 'head_pitch': 6.0, 'head_yaw': -8.0}
     cam = framed(add(_MHG, S04D_OFF), _MHG, S04D_FOV, S04D_HXY)
     items = gas_bg(CUE['s04_b4']) + toon.avatar_items(MILO, p) + fb_items(CUE['s04_b4'])
-    fr = {'cam': cam, 'items': items, **S.gas_look(1, center=GAS['milo'], radius=12), 'overlay': []}
+    fr = {'cam': cam, 'items': items, **gas_look_s04(radius=12), 'overlay': []}
     fr['_dbg'] = {'milo': head_px(cam, MILO, p)}
     return fr
 
@@ -549,7 +578,7 @@ def s05(t, g):
         return _s05_b(g)
     if g < CUE['s05_b4']:
         return _s05_c(g)
-    if g < CUE['s05_b6']:
+    if g < CUE['s05_b6'] + S05D_HOLD:
         return _s05_d(g)
     if g < CUE['s05_b7']:
         return _s05_e(g)
@@ -587,9 +616,13 @@ def _s05_b(g):
     if tw > 0:
         k = snap(tw, 4 * F, 0.15, 0.3)
         p['arm_r'], p['elbow_r'] = (lerp(4, 70, k), 10), 80 * k
-    cam = dict(CAM_S05B)
-    cam['pos'] = lerp(CAM_S05B['pos'], CAM_S05B['target'], S05B_PUSH * smooth(tb / 2.2))
-    cam['fov'] = CAM_S05B['fov'] * punch(g - CUE['w_caps'], 0.12)
+    t2 = g - (CUE['w_caps'] - S05B2_LEAD)
+    if t2 < 0:
+        cam = dict(CAM_S05B)
+        cam['pos'] = lerp(CAM_S05B['pos'], CAM_S05B['target'], S05B_PUSH * smooth(tb / 1.6))
+    else:
+        cam = framed(add(_MHA, S05B2_OFF), _MHA, S05B2_FOV, S05B2_HXY)
+        cam['fov'] = S05B2_FOV * (1 - 0.05 * smooth(t2 / 0.66))
     items = A.arctic_items(g, 0.0) + toon.avatar_items(MILO, p)
     fr = {'cam': cam, 'items': items, **A.arctic_look(radius=16), 'overlay': []}
     fr['_dbg'] = {'milo': head_px(cam, MILO, p)}
@@ -650,8 +683,8 @@ def _s05_d(g):
         items += PF.frost_breath(MILO, p, tg, power=1.6 * pw + 0.2, spread=0.28, n=16)
     ov = []
     if tpk >= 0:
-        ov.append(flash_ov(tpk, alpha=0.75))
-        ov.append(fx('speed', (540, 700), tpk, dir='radial', strength=max(0.0, 1 - tpk / 0.5)))
+        ov.append(flash_ov(tpk, alpha=0.55))
+        ov.append(fx('speed', (540, 700), tpk, dir='radial', strength=0.6 * max(0.0, 1 - tpk / 0.35)))
     fr = {'cam': cam, 'items': items, **A.arctic_look(center=(0, 0, -6), radius=30), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, MILO, p)}
     return fr

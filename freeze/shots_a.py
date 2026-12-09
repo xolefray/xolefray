@@ -47,7 +47,7 @@ S01B_OFF, S01B_FOV, S01B_HXY = (-1.0, 0.0, 5.6), (52.0, 37.0, 35.0), (550, 500)
 S01C_OFF, S01C_FOV, S01C_HXY = (-0.6, 0.1, 5.6), (34.0, 30.0), (545, 620)
 S01D_OFF, S01D_FOV, S01D_HXY = (1.4, -1.0, 6.0), (40.0, 37.0), (500, 800)
 CUP_ICE = 0.5                        # how iced the cup gets on "freeze"
-S01D_DARK = 0.72                     # light scale in the halo shot (keeps the god-rays from blowing out)
+S01D_DARK = 0.62                     # light scale in the halo shot (keeps the god-rays from blowing out)
 S02A_OFF, S02A_FOV, S02A_HXY = (0.65, 0.2, 6.4), (64.0, 34.0, 31.0), (540, 620)
 S02B_OFF, S02B_FOV, S02B_HXY = (4.6, 0.8, 4.6), 48.0, (560, 800)
 S02C_OFF, S02C_FOV, S02C_HXY = (-0.4, 0.05, 6.2), (35.0, 31.0), (540, 620)
@@ -60,12 +60,13 @@ WAVE_DELAY, WAVE_DUR = 0.0, 1.8    # store wave: starts after the flashfreeze cu
 CAM_S03D = {'pos': (4.8, 4.0, -3.0), 'target': (3.0, 2.3, 12.2), 'fov': 42.0}
 KICK_POS = (3.0, 0.0, 13.6)          # swat1 outside the doors before the kick
 SWAT_OUT = [(3.0, 0.0, 13.6), (1.2, 0.0, 15.6), (4.9, 0.0, 15.4), (3.0, 0.0, 17.0)]
-CAM_S03E_POS, S03E_FOV, S03E_HXY = (2.0, 1.6, -3.0), 62.0, (540, 880)
+CAM_S03E_POS, S03E_FOV, S03E_HXY = (3.0, 3.4, -3.4), 50.0, (520, 900)
 S03E_CULL = 3.0                     # drop set items (floor ice spikes) this close to the low lens
-SLIDE_HEAD_UP = -38.0               # sliding SWAT lift their heads (superman), angry faces forward   # low front cam beside the pyramid: planks
+SLIDE_HEAD_UP = -65.0               # sliding SWAT lift their heads (superman), angry faces forward   # low front cam beside the pyramid: planks
 #                                   slide head-first AT us; aim keeps the formation's heads centred at S03E_HXY
 CAM_S03F_POS, CAM_S03F_POS1, S03F_FOV, S03F_HXY = (-9.5, 6.0, 8.8), (-9.3, 5.7, 8.3), 72.0, (370, 950)
 #   side cam on the strike: pyramid base lands at S03F_HXY, planks enter from the right
+FALL_T0, FALL_DUR = 0.34, 0.34         # SWAT feet go out this long after they burst in (cut-on-action into b4)
 SLIDE_T0 = 0.50                      # slide starts this long after fx_s03_door (k=0); k=1 on bowling_peak
 TRAIN = [(0.0, 0.0), (0.05, -1.1), (0.07, 1.1), (0.12, 2.2)]   # (k lag, lane) per SWAT: ragged V, abreast
 END_K = [1.0, 0.96, 0.95, 0.9]
@@ -321,14 +322,14 @@ def _s01_god(g):
                       'head_flash': 0.9 * (1 - smooth(th / 0.3)),
                       'head_pitch': -6.0 - 8.0 * snap(th, 4 * F, 0.2),
                       'head_yaw': 0.0 if bliss else vib(g, 2.5, 0.4)})
-    p = toon.drink(p, 'r', 0.0, MILO)
+    p.update(arm_r=(8.0, 6.0), elbow_r=20.0)                     # cup lowered out of the band
     extra = PF.halo(MILO, p, th) if th >= 0 else []
     fr = {'cam': shake(cam, tp, 0.04, 0.15), 'items': _s01_scene(g, p, 0.8, CUP_ICE, extra),
           **warm(radius=12, dim=S01D_DARK)}
     hp = head_px(cam, MILO, p)
     ov = []
     if th >= 0:
-        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': th, 'color': 'gold', 'alpha': 0.45})
+        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': th, 'color': 'gold', 'alpha': 0.3})
         ov.append({'kind': 'fx', 'name': 'sparkle', 'xy': (hp[0], hp[1] - hp[2]), 't': th, 'size': 90, 'n': 3})
     fr['overlay'] = ov
     fr['_dbg'] = {'milo': hp, 'halo': pt_px(cam, add(toon.head_peak(MILO, p), (0, 0.3, 0)), 140)}
@@ -568,7 +569,7 @@ def _s03_door(g):
         run = clamp((tr - (0.12 if i == 0 else 0.0)) / 0.3)
         pos = lerp(start, end, smooth(run))
         fall = SLIDE_T0 - 0.22 - (0.12 if i == 0 else 0) - delay
-        a = 90.0 * clamp((tr - (0.12 if i == 0 else 0.0) - 0.25) / 0.22) ** 1.6
+        a = 90.0 * clamp((tr - (0.12 if i == 0 else 0.0) - FALL_T0) / FALL_DUR) ** 1.6
         if a <= 0:
             st_ph = math.sin(tr * 22)
             p = {'pos': pos, 'yaw': yaw, 'face': 'angry', 'leg_l': (35 * st_ph, 0), 'leg_r': (-35 * st_ph, 0),
@@ -581,8 +582,8 @@ def _s03_door(g):
     fr = {'cam': cam, 'items': items, **S.gas_look(1.0, center=GAS['door'], radius=16)}
     ov = []
     if tk >= 0:
-        dp = pt_px(cam, (3.0, 3.6, 12.2), 200)
-        ov.append({'kind': 'fx', 'name': 'pop', 'xy': dp[:2], 't': tk, 'size': 260})
+        dp = pt_px(cam, (3.0, 6.6, 12.2), 200)                 # above the helmets, not on faces
+        ov.append({'kind': 'fx', 'name': 'pop', 'xy': dp[:2], 't': tk, 'size': 220})
         ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': tk, 'color': 'white', 'alpha': 0.35})
     fr['overlay'] = ov
     dbg['door'] = pt_px(cam, (3.0, 3.6, 12.2), 300)
@@ -637,9 +638,10 @@ def _s03_strike(g):
     fr = {'cam': cam, 'items': items + sw, **S.gas_look(1.0, center=GAS['soda_stack'], radius=14)}
     ov = []
     if th >= 0:
-        sp = pt_px(cam, add(GAS['soda_stack'], (0, 2.0, 0)), 200)
-        ov.append({'kind': 'fx', 'name': 'pop', 'xy': sp[:2], 't': th, 'size': 320})
-        ov.append({'kind': 'fx', 'name': 'stars', 'xy': (sp[0], sp[1] - 160), 't': th, 'size': 220})
+        sp = pt_px(cam, add(GAS['soda_stack'], (-0.4, 3.2, 0)), 200)
+        ov.append({'kind': 'fx', 'name': 'pop', 'xy': sp[:2], 't': th, 'size': 300})
+        tp = pt_px(cam, add(GAS['soda_stack'], (-0.6, 5.0, 0)), 200)
+        ov.append({'kind': 'fx', 'name': 'stars', 'xy': tp[:2], 't': th, 'size': 200})
         ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': th, 'color': 'white', 'alpha': 0.4})
     fr['overlay'] = ov
     dbg['stack_base'] = pt_px(cam, base, 20)

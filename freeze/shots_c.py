@@ -211,18 +211,18 @@ BLENDER_ON_STAND = (2.6, 2.9, -4.2)
 S07A_POS = (-0.6, 5.4, 7.5)            # wide: Milo centre-left, door behind him on the right
 S07A_FOV = (58.0, 54.0)
 S07A_HXY = (390, 560)
-S07B_POS = (5.6, 4.6, -1.2)            # 3/4 medium from his left-front: drinking from the blender
-S07B_FOV = (46.0, 42.0)
-S07B_HXY = (440, 600)
+S07B_POS = (4.0, 4.5, -2.0)            # 3/4 medium from his left-front: drinking from the blender
+S07B_FOV = (62.0, 57.0)
+S07B_HXY = (560, 660)
 S07C_POS = (3.4, 5.6, 4.0)            # timelapse medium: calendar up-left, Milo right of centre
 S07C_FOV = 52.0
 S07C_HXY = (640, 640)
 S07D_POS = (2.6, 4.9, 1.6)             # close 3/4 tongue + blender
 S07D_FOV = 40.0
 S07D_HXY = (560, 470)
-S07E_POS = (1.5, 4.8, 2.4)            # dead-still close from the other side
-S07E_FOV = 31.0
-S07E_HXY = (560, 500)
+S07E_POS = (3.0, 4.8, 0.0)            # dead-still close from the other side
+S07E_FOV = 44.0
+S07E_HXY = (600, 480)
 
 _DOOR = {}
 
@@ -329,7 +329,7 @@ def _blender_drink_M(p, k):
 def _s07_b(g):
     """b2: he tips the smoking blender into his mouth."""
     tb = g - CUE['s07_b2']
-    k = 0.15 + 0.55 * smooth(tb / 0.35)
+    k = 0.1 + 0.4 * smooth(tb / 0.35)
     p = T.chug_overhead({'pos': MILO07, 'yaw': 0.0}, k, 'milo')
     p['face'] = 'deadpan'
     p['jaw'] = 0.0
@@ -341,7 +341,7 @@ def _s07_b(g):
     c = zoom(c, punch(g - CUE['w_dryice'], 4 * F, 0.1))
     fr0 = _frost07(g)
     items = _freezer(g, fr0) + T.avatar_items('milo', p) + PF.blender(m=M, spin_t=g, frost=0.3, vibrate=0.3, level=0.5) + \
-        _smoke(tuple(top), g, n=10, seed=5, size=0.2, drift=(0.2, -0.9, 0.5), life=0.9)
+        _smoke(tuple(top), g, n=8, seed=5, size=0.13, drift=(0.1, -0.5, 0.9), life=0.9, k=0.7)
     fr = {'cam': c, 'items': items, **FZ.freezer_look(fr0, center=MILO07, radius=10)}
     fr['_dbg'] = {'milo': face_px(c, 'milo', p), 'blender': pt_px(c, tuple(top), 0.5)}
     return fr
@@ -563,8 +563,8 @@ def _s08_c(g):
     else:
         M0 = _blender_M(p, 0.25)
         c0 = (M0 @ np.array([0, 0.5, 0, 1]))[:3]
-        v = np.array([3.5, 3.2, 3.4])
-        bpos = c0 + v * tp + np.array([0, -5.5 * tp * tp, 0])
+        v = np.array([2.2, 2.6, 2.2])
+        bpos = c0 + v * tp + np.array([0, -3.2 * tp * tp, 0])
         R = trans(*bpos) @ rot_z(-620 * tp) @ rot_x(240 * tp) @ trans(*(-c0))
         bl = PF.blender(m=R @ M0, frost=1.0, spin_t=tp)
     base, rig = _pac_rig(g, p, crew, bl + cb)
@@ -618,8 +618,8 @@ def _whoosh_items(tp, mouth, c):
     out += _ring((sea[0], 0.75, sea[2]), R2, 3.0 + 6.0 * u2, RING_CYAN, a2 * 0.85, n=96, h=0.6)
     out += _ring((sea[0], 0.9, sea[2]), R2 * 0.99, 1.0 + 1.5 * u2, RING_CORE, a2, n=96, h=0.4)
     r, u, _ = _axes(c)                                      # a screen-facing ring bursting out of his mouth
-    u3 = clamp(tp / 0.55)
-    R3 = 16.0 * (1 - (1 - u3) ** 2.5)
+    u3 = clamp(tp / 0.65)
+    R3 = 7.5 * (1 - (1 - u3) ** 2.0)
     a3 = (1 - u3) ** 0.6
     out += _ring(mouth, R3, 0.9 + 1.6 * u3, RING_CYAN, a3 * 0.8, n=64, h=0.3, e1=r, e2=u)
     out += _ring(mouth, R3 * 0.97, 0.35 + 0.5 * u3, RING_CORE, a3, n=64, h=0.2, e1=r, e2=u)
@@ -712,21 +712,21 @@ FROST09 = 0.15
 MAM_SCALE = 1.5
 MAM_SPEED = 2.2 * MAM_SCALE                 # units / s (props_fz: ~2.2 x scale)
 MAM_YAW = 90.0                              # walking +X (toward the street_wide camera)
-MAM_AT_FREEZE = (-1.0, -17.0)               # x of each mammoth at CUE['freeze'] (lane z +4.5 / -4.5)
+MAM_AT_FREEZE = (-1.0, -16.0)               # x of each mammoth at CUE['freeze'] (lane z +4.5 / -4.5)
 MAM_PHASE = (0.0, 0.37)
-FINAL_CUP = 0.3                             # drink k held in the final frame (slushie raised beside the chin)
+FINAL_CUP = 0.8                             # drink k held in the final frame (slushie raised beside the chin)
 
 S09A_POS = (22.0, 7.0, 2.0)                 # street wide: throne centre, mammoths flanking, iced cars
-S09A_TGT = (-10.0, 3.6, -0.4)
+S09A_TGT = (-10.0, 2.2, -0.4)
 S09A_FOV = (54.0, 50.0)
 S09B_POS = tuple(np.array(FACE09) + np.array([6.6, -0.1, 4.3]))     # throne medium (3/4)
 S09B_FOV = 40.0
 S09B_HXY = (470, 520)
-S09C_POS0 = tuple(np.array(FACE09) + np.array([7.4, -0.3, 2.4]))    # final push start ...
-S09C_POS1 = tuple(np.array(FACE09) + np.array([6.0, -0.6, 1.0]))   # ... and the freeze frame
+S09C_POS0 = tuple(np.array(FACE09) + np.array([8.2, -0.4, 2.0]))    # final push start ...
+S09C_POS1 = tuple(np.array(FACE09) + np.array([6.5, -0.65, 1.08]))   # ... and the freeze frame
 S09C_FOV = (40.0, 38.0)
-S09C_HXY0 = (480, 520)
-S09C_HXY1 = (470, 470)
+S09C_HXY0 = (460, 500)
+S09C_HXY1 = (440, 430)
 
 
 def _city(g):
