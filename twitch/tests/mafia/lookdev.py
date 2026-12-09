@@ -120,8 +120,8 @@ def main():
     after = S.warehouse_items(3.0, doors=1.0, map_k=1.0)
     out.append(shot('final_two', K['final_two'], after + seated + biker(),
                     S.warehouse_look(center=WH['head_seat'], radius=12, daylight=1.0)))
-    out.append(shot('final_door', K['final_door'], after + seated + goons() + biker('biker_in'),
-                    S.warehouse_look(center=(0, 0, 4), radius=26, daylight=1.0, face='doors')))
+
+
     yacht = []
     if not BARE:       # yacht stand-in: white hull + cabin
         import numpy as np

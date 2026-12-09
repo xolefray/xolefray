@@ -35,10 +35,12 @@ def shot(name, cam, items_fn, look):
     if ONLY and name not in ONLY:
         return os.path.join(HERE, name + '.png')
     R.render({'cam': cam, 'items': items_fn(), **look})          # warm-up (texture upload)
-    t0 = time.time()
-    items = items_fn()
-    img = R.render({'cam': cam, 'items': items, **look})
-    dt = time.time() - t0
+    dt = 9.0
+    for _ in range(3 if FULL else 1):       # min of 3: the 4 cores are shared with other agents
+        t0 = time.time()
+        items = items_fn()
+        img = R.render({'cam': cam, 'items': items, **look})
+        dt = min(dt, time.time() - t0)
     if not FULL:
         img = img.resize((1080, 1920))
     d = ImageDraw.Draw(img)

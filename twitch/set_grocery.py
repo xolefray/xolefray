@@ -207,16 +207,16 @@ def _goods_row(B, M, sl, y, r, depth=1.05, z0=0.0, pal=PROD):
                     YEL if col != YEL else RED)
             elif kind == 1:    # cans x2 deep
                 w, h = 0.36, 0.5
-                B.add(frus_geo(6, 0.17, 0.17, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.82), col)
-                B.add(frus_geo(6, 0.175, 0.175, 0.2), M @ trans(x + w / 2, y + 0.3, z0 + 0.82), WHITE)
+                B.add(frus_geo(5, 0.17, 0.17, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.82), col)
+                B.add(frus_geo(5, 0.175, 0.175, 0.2), M @ trans(x + w / 2, y + 0.3, z0 + 0.82), WHITE)
             elif kind == 2:    # bottles
                 w, h = 0.36, 0.78
-                B.add(frus_geo(6, 0.16, 0.14, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.8), col)
-                B.add(frus_geo(6, 0.07, 0.06, 0.18), M @ trans(x + w / 2, y + 0.04 + h + 0.09, z0 + 0.8), WHITE)
+                B.add(frus_geo(5, 0.16, 0.14, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.8), col)
+                B.add(frus_geo(5, 0.07, 0.06, 0.18), M @ trans(x + w / 2, y + 0.04 + h + 0.09, z0 + 0.8), WHITE)
             elif kind == 3:    # jars
                 w, h = 0.42, 0.55
-                B.add(frus_geo(6, 0.19, 0.19, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.78), col)
-                B.add(frus_geo(6, 0.17, 0.17, 0.12), M @ trans(x + w / 2, y + 0.04 + h + 0.06, z0 + 0.78), RED_D)
+                B.add(frus_geo(5, 0.19, 0.19, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.78), col)
+                B.add(frus_geo(5, 0.17, 0.17, 0.12), M @ trans(x + w / 2, y + 0.04 + h + 0.06, z0 + 0.78), RED_D)
             else:              # low boxes (pasta / crackers)
                 w, h = 0.62, 0.6
                 _bx(B, M, (w, h, 0.75), (x + w / 2, y + 0.04 + h / 2, z0 + 0.52), col)
@@ -249,14 +249,14 @@ def _gondola(out, gx, gi):
     nseg = 5
     sl = L / nseg
     for s in (-1, 1):
+        B = Bucket(('gro_gond', gi, s), (gx + s * GOND_W * 0.3, 3.4, zc))
         for si in range(nseg):
             zc2 = z0 + (si + 0.5) * sl
-            B = Bucket(('gro_gond', gi, s, si), (gx + s * GOND_W * 0.3, 3.4, zc2))
             M = trans(gx, 0, zc2) @ rot_y(90 * s)
             r = _rng(gi, s + 5, si)
             for y in SHELF_Y:
                 _goods_row(B, M, sl, y, r, depth=1.1, z0=0.12)
-            B.emit(out, cast=False)
+        B.emit(out, cast=False)
 
 
 def _wall_shelf(out):
@@ -268,14 +268,14 @@ def _wall_shelf(out):
     g.cbox((1.4, 0.42, L), (X0 + 0.7, 0.21, (z0 + z1) / 2), BLUE_D, ch=0.06)
     nseg = 5
     sl = L / nseg
+    B = Bucket(('gro_wall',), (X0 + 0.8, 3.4, (z0 + z1) / 2))
     for si in range(nseg):
         zc = z0 + (si + 0.5) * sl
-        B = Bucket(('gro_wall', si), (X0 + 0.8, 3.4, zc))
         M = trans(X0 + 0.3, 0, zc) @ rot_y(90)
         r = _rng(77, si)
         for y in SHELF_Y:
             _goods_row(B, M, sl, y, r, depth=1.1, z0=0.0)
-        B.emit(out, cast=False)
+    B.emit(out, cast=False)
 
 
 # ================================================================ dairy fridge wall
@@ -327,7 +327,8 @@ def _fridge(out):
         milk = xm < MILK_X1
         g.cbox((FR_DW - 0.15, FR_Y1 - FR_Y0, 0.1), (xm, (FR_Y0 + FR_Y1) / 2, Z0 + 0.25), (250, 252, 255),
                emit=0.6, cast=False)
-        B = Bucket(('gro_fr', i), (xm, 4.0, Z0 + 1.3))
+        if i % 4 == 0:
+            B = Bucket(('gro_fr', i // 4), (x0 + FR_DW * 2, 4.0, Z0 + 1.3))
         r = _rng(55, i)
         for li, y in enumerate((0.9, 2.5, 4.1, 5.7)):
             _bx(B, I4, (FR_DW - 0.15, 0.07, 1.9), (xm, y, Z0 + 1.3), (214, 222, 232))
@@ -346,10 +347,10 @@ def _fridge(out):
                     if k == 3:
                         col = YOG[int(r.integers(0, len(YOG)))]
                     xx = x0 + 0.24 + k * 0.38
-                    for dz in (0.55, 1.05):
-                        _yog_cup(B, xx, y + 0.04, FR_ZG - dz, col)
+                    _yog_cup(B, xx, y + 0.04, FR_ZG - 0.55, col)
                     _yog_cup(B, xx, y + 0.42, FR_ZG - 0.55, col)
-        B.emit(out, cast=False)
+        if i % 4 == 3 or i == n - 1:
+            B.emit(out, cast=False)
         # frame + glass + handle
         g.cbox((0.16, FR_Y1 - FR_Y0 + 0.4, 0.22), (x0 + 0.08, (FR_Y0 + FR_Y1) / 2, FR_ZG), DARK, ch=0.04)
         g.cbox((FR_DW, 0.2, 0.22), (xm, FR_Y0 - 0.05, FR_ZG), DARK, ch=0.04)
@@ -1002,6 +1003,8 @@ def _build():
         return
     ins = []
     _shell(ins)
+    for it in ins:
+        it['shell'] = True
     for i, x in enumerate(GOND_X):
         _gondola(ins, x, i)
     _wall_shelf(ins)
@@ -1068,12 +1071,17 @@ def grocery_items(t=0.0, doors=0.0, t_crash=None, cam=None, outside=True, ceilin
     return items
 
 
+def _zc(it):
+    m = it.get('m')
+    return float(np.asarray(m)[2, 3]) if m is not None else float(it.get('pos', (0, 0, 0))[2])
+
+
 def parking_items(t=0.0, doors=0.0, cam=None, inside=True):
     """Exterior: store front (GROCERY sign, glass doors, canopy), sidewalk, parking lot, cars, cart corral."""
     items = _static_for('outs', cam)
     items += doors_items(doors)
-    if inside:
-        items += [it for it in _static_for('ins', cam) if not it.get('ceiling')]
+    if inside:      # the store seen through the glass: shell + the front half only (cheap)
+        items += [it for it in _static_for('ins', cam) if it.get('shell') or _zc(it) > -9.0]
     return items
 
 

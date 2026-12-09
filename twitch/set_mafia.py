@@ -252,14 +252,16 @@ def _crate(k, pos, s=1.6, yaw=0.0, col=CRATE):
 def _chair(k, pos, yaw, tall=False):
     M = trans(*pos) @ rot_y(yaw)          # local +Z = sitter facing
     if tall:     # the boss chair
-        k.cbox((2.3, 0.45, 2.0), (0, SEAT_Y - 0.25, 0.1), LEATHER, ch=0.16, M=M)
-        k.cbox((2.5, 4.2, 0.6), (0, SEAT_Y + 1.9, -0.95), LEATHER, ch=0.24, M=M)
-        k.cbox((2.7, 0.35, 0.8), (0, SEAT_Y + 4.05, -0.95), LEATHER_D, ch=0.14, M=M)
+        k.cbox((2.1, 0.45, 2.0), (0, SEAT_Y - 0.25, 0.1), LEATHER_D, ch=0.16, M=M)
+        k.cbox((2.2, 3.3, 0.55), (0, SEAT_Y + 1.75, -0.95), LEATHER_D, ch=0.24, M=M)
+        k.cbox((1.7, 2.6, 0.1), (0, SEAT_Y + 1.8, -0.66), (84, 14, 22), ch=0.04, M=M)
+        k.cbox((2.4, 0.3, 0.7), (0, SEAT_Y + 3.45, -0.95), WOOD_DD, ch=0.12, M=M)
         for s in (-1, 1):
-            k.cbox((0.35, 0.3, 1.7), (s * 1.25, SEAT_Y + 0.75, 0.0), LEATHER_D, ch=0.1, M=M)
-            k.strut((s * 1.25, SEAT_Y - 0.1, 0.4), (s * 1.25, SEAT_Y + 0.6, 0.4), 0.08, GOLD, n=5, M=M)
-            for i in range(5):          # gold studs on the back rim
-                k.frus(6, 0.07, 0.07, 0.06, (s * 1.12, SEAT_Y + 0.4 + i * 0.85, -0.63), GOLD, rot=(0, 90, 0), M=M)
+            k.cbox((0.35, 0.3, 1.7), (s * 1.15, SEAT_Y + 0.75, 0.0), WOOD_DD, ch=0.1, M=M)
+            k.strut((s * 1.15, SEAT_Y - 0.1, 0.4), (s * 1.15, SEAT_Y + 0.6, 0.4), 0.08, GOLD, n=5, M=M)
+            k.frus(8, 0.16, 0.16, 0.3, (s * 1.12, SEAT_Y + 3.72, -0.95), GOLD, M=M)
+            for i in range(4):          # gold studs on the back rim
+                k.frus(6, 0.07, 0.07, 0.06, (s * 0.98, SEAT_Y + 0.5 + i * 0.85, -0.65), GOLD, rot=(0, 90, 0), M=M)
         for sx in (-1, 1):
             for sz in (-1, 1):
                 k.cbox((0.22, SEAT_Y - 0.45, 0.22), (sx * 0.95, (SEAT_Y - 0.45) / 2, 0.1 + sz * 0.8), WOOD_DD, ch=0.05, M=M)
@@ -597,8 +599,8 @@ def doors_items(t=0.0, t_kick=None):
                 a = r.uniform(0, 2 * math.pi)
                 d = r.uniform(1.0, 2.6) * sc * (1 - math.exp(-u * 5))
                 q = (p[0] + math.cos(a) * d, p[1] + math.sin(a) * d * 0.6 + 0.4 * u, p[2] - r.uniform(0.3, 1.6) * d)
-                s = sc * r.uniform(0.6, 1.0) * (0.5 + 1.2 * ss(0, 0.4, u))
-                al = 0.7 * (1 - ss(0.3, 1.2, u))
+                s = sc * r.uniform(0.4, 0.7) * (0.5 + 1.2 * ss(0, 0.4, u))
+                al = 0.55 * (1 - ss(0.2, 1.0, u))
                 out.append(_mi(rock_geo(600 + i, 1, 0.22), trans(*q) @ rot_y(i * 50 + 80 * u) @ scale_m(s, s * 0.8, s),
                                (236, 222, 200), alpha=al, cast=False, emit=0.25))
     # flash + daylight pouring in
@@ -648,7 +650,7 @@ def _room(k, out):
                    'mnightwin', emit=0.6, unlit=True)
     # ceiling + trusses
     k.cbox((W, 0.3, D), (0, CEIL + 0.15, (Z0 + Z1) / 2), (44, 38, 40), ch=0.04, cast=False)
-    for z in np.arange(Z0 + 3.5, Z1, 5.0):
+    for z in np.arange(Z0 + 7.0, Z1, 5.0):
         k.cbox((W, 0.5, 0.35), (0, CEIL - 0.25, z), STEEL_D, ch=0.04, cast=False)
         k.cbox((W, 0.25, 0.3), (0, CEIL - 2.2, z), STEEL_D, ch=0.04, cast=False)
         for i in range(10):
@@ -747,16 +749,11 @@ def _static():
     # lamp: emissive underside glow + green-tinted cone + pools on the table and floor
     items.append(sprite((x, y - 0.1, z), 3.2, (255, 236, 170), 0.85))
     items.append({'kind': 'cone', 'radius': 2.9, 'height': y - 0.1, 'segments': 20, 'color': (220, 255, 190),
-                  'pos': (x, (y - 0.1) / 2, z), 'alpha': 0.09, 'blend': 'add', 'unlit': True,
+                  'pos': (x, (y - 0.1) / 2, z), 'alpha': 0.045, 'blend': 'add', 'unlit': True,
                   'cast': False})
-    items.append(_quad((7.0, 7.0), trans(x, TOP + 0.04, z + 0.6) @ rot_x(-90),
+    items.append(_quad((3.8, 3.8), trans(x, TOP + 0.04, TZ0 + 1.95) @ rot_x(-90),
                        _radial_img('lamppool', (255, 236, 160), 1.3), ('mrad', 'lamppool'),
                        blend='add', unlit=True, alpha=0.5, decal=True))
-    items.append(_quad((9.0, 9.0), trans(x, 0.04, z - 0.4) @ rot_x(-90), _radial_img('lamppool', (255, 236, 160), 1.3),
-                       ('mrad', 'lamppool'), blend='add', unlit=True, alpha=0.35, decal=True))
-    # warm uplight wash on the map wall so the map reads
-    items.append(_quad((14.0, 10.0), trans(0, 8.0, Z0 + 0.08), _radial_img('wash', (255, 196, 120), 1.2),
-                       ('mrad', 'wash'), blend='add', unlit=True, alpha=0.35))
     _C['static'] = items
     return items
 
@@ -766,7 +763,7 @@ def warehouse_items(t=0.0, doors=None, map_k=0.0, motes=True):
     out += map_items(map_k)
     out += doors_items(t, doors)
     if motes:     # dust motes drifting in the lamp light
-        for i in range(10):
+        for i in range(6):
             r = rng(300, i)
             y = 2.8 + ((r.uniform(0, 4) + t * 0.2) % 4.0)
             out.append(sprite((LAMP[0] + r.uniform(-1.6, 1.6) + 0.2 * math.sin(t + i), y,
@@ -801,9 +798,10 @@ WAREHOUSE = {
     'lamp': LAMP, 'map': MAP_C, 'map_size': (MAP_W, MAP_H),
     'doors': (0.0, 0.0, Z1), 'doors_size': (DOOR_W * 2, DOOR_H), 'outside': (0.0, 0.0, Z1 + 3.0),
     'goons': _goons(),
-    'biker_entry': [(0.0, 0.0, Z1 + 1.5), (0.0, 0.0, 15.0), (4.5, 0.0, 10.5), (4.5, 0.0, -8.6), (2.9, 0.0, -11.4)],
+    'biker_entry': [(0.0, 0.0, Z1 + 1.5), (0.0, 0.0, 15.0), (4.5, 0.0, 10.5), (4.5, 0.0, -8.6), (3.4, 0.0, -11.0), (2.3, 0.0, -12.1)],
     'biker_in': (0.0, 0.0, 17.5), 'biker_in_yaw': 180.0,
-    'biker_final': (2.9, 0.0, -11.4), 'biker_final_yaw': -25.0,
+    'biker_final': (2.3, 0.0, -12.1), 'biker_final_yaw': -20.0,
+    'right_eye': (0.1, 4.2, -10.94), 'left_eye': (-0.1, 4.2, -10.94),
     'floor_y': 0.0,
 }
 WAREHOUSE['lean_seat'] = WAREHOUSE['side_seats'][10]
@@ -1118,32 +1116,30 @@ def flagpole_look(center=None):
 _MH = WAREHOUSE['milo_head']
 CAMS = {
     # S05 b1 / generic: down the table from the foot; Milo under the green lamp, the map behind him
-    'table_wide': {'pos': (0.0, 8.6, 15.0), 'target': (0.0, 5.0, -10.5), 'fov': 44},
-    # S05 b5: Milo at the head, face ~420 px, lamp glow at the top
-    'head_close': {'pos': (0.35, 4.55, -5.4), 'target': (0.0, 4.95, -11.2), 'fov': 40},
+    'table_wide': {'pos': (0.0, 8.6, 15.0), 'target': (0.0, 4.6, -10.5), 'fov': 44},
+    # S05 b5: Milo at the head, face ~450 px at y ~700, slight low angle (lamp light from above)
+    'head_close': {'pos': (0.45, 4.0, -6.4), 'target': (0.0, 3.55, -11.3), 'fov': 46},
     # S05 b2-b4: over the right shoulder of the leaning mobster (lean_seat) onto Milo
-    'lean_ots': {'pos': (4.7, 5.6, -5.6), 'target': (0.3, 4.2, -11.2), 'fov': 38},
-    # S06 b1: the wall map (lit area: OH/PA/NY/Toronto), Milo's head + chair low in frame
-    'map': {'pos': (-1.0, 6.6, -3.0), 'target': (-1.2, 8.4, -15.6), 'fov': 50},
-    # S06 b2: chug medium (waist up, room above for the bottle)
-    'chug': {'pos': (0.4, 4.9, -4.0), 'target': (0.0, 4.6, -11.2), 'fov': 42},
+    'lean_ots': {'pos': (5.3, 6.5, -4.6), 'target': (0.4, 3.7, -11.2), 'fov': 40},
+    # S06 b1: the wall map (lit area: OH/PA/NY/Toronto), lamp + Milo's head low in frame
+    'map': {'pos': (-1.4, 9.6, -3.6), 'target': (-1.1, 7.4, -15.6), 'fov': 50},
+    # S06 b2: chug medium (waist up, room above the head for the bottle)
+    'chug': {'pos': (0.4, 4.5, -0.2), 'target': (0.0, 3.05, -11.3), 'fov': 42},
     # S06 b3: pelican swallow - low close, looking up (head back reads)
-    'pelican': {'pos': (0.5, 3.4, -6.6), 'target': (0.0, 4.9, -11.2), 'fov': 42},
-    # S07 b1: 40 goons stare - from above/behind the head seat down the room
-    'goons_wide': {'pos': (0.0, 11.5, -14.6), 'target': (0.0, 2.6, 6.0), 'fov': 60},
-    # S07 b2: nervous ECU (brows + mouth)
-    'nervous_ecu': ecu_cam((_MH[0], _MH[1] + 0.1, _MH[2]), dist=3.0, fov=30, lift=-0.45),
+    'pelican': {'pos': (0.5, 3.0, -4.25), 'target': (0.0, 3.38, -11.3), 'fov': 42},
+    # S07 b1: 40 goons stare - Milo's (raised) POV down the room, wide lens
+    'goons_wide': {'pos': (0.0, 8.4, -9.4), 'target': (0.0, 3.3, 10.0), 'fov': 72},
+    # S07 b2: nervous ECU (brows + mouth, face ~1000 px)
+    'nervous_ecu': ecu_cam((0.0, 4.12, -11.3), dist=5.3, fov=30, lift=-0.53),
     # S08 b1: the doors from Milo's side (table leading lines, goon rows)
-    'doors_wide': {'pos': (1.6, 7.4, -12.6), 'target': (0.0, 4.4, 20.0), 'fov': 34},
-    # S08 b2: extreme close on Milo's RIGHT eye (toon 'r' side = body +x; aim with ecu_cam(toon eye point))
-    'right_eye_ecu': ecu_cam((_MH[0] + 0.24, _MH[1] + 0.12, _MH[2] + 0.5), dist=1.5, fov=30, lift=-0.18),
+    'doors_wide': {'pos': (-3.0, 7.2, -12.0), 'target': (0.0, 1.6, 20.0), 'fov': 34},
+    # S08 b2: extreme close on Milo's RIGHT eye (toon 'r' = rig +x); re-aim with ecu_cam(toon.eye_world(..,'r'))
+    'right_eye_ecu': ecu_cam(WAREHOUSE['right_eye'], dist=1.0, fov=30, toward=(0.25, 0.02, 1.0), lift=-0.09),
     # S08 b3: final two-shot, biker at 'biker_final' beside/behind Milo, both facing the lens
-    'final_two': {'pos': (1.5, 6.0, -1.2), 'target': (1.4, 5.2, -11.2), 'fov': 44},
-    # S08 alt: Milo big in the foreground (from his right), the biker at 'biker_in' in the blown doorway
-    'final_door': {'pos': (-2.4, 5.0, -16.0), 'target': (0.6, 5.2, 17.5), 'fov': 24},
+    'final_two': {'pos': (1.3, 5.6, -3.4), 'target': (1.15, 4.4, -11.6), 'fov': 47},
     # flash-cut mini sets
-    'sea': {'pos': (SEA_O[0], 7.0, SEA_O[2] + 2.0), 'target': (SEA_O[0], 6.0, SEA_O[2] - 40.0), 'fov': 42},
-    'mayor': {'pos': (OFF_O[0] + 0.4, 5.6, OFF_O[2] + 6.4), 'target': (OFF_O[0], 3.8, OFF_O[2] - 3.0), 'fov': 42},
+    'sea': {'pos': (SEA_O[0], 6.0, SEA_O[2] + 2.0), 'target': (SEA_O[0], -1.8, SEA_O[2] - 40.0), 'fov': 42},
+    'mayor': {'pos': (OFF_O[0] + 0.4, 5.6, OFF_O[2] + 6.4), 'target': (OFF_O[0], 2.4, OFF_O[2] - 3.0), 'fov': 42},
     'flagpole': {'pos': (FLAG_O[0] - 6.0, 4.0, FLAG_O[2] + 20.0), 'target': (FLAG_O[0] + 2.0, 12.6, FLAG_O[2]),
                  'fov': 46},
 }
