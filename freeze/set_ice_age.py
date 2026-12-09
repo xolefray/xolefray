@@ -11,7 +11,7 @@ CONTRACT
             toon.avatar_items('milo', dict(pose, pos=PACIFIC['milo'][0], yaw=PACIFIC['milo'][1], ground=False))
               (arms up gripping the cable: arm_l/arm_r ~ (180, +-8); his mitts reach PACIFIC['hook'])
             for pos, yaw in PACIFIC['crew']: toon.avatar_items(parka_style, dict(pose, pos=pos, yaw=yaw))
-        ~200 items.
+        ~240 items.
     helicopter_items(pos, rot=(0,0,0), t=0.0, scale=1.0, door=1.0, m=None) -> items   red/white rescue chopper.
         Origin = cabin floor centre, +Z = nose, +X = the open side door + hoist boom (boom pulley at HELI_PULLEY,
         local).  t spins the main + tail rotors (blade blur disc).  ~45 items.
@@ -40,7 +40,8 @@ CAMS  heli_wide (whole chopper + cable + Milo + crew + steaming sea), heli_crew 
     skids above), earth (globe centred y ~650), street_wide (throne + mammoth lanes + iced cars down the street),
     throne_medium (seated Milo, face y ~300-700, street behind).
 LAYOUT  Pacific centre (3000, 0, 0), sea y 0; heli floor y ~22.  Earth (0, 12000, 0) r 24.  City at the origin:
-    road along X (z -5..5, y 0), sidewalks z +-5..9 (top y 0.2), building fronts z = +-9, street x -140..40.
+    road along X (z -6..6, y 0), sidewalks z +-6..10.5 (top y 0.2), building fronts z = +-10.5, street x -140..40.
+    Mammoth lanes z +-4.5 (clear of the throne, which is ~5.6 wide at x 0); iced cars sit on the sidewalks.
 """
 import math
 
@@ -382,7 +383,7 @@ def pacific_look(center=None, radius=30, strength=0.3):
 FE_C = np.array([0.0, 12000.0, 0.0])
 FE_R = 24.0
 FE_ROT = (25.0, 0.0, 0.0)
-PAC_LOCAL = _unit((-0.142, 0.188, 0.972))      # an ocean facet (Pacific) facing the camera, upper right
+PAC_LOCAL = _unit((0.031, 0.045, 0.997))       # an ocean facet (Pacific) facing the camera, right of centre
 TQ = 48                                        # ring sweep quantisation
 
 
@@ -390,8 +391,13 @@ def _fe_M(t, spin):
     return mat_trs(tuple(FE_C), (FE_ROT[0] + (3.0 * t if spin else 0.0), 0, 0), (FE_R, FE_R, FE_R))
 
 
+def _theta(tq):
+    """Ring angle from the Pacific point; eased so the sweep across the visible face takes most of the time."""
+    return math.pi * (tq / TQ) ** 1.8
+
+
 def _earth_fz_groups(tq):
-    th = math.pi * tq / TQ
+    th = _theta(tq)
     base = SP._sphere_base(3, 21, 0.018)
 
     def col(fi, n):
@@ -417,7 +423,7 @@ def _ring_geo(tq, width, lift, key):
     gk = ('fz_ring', tq, round(width, 3), round(lift, 3), key)
     if gk in _GEO:
         return _GEO[gk]
-    th = math.pi * tq / TQ
+    th = _theta(tq)
     P = PAC_LOCAL
     e1 = _unit(np.cross(P, (0, 1, 0)))
     e2 = np.cross(P, e1)

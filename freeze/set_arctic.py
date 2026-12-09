@@ -22,9 +22,11 @@ CONTRACT
     arctic_look(center=None, radius=30) cold bright day;  heat_look(center=None, radius=30) "July": warm + bright.
 LANDMARKS  ARCTIC: raft (Milo's feet, raft top y 0.42), milo_yaw 180, mouth, glacier_origin, bears [(pos, yaw)] x3
     (pos = glacier top at glacier=1), floe (centre of the last floe, top y), floe_bear (pos, yaw) for melt=1,
-    sun (default sun position), raft_size.
+    sun (default sun position, for CAMS overhead), sun_close (for overhead_close), raft_size.
 CAMS  raft_wide (raft + Milo + sea, glacier to the left), glacier_wide (over Milo's shoulder: the slab + 3 bears),
-    overhead (straight down on the melting floe, sun + beams in the upper-left corner), milo_close (face ~y 300-700).
+    overhead (straight down on the melting floe, sun + beams in the upper-left corner: sun_items() default),
+    overhead_close (same, low: the last floe + one bear; sun_items(ARCTIC['sun_close'], r=0.45)),
+    milo_close (face ~y 300-700).
 LAYOUT  sea level y 0; raft centre (0,0,0) 3.2 x 3.0; glacier from z -1.8 to about z -42, up to +-15 wide,
     top ~1.3-2.4, jagged spike ridge at the far end; icebergs on a ring r 140-320.
 """
@@ -430,7 +432,7 @@ def _glacier_state(kq, mq):
         # the floe that survives
         fs = min(1.0, m * 3.0)
         Mf = trans(fx, 0.0, fz) @ scale_m(1.0, fs, 1.0)
-        items.append(_mi(_floe_geo(), Mf, ICE_2, cast=True))
+        items.append(_mi(_floe_geo(), Mf, (168, 214, 244), cast=True))
         items.append(spike((fx + 1.3, FLOE_TOP * fs - 0.1, fz - 0.9), (fx + 1.6, FLOE_TOP * fs + 0.9 * fs, fz - 1.2),
                            0.35, ICE_C))
         pr = max(puddle_r, 4.6 + 10 * (1 - m))
@@ -626,9 +628,9 @@ ARCTIC_FOG = {'color': (214, 236, 250), 'start': 60.0, 'end': 420.0, 'max': 0.75
 
 HEAT_SKY = {'top': (60, 140, 240), 'horizon': (255, 236, 186), 'bottom': (240, 210, 160),
             'glow': {'dir': (-0.3, 0.6, -0.5), 'color': (255, 236, 150), 'size': 10, 'strength': 0.9}}
-HEAT_LIGHT = {'dir': (0.35, -1.0, 0.45), 'ambient': 0.66, 'key': 0.6, 'color': (255, 240, 205),
+HEAT_LIGHT = {'dir': (0.35, -1.0, 0.45), 'ambient': 0.66, 'key': 0.6, 'color': (255, 246, 226),
               'ambient_color': (255, 236, 214)}
-HEAT_POST = {'bloom': 0.3, 'vignette': 0.2, 'grade': (255, 248, 234), 'saturation': 1.14}
+HEAT_POST = {'bloom': 0.3, 'vignette': 0.2, 'grade': (255, 250, 242), 'saturation': 1.14}
 HEAT_FOG = {'color': (255, 232, 190), 'start': 60.0, 'end': 400.0, 'max': 0.7}
 
 
