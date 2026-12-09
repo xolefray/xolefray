@@ -3,26 +3,29 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "YOU *SCROLL* ON THE *TOILET*"), (5, "FOR *FORTY MINUTES*"), (8, "AND YOUR *RIGHT LEG*"),
- (12, "FALLS COMPLETELY *ASLEEP.*"), (15, "NOT MILD *TINGLING—*"), (18, "STRAIGHT-UP *DEAD MEAT.*"),
- (21, "YOU'RE *LATE* FOR WORK,"), (25, "SO INSTEAD OF"), (28, "*WALKING* IT OFF,"), (31, "YOU DUMP A *QUADRUPLE ESPRESSO*"), (36, "DIRECTLY ONTO YOUR *KNEECAP.*"),
- (40, "*HUGE MISTAKE.*"), (42, "IT DOESN'T JUST *WAKE UP—*"), (47, "IT HITS PURE"), (50, "*F###ING ENLIGHTENMENT.*"),
- (52, "IT *KICKS* THE BATHROOM *DOOR*"), (57, "OFF THE *HINGES*"), (60, "AND *DRAGS* YOUR LIMP *TORSO*"),
- (65, "INTO THE *STREET.*"),
- (68, "YOUR UPPER HALF"), (71, "IS STILL IN *BOXERS,*"), (75, "*SCRAPING* FACE-DOWN"), (77, "ACROSS THE *ASPHALT,*"),
- (80, "WHILE YOUR RIGHT LEG"), (84, "RUNS A *FOUR-MINUTE MILE*"), (88, "AND *NETWORKS*"), (90, "AT A *COFFEE SHOP.*"),
- (94, "BY *THURSDAY*"), (96, "IT'S GOT A *LINKEDIN,*"), (100, "A *MORNING ROUTINE,*"), (103, "AND A *RESTRAINING ORDER*"),
- (107, "AGAINST YOUR *LEFT LEG*"), (111, "FOR *\"HOLDING IT BACK.\"*"),
- (115, "YOU TRY *DRUGGING* IT"), (119, "WITH *NYQUIL,*"), (121, "SO IT DRAGS YOU"), (125, "TO *COURT,*"),
- (127, "PROVES YOU'RE A"), (130, "*TOXIC ROOMMATE,*"), (132, "AND WINS *FULL CUSTODY*"), (136, "OF YOUR *PELVIS.*"),
- (139, "NOW YOU'RE LEGALLY"), (142, "A *PASSENGER.*"), (144, "IT MOVES YOU"), (147, "TO A *HIGH-RISE,*"),
- (150, "BUYS A *STANDING DESK,*"),
- (154, "AND MAKES YOU DO *LUNGES*"), (159, "AT *4 AM*"), (162, "WHILE YOU *CRY*"), (165, "INTO THE *CARPET.*"),
- (168, "THERE'S ONLY *ONE WAY*"), (172, "TO END THIS."), (175, "YOU JUST GOTTA *TRICK* IT BACK"),
- (181, "ONTO A *F###ING TOILET.*"),
+ (0, "TWO HOURS OF *SLEEP*"), (4, "AND FOUR *ENERGY DRINKS* LATER,"), (9, "YOUR *LEFT EYE*"), (12, "STARTS *TWITCHING*"),
+ (14, "LIKE A *BROKEN*"), (17, "*TURN SIGNAL.*"),
+ (19, "YOU'RE AT THE *GROCERY STORE*"), (24, "TRYING TO ACT *NORMAL,*"), (28, "ACCIDENTALLY *RAPID-FIRE*"),
+ (31, "*WINKING* AT A"), (34, "MASSIVE *BIKER.*"), (36, "HE *BLUSHES,*"), (38, "DROPS HIS *MILK*"),
+ (41, "AND *WHISPERS,*"), (43, "*\"MIDNIGHT.\"*"),
+ (44, "YOU *PANIC*"), (46, "AND *SQUINT,*"), (48, "*SPASMING* STRAIGHT"), (50, "AT AN *UNDERCOVER COP.*"),
+ (54, "HE THINKS IT'S"), (57, "THE *RAID* SIGNAL"), (60, "AND *SPEARS* A GUY"), (64, "BUYING *BANANAS*"),
+ (66, "INTO THE *YOGURT.*"),
+ (69, "*TOTAL RIOT.*"), (71, "YOU *SPRINT* OUTSIDE,"), (74, "*DUCT-TAPE* A BLACK"), (78, "*NAPKIN* OVER YOUR EYE"),
+ (82, "AND ACCIDENTALLY"), (84, "LOOK LIKE A *F###ING*"), (88, "*CARTEL BOSS.*"), (90, "A BLACK *SUV*"),
+ (93, "*SCOOPS* YOU *UP.*"),
+ (96, "*SUDDENLY* YOU'RE"), (98, "RUNNING THE *MAFIA.*"), (101, "\"BOSS, SINK THE *YACHT?\"*"), (105, "*TWITCH.*"),
+ (106, "*BOOM.*"), (107, "\"BRIBE THE *MAYOR?\"*"), (110, "*TWITCH.*"), (111, "\"INVADE *CANADA?\"*"),
+ (113, "*DOUBLE TWITCH.*"), (115, "YOU HAVEN'T SPOKEN"), (118, "A *F###ING* WORD."),
+ (121, "TEN MINUTES LATER"), (124, "YOU OWN *THREE STATES*"), (128, "AND *TORONTO.*"), (130, "YOU FINALLY *CHUG* WATER"),
+ (134, "AND EAT A *BANANA.*"), (138, "THE *TWITCH* STOPS."), (141, "*DEAD F###ING SILENCE.*"),
+ (144, "*FORTY ARMED MOBSTERS*"), (147, "STARE AT YOU."), (150, "YOU OPEN YOUR MOUTH"), (154, "TO *CONFESS*"),
+ (156, "YOU WORK AT *TARGET\u2014*"),
+ (160, "WHEN THE *BIKER*"), (163, "*KICKS* THE DOOR DOWN"), (167, "HOLDING *ROSES.*"), (169, "YOUR *RIGHT EYE* TWITCHES."),
+ (173, "*\"LOCK THE DOOR.\"*"),
 ]
-NUM = {'f###ing': 'fucking', 'f###': 'fuck', '4': 'four'}
-assert len(W) == 185, len(W)
+NUM = {'f###ing': 'fucking', 'f###': 'fuck'}
+assert len(W) == 176, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):
@@ -58,7 +61,7 @@ import re
 def norm(x): return re.sub(r"[^a-z0-9'#-]", '', x.lower()).strip('-')
 capw = []
 for i, txt in C:
-    for w in txt.replace('*', '').replace('—', ' ').replace('...', ' ').split():
+    for w in txt.replace('*', '').replace('—', ' ').replace('-', ' ').replace('...', ' ').split():
         w = norm(w).replace(',', '')
         if w: capw.extend(NUM.get(w, w).split())
 spw = [norm(w['w']) for w in W]

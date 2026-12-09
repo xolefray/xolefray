@@ -402,6 +402,8 @@ def _resolve(style, pose):
         p[k] = float(p.get(k) or 0.0)
     if not p.get('face'):
         p['face'] = st.get('face', 'neutral')
+    if p.get('mouth_open') is not None:             # twitch film: speaking / whisper amount
+        p['mouth'] = p['mouth_open']
     p['_s'] = float(st.get('scale', 1.0)) * float(p['scale'] or 1.0)
     p['_hs'] = float(st.get('head_scale', 1.0)) * float(p.get('head_scale') or 1.0)
     p['_shift'] = 0.0
@@ -799,9 +801,17 @@ def _face_items(st, p, hm, plane_z=None):
     disc = _disc_geo()
     # eyes: small dark vertical ovals (closed -> a short horizontal bar)
     h = 0.07 * eh * (1.0 - blink)
+    tw = _tw_any(p)
     for s in (-1, 1):
         x = s * EYE_X + 0.016 * float(lx)
         y = EYE_Y + edy + 0.012 * float(ly)
+        if tw:                                  # twitch film: eye under the eyepatch / per-eye lid squish
+            if _tw_patch_side(p) == s:
+                continue
+            sq = _tw_squish(p, s)
+            if sq > 0.0 and eh >= 0:
+                out += _tw_squish_eye(place, x, y, ew, eh, blink, sq, s, ink, nk, disc)
+                continue
         if eh < 0:                              # squeezed shut: a tight chevron > <, point toward the nose
             ang = math.degrees(math.atan2(0.022, 0.05))
             for v in (-1, 1):
@@ -816,6 +826,9 @@ def _face_items(st, p, hm, plane_z=None):
     # brows: thin bars floating just in front of the face
     bh = _BROW_H.get(expr, 0.024)
     for s, dy, ang in ((-1, bl, al), (1, br, ar)):
+        if tw:                                  # the squished eye's brow clamps down toward it
+            sq = _tw_squish(p, s)
+            dy, ang = dy - 0.034 * sq, ang + 20 * sq
         out.append(_flat(place(s * (EYE_X + 0.004), BROW_Y + dy + edy * 0.5, 0.02, s * ang),
                          (0.094, bh, 0.016), ink, **nk))
     # mouth
@@ -840,6 +853,8 @@ def _face_items(st, p, hm, plane_z=None):
             out.append(_flat(place(s * (gw / 2 + 0.012), y + 0.04, 0.004, s * 58), (0.05, 0.016, 0.012), ink, **nk))
     elif mk in ('maw', 'tongue'):
         out += _fz_mouth(mk, p, place, ink, nk)
+    elif mk in ('grit', 'smile', 'gulp'):
+        out += _tw_mouth(mk, p, place, ink, nk, w)
     elif mk == 'frown':
         for s in (-1, 1):
             out.append(_flat(place(s * w * 0.25, y - 0.004, 0.004, -s * 14), (w * 0.55, 0.014, 0.012), ink, **nk))
@@ -1122,6 +1137,8 @@ def _limb_col(st, which):
 
 def avatar_items(style, pose=None):
     st, p = _resolve(style, pose)
+    if p.get('lod'):                    # twitch film: low-detail crowd path (see crowd_items)
+        return _tw_crowd(st, p)
     return _build(st, p)
 
 
@@ -1175,6 +1192,8 @@ def _build(st, p):
         if seams:
             items.append(_mesh(_limb_geo('seamk', 0.08, 0.17 * pf, 0.17 * pf, n=6), s @ trans(0, 0.04, 0), seams))
     items.append(_mesh(_pelvis_geo(pf), R, pants))
+    if st.get('trench'):
+        items += _tw_trench_tails(st, p, R)
     if _lg_any_knee(p):
         items += _lg_knee_items(st, p)
     if coat:
@@ -1214,16 +1233,17 @@ def _build(st, p):
                 items.append(_mesh(_loft(('furcuff',), [(-0.08, 0.15 * pf, 0.15 * pf), (0.08, 0.15 * pf, 0.15 * pf)],
                                          shape=('rib', 14, 0.8)), f @ trans(0, -FORE_L + 0.2, 0), st['parka']['fur']))
         else:
-            items.append(_mesh(_limb_geo('upper', UPPER_L, 0.13, 0.105, top=0.0), a, skin))
-            items.append(_mesh(_limb_geo('sleeve', UPPER_L * sl + 0.02, 0.17, 0.155, top=0.02), a, shirt))
-            items.append(_mesh(_limb_geo('fore', FORE_L + 0.04, 0.1, 0.08, top=0.05), f, skin))
+            bk = float(st.get('brawn', 1.0))     # twitch film: thick bare arms (biker)
+            items.append(_mesh(_limb_geo('upper', UPPER_L, 0.13, 0.105, k=bk, top=0.0), a, skin))
+            items.append(_mesh(_limb_geo('sleeve', UPPER_L * sl + 0.02, 0.17, 0.155, k=bk, top=0.02), a, shirt))
+            items.append(_mesh(_limb_geo('fore', FORE_L + 0.04, 0.1, 0.08, k=bk, top=0.05), f, skin))
             if st.get('wristband') and sd == 'l':
                 items.append(_mesh(_limb_geo('band', 0.06, 0.092, 0.092), f @ trans(0, -FORE_L + 0.12, 0),
                                    st['wristband']))
         if st.get('pad'):
             items.append(_mesh(_loft(('pad',), [(-0.1, 0.19, 0.2), (0.06, 0.2, 0.21), (0.12, 0.12, 0.13)],
                                      shape=('ngon', 6)), a @ trans(0, -0.02, 0), st['pad']))
-        hk = 1.15 if st.get('hands') else 1.0
+        hk = (1.15 if st.get('hands') else 1.0) * float(st.get('brawn', 1.0))
         hv = p.get('hand_' + sd)
         if hv == 'thumb':
             items += _thumb_fist(h, U, hands, hk, sd)
@@ -1248,6 +1268,8 @@ def _build(st, p):
     items += _face_items(st, p, hm, plane)
     items += _hair_items(st, hm, p['_hs'])
     items += _fz_head_extras(st, p, hm, hskin)
+    if _tw_any(p) or _tw_style(st):
+        items += _tw_head_extras(st, p, hm, hskin)
     if float(p.get('head_flash') or 0.0) > 0:
         items = items[:head_i0] + _fz_flash(items[head_i0:], st, p, hm)
     glow = float(p.get('glow', 0.0) or 0.0)
@@ -1396,6 +1418,8 @@ def _outfit_items(st, U, R):
     out += _fz_outfit_items(st, U, R)
     if st.get('apron') or st.get('robe') or st.get('boxers'):
         out += _lg_outfit_items(st, U, R)
+    if st.get('leather') or st.get('trench') or st.get('sash'):
+        out += _tw_outfit_items(st, U, R)
     if st.get('necklace'):
         for i in range(9):
             a = math.radians(-60 + i * 15)
