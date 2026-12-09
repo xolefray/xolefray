@@ -8,3 +8,6 @@ __pycache__/
 out/final.mp4
 out/video.mp4
 out/list.txt
+out/logs/
+out_make.log
+out/qa_contact.png
