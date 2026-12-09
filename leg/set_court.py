@@ -552,7 +552,7 @@ def _podium(k):
 
 def _tables(k):
     # defendant table (right, x 3.2..8.2) + plaintiff table (left)
-    for cx, chairs in ((5.7, (4.4, 5.6, 7.0)), (-5.7, (-6.6, -4.8))):
+    for cx, chairs in ((5.7, (4.4, 5.6, 7.0)), (-7.4, (-8.3, -6.5))):
         k.cbox((5.0, 0.2, 2.2), (cx, 2.5, 1.6), WOOD_D, ch=0.06)
         k.cbox((4.6, 2.1, 0.12), (cx, 1.3, 0.6), WOOD, ch=0.04)                        # modesty panel
         for sx in (-2.3, 2.3):
@@ -568,8 +568,8 @@ def _tables(k):
     k.cbox((1.2, 0.08, 0.9), (4.4, 2.64, 1.5), (250, 214, 90), rot=(0, 12, 0), ch=0.02)
     k.cbox((1.1, 0.05, 0.85), (7.2, 2.63, 1.4), WHITE, rot=(0, -8, 0), ch=0.01)
     k.frus(8, 0.22, 0.26, 0.7, (3.6, 2.95, 1.9), (190, 230, 250), alpha=0.6, cast=False)
-    k.frus(8, 0.15, 0.13, 0.35, (-4.6, 2.78, 1.7), WHITE)
-    k.cbox((1.4, 0.1, 1.0), (-6.4, 2.65, 1.5), (90, 140, 230), rot=(0, -10, 0), ch=0.02)
+    k.frus(8, 0.15, 0.13, 0.35, (-6.0, 2.78, 1.7), WHITE)
+    k.cbox((1.4, 0.1, 1.0), (-8.0, 2.65, 1.5), (90, 140, 230), rot=(0, -10, 0), ch=0.02)
 
 
 def _gallery(k):
@@ -738,7 +738,7 @@ COURT = {
     'easel': (-3.3, 0.0, 1.2), 'easel_yaw': 150.0,
     'defendant': (5.6, 0.0, 3.2), 'defendant_yaw': 180.0, 'defendant_seat_y': 1.75,
     'cuffs': (5.6, 2.7, 1.3),
-    'plaintiff_table': (-5.7, 2.6, 1.6),
+    'plaintiff_table': (-7.4, 2.6, 1.6),
     'door': (0.0, 0.0, 15.0),
     'entry_path': [(0.0, 0.0, 14.5), (0.0, 0.0, 6.5), (0.0, 0.0, 1.0), (-1.25, 0.0, -1.2)],
     'gallery_seats': [(s * (3.0 + i * 2.2), 0.0, 7.9 + row * 1.9) for row in range(4) for s in (-1, 1)
