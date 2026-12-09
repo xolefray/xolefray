@@ -1814,15 +1814,15 @@ def _fz_flash(items, st, p, hm):
             out.append(it)
             continue
         it = dict(it)
-        it['color'] = _lerp3(c, FZ_FLASH, k)
+        it['color'] = _lerp3(c, FZ_FLASH, k ** 0.5)
         it['emit'] = max(float(it.get('emit', 0.0)), 0.85 * k)
         out.append(it)
     import props as _P
     c = _pt(hm, 0, 0.02, 0.05)
     hs = 0.82 * HEAD_K * p['_s'] * p['_hs']
-    out.append({'kind': 'quad', 'billboard': True, 'pos': c, 'size': (hs * 3.4 * (0.6 + 0.4 * k),) * 2,
+    out.append({'kind': 'quad', 'billboard': True, 'pos': c, 'size': (hs * 2.3 * (0.6 + 0.4 * k),) * 2,
                 'img': _P._radial('glow', (80, 220, 255)), 'tex_key': ('fxss_glow', (80, 220, 255)), 'unlit': True,
-                'cast': False, 'emit': 1.0, 'alpha': 0.85 * k, 'blend': 'add'})
+                'cast': False, 'emit': 1.0, 'alpha': 0.6 * k, 'blend': 'add'})
     return out
 
 

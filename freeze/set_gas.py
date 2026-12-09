@@ -350,7 +350,7 @@ def _center(it):
 
 def _ice_col(c, k):
     lum = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) / 255.0
-    ice = _mix(ICE_D, ICE_L, _cl(0.3 + 0.8 * lum))
+    ice = _mix(ICE_D, ICE_L, _cl(0.1 + 0.95 * lum))
     return _mix(c, ice, k)
 
 
@@ -400,6 +400,9 @@ def _gondola(out, gx, gi):
     g.cbox((GOND_W + 0.2, 0.18, L + 0.2), (gx, GOND_TOP, (z0 + z1) / 2), BRAND_R, ch=0.06)  # top cap
     for zz in (z0, z1):                                                                       # end uprights
         g.cbox((GOND_W, GOND_TOP, 0.18), (gx, GOND_TOP / 2, zz), CREAM_D, ch=0.05)
+    out.append({'kind': 'quad', 'size': (1.7, 2.25), 'img': _poster_img(gi % 3), 'tex_key': ('gposter', gi % 3),
+                'm': trans(gx, 2.9, z1 + 0.1), 'cast': False})
+    g.cbox((GOND_W - 0.1, 1.2, 0.5), (gx, 0.6, z1 + 0.3), BRAND_Y, ch=0.08)                    # end-cap bin
     nseg = 4
     sl = L / nseg
     for s in (-1, 1):
@@ -675,7 +678,7 @@ def _shell(out):
     for x in np.arange(X0, X1, 7.0):
         for z in np.arange(Z0, Z1, 8.0):
             out.append({'kind': 'box', 'size': (7.0, 0.3, 8.0), 'color': (232, 226, 212), 'bevel': False,
-                        'm': trans(x + 3.5, CEIL + 0.15, z + 4.0), 'cast': False,
+                        'm': trans(x + 3.5, CEIL + 0.15, z + 4.0), 'cast': False, 'emit': 0.25,
                         'tex': {'bottom': ct}, 'tex_key': 'gceilb', 'ceiling': True})
     for x in (-8.5, -3.0, 2.5, 8.5):
         for z in (-15.0, -9.0, -3.0, 3.0, 9.0):
@@ -764,7 +767,6 @@ def _static():
     _counter(out)
     # mats / trash can / hot-dog roller corner
     g = G(items=out)
-    g.cbox((3.6, 0.06, 2.4), (3.0, 0.03, 10.2), (60, 60, 70), ch=0.02, cast=False)
     g.frus(8, 0.7, 0.8, 2.4, (-12.5, 1.2, 10.4), (60, 120, 80))
     g.frus(8, 0.84, 0.84, 0.2, (-12.5, 2.45, 10.4), DARK)
     ins = list(out)
@@ -1172,10 +1174,10 @@ SKY = {'top': (34, 30, 80), 'horizon': (255, 132, 90), 'bottom': (60, 50, 80),
 SKY_ICE = {'top': (30, 50, 110), 'horizon': (150, 210, 255), 'bottom': (60, 80, 120)}
 LIGHT_W = {'dir': (0.25, -1.0, 0.35), 'ambient': 0.64, 'key': 0.46, 'color': (255, 228, 176),
            'ambient_color': (255, 222, 186)}
-LIGHT_I = {'dir': (0.25, -1.0, 0.35), 'ambient': 0.66, 'key': 0.48, 'color': (214, 240, 255),
+LIGHT_I = {'dir': (0.25, -1.0, 0.35), 'ambient': 0.56, 'key': 0.56, 'color': (214, 240, 255),
            'ambient_color': (196, 226, 255)}
 POST_W = {'bloom': 0.42, 'vignette': 0.26, 'grade': (255, 240, 212), 'saturation': 1.14}
-POST_I = {'bloom': 0.6, 'vignette': 0.26, 'grade': (224, 244, 255), 'saturation': 1.06}
+POST_I = {'bloom': 0.45, 'vignette': 0.3, 'grade': (226, 244, 255), 'saturation': 1.12}
 
 
 def _blend(a, b, k):
@@ -1209,7 +1211,7 @@ CAMS = {
     'milo_medium': {'pos': (_MH[0] - 2.0, _MH[1] + 0.9, _MH[2] + 7.6), 'target': (_MH[0] + 0.2, _MH[1] - 1.5, _MH[2]),
                     'fov': 46},
     'door': {'pos': (5.6, 4.8, -3.2), 'target': (3.0, 3.8, Z1), 'fov': 52},
-    'slide': {'pos': (-6.2, 0.9, -2.2), 'target': (1.6, 1.7, 8.0), 'fov': 60},
+    'slide': {'pos': (3.7, 1.8, 11.4), 'target': (-1.2, 0.8, 2.0), 'fov': 56},
     'freeze_wide': {'pos': (-12.6, 9.4, 11.0), 'target': (5.0, 0.5, -12.0), 'fov': 70},
 }
 

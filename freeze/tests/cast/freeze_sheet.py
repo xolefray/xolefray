@@ -91,3 +91,34 @@ if 'faces' in ARGS:
     tiles.append(head_tile(R, 'milo', {'face': 'deadpan', 'ice': 1.0}, label='ice 1 face'))
     tiles.append(head_tile(R, 'cashier', {'face': 'shocked', 'ice': 1.0}, label='cashier ice'))
     grid(tiles, 6, 320, 320).save(HERE + '/freeze_faces.png')
+
+if 'poses' in ARGS:
+    import props_fz as F
+    R = Renderer(540, 960)
+    tiles = []
+
+    def tile(name, items, cam, c=(0, 2, 0)):
+        tiles.append((name, R.render(fr(items, cam, c, 10))))
+    cam = {'pos': (4.0, 4.2, 10.5), 'target': (0, 3.0, 0), 'fov': 40}
+    for k in (0.0, 1.0):
+        p = T.drink({'face': 'neutral', 'yaw': 15}, 'r', k, 'milo')
+        tile(f'drink k={k}', T.avatar_items('milo', p) + F.slushie_in_hand('milo', p, 'r'), cam)
+    p = T.drink({'face': 'neutral', 'yaw': -30}, 'r', 1.0, 'milo')
+    hc = T.head_center('milo', p)
+    tile('drink close (latte)', T.avatar_items('milo', p) + F.latte_in_hand('milo', p, 'r'),
+         {'pos': (hc[0] + 1.2, hc[1] - 0.3, hc[2] + 3.4), 'target': (hc[0], hc[1] - 0.5, hc[2]), 'fov': 38})
+    for k in (0.3, 1.0):
+        p = T.chug_overhead({'yaw': 25}, k, 'milo')
+        tile(f'chug_overhead k={k}', T.avatar_items('milo', p) + F.chug_jug('milo', p, k, t=0.2),
+             {'pos': (5.0, 4.8, 11.5), 'target': (0, 3.8, 0), 'fov': 42})
+    p = T.dangle({'face': 'deadpan', 'pos': (0, 1.0, 0)}, 0.5)
+    tile('dangle + harness', T.avatar_items('milo', p) + F.harness('milo', p, cable_top=(0, 14, 0)),
+         {'pos': (4.0, 4.6, 11.5), 'target': (0, 3.8, 0), 'fov': 42})
+    p = T.sit_throne({'face': 'smug', 'pos': (0, 0, 0)}, cup='r')
+    p = T.drink(p, 'r', 0.0, 'milo')
+    tile('sit_throne + cup', F.ice_throne((0, 0, -0.3)) + T.avatar_items('milo', p) + F.slushie_in_hand('milo', p, 'r'),
+         {'pos': (3.0, 3.6, 11.5), 'target': (0, 2.6, 0), 'fov': 40})
+    p = T.shiver({'face': 'tongue_out', 'ice': 0.0}, 0.13)
+    tile('shiver (ice 0)', T.avatar_items('milo', p), cam)
+    sheet = grid(tiles, 4, 540, 960)
+    sheet.save(HERE + '/freeze_poses.png')

@@ -73,7 +73,7 @@ def main():
     items = S.gas_items(t, frozen=1, doors=1.0, soda_t=0.25) + toon.avatar_items('swat1', S.swat_slide_pose(0.95))
     items += toon.avatar_items('swat2', S.swat_slide_pose(0.55, lane=1.3))
     out.append(shot('slide', C['slide'], items, S.gas_look(1, center=G['soda_stack'], radius=12)))
-    items = S.gas_items(t, frozen=0, doors=1.0) + toon.avatar_items('swat1', S.swat_slide_pose(0.6))
+    items = S.gas_items(t, frozen=0, doors=1.0) + toon.avatar_items('swat1', S.swat_slide_pose(0.45, lane=0.6))
     out.append(shot('slide_warm', C['slide'], items, S.gas_look(0, center=G['soda_stack'], radius=12)))
     items = S.gas_items(t, frozen=1, doors=1.0, soda_t=1.6) + milo(frost=1) + cashier(1)
     for k in (0.2, 0.5, 0.8):
