@@ -42,22 +42,25 @@ TW_S03 = [CUE['tw_10']]
 # S01
 MILO_S01 = GROCERY['milo_entry']                 # (9, 0, 9) just inside the doors
 MILO_S01_YAW = 180.0                             # faces into the store (-Z), toward the camera
-CANS_SCALE, CANS_R = 1.35, 1.25
-S01A_OFF, S01A_FOV, S01A_HXY = (0.9, -0.4, -15.5), (34.0, 31.0), (520, 430)
+CANS_SCALE, CANS_R = 1.45, 1.3
+CANS_POS = (MILO_S01[0] - 0.2, 0.0, MILO_S01[2] - 2.4)    # a little toward the lens: below the caption band
+S01A_OFF, S01A_FOV, S01A_HXY = (0.9, -0.4, -15.5), (34.0, 31.0), (520, 450)
 S01B_OFF, S01B_FOV, S01B_HXY = (0.35, 0.05, -6.4), 30.0, (560, 560)
 ARROW_SIZE = 0.45
 ARROW_GAP = 0.62
+GLOW_K = 0.5                                     # shrink the arrow's additive halo (glow wash on the face)
 # S02
-WALK_A, WALK_B = (-5.5, 0.0, 0.5), (-5.5, 0.0, -3.3)
-S02A_OFF, S02A_FOV, S02A_HXY = (0.9, 0.6, -12.0), 34.0, (520, 430)
+WALK_A, WALK_B = (-5.5, 0.0, -5.0), (-5.5, 0.0, -8.8)
+S02A_OFF, S02A_FOV, S02A_HXY = (0.9, 0.6, -12.0), 34.0, (520, 390)
 MILO_S02 = (-6.4, 0.0, -20.2)
 MILO_S02_YAW = 40.0
 BIKER_S02 = (-4.4, 0.0, -26.0)
 BIKER_S02_YAW = -15.0
-S02B_POS, S02B_AIM, S02B_FOV, S02B_AXY = (-5.6, 5.2, -11.8), (-5.4, 4.6, -22.0), 40.0, (540, 680)
+S02B_POS, S02B_AIM, S02B_FOV, S02B_AXY = (-5.6, 5.2, -11.8), (-5.4, 4.6, -22.0), 40.0, (600, 680)
 S02C_D, S02C_UP, S02C_SIDE, S02C_FOV, S02C_HXY = 7.5, 0.2, -0.3, 46.0, (520, 420)
 S02C_FLOOR_FOV, S02C_FLOOR_HXY = 40.0, (520, 760)
 S02D_D, S02D_FOV, S02D_HXY = 7.5, (46.0, 40.0), (500, 470)
+S02D_SIDE, WHISPER_K = -1.8, 0.45
 MILK_SCALE = 1.25
 # S03
 MILO_S03 = (-0.2, 0.0, -19.6)
@@ -67,17 +70,20 @@ COP_YAW_C = 5.0
 COP = GROCERY['cop_spot']                        # (3.5, 0, -22.2)
 COP_YAW_B = -40.0
 S03A_D, S03A_FOV, S03A_HXY = 7.0, (32.0, 26.0), (540, 560)
-S03B_POS, S03B_AIM, S03B_FOV, S03B_AXY = (0.5, 5.0, -10.0), (0.9, 4.4, -21.5), 44.0, (540, 560)
+S03B_POS, S03B_AIM, S03B_FOV, S03B_AXY = (0.5, 5.0, -10.0), (0.9, 4.4, -21.5), 40.0, (540, 560)
 S03C_D, S03C_FOV, S03C_HXY = 10.5, (34.0, 30.0), (540, 400)
-S03D_POS, S03D_FOV, S03D_HXY = (-2.4, 4.0, -28.2), 46.0, (600, 480)
+S03D_OFF, S03D_FOV, S03D_HXY = (-5.9, 4.0, -6.0), 46.0, (600, 480)
 S03E_CUT = 16.3                                  # absolute s; replaced below by a cue-relative value
-S03E_POS, S03E_AIM, S03E_FOV, S03E_AXY = (-5.2, 5.2, -21.8), (3.4, 2.6, -27.4), 48.0, (560, 640)
+S03E_X, S03E_Y, S03E_DZ, S03E_Z, S03E_AIMY = -7.5, 4.0, (-0.6, 1.5), (-23.6, -28.3), 3.2
+S03E_FOV, S03E_AXY = 46.0, (540, 560)
+BANANA_YAW_E = -70.0                             # faces the lens / the incoming cop in the side view
 BANANA = GROCERY['banana_guy_spot']              # (3.5, 0, -26.4)
 T_LAUNCH = CUE['s03_b3'] + 0.55                  # leaves the ground
-S03E_CUT = T_LAUNCH + 0.22                       # cut to the side view while he is in the air
+S03E_CUT = T_LAUNCH + 0.1                       # cut to the side view while he is in the air
 T_HIT = CUE['fx_s03_crash_peak'] - 0.36          # cop meets banana guy
 T_CRASH = CUE['fx_s03_crash_peak']               # banana guy hits the yogurt glass (cups explode)
-HIT_Z = BANANA[2] + 0.75
+COP_LAUNCH = (3.5, 0.0, -18.8)                   # cheated back up the aisle for a longer flight
+HIT_Z = BANANA[2] + 2.5                          # missile CENTRE when his fists reach the banana guy
 IMPACT = GROCERY['impact']
 
 
@@ -231,7 +237,8 @@ def twitch_fx(st, p, cam, g, cues, size=ARROW_SIZE, idle=0.0, ring=1.0):
     dt = (g - c) if c is not None else -1.0
     lit = TW.blinker_cue(bp, dt, size, d) if c is not None else []
     if lit:
-        out += lit
+        out += [dict(it, size=(it['size'][0] * GLOW_K, it['size'][1] * GLOW_K), alpha=it['alpha'] * 0.75)
+                if str(it.get('tex_key', ''))[:10] == "('fxss_glo" else it for it in lit]
     elif idle > 0:
         out += TW.blinker_arrow(bp, 0.0, size, d, off_alpha=idle)
     if c is not None and ring > 0:
@@ -291,14 +298,14 @@ def _s01_a(g):
     cam = framed(add(hc, add(S01A_OFF, (0, 0, 1.2 * u))), hc, lerp(S01A_FOV[0], S01A_FOV[1], u), S01A_HXY)
     cam = shake(cam, tc, 0.06, 0.2, 21.0)
     items = set_items(g, cam) + toon.avatar_items(MT, p) + _held_can(p, g)
-    items += TW.energy_cans_group(MILO_S01, n=4, radius=CANS_R, scale=CANS_SCALE, seed=3, crushed=(2,), open_=(0, 3))
+    items += TW.energy_cans_group(CANS_POS, n=4, radius=CANS_R, scale=CANS_SCALE, seed=3, crushed=(2,), open_=(0, 3))
     ov = []
     hw = pt_px(cam, toon.hand_world(MT, p, 'r'), 120)
     if tc >= 0:
         ov.append({'kind': 'fx', 'name': 'pop', 'xy': (hw[0] + 40, hw[1] - 30), 't': tc, 'size': 150})
     fr = {'cam': cam, 'items': items, **look(MILO_S01), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, p), 'can_hand': hw,
-                  'cans': pt_px(cam, add(MILO_S01, (0, 0.4, -CANS_R)), 80)}
+                  'cans': pt_px(cam, add(CANS_POS, (0, 0.6, 0)), 80)}
     return fr
 
 
@@ -388,8 +395,7 @@ def _held_milk(p, extra_m=None):
 
 def _s02_b(g):
     ts = g - CUE['fx_s02_scratch']
-    pm = milo_pose(MILO_S02, MILO_S02_YAW, g, {'basket': True, 'arm_l': (6.0, 12.0), 'elbow_l': 80.0,
-                                                'hand_l': 'fist', 'look': (0.4, 0.1)}, 0.4)
+    pm = milo_pose(MILO_S02, MILO_S02_YAW, g, {'look': (0.4, 0.1)}, 0.4)
     # frozen stare before the winks, eyebrows up a touch on the scratch
     pm = twitch_pose(pm, g, TW_S02, 5.0)
     hb_turn = snap(ts, 3 * F, 0.25, 0.25)
@@ -398,14 +404,14 @@ def _s02_b(g):
     if ts >= 0:
         pb['blink'] = 0.0
     cam = framed(S02B_POS, S02B_AIM, S02B_FOV * punch(ts, 0.1), S02B_AXY)
-    items = set_items(g, cam) + toon.avatar_items(MT, pm) + _basket(pm, ('cans', 'banana'))
+    items = set_items(g, cam) + toon.avatar_items(MT, pm)
     items += toon.avatar_items(BK, pb) + _held_milk(pb)
     fx, bp = twitch_fx(MT, pm, cam, g, TW_S02, 0.55)
     items += fx
     ov = []
     if ts >= 0:
         hb = head_px(cam, pb, BK)
-        ov += speed_ov(ts, (hb[0], hb[1]), 0.3, 0.7)
+        ov += speed_ov(ts, (hb[0], hb[1]), 0.25, 0.4)
     fr = {'cam': cam, 'items': items, **look(lerp(MILO_S02, BIKER_S02, 0.5), 12), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, pm), 'biker': head_px(cam, pb, BK), 'arrow': pt_px(cam, bp, 60)}
     return fr
@@ -480,10 +486,10 @@ def _s02_d(g):
         m = 0.65 * abs(math.sin(math.pi * tm / 0.25))
     p = _biker_pose(g, {'face': 'coy', 'blush': 1.0, 'mouth_open': m, 'blink': 0.0, 'hand_r': 'open',
                         'arm_r': (40.0, 4.0), 'head_yaw': -6.0})
-    p = toon.whisper(p, clamp(k, 0, 1.1), BK, 'r')
-    hc0 = toon.head_center(BK, toon.whisper(_biker_pose(0.0, {'head_yaw': -6.0, 'arm_r': (40.0, 4.0)}), 1.0, BK, 'r'))
+    p = toon.whisper(p, WHISPER_K * clamp(k, 0, 1.1), BK, 'r')
+    hc0 = toon.head_center(BK, toon.whisper(_biker_pose(0.0, {'head_yaw': -6.0, 'arm_r': (40.0, 4.0)}), WHISPER_K, BK, 'r'))
     u = smooth(tb / (CUT['S02'][1] - CUE['s02_b4']))
-    camF = framed(orbit(hc0, BIKER_S02_YAW, S02D_D - 0.6 * u, 0.0, -0.3), hc0,
+    camF = framed(orbit(hc0, BIKER_S02_YAW, S02D_D - 0.6 * u, 0.0, S02D_SIDE), hc0,
                   lerp(S02D_FOV[0], S02D_FOV[1], u), S02D_HXY)
     # opens on the milk puddle and tilts up into the face
     floor = _milk_fall(_biker_close_pose(CUE['s02_b3']), CUE['s02_b3'])[1]
@@ -599,16 +605,16 @@ def _s03_c(g):
 
 def _cop_flight_center(g):
     """missile body centre along the spear line (-Z)."""
-    z0 = COP[2]
+    z0 = COP_LAUNCH[2]
     if g < T_HIT:
         u = clamp((g - T_LAUNCH) / (T_HIT - T_LAUNCH))
         z = z0 + (HIT_Z - z0) * u
-        y = 1.4 + 1.0 * smooth(u / 0.25)
-        return (COP[0], y, z)
+        y = 1.9 + 0.5 * smooth(u / 0.2)
+        return (COP_LAUNCH[0], y, z)
     u = clamp((g - T_HIT) / 0.5)
     z = HIT_Z - 1.6 * (1 - (1 - u) ** 2)
     y = 2.4 - 1.75 * u * u
-    return (COP[0], max(0.65, y), z)
+    return (COP_LAUNCH[0], max(0.65, y), z)
 
 
 def _s03_d(g):
@@ -619,17 +625,15 @@ def _s03_d(g):
         pc = _cop_pose(g, 180.0, {'face': 'grit', 'blink': 0.0, 'bend': 28.0 * k, 'knee_l': 45.0 * k,
                                   'knee_r': 45.0 * k, 'arm_l': (-40.0 * k, 10.0), 'arm_r': (-40.0 * k, 10.0),
                                   'elbow_l': 20.0, 'elbow_r': 20.0, 'head_pitch': -18.0 * k, 'lift': -0.45 * k,
-                                  'hand_l': 'fist', 'hand_r': 'fist'})
+                                  'hand_l': 'fist', 'hand_r': 'fist'}, COP_LAUNCH)
     else:
         pc = toon.missile(_cop_pose(g, 180.0, {'blink': 0.0}), center=_cop_flight_center(g), k=clamp(tl / (3 * F)))
-    aim = add(COP, (0, 4.3, 0))
-    cam = framed(S03D_POS, aim, S03D_FOV * (1 - 0.06 * smooth(tb / 0.5)), S03D_HXY)
+    aim = add(COP_LAUNCH, (0, 4.3, 0))
+    cam = framed(add(COP_LAUNCH, S03D_OFF), aim, S03D_FOV * (1 - 0.06 * smooth(tb / 0.5)), S03D_HXY)
     items = set_items(g, cam) + toon.avatar_items(CP, pc)
-    pb = _banana_pose(g)
-    items += toon.avatar_items(BG, pb) + _banana_bunch(pb, g)
     ov = speed_ov(tl, S03D_HXY, 0.3, 1.0)
-    fr = {'cam': cam, 'items': items, **look(COP, 10), 'overlay': ov}
-    fr['_dbg'] = {'cop': head_px(cam, pc, CP), 'banana': head_px(cam, pb, BG)}
+    fr = {'cam': cam, 'items': items, **look(COP_LAUNCH, 10), 'overlay': ov}
+    fr['_dbg'] = {'cop': head_px(cam, pc, CP)}
     return fr
 
 
@@ -643,7 +647,7 @@ def _banana_center(g):
         c[1] += 1.2 * math.sin(math.pi * u)
         return tuple(float(v) for v in c)
     u = clamp((g - T_CRASH) / 0.45)
-    c = b + np.array([0.0, -0.9 * u * u, -0.5 * u])
+    c = b + np.array([0.0, -0.3 * u * u, -0.4 * u])
     return tuple(float(v) for v in c)
 
 
@@ -651,11 +655,11 @@ def _banana_pose(g):
     th = g - T_HIT
     if th < 0:
         look_k = smooth((g - (T_HIT - 0.4)) / 0.15)
-        return {'pos': BANANA, 'yaw': GROCERY['banana_guy_yaw'] - 35.0 * look_k,
+        return {'pos': BANANA, 'yaw': BANANA_YAW_E + 25.0 * look_k,
                 'face': 'shocked' if look_k > 0.5 else 'neutral', 'blink': blink_at(g, 2.7, 0.4),
-                'arm_r': (55.0, 6.0), 'elbow_r': 40.0, 'hand_r': 'fist', 'head_yaw': -40.0 * look_k}
+                'arm_r': (55.0, 6.0), 'elbow_r': 40.0, 'hand_r': 'fist', 'head_yaw': 30.0 * look_k}
     tf = min(th, T_CRASH - T_HIT + 0.05)
-    p = toon.flung({'yaw': 180.0}, tf, center=_banana_center(g), spin=0.9)
+    p = toon.flung({'yaw': 180.0}, tf, center=_banana_center(g), spin=0.7)
     return p
 
 
@@ -676,9 +680,9 @@ def _s03_e(g):
     if th >= 0:
         pc['face'] = 'grit'
     pb = _banana_pose(g)
-    u = smooth((g - S03E_CUT) / (T_CRASH - S03E_CUT))
-    aim = lerp(S03E_AIM, add(S03E_AIM, (0, 0.3, -0.8)), u)
-    cam = framed(lerp(S03E_POS, add(S03E_POS, (0, 0, -0.8)), u), aim, S03E_FOV, S03E_AXY)
+    u = smooth((g - S03E_CUT) / (T_CRASH - S03E_CUT + 0.1))
+    az = lerp(S03E_Z[0], S03E_Z[1], u)
+    cam = framed((S03E_X, S03E_Y, az + lerp(S03E_DZ[0], S03E_DZ[1], u)), (BANANA[0], S03E_AIMY, az), S03E_FOV, S03E_AXY)
     if tc >= 0:
         cam = shake(cam, tc, 0.32, 0.55, 17.0, roll=2.5)
     cam = shake(cam, th, 0.12, 0.2, 23.0, 1.1)
@@ -686,6 +690,9 @@ def _s03_e(g):
     items += _banana_bunch(pb, g)
     imp = (IMPACT[0], IMPACT[1], IMPACT[2] + 0.6)
     items += TW.impact_star(imp, tc, 1.5, life=0.45)
+    if tc >= 0:
+        items += TW.yogurt_explosion(tc, imp, dir=(0.35, 0.45, 1.0), n=26, size=1.1, seed=7, floor=0.0, spread=1.2,
+                                     wall=((IMPACT[0], IMPACT[1], IMPACT[2] + 0.05), (0, 0, 1)))
     if th >= 0:
         items += TW.impact_star(add(_banana_center(T_HIT), (0.3, 0.4, 0.5)), th, 0.7, color=(255, 255, 255), life=0.22)
     ov = []

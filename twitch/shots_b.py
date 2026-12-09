@@ -241,17 +241,17 @@ def _s04_a(g):
         items += TW.flying_boxes(g - t0, o, dir=d, n=7, size=1.0, seed=seed, floor=0.0, spread=0.8)
     ov = []
     if tr > 0:
-        ov.append(fx('pop', tr, xy=(540, 520), size=180))
+        ov.append(fx('pop', tr, xy=(540, 300), size=180))
     fr = {'cam': c, 'items': items, **G.grocery_look((3.5, 0, -18.0), 12), 'overlay': ov}
     fr['_dbg'] = dbg
     return fr
 
 
 # ================================================================== S04 B: sprint out of the doors
-SPRINT_CAM_POS = (11.2, 3.9, 30.5)
-SPRINT_FOV = 36.0
-SPRINT_Z = (10.5, 18.6)            # Milo runs +Z from inside the doors to the sidewalk spot
-SPRINT_HXY = (520, 640)
+SPRINT_CAM_POS = (11.0, 3.0, 31.0)
+SPRINT_FOV = 50.0
+SPRINT_Z = (10.0, 19.7)            # Milo runs +Z from inside the doors to the curb
+SPRINT_HXY = (540, 800)
 DOORS_OPEN_AT = -0.32              # s relative to s04_b2 (the doors are already sliding when we cut)
 
 
@@ -260,9 +260,8 @@ def _sprint_pose(g):
     k = clamp(tb / (CUE['s04_b3'] - CUE['s04_b2'] - 2 * F))
     z = lerp(SPRINT_Z[0], SPRINT_Z[1], ease_out(k, 1.6))
     y = PK['sidewalk_y'] * smooth((z - 14.0) / 0.8)
-    q = T.sprint({'pos': (PK['milo_exit'][0], y, z), 'yaw': 0.0, 'face': 'panicked'}, tb, speed=2.6)
+    q = T.sprint({'pos': (MILO_CURB[0], y, z), 'yaw': 0.0, 'face': 'panicked'}, tb, speed=2.6)
     q['head_pitch'] = q.get('head_pitch', 0.0) + 14     # head up: face to the lens
-    q['eye_l_squish'] = T.twitch_k(g, [CUE['s04_b2'] + 0.25, CUE['s04_b2'] + 0.55])
     return q
 
 
@@ -275,13 +274,15 @@ def _s04_b(g):
     d = G.doors_k(g, t_open=CUE['s04_b2'] + DOORS_OPEN_AT)
     items = G.parking_items(g, doors=d, cam=c) + T.avatar_items(MT, q)
     ov = [fx('speed', tb, xy=(540, 700), dir='radial', strength=0.55)]
-    fr = {'cam': c, 'items': items, **G.parking_look(PK['milo_exit'], 22), 'overlay': ov}
+    fr = {'cam': c, 'items': items, **G.parking_look(MILO_CURB, 22), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MT, q)}
     return fr
 
 
 # ================================================================== S04 C: napkin + tape slap
-TAPE_CAM_POS = (9.9, 5.0, 23.6)
+MILO_CURB = (9.0, PK['sidewalk_y'], 19.7)   # S04 b3-b5: at the curb, turned back toward the store (and the lens)
+MILO_LOT_YAW = 176.0
+TAPE_CAM_POS = (9.6, 5.0, 14.8)
 TAPE_FOV = 40.0
 TAPE_HXY = (540, 640)
 SLAP_HOLD = 0.22                   # hand stays on the patch after the slap
@@ -289,7 +290,7 @@ SLAP_OFF = 0.22                    # hand drops away over this
 
 
 def milo_lot(**kw):
-    q = {'pos': PK['milo_exit'], 'yaw': 0.0, 'face': 'deadpan'}
+    q = {'pos': MILO_CURB, 'yaw': MILO_LOT_YAW, 'face': 'deadpan'}
     q.update(kw)
     return q
 
@@ -327,25 +328,27 @@ def _s04_c(g):
         items += TW.napkin_tape(m=M, k=0.0, scale=1.1)
     ov = []
     if tt > 0:
-        ov.append(fx('pop', tt, xy=pt_px(c, T.eye_world(MT, q, 'l')), size=200))
-    fr = {'cam': c, 'items': items, **G.parking_look(PK['milo_exit'], 14), 'overlay': ov}
+        ex = pt_px(c, T.eye_world(MT, q, 'l'))
+        ov.append(fx('pop', tt, xy=(ex[0] - 260, ex[1] - 40), size=200))     # beside the face, not on it
+    fr = {'cam': c, 'items': items, **G.parking_look(MILO_CURB, 14), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MT, q), 'patch': pt_px(c, T.eye_world(MT, q, 'l'), 0.36)}
     return fr
 
 
 # ================================================================== S04 D: the cartel-boss hero angle
-BOSS_CAM_POS = (10.6, 1.5, 25.6)
-BOSS_FOV = 42.0
-BOSS_HXY = (520, 640)
+BOSS_CAM_POS = (8.8, 3.1, 15.0)   # low on the sidewalk by the doors, looking up at him against the sky
+BOSS_FOV = 50.0
+BOSS_ROLL = -5.0                   # slight dutch tilt for the hero angle
+BOSS_HXY = (520, 620)
 BOSS_PUSH = 0.12
 BOSS_PUNCH = 0.12
-WIND_N = 9
+WIND_N = 14
 
 
 def _boss_pose(g):
     tb = g - CUE['s04_b4']
     q = milo_lot(face='angry', eyepatch=True)
-    q['yaw'] = 12.0
+    q['yaw'] = MILO_LOT_YAW - 8.0
     q['head_pitch'] = -4.0 + 1.0 * math.sin(tb * 1.4)
     q['blink'] = blink_at(tb, 2.9, 1.2)
     q.update(arm_l=(4, 8), arm_r=(4, 8), hand_l='fist', hand_r='fist')
@@ -360,11 +363,12 @@ def wind_items(g, center, n=WIND_N, seed=11, span=14.0):
         sp = r.uniform(5.0, 8.0)
         ph = r.uniform(0, span)
         x = center[0] + span / 2 - ((g * sp + ph) % span)
-        y = center[1] + r.uniform(-1.5, 3.0) + 0.5 * math.sin(g * 3 + i)
-        z = center[2] + r.uniform(-2.0, 2.0)
+        band = (0.4, 2.2) if i % 2 else (7.2, 9.0)    # legs level or above the head: never across the face
+        y = center[1] - 2.6 + r.uniform(*band) + 0.3 * math.sin(g * 3 + i)
+        z = center[2] + r.uniform(2.0, 6.0)          # behind him: never across the face
         col = [(250, 250, 245), (214, 168, 70), (120, 170, 60)][i % 3]
         M = trans(x, y, z) @ rot_y(g * 200 + i * 40) @ rot_x(g * 330 + i * 70)
-        out.append(TW._box(M, (0.32, 0.02, 0.24), col, bevel=False, cast=False))
+        out.append(TW._box(M, (0.42, 0.02, 0.3), col, bevel=False, cast=False))
     return out
 
 
@@ -375,31 +379,30 @@ def _s04_d(g):
     c = aim(BOSS_CAM_POS, hc, BOSS_FOV, BOSS_HXY)
     tcart = g - CUE['w_cartel']
     c = zoom(c, BOSS_PUSH * smooth(tb / 2.3) + punch(tcart, 4 * F, BOSS_PUNCH))
-    items = G.parking_items(g, cam=c) + T.avatar_items(MT, q) + wind_items(g, add(PK['milo_exit'], (0, 3.5, 1.5)))
-    ov = [fx('speed', tb, xy=(540, 700), dir='down', strength=0.25)]
-    fr = {'cam': c, 'items': items, **post(G.parking_look(PK['milo_exit'], 14), vignette=0.4)}
-    fr['overlay'] = ov
+    c['roll'] = BOSS_ROLL
+    items = G.parking_items(g, cam=c) + T.avatar_items(MT, q) + wind_items(g, add(MILO_CURB, (0, 2.6, 0.0)))
+    fr = {'cam': c, 'items': items, **post(G.parking_look(MILO_CURB, 14), vignette=0.4)}
     fr['_dbg'] = {'milo': face_px(c, MT, q), 'patch': pt_px(c, T.eye_world(MT, q, 'l'), 0.36)}
     return fr
 
 
 # ================================================================== S04 E: the SUV scoop
-SUV_CAM_POS = (10.2, 4.3, 14.4)   # from the store front, Milo at the curb facing the lens, the lane behind him
+SUV_CAM_POS = (11.8, 3.0, 14.4)   # from the store front, Milo at the curb facing the lens, the lane behind him
 SUV_FOV = 64.0
-SUV_HXY = (600, 640)
-MILO_CURB = (9.0, PK['sidewalk_y'], 19.7)
-SUV_STOP = (10.6, 0.0, 25.6)
+SUV_HXY = (620, 420)
+SUV_STOP = (9.9, 0.0, 25.6)
 SUV_YAW = 180.0                    # nose -X, sliding door (+Z flank) faces the store / Milo
-SUV_FROM = (48.0, 0.0, 27.4)
+SUV_FROM = (32.0, 0.0, 27.2)
 SUV_SKID_YAW = 34.0                # extra yaw while sliding in
-SUV_IN0 = -0.24                    # enters this long before the screech
+SUV_IN0 = -0.22                    # enters this long before the screech
 SUV_IN1 = 0.42                     # stops this long after the screech
-DOOR_OPEN = (0.46, 0.58)           # s after screech
-ARMS = (0.58, 0.70)
+DOOR_OPEN = (0.40, 0.50)           # s after screech
+ARMS = (0.50, 0.60)
 YANK = (0.70, 0.86)
 SLAM = 0.07                        # door closes over this, ending ON fx_s04_door
 PEEL = 0.30                        # s after the slam the SUV peels off
-MILO_SUV_YAW = 176.0               # Milo faces the lens (back to the lane)
+MILO_SUV_YAW = MILO_LOT_YAW
+ARM_SLEEVE = (84, 86, 104)         # lighter than the pitch-black SUV so the arms read
 
 
 def _suv_state(g):
@@ -430,9 +433,9 @@ def _suv_milo(g, ts):
     u = clamp((ts - YANK[0]) / (YANK[1] - YANK[0]))
     if u > 0:
         door = TW.suv_door_point(SUV_STOP, SUV_YAW, 1.0, 0.0)
-        tgt = (door[0], door[1] - 1.8, door[2] + 0.8)
+        tgt = (door[0], door[1] - 2.4, door[2] + 1.2)
         p = lerp(MILO_CURB, tgt, ease_in(u, 2.0))
-        q.update(pos=(p[0], p[1] + 1.0 * math.sin(math.pi * u), p[2]), pitch=-30 * u,
+        q.update(pos=(p[0], p[1] + 0.5 * math.sin(math.pi * u), p[2]), pitch=-35 * u,
                  arm_l=(80, 40), arm_r=(80, 40), elbow_l=30, elbow_r=30, hand_l='open', hand_r='open',
                  leg_l=(30 * u, 5), leg_r=(45 * u, 5), knee_l=30, knee_r=40)
     return q, u
@@ -463,8 +466,8 @@ def _s04_e(g):
     a = clamp((ts - ARMS[0]) / (ARMS[1] - ARMS[0]))
     if a > 0 and td < -SLAM * 0.5:
         dp = TW.suv_door_point(SUV_STOP, SUV_YAW, 1.0, 0.0)
-        chest = add(T.head_center(MT, q), (0, -1.3, 0))
-        items += TW.grab_arms(dp, chest, k=ease_out(a, 2), spread=0.8)
+        back = add(T.head_center(MT, q), (0, -1.0, 0.1))      # hands clamp his shoulders from behind
+        items += TW.grab_arms(dp, back, k=ease_out(a, 2), spread=2.4, sleeve=ARM_SLEEVE)
     ov = []
     if td > 0:
         ov.append(fx('pop', td, xy=pt_px(c, TW.suv_door_point(SUV_STOP, SUV_YAW)), size=220))
@@ -527,12 +530,12 @@ def seated_mobsters(skip=()):
     return _SEATED[key]
 
 
-def asker(seat, style, g, a, b, k=1.0, head_yaw=0.0):
+def asker(seat, style, g, a, b, k=1.0, head_yaw=0.0, toward=0.6):
     """A seated mobster leaning in toward Milo, mouth flapping between a and b."""
     p, yaw0 = WH['side_seats'][seat]
     dx, dz = WH['head_seat'][0] - p[0], WH['head_seat'][2] - p[2]
     yaw = math.degrees(math.atan2(dx, dz))
-    yaw = lerp(yaw0, yaw, 0.6)
+    yaw = lerp(yaw0, yaw, toward)
     q = T.sit({'pos': p, 'yaw': yaw, 'face': 'deadpan'}, seat_y=WH['seat_y'])
     q = T.lean_in(q, k, g)
     q['mouth_open'] = flap(g, a, b)
@@ -571,23 +574,26 @@ def _s05_a(g):
 
 
 # ================================================================== S05 B / D / F: the questions
-ASK_B = dict(seat=10, style='mob2', cam_pos=(4.0, 5.3, 1.6), fov=26.0, hxy=(330, 600), head_yaw=30.0)
-ASK_D = dict(seat=0, style='mob3', cam_pos=(-4.0, 5.3, 1.6), fov=26.0, hxy=(740, 600), head_yaw=-30.0)
-ASK_F = dict(seat=1, style='mob4', cam_pos=(-3.6, 5.4, 3.0), fov=24.0, hxy=(720, 520), head_yaw=-30.0)
-ASK_PUNCH = 0.22                   # zoom punch on each twitch
-ASK_PUNCH_XY = (540, 600)          # the punch re-centres Milo's face here
+# raised 3/4 two-shots over the side rows (the seat next to the asker is emptied: its head would sit in the band)
+ASK_B = dict(seat=10, style='mob2', cam_pos=(4.4, 7.0, 0.0), fov=26.0, hxy=(300, 420), head_yaw=60.0, hide=(10, 11))
+ASK_D = dict(seat=0, style='mob3', cam_pos=(-4.8, 6.8, -1.0), fov=28.0, hxy=(780, 420), head_yaw=-60.0, hide=(0, 1))
+ASK_F = dict(seat=10, style='mob1', cam_pos=(4.8, 6.8, -1.0), fov=28.0, hxy=(300, 400), head_yaw=55.0, hide=(10, 11))
+ASK_TOWARD = 0.0                   # askers sit square to the table, heads turned 3/4 to the lens
+ASK_LEAN = 0.55
+ASK_PUNCH = 0.16                   # zoom punch on each twitch
 
 
 def _ask(g, spec, line, ticks, t0):
     a, b = line
-    qa = asker(spec['seat'], spec['style'], g, a, b, k=0.6 + 0.4 * smooth((g - t0) / 0.25), head_yaw=spec['head_yaw'])
+    qa = asker(spec['seat'], spec['style'], g, a, b, k=ASK_LEAN * (0.7 + 0.3 * smooth((g - t0) / 0.25)), head_yaw=spec['head_yaw'],
+               toward=ASK_TOWARD)
     q = milo_twitch(g)
     hc = T.head_center(MT, milo_head())
     pk = sum(punch(g - tk, 3 * F, ASK_PUNCH / len(ticks)) for tk in ticks)
     z = 0.04 * smooth((g - t0) / 1.2) + pk
-    c = aim(spec['cam_pos'], hc, spec['fov'] * (1 - z), lerp(spec['hxy'], ASK_PUNCH_XY, clamp(pk / ASK_PUNCH)))
+    c = aim(spec['cam_pos'], hc, spec['fov'] * (1 - z), lerp(spec['hxy'], (lerp(spec['hxy'][0], 540, 0.4), spec['hxy'][1]), clamp(pk / ASK_PUNCH)))
     c = shake_px(c, g - ticks[-1], 6, 0.15)
-    items = room(g) + seated_mobsters(skip=(spec['seat'],)) + T.avatar_items(MT, q) \
+    items = room(g) + seated_mobsters(skip=spec['hide']) + T.avatar_items(MT, q) \
         + T.avatar_items(spec['style'], qa) + arrow_items(q, g, ticks, c)
     fr = {'cam': c, 'items': items, **wlook()}
     fr['_dbg'] = {'milo': face_px(c, MT, q), 'asker': face_px(c, spec['style'], qa)}
@@ -677,7 +683,7 @@ def _s05_e(g):
 
 
 # ================================================================== S05 G: flag flash cut
-FLAG_CAM = S.CAMS['flagpole']
+FLAG_CAM = dict(S.CAMS['flagpole'], fov=34.0)
 FLAG_SCALE = 1.3
 
 
