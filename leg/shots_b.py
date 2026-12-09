@@ -206,6 +206,61 @@ def xform(items, M):
     return out
 
 
+# ---- director pass: hero contrast (same recipe as shots_a S03 D/E) + clean court air
+S04A_TINT, S06A_TINT, CAFE_TINT, COURT_TINT = 0.8, 0.62, 0.72, 0.78
+HALO_K = 0.22                                   # rig halo-sprite alpha scale on the awake leg
+HERO_BLOOM, HERO_VIG, HERO_AMB = 0.08, 0.55, 0.72
+COURT_BLOOM, COURT_HAZE = 0.1, 0.2              # court: post bloom, alpha scale of sun shafts + dust motes
+COURT_GRADE = (252, 250, 248)
+
+
+def hero(items):
+    """Tame the awake leg's halo sprite so the white leg + black kneecap brows keep their shape."""
+    out = []
+    for it in items:
+        if it.get('tex_key') == ('avatar_glow',) and it.get('color') == toon.LG_GLOW_COL:
+            it = dict(it, alpha=float(it.get('alpha', 1.0)) * HALO_K)
+        out.append(it)
+    return out
+
+
+def tint(items, k):
+    """Darken (non-additive) set items that sit behind the white leg."""
+    out = []
+    for it in items:
+        c = it.get('color')
+        if it.get('blend') != 'add' and isinstance(c, (tuple, list)) and len(c) == 3:
+            it = dict(it, color=tuple(int(v * k) for v in c))
+        out.append(it)
+    return out
+
+
+def hero_look(lk, amb=HERO_AMB, vig=HERO_VIG, bloom=HERO_BLOOM):
+    lk = dict(lk)
+    lk['post'] = dict(lk['post'], bloom=bloom, vignette=vig)
+    lk['light'] = dict(lk['light'], ambient=lk['light']['ambient'] * amb)
+    return lk
+
+
+def clean_court(items):
+    """Court set items with the additive sun shafts + glow dust motes thinned out (they read as pink fog)."""
+    out = []
+    for it in items:
+        if it.get('tex_key') == 'cshaft' or (it.get('blend') == 'add' and it.get('kind') != 'fx'
+                                             and it.get('tex_key') != ('avatar_glow',)):
+            it = dict(it, alpha=float(it.get('alpha', 1.0)) * COURT_HAZE)
+        out.append(it)
+    return out
+
+
+def court_look(center, radius, hero_leg=False):
+    lk = CT.court_look(center=center, radius=radius)
+    lk['post'] = dict(lk['post'], bloom=COURT_BLOOM, grade=COURT_GRADE, saturation=1.1)
+    if hero_leg:
+        lk = hero_look(lk, bloom=COURT_BLOOM * 0.8)
+    return lk
+
+
 def awake(g, brows='angry', **kw):
     """Base pose keys of the awake right leg."""
     p = {'leg_r_state': 'awake', 'knee_r_brows': brows, 'leg_vibe': 0.12, 'leg_t': g, 'face': 'defeated',
@@ -248,9 +303,9 @@ def _s04a(g):
     cam = framed(add(gp, S04A_OFF), add(gp, S04A_AIM), S04A_FOV * (1 - S04A_PUSH * k), S04A_HXY)
     cam = with_fov(cam, punch(g - CUE['w_boxers'], S04A_PUNCH))
     hc = toon.head_center(MB, p)
-    items = ST.street_items(g, near=(xl, 0.0), radius=60) + mb(p)
+    items = tint(ST.street_items(g, near=(xl, 0.0), radius=60), S04A_TINT) + hero(mb(p))
     items += ST.scrape_dust(g - t0, (hc[0] - 0.3, 0.05, hc[2]), rate=8.0, scale=0.22)
-    fr = {'cam': cam, 'items': items, **ST.street_look(center=(xl - 2.0, 0, S04A_LANE), radius=16),
+    fr = {'cam': cam, 'items': items, **hero_look(ST.street_look(center=(xl - 2.0, 0, S04A_LANE), radius=16)),
           'overlay': []}
     fr['_dbg'] = {'knee': knee_px(cam, MB, p), 'milo': head_px(cam, MB, p)}
     return fr
@@ -393,15 +448,15 @@ S04D_X = 0.3
 S04D_LIFT = 1.24                                # hip raised so the pointed toes sit on the counter top
 S04D_SLIDE = (0.1, 0.5, 0.8)                    # card slide k 0->1: (s after s04_b4, duration, distance)
 S04D_CARD = 1.4                                 # card scale (reads on the cream counter)
-S04D1_CAM_POS = (5.6, 4.6, -298.8)
-S04D1_AIM_OFF = (-0.7, 0.4, -1.3)               # from the kneecap
-S04D1_FOV = 44.0
-S04D1_HXY = (540, 600)
+S04D1_OFF = (1.2, 1.3, 2.0)                     # D1 cam rides behind-right-above the kneecap (barista beyond)
+S04D1_FOV = 56.0
+S04D1_HXY = (600, 960)
 S04D2_CAM_POS = (0.8, 7.0, -306.2)
 S04D2_FOV = 56.0
 S04D2_HXY = (520, 330)
 BARISTA_POS = (-1.3, 0.0, -306.6)
-BARISTA_YAW = 25.0
+BARISTA_YAW = 35.0
+BARISTA_BEND = 28.0
 
 
 def _s04d_pose(g):
@@ -427,21 +482,24 @@ def _s04d(g):
     q = _s04d_pose(g)
     if _S04D_KP is None:
         _S04D_KP = toon.knee_point(MB, _s04d_pose(CUE['s04_b4'] + 0.5), 'r')
-    bar = {'pos': BARISTA_POS, 'yaw': BARISTA_YAW, 'face': 'neutral', 'blink': blink_at(g, 2.3, 1.1)}
+    bar = {'pos': BARISTA_POS, 'yaw': BARISTA_YAW, 'face': 'neutral', 'blink': blink_at(g, 2.3, 1.1),
+           'bend': BARISTA_BEND, 'head_pitch': 12.0}     # leans in over the counter to look at the card
     if tb > 0.1:
         bar['face'] = 'shocked'
-    items = (ST.cafe_items(g, door=0.0, t_bell=CUE['fx_s04_bell']) + mb(q) + toon.avatar_items('barista', bar)
+    items = (tint(ST.cafe_items(g, door=0.0, t_bell=CUE['fx_s04_bell']), CAFE_TINT) + hero(mb(q))
+             + toon.avatar_items('barista', bar)
              + PL.card_at_toes(MB, q, 'r', scale=S04D_CARD))
     if tb < 0:
-        cam = framed(S04D1_CAM_POS, add(_S04D_KP, S04D1_AIM_OFF), S04D1_FOV * (1 - 0.06 * smooth(t / 0.6)),
-                     S04D1_HXY)
+        kq = toon.knee_point(MB, q, 'r')
+        ka = (kq[0], _S04D_KP[1], kq[2])           # dolly with the slide, ignore the lift
+        cam = framed(add(ka, S04D1_OFF), ka, S04D1_FOV * (1 - 0.05 * smooth(t / 0.6)), S04D1_HXY)
     else:
         cam = framed(S04D2_CAM_POS, _S04D_KP, S04D2_FOV * (1 - 0.07 * smooth(tb / 0.8)), S04D2_HXY)
     ov = []
     if tb >= 0:
         cp = project(cam, toon.toe_point(MB, q, 'r'))
         ov.append(fx('sparkle', (cp[0] + 120, cp[1] + 40), tb, size=80, n=3))
-    fr = {'cam': cam, 'items': items, **ST.cafe_look(center=(S04D_X, 0, -303.5), radius=12), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **hero_look(ST.cafe_look(center=(S04D_X, 0, -303.5), radius=12)), 'overlay': ov}
     fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'milo': head_px(cam, MB, q), 'barista': head_px(cam, 'barista', bar),
                   'card': pt_px(cam, toon.toe_point(MB, q, 'r'), 60)}
     return fr
@@ -658,7 +716,8 @@ def _s06a(g):
         q['knee_r_turn'] = S06A_TURN * snap(ts, 3 * F, 0.15)
         q['knee_brow_pop'] = None
         q['face'] = 'panicked'
-    items = BA.bath_items(g, t_kick=CUE['fx_s03_door_peak']) + mb(q) + PL.green_bottle_in_hand(MB, q, 'r')
+    items = (tint(BA.bath_items(g, t_kick=CUE['fx_s03_door_peak']), S06A_TINT) + hero(mb(q))
+             + PL.green_bottle_in_hand(MB, q, 'r'))
     if ts < 0:
         cam = framed(S06A_CAM_POS, S06A_AIM, S06A_FOV * (1 - 0.08 * smooth(t / 0.85)), S06A_HXY)
     else:
@@ -669,7 +728,7 @@ def _s06a(g):
     if ts >= 0:
         kp = project(cam, toon.knee_point(MB, q, 'r'))
         ov.append(fx('snap', (kp[0] + 250, kp[1] - 340), ts, size=110))
-    fr = {'cam': cam, 'items': items, **BA.bath_look(center=S06A_POS, radius=12), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **hero_look(BA.bath_look(center=S06A_POS, radius=12)), 'overlay': ov}
     fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'milo': head_px(cam, MB, q)}
     return fr
 
@@ -700,9 +759,9 @@ def _s06b(g):
     p.update(pos=(0.0, 0.0, z), yaw=180.0)
     q = toon.leg_walk(p, t, speed=S06B_SPEED, stride=S06B_STRIDE)
     jp = judge_pose(g)
-    items = CT.court_items(g, easel=False) + mb(q) + toon.avatar_items('judge', jp)
+    items = clean_court(CT.court_items(g, easel=False)) + mb(q) + toon.avatar_items('judge', jp)
     cam = framed(S06B_CAM_POS, S06B_AIM, S06B_FOV * (1 - 0.06 * smooth(t / 1.0)), S06B_HXY)
-    fr = {'cam': cam, 'items': items, **CT.court_look(center=(0, 0, z - 2), radius=20), 'overlay': []}
+    fr = {'cam': cam, 'items': items, **court_look(center=(0, 0, z - 2), radius=20), 'overlay': []}
     fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'milo': head_px(cam, MB, q), 'judge': head_px(cam, 'judge', jp)}
     return fr
 
@@ -710,16 +769,17 @@ def _s06b(g):
 # --- C: podium.  C1 (s06_b3): close on the kneecap: tiny glasses + tie, smug brows ("proves").  C2 (S06C2_CUT
 #     after w_toxic): the leg swings round and points its toe at the (re-placed) evidence easel.
 S06C_POS = COURT['podium_leg']
-S06C_EASEL = (-3.7, 0.0, -2.1)                  # easel re-placed screen-right of the leg, board toward the cam
-S06C_EASEL_YAW = 140.0
+S06C_EASEL = (-2.65, 0.0, 0.86)                 # easel re-placed BEHIND the leg (from the podium cam), board to the lens
+S06C_EASEL_YAW = 175.0
 S06C2_CUT = 0.12                                # s after w_toxic: cut to the pointing two-shot
 S06C1_OFF = (0.5, 0.45, -3.6)                   # C1 cam from the kneecap (the leg faces -Z, the bench)
 S06C1_FOV = 40.0
 S06C1_HXY = (520, 640)
-S06C2_CAM_POS = (3.0, 3.0, -7.2)
-S06C2_FOV = 56.0
-S06C2_KXY = (520, 600)                          # where the knee-board midpoint sits in C2
-S06C_TURN = -55.0                               # knee_r_turn while pointing (brows stay toward the lens)
+S06C2_OFF = (0.5, 0.0, -3.6)                    # C2: same side as C1, a touch lower; whip-zoom out to show the board
+S06C2_FOV = (40.0, 52.0, 0.25)                  # fov from, to, seconds
+S06C2_KXY = (620, 940)                          # knee low-right, X'd bottle board above-left behind it
+S06C_POINT = 0.6
+S06C_TURN = -115.0                             # knee_r_turn while pointing (glasses + brows stay toward the lens)
 
 
 def _easel_moved():
@@ -750,20 +810,21 @@ def _s06c(g):
     if _S06C_KP is None:
         _S06C_KP = toon.knee_point(MB, _s06c_pose(CUE['s06_b3'], 0.0), 'r')
     kp = _S06C_KP
-    items = CT.court_items(g, easel=False) + _easel_moved()
+    items = clean_court(CT.court_items(g, easel=False)) + _easel_moved()
     if tc < 0:
         q = _s06c_pose(g, 0.0)
         q['knee_r_brows'] = 'smug' if (t % 0.9) < 0.6 else 'polite'      # smug little brow wiggle
         cam = framed(add(kp, S06C1_OFF), kp, S06C1_FOV * (1 - 0.08 * smooth(t / 0.6)), S06C1_HXY)
     else:
-        k = snap(tc, 5 * F, 0.15)
+        k = S06C_POINT * snap(tc, 5 * F, 0.15)
         q = _s06c_pose(g, k)
         q['knee_r_brows'] = 'angry'
-        aim = lerp(kp, add(S06C_EASEL, (0, 3.1, 0)), 0.5)
-        cam = framed(S06C2_CAM_POS, aim, S06C2_FOV, S06C2_KXY)
+        kq = toon.knee_point(MB, q, 'r')
+        fov = lerp(S06C2_FOV[0], S06C2_FOV[1], ease_out(clamp(tc / S06C2_FOV[2])))
+        cam = framed(add(kp, S06C2_OFF), kq, fov, S06C2_KXY)
         cam = with_fov(cam, punch(g - CUE['w_roommate'], 0.1))
-    items += mb(q)
-    fr = {'cam': cam, 'items': items, **CT.court_look(center=S06C_POS, radius=12), 'overlay': []}
+    items += hero(mb(q))
+    fr = {'cam': cam, 'items': items, **court_look(center=S06C_POS, radius=12, hero_leg=True), 'overlay': []}
     fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'board': pt_px(cam, add(S06C_EASEL, (0, 3.1, 0)), 80)}
     return fr
 
@@ -779,7 +840,7 @@ def _s06d(g):
     jp = judge_pose(g, ts)
     if u > 0:
         jp['face'] = 'angry'
-    items = CT.court_items(g, gavel_t_slam=ts) + toon.avatar_items('judge', jp)
+    items = clean_court(CT.court_items(g, gavel_t_slam=ts)) + toon.avatar_items('judge', jp)
     if u >= 0:
         bp = add(COURT['block'], (0, 0.25, 0))
         items += PL.gavel_impact(bp, u, size=1.2)
@@ -790,7 +851,7 @@ def _s06d(g):
     if u >= 0:
         ov.append(fx('shock', project(cam, COURT['block'])[:2], u, size=220, flat=0.4))
         ov.append(flash_ov(u, alpha=0.5))
-    fr = {'cam': cam, 'items': items, **CT.court_look(center=COURT['block'], radius=10), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **court_look(center=COURT['block'], radius=10), 'overlay': ov}
     fr['_dbg'] = {'judge': head_px(cam, 'judge', jp)}
     return fr
 
@@ -798,13 +859,13 @@ def _s06d(g):
 # --- E: defendant table, cuffs; his own leg up on the table, smug
 S06E_CUT = 0.5                                  # s after the gavel peak
 S06E_POS = (5.4, 0.0, 2.9)                      # he stands behind the defendant table
-S06E_LEG_R = (118.0, -16.0)                      # his own leg props itself up on the defendant table
-S06E_KNEE_R = 62.0
+S06E_LEG_R = (130.0, -16.0)                      # his own leg props itself up on the defendant table
+S06E_KNEE_R = 75.0
 S06E_WRISTS = (5.15, 3.9, 2.3)                # cuffed wrists held up in front of his chest
-S06E_CAM_POS = (4.6, 4.6, -3.0)
-S06E_AIM = (5.4, 4.8, 2.9)                      # his head
-S06E_FOV = 50.0
-S06E_HXY = (560, 360)
+S06E_CAM_POS = (5.95, 4.72, -1.22)             # low-ish front: smug kneecap (glasses + tie) under the cuffed wrists
+S06E_AIM = (5.35, 3.72, 2.18)                   # knee-wrists midpoint
+S06E_FOV = 56.0
+S06E_HXY = (540, 740)
 
 
 def _s06e_pose(g):
@@ -827,15 +888,15 @@ def _s06e(g):
     if tc >= 0:
         p['face'] = 'defeated'
     k = snap(tc, 3 * F, 0.1) if tc > -10 else 0.0
-    items = CT.court_items(g) + mb(p) + PL.handcuffs_on_wrists(MB, p, k=k)
+    items = clean_court(CT.court_items(g)) + hero(mb(p)) + PL.handcuffs_on_wrists(MB, p, k=k)
     cam = framed(S06E_CAM_POS, S06E_AIM, S06E_FOV, S06E_HXY)
-    cam = with_fov(cam, punch(tc, 0.12))
+    cam = with_fov(cam, punch(tc, 0.05))
     cam = shake_px(cam, tc, px=10, dur=0.15)
     ov = []
     if tc >= 0:
         hp = project(cam, toon.hand_matrix(MB, p, 'r')[:3, 3])
         ov.append(fx('pop', hp[:2], tc, size=120))
-    fr = {'cam': cam, 'items': items, **CT.court_look(center=COURT['defendant'], radius=10), 'overlay': ov}
+    fr = {'cam': cam, 'items': items, **court_look(center=COURT['defendant'], radius=10, hero_leg=True), 'overlay': ov}
     fr['_dbg'] = {'milo': head_px(cam, MB, p), 'knee': knee_px(cam, MB, p)}
     return fr
 

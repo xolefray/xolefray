@@ -172,6 +172,50 @@ def _awake(g, brows='angry', vibe=0.12, **kw):
     return d
 
 
+# ---- hero contrast (director pass, same recipe as shots_a S03 D/E): tame the rig halo, low bloom, vignette,
+#      ambient x0.72, darker set behind the white leg -> leg edges + kneecap brows read crisp.
+HALO_K = 0.22
+HERO_BLOOM, HERO_VIG, HERO_AMB = 0.08, 0.55, 0.72
+SET_TINT = 0.74
+
+
+def hero_items(items, halo=HALO_K):
+    out = []
+    for it in items:
+        if it.get('tex_key') == ('avatar_glow',) and it.get('color') == T.LG_GLOW_COL:
+            it = dict(it, alpha=float(it.get('alpha', 1.0)) * halo)
+        out.append(it)
+    return out
+
+
+def tint(items, k):
+    out = []
+    for it in items:
+        c = it.get('color')
+        if it.get('blend') != 'add' and not it.get('unlit') and isinstance(c, (tuple, list)) and len(c) == 3:
+            it = dict(it, color=tuple(int(v * k) for v in c))
+        out.append(it)
+    return out
+
+
+def neon(items, emit):
+    """Make the awake leg self-lit (exempt from a tinted night key)."""
+    out = []
+    for it in items:
+        c = it.get('color')
+        if it.get('emit') == 0.3 and isinstance(c, tuple) and c[0] >= 225 and c[2] >= 250:
+            it = dict(it, emit=emit, color=(250, 254, 255))
+        out.append(it)
+    return out
+
+
+def hero_look(lk, bloom=HERO_BLOOM, vig=HERO_VIG, amb=HERO_AMB):
+    lk = dict(lk)
+    lk['post'] = dict(lk['post'], bloom=bloom, vignette=vig)
+    lk['light'] = dict(lk['light'], ambient=lk['light']['ambient'] * amb)
+    return lk
+
+
 # ================================================================== S07  the passenger
 TWL = TW.TOWER
 APZ = TW.APZ
@@ -179,9 +223,13 @@ HALL_X0 = -31.0                        # hip x at the cut (walking +x down the h
 HALL_Z = APZ - 1.0
 HALL_SPEED = 1.15
 HALL_STRIDE = 1.5
-HALL_CAM_OFF = (8.5, 1.8, -2.4)       # camera offset from the dragged HEAD (3/4 front, his side), fixed in x speed
-HALL_FOV = 52.0
-HALL_HXY = (650, 740)                  # where his deadpan face sits on screen
+HALL_CAM_OFF = (5.0, 4.8, -2.2)         # high front 3/4: he is dragged on his back, face up -> upright deadpan
+HALL_FOV = 47.0
+HALL_HXY = (610, 400)
+HALL_FACE_SIDE = 1.0
+HALL_KTURN = 0.0                       # kneecap face swivel toward the lens
+HALL_ROLL = 180.0                        # extra drag_roll (180 = dragged on his back, face up)
+HALL_HEAD = (0.0, 35.0)                       # (head_yaw, head_pitch) override on the dragged body
 
 TOWER_PRE = 0.12                       # push fraction reached by the whoosh (slow drift before)
 
@@ -194,11 +242,16 @@ APT_FOV = 54.0
 
 def _hall_pose(g):
     tw = g - CUT['S07'][0]
-    q = _awake(g, 'angry', vibe=0.08, face='deadpan', face_side=1.0,
+    q = _awake(g, 'angry', vibe=0.08, face='deadpan', face_side=HALL_FACE_SIDE,
                blink=blink_at(tw, 3.4, 2.6))
     x = HALL_X0 + T.leg_walk_dist(tw, HALL_SPEED, HALL_STRIDE)
     q.update(pos=(x, 0.0, HALL_Z), yaw=90.0)
-    return T.leg_walk(q, tw, speed=HALL_SPEED, stride=HALL_STRIDE, crouch=0.45, style=MB), x
+    p = T.leg_walk(q, tw, speed=HALL_SPEED, stride=HALL_STRIDE, crouch=0.45, style=MB)
+    if HALL_HEAD is not None:
+        p['head_yaw'], p['head_pitch'] = HALL_HEAD
+    p['knee_r_turn'] = HALL_KTURN
+    p['drag_roll'] = float(p.get('drag_roll') or 0.0) + HALL_ROLL
+    return p, x
 
 
 def _s07_a(g):
@@ -207,10 +260,13 @@ def _s07_a(g):
     # camera rides at a constant offset from the hip (smooth), aimed at the head
     hip = np.array([x, 0.0, HALL_Z])
     h = np.array(T.head_center(MB, p))
-    base = np.array([x - 2.1, 0.6, HALL_Z])               # nominal head point (rides smoothly with the hip)
+    # nominal head point: the head's average offset from the hip (rides smoothly with the hip, no gait bob)
+    off = np.mean([np.array(T.head_center(MB, _hall_pose(CUT['S07'][0] + k * 0.11)[0]))
+                   - np.array([_hall_pose(CUT['S07'][0] + k * 0.11)[1], 0.0, HALL_Z]) for k in range(8)], axis=0)
+    base = np.array([x, 0.0, HALL_Z]) + off
     c = aim(add(base, HALL_CAM_OFF), tuple(base), HALL_FOV, HALL_HXY)
-    items = TW.apartment_items(g) + T.avatar_items(MB, p)
-    fr = {'cam': c, 'items': items, **TW.apartment_look(center=tuple(hip), radius=9)}
+    items = tint(TW.apartment_items(g), SET_TINT) + hero_items(T.avatar_items(MB, p))
+    fr = {'cam': c, 'items': items, **hero_look(TW.apartment_look(center=tuple(hip), radius=9))}
     fr['_dbg'] = {'milo': face_px(c, MB, p), 'knee': knee_px(c, p)}
     return fr
 
@@ -261,8 +317,8 @@ def _s07_c(g):
     ov = []
     if tp > 0:
         ov.append(fx('pop', tp, xy=pt_px(c, (TWL['desk'][0], 2.6, TWL['desk'][2])), size=180))
-    items = TW.apartment_items(g, desk=desk) + T.avatar_items(MB, p)
-    fr = {'cam': c, 'items': items, **TW.apartment_look(center=APT_LEG, radius=12), 'overlay': ov}
+    items = tint(TW.apartment_items(g, desk=desk), SET_TINT) + hero_items(T.avatar_items(MB, p))
+    fr = {'cam': c, 'items': items, **hero_look(TW.apartment_look(center=APT_LEG, radius=12)), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MB, p), 'knee': knee_px(c, p),
                   'desk': pt_px(c, (TWL['desk'][0], TWL['desk_top'], TWL['desk'][2]), 3.3)}
     return fr
@@ -280,10 +336,10 @@ def s07(t, g):
 LUNGE_POS = TWL['lunge']
 LUNGE_YAW = 20.0
 LUNGE_THUMPS = (0.06, 0.56, 1.10, 1.74)   # bottoms of the reps, s after fx_s08_lunges (thumps in lunges.mp3)
-LUNGE_CAM_POS = (1.2, 3.4, APZ + 2.6)
-LUNGE_AIM = (4.3, 4.0, APZ - 7.4)       # between the lunge hip and the clock
-LUNGE_HXY = (520, 420)
-LUNGE_FOV = 70
+LUNGE_CAM_POS = (2.3, 0.35, APZ - 0.7)  # floor-level, close: knee big, the 4:00 clock looms at the top edge
+LUNGE_AIM = (2.9, 1.4, APZ - 3.9)       # the lunging knee (mid rep)
+LUNGE_HXY = (470, 600)
+LUNGE_FOV = 64
 
 CRY_POS = (TWL['cry'][0], 0.0, TWL['cry'][2])
 CRY_CAM_OFF = (0.9, 0.8, 5.4)           # from the head
@@ -310,13 +366,13 @@ def _s08_a(g):
     n = _lunge_phase(g)
     q = _awake(g, 'angry', vibe=0.25, pos=LUNGE_POS, yaw=LUNGE_YAW, face='defeated', face_side=1.0)
     p = T.leg_lunge(q, n / 1.5, rate=1.5, depth=1.0, style=MB)
-    c = aim(LUNGE_CAM_POS, LUNGE_AIM, LUNGE_FOV, LUNGE_HXY)
-    c = zoom(c, punch(g - CUE['w_four8'], 4 * F, 0.12))
+    # punch ON w_four8 zooms about the knee (re-aimed), so nothing drifts off frame
+    c = aim(LUNGE_CAM_POS, LUNGE_AIM, LUNGE_FOV * (1 - punch(g - CUE['w_four8'], 4 * F, 0.10)), LUNGE_HXY)
     tl = g - CUE['fx_s08_lunges']
     for th in LUNGE_THUMPS:
         c = shake_px(c, tl - th, 9, 0.2, seed=th)
-    items = TW.apartment_items(g) + T.avatar_items(MB, p)
-    fr = {'cam': c, 'items': items, **TW.apartment_look(center=LUNGE_POS, radius=10)}
+    items = tint(TW.apartment_items(g), SET_TINT) + hero_items(T.avatar_items(MB, p))
+    fr = {'cam': c, 'items': items, **hero_look(TW.apartment_look(center=LUNGE_POS, radius=10))}
     fr['_dbg'] = {'milo': face_px(c, MB, p), 'knee': knee_px(c, p),
                   'clock': pt_px(c, TWL['clock'], 2 * TWL['clock_r'])}
     return fr
@@ -359,10 +415,12 @@ SIT09_YAW = 0.0                          # facing the front-left camera
 PHONE_START = (0.3, 0.0, 0.9)             # under his right hand when the push starts
 PHONE_END = (0.8, 0.0, -2.3)             # the left foot of the toilet pedestal
 GLOW = (150, 215, 255)
-PHONE_SCALE = 1.5
+PHONE_SCALE = 2.2
+LEG09_EMIT = 0.85                        # neon leg self-lit: pops white against the blue night
+POOL09 = 4.6                             # glow pool size on the tiles
 LEG09_REST = (110.0, 12.0, 95.0)         # leg_r fwd, side, knee: knee up beside him
 LEG09_ARM = (-28.0, 22.0)
-LEG09_LEAN = (140.0, 50.0, 100.0)        # stretched out sideways-back toward the phone (it can't quite reach)
+LEG09_LEAN = (150.0, 60.0, 20.0)         # straight neon leg stretched out toward the bait
 LIGHT09 = (-0.45, 0.3, -0.85)           # phone-glow key (travels from low-front up into his face)
 
 FACE09_OFF = (-0.7, -0.35, 3.6)        # tight face cam from the head (b1)
@@ -373,21 +431,23 @@ LOW09_POS = (0.6, 0.6, 6.2)
 LOW09_HXY = (250, 250)
 LOW09_FOV = 80.0
 
-FIN09_POS = (-1.7, 2.9, 5.0)             # b3 / FREEZE: front-left; face left-high, toilet + phone right
+FIN09_POS = (-2.0, 3.6, 4.6)             # b3 / FREEZE: front-left, raised: face left-high, open toilet + glowing phone right
 FIN09_FOV = 72.0
-FIN09_HXY = (300, 400)
+FIN09_HXY = (300, 420)
+B3_STRAIN = 0.5
 
 
 NIGHT_BLOOM = 0.45
+NIGHT_BLOOM_BC = 0.12                    # b2/b3: low bloom so the neon leg + brows keep their edges
 
 
-def _night_look(center, key=0.9):
+def _night_look(center, key=0.9, bloom=None):
     """bath_look('night') + a cool phone-glow key light so the night face reads (no point lights exist)."""
     lk = B.bath_look('night', center=center, radius=10)
     li = dict(lk['light'])
     li.update(dir=LIGHT09, key=key, color=(190, 228, 255), ambient=0.46, ambient_color=(100, 122, 210))
     lk['light'] = li
-    lk['post'] = dict(lk['post'], bloom=NIGHT_BLOOM)
+    lk['post'] = dict(lk['post'], bloom=NIGHT_BLOOM if bloom is None else bloom)
     lk['shadows'] = dict(lk['shadows'], strength=0.16)
     return lk
 
@@ -412,10 +472,10 @@ def phone_pos(k):
 
 def _phone_floor(g, p, flare=0.0):
     items = PL.phone_on_floor(p, yaw=-40.0, scroll=g, night=1, glow=1.0 + flare, scale=PHONE_SCALE)
-    items.append({'kind': 'quad', 'size': (3.0, 3.0), 'img': SL.P._radial('glow', GLOW),
+    items.append({'kind': 'quad', 'size': (POOL09, POOL09), 'img': SL.P._radial('glow', GLOW),
                   'tex_key': ('sl_glow', GLOW), 'm': trans(p[0], 0.03, p[2]) @ rot_x(-90), 'blend': 'add',
-                  'unlit': True, 'alpha': 0.55 + 0.4 * flare, 'cast': False, 'emit': 1.0})
-    items.append(SL.sprite(add(p, (0, 0.3, 0)), 1.6 + 2.6 * flare, GLOW, 0.45 + 0.45 * flare))
+                  'unlit': True, 'alpha': 0.85 + 0.15 * flare, 'cast': False, 'emit': 1.0})
+    items.append(SL.sprite(add(p, (0, 0.3, 0)), 2.2 + 2.6 * flare, GLOW, 0.6 + 0.4 * flare))
     return items
 
 
@@ -462,8 +522,8 @@ def _s09_b(g):
                turn=-35.0 * smooth(tr / 0.25), pop=clamp(tr / 0.2) if tr > 0 else 1.0, head_yaw=40)
     q = _hand_push(q, k, g)
     c = aim(LOW09_POS, _low_aim(), LOW09_FOV, LOW09_HXY)
-    items = B.bath_items(g, 'night') + T.avatar_items(MB, q) + _phone_floor(g, phone_pos(k))
-    fr = {'cam': c, 'items': items, **_night_look(T.head_center(MB, q))}
+    items = B.bath_items(g, 'night') + hero_items(neon(T.avatar_items(MB, q), LEG09_EMIT), 0.15) + _phone_floor(g, phone_pos(k))
+    fr = {'cam': c, 'items': items, **_night_look(T.head_center(MB, q), bloom=NIGHT_BLOOM_BC)}
     fr['_dbg'] = {'milo': face_px(c, MB, q), 'knee': knee_px(c, q), 'phone': pt_px(c, phone_pos(k), 0.4)}
     return fr
 
@@ -488,7 +548,8 @@ def _s09_c(g):
     tc = g - CUE['fx_s09_chime']
     s = snap(tc - 2 * F, 4 * F, 0.2) if tc > 2 * F else 0.0
     flare = math.exp(-tc * 6.0) if tc > 0 else 0.0
-    q = _sit09(g, 0.25 + 0.75 * s, brows='curious', turn=-35.0, head_yaw=lerp(40.0, 4.0, clamp(s)))
+    strain = 0.25 + B3_STRAIN * smooth((g - CUE['s09_b3']) / 0.15)      # leg already straining toward the glow
+    q = _sit09(g, strain + (1 - strain) * s, brows='curious', turn=-35.0, head_yaw=lerp(40.0, 4.0, clamp(s)))
     # (no hand push in b3: the phone glides on by itself; the reaching bend put his head into the lens)
     h = T.head_center(MB, q)
     c = cam(FIN09_POS, (0, 0, 0), FIN09_FOV)
@@ -496,8 +557,8 @@ def _s09_c(g):
     ov = []
     if tc > 0:
         ov.append(fx('sparkle', tc, xy=pt_px(c, add(PHONE_END, (0, 0.5, 0))), size=60, n=3))
-    items = B.bath_items(g, 'night') + T.avatar_items(MB, q) + _phone_floor(g, phone_pos(k), flare)
-    fr = {'cam': c, 'items': items, **_night_look(h), 'overlay': ov}
+    items = B.bath_items(g, 'night') + hero_items(neon(T.avatar_items(MB, q), LEG09_EMIT), 0.15) + _phone_floor(g, phone_pos(k), flare)
+    fr = {'cam': c, 'items': items, **_night_look(h, bloom=NIGHT_BLOOM_BC), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MB, q), 'knee': knee_px(c, q), 'phone': pt_px(c, phone_pos(k), 0.4),
                   'bowl': pt_px(c, BTH['bowl'], 1.4)}
     return fr
