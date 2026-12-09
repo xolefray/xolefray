@@ -45,9 +45,12 @@ T_FREEZE_WORD = CUE['w_brain'] + 0.55 * (CUE['s01_b3'] - CUE['w_brain'])
 S01A_OFF, S01A_FOV, S01A_HXY = (-1.6, -0.2, 8.4), (40.0, 36.5), (560, 540)
 S01B_OFF, S01B_FOV, S01B_HXY = (-1.0, 0.0, 5.6), (52.0, 37.0, 35.0), (550, 500)
 S01C_OFF, S01C_FOV, S01C_HXY = (-0.6, 0.1, 5.6), (34.0, 30.0), (545, 620)
-S01D_OFF, S01D_FOV, S01D_HXY = (1.4, -1.0, 6.0), (40.0, 37.0), (500, 800)
+S01D_OFF, S01D_FOV, S01D_HXY = (2.6, -1.3, 5.6), (40.0, 37.0), (500, 800)
 CUP_ICE = 0.5                        # how iced the cup gets on "freeze"
-S01D_DARK = 0.62                     # light scale in the halo shot (keeps the god-rays from blowing out)
+S01D_DARK = 0.62 
+S01D_KEY = 0.22                      # Milo's own key in the halo shot (emit floor) so the blissed face reads
+HALO_RAY_GAP = 0.55                  # god-rays stop this many head-heights above the head top
+FLASH_COL = (80, 192, 255)           # head_flash colour (bluer than toon's default so the warm grade reads ice-cyan)                    # light scale in the halo shot (keeps the god-rays from blowing out)
 S02A_OFF, S02A_FOV, S02A_HXY = (0.65, 0.2, 6.4), (64.0, 34.0, 31.0), (540, 620)
 S02B_OFF, S02B_FOV, S02B_HXY = (4.6, 0.8, 4.6), 48.0, (560, 800)
 S02C_OFF, S02C_FOV, S02C_HXY = (-0.4, 0.05, 6.2), (35.0, 31.0), (540, 620)
@@ -60,11 +63,15 @@ WAVE_DELAY, WAVE_DUR = 0.0, 1.8    # store wave: starts after the flashfreeze cu
 CAM_S03D = {'pos': (4.8, 4.0, -3.0), 'target': (3.0, 2.3, 12.2), 'fov': 42.0}
 KICK_POS = (3.0, 0.0, 13.6)          # swat1 outside the doors before the kick
 SWAT_OUT = [(3.0, 0.0, 13.6), (1.2, 0.0, 15.6), (4.9, 0.0, 15.4), (3.0, 0.0, 17.0)]
-CAM_S03E_POS, S03E_FOV, S03E_HXY = (3.0, 3.4, -3.4), 50.0, (520, 900)
+S03E_PHI, S03E_EL, S03E_DIST, S03E_FOV, S03E_HXY = 50.0, 34.0, 9.0, 60.0, (650, 760)
+S03E_TRACK = 0.85                    # fraction of the planks' travel the side cam follows
+SWAT_KEY = 0.2                       # emit floor on sliding SWAT so the yellow/black pops on the cyan ice   # low 3/4 side cam
 S03E_CULL = 3.0                     # drop set items (floor ice spikes) this close to the low lens
 SLIDE_HEAD_UP = -65.0               # sliding SWAT lift their heads (superman), angry faces forward   # low front cam beside the pyramid: planks
 #                                   slide head-first AT us; aim keeps the formation's heads centred at S03E_HXY
-CAM_S03F_POS, CAM_S03F_POS1, S03F_FOV, S03F_HXY = (-9.5, 6.0, 8.8), (-9.3, 5.7, 8.3), 72.0, (370, 950)
+S03F_PHI, S03F_EL, S03F_DIST, S03F_PUSH, S03F_FOV, S03F_HXY = 40.0, 22.0, 12.0, 0.95, 60.0, (540, 650)
+S03F_BURST = (0.8, 0.6) 
+STACK_ICE = 0.45                     # how iced the soda cans are in the strike (1 = pale like the store)             # can scatter direction: (toward the lens, across) mix
 #   side cam on the strike: pyramid base lands at S03F_HXY, planks enter from the right
 FALL_T0, FALL_DUR = 0.34, 0.34         # SWAT feet go out this long after they burst in (cut-on-action into b4)
 SLIDE_T0 = 0.50                      # slide starts this long after fx_s03_door (k=0); k=1 on bowling_peak
@@ -230,6 +237,60 @@ def cull_near(items, pos, r):
     return out
 
 
+def milo_avatar(p, key=0.0):
+    """toon.avatar_items for Milo with the head_flash colour pushed to ice-blue (toon.FZ_FLASH swapped for this
+    call only and restored) and an optional emit floor ('key') so his face stays readable under additive glow."""
+    old = toon.FZ_FLASH
+    if float(p.get('head_flash') or 0.0) > 0:
+        toon.FZ_FLASH = FLASH_COL
+    try:
+        items = toon.avatar_items(MILO, p)
+    finally:
+        toon.FZ_FLASH = old
+    if key > 0:
+        items = [dict(it, emit=max(float(it.get('emit', 0.0)), key)) if it.get('blend') != 'add' else it
+                 for it in items]
+    return items
+
+
+def halo_clean(p, t):
+    """props_fz.halo ring + our own god-rays / glow that stay ABOVE the head (the kit rays run through the face)."""
+    from engine import trans as _tr
+    out = [it for it in PF.halo(MILO, p, t, rays=False) if it.get('blend') != 'add']
+    hs = toon.head_size(MILO, p)
+    top = np.array(toon.head_peak(MILO, p), float)
+    c = top + np.array([0.0, 0.32 * hs, 0.0])
+    pop = clamp(t / 0.28)
+    out.append({'kind': 'quad', 'billboard': True, 'pos': tuple(c + np.array([0, 0.25 * hs, -0.3])),
+                'size': (1.3 * hs * pop, 1.3 * hs * pop), 'img': PF.FX.P._radial('glow', (255, 210, 90)),
+                'tex_key': ('fxss_glow', (255, 210, 90)), 'unlit': True, 'cast': False, 'emit': 1.0,
+                'alpha': 0.55, 'blend': 'add'})
+    a = clamp((t - 0.05) / 0.25)
+    bot = top + np.array([0.0, HALO_RAY_GAP * hs, -0.2])
+    for i in range(5):
+        ang = math.radians(-32 + 16 * i)
+        d = np.array([math.sin(ang) * 0.45, 1.0, -0.25])
+        d /= np.linalg.norm(d)
+        L = 16.0
+        mid = bot + d * L / 2
+        y = d
+        x = np.cross(y, (0.0, 0.0, 1.0))
+        x /= np.linalg.norm(x)
+        z = np.cross(x, y)
+        M = np.eye(4)
+        M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, -y, z, mid         # cone apex up? radius at the base (-y end)
+        out.append({'kind': 'cone', 'radius': (0.9 + 0.3 * (i % 2)) * hs, 'height': L, 'segments': 5,
+                    'color': (255, 226, 130), 'm': M, 'blend': 'add', 'alpha': 0.16 * a, 'cast': False,
+                    'unlit': True})
+    for i in range(4):
+        ph = t * 2.0 + i * 1.57
+        R = 0.46 * hs
+        q = c + np.array([math.cos(ph) * R * 1.6, 0.2 * hs * math.sin(ph * 2.0), math.sin(ph) * R * 1.6])
+        out.append(PF.FX._sprite(q, 0.5 * hs * (0.6 + 0.4 * abs(math.sin(t * 6 + i))), (255, 240, 170), 0.9 * a,
+                                 kind='sparkle', roll=30 * t))
+    return out
+
+
 def _cup_iced(items, k):
     if k <= 0:
         return items
@@ -247,8 +308,8 @@ def s01(t, g):
     return _s01_god(g)
 
 
-def _s01_scene(g, p, cup_level=1.0, cup_ice=0.0, extra=()):
-    items = S.gas_items(g) + toon.avatar_items(MILO, p)
+def _s01_scene(g, p, cup_level=1.0, cup_ice=0.0, extra=(), key=0.0):
+    items = S.gas_items(g) + milo_avatar(p, key)
     items += _cup_iced(PF.slushie_in_hand(MILO, p, 'r', level=cup_level), cup_ice)
     items += list(extra)
     c, _ = cashier_items(g, 0.0)
@@ -323,13 +384,13 @@ def _s01_god(g):
                       'head_pitch': -6.0 - 8.0 * snap(th, 4 * F, 0.2),
                       'head_yaw': 0.0 if bliss else vib(g, 2.5, 0.4)})
     p.update(arm_r=(8.0, 6.0), elbow_r=20.0)                     # cup lowered out of the band
-    extra = PF.halo(MILO, p, th) if th >= 0 else []
-    fr = {'cam': shake(cam, tp, 0.04, 0.15), 'items': _s01_scene(g, p, 0.8, CUP_ICE, extra),
+    extra = halo_clean(p, th) if th >= 0 else []
+    fr = {'cam': shake(cam, tp, 0.04, 0.15), 'items': _s01_scene(g, p, 0.8, CUP_ICE, extra, key=S01D_KEY),
           **warm(radius=12, dim=S01D_DARK)}
     hp = head_px(cam, MILO, p)
     ov = []
     if th >= 0:
-        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': th, 'color': 'gold', 'alpha': 0.3})
+        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': th, 'color': 'gold', 'alpha': 0.18})
         ov.append({'kind': 'fx', 'name': 'sparkle', 'xy': (hp[0], hp[1] - hp[2]), 't': th, 'size': 90, 'n': 3})
     fr['overlay'] = ov
     fr['_dbg'] = {'milo': hp, 'halo': pt_px(cam, add(toon.head_peak(MILO, p), (0, 0.3, 0)), 140)}
@@ -534,7 +595,8 @@ def swat_slide_items(g, i, cam_cull=None):
     th = g - CUE['fx_s03_bowling_peak']
     if th > 0 and i == 0:
         p = dict(p, face='shocked')
-    return toon.avatar_items(SWATS[i], p), p
+    return [dict(it, emit=max(float(it.get('emit', 0.0)), SWAT_KEY)) if it.get('blend') != 'add' else it
+            for it in toon.avatar_items(SWATS[i], p)], p
 
 
 def _s03_door(g):
@@ -610,41 +672,70 @@ def _swats_sliding(g, cam, spray=False):
 
 
 def _s03_slide(g):
-    """low front cam beside the pyramid: four stiff planks sliding head-first, angry faces at the lens."""
-    heads = []
-    for i in range(4):
-        k, lane = slide_k(g, i)
-        heads.append(toon.head_center(SWATS[i], S.swat_slide_pose(max(0.0, k), lane=lane)))
-    c = tuple(float(v) for v in np.mean(np.array(heads, float), axis=0))
-    cam = framed(CAM_S03E_POS, c, S03E_FOV, S03E_HXY)
-    items = cull_near(S.gas_items(g, frozen=1.0, doors=1.0), CAM_S03E_POS, S03E_CULL)
+    """low 3/4 side cam tracking the formation: four stiff planks, helmet to boots, gliding right -> left."""
+    a, b = (np.array(v, float) for v in (GAS['swat_slide'][0], GAS['swat_slide'][-1]))
+    d = (b - a) / np.linalg.norm(b - a)
+    side = np.array([-d[2], 0.0, d[0]])
+    k0, _ = slide_k(g, 1)
+    kb, _ = slide_k(CUE['s03_b4'], 1)
+    kc = kb + S03E_TRACK * (k0 - kb)                 # camera lags the planks: they glide across the frame
+    P = np.array(S._path_pt(clamp(kc))[0], float) + side * 0.55 + np.array([0.0, 0.6, 0.0])
+    ph, el = math.radians(S03E_PHI), math.radians(S03E_EL)
+    dirc = d * math.cos(ph) - side * math.sin(ph)
+    pos = P + dirc * S03E_DIST * math.cos(el) + np.array([0.0, S03E_DIST * math.sin(el), 0.0])
+    cam = framed(tuple(float(v) for v in pos), tuple(float(v) for v in P), S03E_FOV, S03E_HXY)
+    items = S.gas_items(g, frozen=1.0, doors=1.0)
     sw, dbg = _swats_sliding(g, cam, spray=True)
-    fr = {'cam': cam, 'items': items + sw, **S.gas_look(1.0, center=c, radius=14)}
+    fr = {'cam': cam, 'items': items + sw, **S.gas_look(1.0, center=tuple(float(v) for v in P), radius=14)}
     fr['_dbg'] = dbg
     return fr
 
 
+def _strike_cam_pos(u):
+    a, b = (np.array(v, float) for v in (GAS['swat_slide'][0], GAS['swat_slide'][-1]))
+    d = (b - a) / np.linalg.norm(b - a)
+    side = np.array([-d[2], 0.0, d[0]])
+    ph, el = math.radians(S03F_PHI), math.radians(S03F_EL)
+    dist = lerp(S03F_DIST, S03F_DIST * S03F_PUSH, u)
+    dirc = d * math.cos(ph) + side * math.sin(ph)
+    c = np.array(GAS['soda_stack'], float) + np.array([0.0, 3.0, 0.0])
+    return c + dirc * dist * math.cos(el) + np.array([0.0, dist * math.sin(el), 0.0]), c, d, side
+
+
+def gas_items_stack(g, soda_t, dirv):
+    """gas_items(frozen=1, doors=1) with the soda pyramid swapped for one scattering along dirv (gas_items has no
+    dir argument; the stack occupies a fixed slice: static interior + drums + doors come first)."""
+    items = S.gas_items(g, frozen=1.0, doors=1.0, soda_t=soda_t, blocks=False)   # no gondola ice shells in this lens
+    i0 = len(S._static()[0]) + len(S._slushie_drums(g)) + len(S.doors_items(1.0, None))
+    n = len(S.soda_stack(soda_t))
+    cans = [S.ice_item(it, STACK_ICE) for it in S.soda_stack(soda_t, dir=dirv)]   # half-iced: can colours read
+    return items[:i0] + cans + items[i0 + n:]
+
+
 def _s03_strike(g):
+    """on the slide axis, beyond the pyramid: planks plough in, the cans burst toward / across the lens."""
     tb = g - CUE['s03_b5']
     th = g - CUE['fx_s03_bowling_peak']
     u = smooth(tb / (CUE['fx_s03_bowling_peak'] - CUE['s03_b5']))
-    base = add(GAS['soda_stack'], (0.0, 0.3, 0.0))
-    cam = framed(lerp(CAM_S03F_POS, CAM_S03F_POS1, u), base, S03F_FOV, S03F_HXY)
+    pos, c, d, side = _strike_cam_pos(u)
+    cam = framed(tuple(float(v) for v in pos), tuple(float(v) for v in c), S03F_FOV, S03F_HXY)
     if th > 0:
-        cam['fov'] = cam['fov'] * (1 + 0.06 * ease_out(th / 0.4))
-    cam = shake(cam, th, 0.25, 0.45, 17.0, 0.5, 2.5)
-    items = S.gas_items(g, frozen=1.0, doors=1.0, soda_t=th if th >= 0 else None)
+        cam['fov'] = cam['fov'] * (1 + 0.05 * ease_out(th / 0.4))
+    cam = shake(cam, th, 0.3, 0.5, 17.0, 0.5, 3.0)
+    to_cam = pos - c
+    to_cam[1] = 0.0
+    to_cam /= np.linalg.norm(to_cam)
+    dirv = to_cam * S03F_BURST[0] + side * S03F_BURST[1]
+    items = gas_items_stack(g, th if th >= 0 else None, dirv)
     sw, dbg = _swats_sliding(g, cam, spray=th < 0)
     fr = {'cam': cam, 'items': items + sw, **S.gas_look(1.0, center=GAS['soda_stack'], radius=14)}
     ov = []
     if th >= 0:
-        sp = pt_px(cam, add(GAS['soda_stack'], (-0.4, 3.2, 0)), 200)
-        ov.append({'kind': 'fx', 'name': 'pop', 'xy': sp[:2], 't': th, 'size': 300})
-        tp = pt_px(cam, add(GAS['soda_stack'], (-0.6, 5.0, 0)), 200)
-        ov.append({'kind': 'fx', 'name': 'stars', 'xy': tp[:2], 't': th, 'size': 200})
-        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': th, 'color': 'white', 'alpha': 0.4})
+        sp = pt_px(cam, add(GAS['soda_stack'], (0, 3.0, 0)), 200)
+        ov.append({'kind': 'fx', 'name': 'pop', 'xy': sp[:2], 't': th, 'size': 380})
+        ov.append({'kind': 'fx', 'name': 'flash', 'xy': (540, 600), 't': th, 'color': 'white', 'alpha': 0.45})
     fr['overlay'] = ov
-    dbg['stack_base'] = pt_px(cam, base, 20)
+    dbg['stack_base'] = pt_px(cam, add(GAS['soda_stack'], (0, 0.3, 0)), 20)
     dbg['stack_top'] = pt_px(cam, add(GAS['soda_stack'], (0, 6.1, 0)), 20)
     fr['_dbg'] = dbg
     return fr

@@ -211,9 +211,10 @@ BLENDER_ON_STAND = (2.6, 2.9, -4.2)
 S07A_POS = (-0.6, 5.4, 7.5)            # wide: Milo centre-left, door behind him on the right
 S07A_FOV = (58.0, 54.0)
 S07A_HXY = (390, 560)
-S07B_POS = (4.0, 4.5, -2.0)            # 3/4 medium from his left-front: drinking from the blender
-S07B_FOV = (62.0, 57.0)
-S07B_HXY = (560, 660)
+S07B_POS = (4.6, 4.9, 0.2)             # profile from his left: eyes, mouth and the smoking blender all read
+S07B_FOV = (52.0, 50.0)
+S07B_HXY = (560, 600)
+S07B_TILT = (0.0, 0.22)                # chug_frame tilt (low: the blender stays level at his lips, face clear)
 S07C_POS = (3.4, 5.6, 4.0)            # timelapse medium: calendar up-left, Milo right of centre
 S07C_FOV = 52.0
 S07C_HXY = (640, 640)
@@ -329,7 +330,7 @@ def _blender_drink_M(p, k):
 def _s07_b(g):
     """b2: he tips the smoking blender into his mouth."""
     tb = g - CUE['s07_b2']
-    k = 0.1 + 0.4 * smooth(tb / 0.35)
+    k = S07B_TILT[0] + (S07B_TILT[1] - S07B_TILT[0]) * smooth(tb / 0.35)
     p = T.chug_overhead({'pos': MILO07, 'yaw': 0.0}, k, 'milo')
     p['face'] = 'deadpan'
     p['jaw'] = 0.0
@@ -433,10 +434,10 @@ def _crew2_spot():
 
 
 CREW = (('parka1', PAC['crew'][0]), ('parka2', _crew2_spot()))
-HELI_IN = np.array([34.0, 7.0, -6.0])     # world offset of the whole rig before it swings in (screen right / up)
+HELI_IN = np.array([-1.0, -0.6, 11.0])      # world offset of the rig at the cut: big and near camera, right; it settles in by fx_s08_chopper
 STEAM08 = 1.7
 
-S08A_POS = tuple(np.array(I.CAMS['heli_wide']['pos']) + np.array([0.0, -2.0, 4.0]))
+S08A_POS = tuple(np.array(I.CAMS['heli_wide']['target']) + 0.75 * (np.array(I.CAMS['heli_wide']['pos']) + np.array([0.0, -2.0, 4.0]) - np.array(I.CAMS['heli_wide']['target'])))
 S08A_FOV = (46.0, 42.0)
 S08A_TGT = tuple(np.array(I.CAMS['heli_wide']['target']) + np.array([0.0, -1.0, 0.0]))
 S08B_POS = tuple(FACE08 + np.array([8.5, 3.0, 2.0]))      # dangle medium (sea below, crew left)
@@ -445,7 +446,7 @@ S08B_HXY = (660, 610)
 S08C_POS = tuple(FACE08 + np.array([8.0, 1.0, 1.0]))       # crowbar two-shot, open sky / sea on the right
 S08C_FOV = 40.0
 S08C_HXY = (660, 600)
-S08D_POS = tuple(FACE08 + np.array([11.0, -1.2, 2.0]))      # WHOOSH wide
+S08D_POS = tuple(FACE08 + np.array([6.6, -0.7, 1.2]))        # WHOOSH medium-close: face >= 250 px, ring blows out past frame
 S08D_FOV = 52.0
 S08D_HXY = (640, 560)
 CAM_EARTH = dict(I.CAMS['earth'])
@@ -499,10 +500,26 @@ def _pac_rig(g, p, crew, extra=()):
     return base, rig
 
 
+def _heat08(g, p, crew):
+    """Heatwave: warm shimmer rising off the chopper and sweat drops flicking off Milo and the crew."""
+    out = _smoke(tuple(HELI08 + np.array([0.0, 1.6, 1.8])), g, n=12, seed=21, k=0.35, drift=(0.0, 1.6, 0.0),
+                 size=1.3, life=1.3, col=(255, 244, 222))
+    heads = [np.array(T.head_center('milo', p))] + [np.array(T.head_center(CREW[i][0], c)) for i, c in enumerate(crew)]
+    for j, h in enumerate(heads):
+        for i in range(4):
+            r = _rng(40 + j, i)
+            u = ((g / 0.7) + i / 4 + r.uniform(0, 0.1)) % 1.0
+            d = np.array([r.uniform(-1, 1), 0.0, r.uniform(-1, 1)])
+            d = d / (np.linalg.norm(d) + 1e-6)
+            q = h + np.array([0, 0.2, 0]) + d * (0.35 + 0.6 * u) + np.array([0, 0.5 * u - 1.6 * u * u, 0])
+            out += FX._blob(tuple(q), 0.15, (150, 220, 255), alpha=0.9 * (1 - u), roll=30 * i)
+    return out
+
+
 def _s08_a(g):
     """b1-b2: the steaming Pacific; the chopper swings in with its dangling cargo (fx_s08_chopper)."""
     t0 = CUT['S08'][0]
-    u = clamp((g - CUE['s08_b2'] + 0.15) / (CUE['fx_s08_chopper'] + 0.25 - CUE['s08_b2']))
+    u = clamp((g - t0) / (CUE['fx_s08_chopper'] + 0.25 - t0))
     e = ease_out(u)
     off = HELI_IN * (1 - e)
     tr = g - (CUE['fx_s08_chopper'] + 0.25)
@@ -515,7 +532,7 @@ def _s08_a(g):
     v = smooth((g - t0) / (CUE['s08_b3'] - t0))
     c = cam(S08A_POS, S08A_TGT, lerp(S08A_FOV[0], S08A_FOV[1], v))
     c = zoom(c, punch(g - CUE['w_heatwave'], 4 * F, 0.08))
-    items = base + (_moved(rig, M) if u > 0 else [])
+    items = base + _moved(rig + _heat08(g, p, crew), M)
     fr = {'cam': c, 'items': items, **I.pacific_look(radius=30)}
     pm = dict(p, pos=tuple((M @ np.array(list(MILO08) + [1.0]))[:3]))
     fr['_dbg'] = {'milo': face_px(c, 'milo', pm), 'heli': pt_px(c, tuple(HELI08 + off), 3.0)}
@@ -606,10 +623,12 @@ def _whoosh_items(tp, mouth, c):
     if tp < 0:
         return out
     u1 = clamp(tp / 0.75)
-    R1 = 70.0 * (1 - (1 - u1) ** 2.2)
+    R1 = 2.5 + 67.5 * (1 - (1 - u1) ** 2.2)                # open on frame 1: never a solid disc
     a1 = 0.95 * (1 - u1) ** 0.7
-    out += _ring(mouth, R1, 1.6 + 3.0 * u1, RING_CYAN, a1 * 0.7, h=0.5)
-    out += _ring(mouth, R1 * 0.985, 0.5 + 0.8 * u1, RING_CORE, a1, h=0.3)
+    dc = math.hypot(c['pos'][0] - mouth[0], c['pos'][2] - mouth[2])
+    a1 *= clamp((R1 - dc - 1.5) / 3.0)                      # the mouth-level ring shows once it is past the lens (no slab)
+    out += _ring(mouth, R1, 0.6 + 3.0 * u1, RING_CYAN, a1 * 0.7, h=0.3)
+    out += _ring(mouth, R1 * 0.985, 0.25 + 0.8 * u1, RING_CORE, a1, h=0.2)
     u2 = clamp((tp - 0.06) / 0.85)
     R2 = 110.0 * (1 - (1 - u2) ** 2.0)
     a2 = 0.9 * (1 - u2) ** 0.8
@@ -619,15 +638,15 @@ def _whoosh_items(tp, mouth, c):
     out += _ring((sea[0], 0.9, sea[2]), R2 * 0.99, 1.0 + 1.5 * u2, RING_CORE, a2, n=96, h=0.4)
     r, u, _ = _axes(c)                                      # a screen-facing ring bursting out of his mouth
     u3 = clamp(tp / 0.65)
-    R3 = 7.5 * (1 - (1 - u3) ** 2.0)
+    R3 = 1.1 + 8.4 * (1 - (1 - u3) ** 2.0)                 # already a visible ring around his mouth on frame 1
     a3 = (1 - u3) ** 0.6
-    out += _ring(mouth, R3, 0.9 + 1.6 * u3, RING_CYAN, a3 * 0.8, n=64, h=0.3, e1=r, e2=u)
-    out += _ring(mouth, R3 * 0.97, 0.35 + 0.5 * u3, RING_CORE, a3, n=64, h=0.2, e1=r, e2=u)
+    out += _ring(mouth, R3, 0.35 + 1.6 * u3, RING_CYAN, a3 * 0.9, n=64, h=0.3, e1=r, e2=u)
+    out += _ring(mouth, R3 * 0.97, 0.15 + 0.5 * u3, RING_CORE, a3, n=64, h=0.2, e1=r, e2=u)
     if tp < 0.45:                                           # the blast core at his mouth (alpha, cyan)
         k = 1 - tp / 0.45
-        out.append({'kind': 'quad', 'billboard': True, 'pos': tuple(mouth), 'size': (14 * (0.5 + tp), 14 * (0.5 + tp)),
+        out.append({'kind': 'quad', 'billboard': True, 'pos': tuple(mouth), 'size': (3.0 * (0.5 + tp), 3.0 * (0.5 + tp)),
                     'img': SL.P._radial('glow', RING_CYAN), 'tex_key': ('c_glow', RING_CYAN), 'unlit': True,
-                    'cast': False, 'alpha': k})
+                    'cast': False, 'alpha': 0.7 * k})
     return out
 
 
@@ -650,12 +669,12 @@ def _s08_d(g):
     base, rig = _pac_rig(g, p, crew, extra)
     c = aim(S08D_POS, T.head_center('milo', p), S08D_FOV, S08D_HXY)
     if tp >= 0:
-        rig += _whoosh_items(tp, tuple(mouth), c)
+        rig += _whoosh_items(tp, tuple(T.mouth_point('milo', p, out=0.05)), c)   # ring centred on his lips
     if tp < 0:
         c = shake_px(c, 0.1, 4, 1.0, freq=27)
     c = shake_px(c, tp, 60, 0.55, freq=17)
     c = zoom(c, -0.12 * snap(tp, 4 * F, 0.2) if tp > 0 else 0.06 * smooth((g - CUE['s08_b5']) / 0.18))
-    ov = [flash(tp, RING_CYAN, 0.55)] if tp >= 0 else []
+    ov = [flash(tp, RING_CYAN, 0.25)] if tp >= 0 else []
     if tp >= 0:
         ov.append(fx('speed', tp, dir='radial', xy=pt_px(c, tuple(mouth)), strength=max(0.0, 1 - tp / 0.6)))
     fr = {'cam': c, 'items': base + rig, **I.pacific_look(radius=30), 'overlay': ov}
@@ -712,7 +731,7 @@ FROST09 = 0.15
 MAM_SCALE = 1.5
 MAM_SPEED = 2.2 * MAM_SCALE                 # units / s (props_fz: ~2.2 x scale)
 MAM_YAW = 90.0                              # walking +X (toward the street_wide camera)
-MAM_AT_FREEZE = (-1.0, -16.0)               # x of each mammoth at CUE['freeze'] (lane z +4.5 / -4.5)
+MAM_AT_FREEZE = (-1.0, -25.0)               # x of each mammoth at CUE['freeze'] (lane z +4.5 / -4.5)
 MAM_PHASE = (0.0, 0.37)
 FINAL_CUP = 0.8                             # drink k held in the final frame (slushie raised beside the chin)
 
@@ -722,11 +741,11 @@ S09A_FOV = (54.0, 50.0)
 S09B_POS = tuple(np.array(FACE09) + np.array([6.6, -0.1, 4.3]))     # throne medium (3/4)
 S09B_FOV = 40.0
 S09B_HXY = (470, 520)
-S09C_POS0 = tuple(np.array(FACE09) + np.array([8.2, -0.4, 2.0]))    # final push start ...
-S09C_POS1 = tuple(np.array(FACE09) + np.array([6.5, -0.65, 1.08]))   # ... and the freeze frame
+S09C_POS0 = tuple(np.array(FACE09) + np.array([8.2, -0.4, 0.6]))    # final push start ...
+S09C_POS1 = tuple(np.array(FACE09) + np.array([6.6, -0.5, 0.0]))   # ... and the freeze frame
 S09C_FOV = (40.0, 38.0)
-S09C_HXY0 = (460, 500)
-S09C_HXY1 = (440, 430)
+S09C_HXY0 = (400, 500)
+S09C_HXY1 = (330, 470)
 
 
 def _city(g):

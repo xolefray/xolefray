@@ -2,13 +2,31 @@ import sys, math; sys.path.insert(0,'/home/user/xolefray/freeze')
 import numpy as np, shots_c as C, props_fz as PF
 from engine import project, mat_trs
 from timing import CUE
-from matplotlib.path import Path
 F=np.array(C.FACE09); g=CUE['freeze']; p=C._milo09(g,C.FINAL_CUP)
 M=mat_trs(C.THRONE09,C.THRONE09_ROT)
 corn=[(M@np.array([sx*1.2,y,zz,1]))[:3] for sx in(-1,1) for y in (1.3,6.0) for zz in (-1.03,-0.61)]
 def hull(pts):
-    from scipy.spatial import ConvexHull
-    h=ConvexHull(pts); return Path(pts[h.vertices])
+    pts=sorted(map(tuple,pts))
+    def cr(o,a,b): return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
+    lo=[];up=[]
+    for q in pts:
+        while len(lo)>=2 and cr(lo[-2],lo[-1],q)<=0: lo.pop()
+        lo.append(q)
+    for q in reversed(pts):
+        while len(up)>=2 and cr(up[-2],up[-1],q)<=0: up.pop()
+        up.append(q)
+    H=np.array(lo[:-1]+up[:-1])
+    class P:
+        def contains_points(self,S):
+            out=[]
+            for x,y in S:
+                ok=True
+                for i in range(len(H)):
+                    a=H[i];b=H[(i+1)%len(H)]
+                    if (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])<0: ok=False;break
+                out.append(ok)
+            return np.array(out)
+    return P()
 heads={}
 for lane in (4.5,-4.5):
   for x in range(-44,-6,2):
@@ -31,7 +49,7 @@ for a in range(-70,71,10):
         occl=P.contains_points(s)
         facebox=(abs(s[:,0]-fp[0])<fp[2]*0.6)&(abs(s[:,1]-fp[1])<fp[2]*0.6)
         vis=inside&~occl&~facebox
-        if inside.all() and vis.mean()>0.8:
+        if vis.mean()>0.5:
             res.append((vis.mean(),a,dy,hx,k,fp,s[:,0].min().round(),s[:,0].max().round(),s[:,1].min().round(),s[:,1].max().round()))
 res.sort(key=lambda r:-r[0])
 for r in res[:25]: print(r)
