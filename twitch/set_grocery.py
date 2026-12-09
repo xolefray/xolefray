@@ -177,10 +177,21 @@ def _aisle_img(n, sub):
 
 
 # ================================================================ goods on a shelf
+def bx_geo(sx, sy, sz):
+    """Plain 12-triangle box (cheap goods; the chamfered cbox is 44 tris)."""
+    sx, sy, sz = round(sx, 2), round(sy, 2), round(sz, 2)
+    return _hull(('gro_bx', sx, sy, sz), [(X * sx / 2, Y * sy / 2, Z * sz / 2) for X in (-1, 1) for Y in (-1, 1)
+                                         for Z in (-1, 1)])
+
+
+def _bx(B, M, size, pos, color):
+    B.add(bx_geo(*size), M @ trans(*pos), color)
+
+
 def _goods_row(B, M, sl, y, r, depth=1.05, z0=0.0, pal=PROD):
     """One shelf board (local X along the shelf, local +Z toward the aisle) filled with facings."""
-    B.cbox(M, (sl - 0.04, 0.08, depth), (0, y, z0 + depth / 2), SHELF, ch=0.03)
-    B.cbox(M, (sl - 0.04, 0.2, 0.05), (0, y - 0.03, z0 + depth + 0.02), (250, 250, 250), ch=0.02)   # price strip
+    _bx(B, M, (sl - 0.04, 0.08, depth), (0, y, z0 + depth / 2), SHELF)
+    _bx(B, M, (sl - 0.04, 0.2, 0.05), (0, y - 0.03, z0 + depth + 0.02), (250, 250, 250))   # price strip
     x = -sl / 2 + 0.06
     while x < sl / 2 - 0.35:
         kind = int(r.integers(0, 5))
@@ -191,13 +202,12 @@ def _goods_row(B, M, sl, y, r, depth=1.05, z0=0.0, pal=PROD):
                 break
             if kind == 0:      # cereal box: tall, label patch
                 w, h = 0.5, 0.9
-                B.cbox(M, (w, h, 0.7), (x + w / 2, y + 0.04 + h / 2, z0 + 0.55), col, ch=0.04)
-                B.cbox(M, (w * 0.72, h * 0.34, 0.04), (x + w / 2, y + 0.04 + h * 0.6, z0 + 0.92),
-                       YEL if col != YEL else RED, ch=0.01)
+                _bx(B, M, (w, h, 0.7), (x + w / 2, y + 0.04 + h / 2, z0 + 0.55), col)
+                _bx(B, M, (w * 0.72, h * 0.34, 0.04), (x + w / 2, y + 0.04 + h * 0.6, z0 + 0.92),
+                    YEL if col != YEL else RED)
             elif kind == 1:    # cans x2 deep
                 w, h = 0.36, 0.5
-                for dz in (0.82, 0.42):
-                    B.add(frus_geo(6, 0.17, 0.17, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + dz), col)
+                B.add(frus_geo(6, 0.17, 0.17, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.82), col)
                 B.add(frus_geo(6, 0.175, 0.175, 0.2), M @ trans(x + w / 2, y + 0.3, z0 + 0.82), WHITE)
             elif kind == 2:    # bottles
                 w, h = 0.36, 0.78
@@ -209,8 +219,8 @@ def _goods_row(B, M, sl, y, r, depth=1.05, z0=0.0, pal=PROD):
                 B.add(frus_geo(6, 0.17, 0.17, 0.12), M @ trans(x + w / 2, y + 0.04 + h + 0.06, z0 + 0.78), RED_D)
             else:              # low boxes (pasta / crackers)
                 w, h = 0.62, 0.6
-                B.cbox(M, (w, h, 0.75), (x + w / 2, y + 0.04 + h / 2, z0 + 0.52), col, ch=0.05)
-                B.cbox(M, (w * 0.8, 0.12, 0.04), (x + w / 2, y + 0.04 + h * 0.75, z0 + 0.91), WHITE, ch=0.01)
+                _bx(B, M, (w, h, 0.75), (x + w / 2, y + 0.04 + h / 2, z0 + 0.52), col)
+                _bx(B, M, (w * 0.8, 0.12, 0.04), (x + w / 2, y + 0.04 + h * 0.75, z0 + 0.91), WHITE)
             x += w + 0.03
 
 
@@ -246,7 +256,7 @@ def _gondola(out, gx, gi):
             r = _rng(gi, s + 5, si)
             for y in SHELF_Y:
                 _goods_row(B, M, sl, y, r, depth=1.1, z0=0.12)
-            B.emit(out)
+            B.emit(out, cast=False)
 
 
 def _wall_shelf(out):
@@ -265,27 +275,26 @@ def _wall_shelf(out):
         r = _rng(77, si)
         for y in SHELF_Y:
             _goods_row(B, M, sl, y, r, depth=1.1, z0=0.0)
-        B.emit(out)
+        B.emit(out, cast=False)
 
 
 # ================================================================ dairy fridge wall
 def _milk_jug(B, x, y, z, col_cap):
     B.add(cbox_geo(0.52, 0.8, 0.52, ch=0.1), trans(x, y + 0.44, z), WHITE)
-    B.add(frus_geo(6, 0.14, 0.1, 0.18), trans(x, y + 0.93, z), WHITE)
-    B.add(frus_geo(6, 0.12, 0.12, 0.08), trans(x, y + 1.05, z), col_cap)
-    B.add(cbox_geo(0.54, 0.26, 0.54, ch=0.02), trans(x, y + 0.42, z), col_cap)
+    B.add(bx_geo(0.18, 0.26, 0.18), trans(x, y + 0.97, z), col_cap)
+    B.add(bx_geo(0.54, 0.26, 0.54), trans(x, y + 0.42, z), col_cap)
 
 
 def _carton(B, x, y, z, col):
-    B.add(cbox_geo(0.42, 0.75, 0.42, ch=0.03), trans(x, y + 0.4, z), WHITE)
-    B.add(cbox_geo(0.44, 0.3, 0.44, ch=0.02), trans(x, y + 0.36, z), col)
+    B.add(bx_geo(0.42, 0.75, 0.42), trans(x, y + 0.4, z), WHITE)
+    B.add(bx_geo(0.44, 0.3, 0.44), trans(x, y + 0.36, z), col)
     B.add(_hull(('gro_cartop',), [(-0.21, 0, -0.21), (0.21, 0, -0.21), (-0.21, 0, 0.21), (0.21, 0, 0.21),
                                   (-0.21, 0.22, 0), (0.21, 0.22, 0)]), trans(x, y + 0.78, z), WHITE)
 
 
 def _yog_cup(B, x, y, z, col):
-    B.add(frus_geo(6, 0.15, 0.19, 0.34), trans(x, y + 0.17, z), col)
-    B.add(frus_geo(6, 0.2, 0.2, 0.04), trans(x, y + 0.36, z), _mix(col, WHITE, 0.5))
+    B.add(frus_geo(5, 0.15, 0.19, 0.34), trans(x, y + 0.17, z), col)
+    B.add(frus_geo(5, 0.2, 0.2, 0.04), trans(x, y + 0.36, z), _mix(col, WHITE, 0.5))
 
 
 def _fridge(out):
@@ -321,28 +330,25 @@ def _fridge(out):
         B = Bucket(('gro_fr', i), (xm, 4.0, Z0 + 1.3))
         r = _rng(55, i)
         for li, y in enumerate((0.9, 2.5, 4.1, 5.7)):
-            B.cbox(I4, (FR_DW - 0.15, 0.07, 1.9), (xm, y, Z0 + 1.3), (214, 222, 232), ch=0.02)
-            B.cbox(I4, (FR_DW - 0.15, 0.16, 0.05), (xm, y - 0.02, FR_ZG - 0.25), YEL if li % 2 else WHITE, ch=0.02)
+            _bx(B, I4, (FR_DW - 0.15, 0.07, 1.9), (xm, y, Z0 + 1.3), (214, 222, 232))
+            _bx(B, I4, (FR_DW - 0.15, 0.16, 0.05), (xm, y - 0.02, FR_ZG - 0.25), YEL if li % 2 else WHITE)
             if milk:
                 cap = [(40, 110, 230), (230, 50, 50), (60, 180, 80), (250, 170, 30)][int(r.integers(0, 4))]
                 if li >= 2:
                     for k in range(3):
                         _milk_jug(B, x0 + 0.38 + k * 0.62, y + 0.04, FR_ZG - 0.75, cap)
-                        _milk_jug(B, x0 + 0.38 + k * 0.62, y + 0.04, FR_ZG - 1.4, cap)
                 else:
                     for k in range(4):
                         _carton(B, x0 + 0.3 + k * 0.47, y + 0.04, FR_ZG - 0.65, cap)
-                        _carton(B, x0 + 0.3 + k * 0.47, y + 0.04, FR_ZG - 1.2, cap)
             else:
                 col = YOG[int(r.integers(0, len(YOG)))]
                 for k in range(5):
                     if k == 3:
                         col = YOG[int(r.integers(0, len(YOG)))]
                     xx = x0 + 0.24 + k * 0.38
-                    for dz in (0.55, 1.0, 1.45):
+                    for dz in (0.55, 1.05):
                         _yog_cup(B, xx, y + 0.04, FR_ZG - dz, col)
                     _yog_cup(B, xx, y + 0.42, FR_ZG - 0.55, col)
-                    _yog_cup(B, xx, y + 0.42, FR_ZG - 1.0, col)
         B.emit(out)
         # frame + glass + handle
         g.cbox((0.16, FR_Y1 - FR_Y0 + 0.4, 0.22), (x0 + 0.08, (FR_Y0 + FR_Y1) / 2, FR_ZG), DARK, ch=0.04)
