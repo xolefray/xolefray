@@ -1,38 +1,39 @@
-# BRIEF — "Why shouldn't you hold in a sneeze?" (Semigenius-style short)
+# BRIEF — "Why do you get brain freeze?" (Semigenius-style short)
 
 Read this first. Source script: `briefs/BIBLE.md` (visual + SFX table). This brief overrides it where they differ.
-`briefs/DIRECTION.md` is the shot-by-shot direction. Project root: `/home/user/xolefray/sneeze` (ALWAYS absolute paths).
+`briefs/DIRECTION.md` is the shot-by-shot direction. Project root: `/home/user/xolefray/freeze` (ALWAYS absolute paths).
 
 ## The film
-54.8 s vertical comedy short, 1080x1920, 30 fps, narrated rapid-fire and deadpan-manic in second person ("you").
-At a dead-silent funeral Milo feels a sneeze coming, pinches his nose, and — being a semigenius — duct-tapes his
-mouth. His head inflates like a beach ball, turns red and vents out his ears: two air jets launch the casket
-through the stained-glass window. SWAT kicks in the doors; he unplugs one nostril and the blast sends their van
-tumbling over the treeline. New plan: NASA uses him as a reusable rocket booster — satellite strapped to his face,
-a technician tickles him with a feather, ACHOO, the satellite bonks into Mars. They need a deep-space probe: he
-snorts a pound of pepper, clamps his nose with a giant red vise and holds one sneeze for a year (calendar pages
-fly, pollen outside, his head swells boulder-sized). Launch day in a stadium-sized launchpad: workers unscrew the
-clamp, BOOM — the probe leaves the Milky Way and Earth is knocked out of orbit like a billiard ball. Earth freezes;
-Milo stands frozen in an ice cube, blinks, deadpan smile; a frozen bystander says "bless you" with a thumbs-up.
+~50 s vertical comedy short, 1080x1920, 30 fps, narrated rapid-fire and deadpan-manic in second person ("you").
+Milo sips a slushie in a gas station and gets a brain freeze so sharp he sees God (head flashes cyan, golden halo).
+Being a semigenius he unhinges his jaw and chugs the whole gallon. His head hits absolute zero (icicles sprout off
+his brows); one exhale flash-freezes the whole store (cashier + shelves become glossy blue ice). SWAT kicks the
+door in, slips horizontal and slides into a soda pyramid like a bowling strike. A flashbang arcs in; one casual puff
+freezes it into an ice cube that clinks on the tiles. New plan: the UN hires him to refreeze the ice caps — on a
+tiny raft, one iced latte, big exhale: a glacier, three polar bears doing stiff flailing dances. But it's July: the
+sun melts it to a puddle under one annoyed bear. So he locks himself in a meat freezer eating dry-ice smoothies for
+a year (calendar pages fly, blender frozen to his tongue, he turns frost-blue). Record heatwave: a helicopter dangles
+him over the steaming Pacific, parka crew crowbar the blender off — WHOOSH: a cyan shockwave sweeps the globe and
+Earth becomes a white cue ball. Ice Age: mammoths stroll past frozen cars; Milo on an ice throne, deadpan smile,
+calm slushie sip.
 
-Quality bar: polished, appealing toy-like animated short that reads instantly on a phone: big faces, saturated
-colour, readable silhouettes, grounded shadows, snappy stiff-but-punchy animation, big bright VFX.
-NO MUSIC. Narration (ElevenLabs Adam, sped up) + ElevenLabs sound effects only. Already mixed: audio/final_mix.m4a.
+Quality bar: polished, toy-like, reads instantly on a phone: big faces, saturated colour, readable silhouettes,
+snappy stiff-but-punchy animation, big bright VFX. ESCALATION CONTRAST: warm yellows/reds before each freeze, bright
+cyan ice after. NO MUSIC: narration (ElevenLabs Adam, sped up) + ElevenLabs SFX only. Already mixed:
+audio/final_mix.m4a.
 
 ## Continuity
-1. HERO = Milo (toon). S01-S04 church: `milo_black` (black funeral suit). From S05 on: `milo` (blue tee, jeans).
-   Head: normal; S03 swells to ~3x + red (head_scale/head_tint), back to normal by S04 b2 (slight red is fine).
-   Tape on his mouth from S02 b2 through S04 (he unplugs a nostril, not the tape). No tape from S05.
-   S07: clamp on his nose, head growing 1 -> ~3.5x and reddening across the shot. S08 stadium: giant head + red
-   stadium clamp until the BOOM; after the BOOM his head is normal again. S09 frozen in an ice cube (frost=1).
-2. WORLD: church interior + exterior (set_church.py), launchpad (set_launch.py), Mars/galaxy/Earth
-   (set_space.py), his apartment = set_ss living room, stadium launchpad (set_launch.py), icy Earth ground (S09).
-3. CAST (toon.py): milo, milo_black, mourner1-6, swat1-4, tech, worker1-3, plus p1-p8 for extras.
+1. HERO = Milo, toon `milo` (blue tee, jeans) throughout. S01 head_flash + halo; S02 jaw_unhinged chugging;
+   S03-S04 brow_icicles on, slightly frosty (frost ~0.3). S05-S06 normal (light frost ok). S07 timelapse: frost /
+   ice rising 0 -> 1, blender stuck to his tongue (tongue_out). S08 still frost-blue with the blender until it is
+   crowbarred off. S09 normal-ish Milo (frost ~0.3) on the ice throne with a slushie.
+2. WORLD: gas station (set_gas.py), Arctic raft + glacier + melt (set_arctic.py), meat freezer (set_freezer.py),
+   Pacific helicopter + Earth freeze + frozen city/ice throne (set_ice_age.py). Creatures/props: props_fz.py.
+3. CAST (toon.py): milo, cashier, swat1-4, parka1-2, extra p-styles. Creatures: polar bears, woolly mammoths.
 
 ## Style (ORIGINAL designs; NOT Roblox / blocky)
-LOW-POLY, FLAT-SHADED, FACETED people and props (style ref `ref/style_ref_character.png`: slim adults, thin neck,
-small painted face). Bright saturated sets. No real logos or brand text; "SWAT" and a generic space-agency look are
-fine (no NASA meatball logo).
+LOW-POLY, FLAT-SHADED, FACETED people, creatures and props (style ref `ref/style_ref_character.png`). No real logos
+or brand names (generic "UN-style" blue is fine without the real emblem; "SWAT" lettering is fine).
 
 ## Units & frame
 Y up, avatar ~5.3 tall, yaw 0 faces +Z. Frame 1080x1920; PHONE SAFE ZONE: key content out of the top 160 px,
@@ -40,8 +41,8 @@ bottom 330 px, right 130 px. CAPTION BAND y 1105-1330: no faces or key action th
 x 60-950. Faces >= 240 px in close-ups, >= 130 px in mediums.
 
 ## Hard rules
-- Only edit files you own; scratch in `tests/<your-name>/`. Kit modules (engine, toon, sets, props, fx) are frozen
-  for animators: work around bugs in your own file and report them.
+- Only edit files you own; scratch in `tests/<your-name>/`. Kit modules are frozen for animators: work around bugs
+  in your own file and report them.
 - 4 CPU cores are shared: stills at 540x960 while iterating, no video renders.
 - Determinism: frames are pure functions of time; seeded RNG per object; never hash(); no state between frames.
 - Performance: a frame under ~0.9 s at 1080x1920.
