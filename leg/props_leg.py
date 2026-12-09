@@ -324,14 +324,14 @@ def smartphone(pos=None, rot=(0, 0, 0), scale=1.0, m=None, screen=SCREEN, conten
     if night > 0:
         gc = _mix(screen if content != 'alarm' else ALARM, (255, 255, 255), 0.45)
         c = _pt(M, 0, 0, d + 0.05)
-        out.append(_glow(c, 1.9 * s, gc, 0.55 * night * bright))
+        out.append(_glow(c, 1.6 * s, gc, 0.4 * night * bright))
         out.append(_glow(c, 0.7 * s, (255, 255, 255), 0.5 * night * bright))
         # soft light cone off the screen (additive flat fan)
         F = M @ trans(0, 0, d + 0.02)
         for i in range(3):
             L = (0.9 + 0.35 * i)
             out.append(FX._add({'kind': 'cone', 'radius': 0.3 + 0.28 * i, 'height': L, 'segments': 10, 'color': gc,
-                                'm': F @ trans(0, 0, L / 2) @ rot_x(-90)}, 0.06 * night * bright))
+                                'm': F @ trans(0, 0, L / 2) @ rot_x(-90)}, 0.025 * night * bright))
     return out
 
 
@@ -375,7 +375,7 @@ def _steam(pos, t, size=1.0, n=3, seed=0, alpha=0.7):
             u = (t * 0.55 + j / 5.0 + ph) % 1.0
             y = u * 1.3 * size
             x = math.sin(u * 5.5 + i * 2.1 + t * 1.6) * 0.16 * size * (0.3 + u)
-            rad = size * (0.07 + 0.13 * math.sin(math.pi * min(1.0, u * 1.2)))
+            rad = size * (0.035 + 0.075 * math.sin(math.pi * min(1.0, u * 1.2)))
             a = alpha * math.sin(math.pi * u) ** 0.8
             if a > 0.03 and rad > 0.01:
                 out += _blob(p + np.array([dx * size + x, y, dz * size + x * 0.4]), rad, STEAM, a,
@@ -393,13 +393,13 @@ def espresso_mug(pos=None, rot=(0, 0, 0), scale=1.0, m=None, level=1.0, t=0.0, s
     s = _sc(M)
     out = [_mesh(_loft('mug', [(-0.36, 0.27, 0.27), (-0.3, 0.31, 0.31), (0.3, 0.33, 0.33), (0.36, 0.33, 0.33)],
                        ('ngon', 9)), M, MUG),
-           _mesh(_loft('mugrim', [(0.33, 0.345, 0.345), (0.38, 0.345, 0.345)], ('ngon', 9)), M, CREAM),
+           _mesh(S._annulus_geo(9, 0.8), M @ trans(0, 0.37, 0) @ rot_z(90) @ scale_m(0.05, 0.35, 0.35), CREAM),
            _mesh(_loft('mugfoot', [(-0.38, 0.25, 0.25), (-0.34, 0.27, 0.27)], ('ngon', 9)), M, MUG_D)]
     lv = _clamp(level)
-    if lv > 0.03:
-        y = -0.3 + 0.66 * lv
-        out.append(T._mesh(T._disc_geo(), M @ trans(0, y, 0) @ rot_x(-90) @ scale_m(0.3, 0.3, 0.01), COFFEE))
-        out.append(T._mesh(T._disc_geo(), M @ trans(0.04, y + 0.006, -0.03) @ rot_x(-90) @ scale_m(0.16, 0.13, 0.01),
+    out.append(T._mesh(T._disc_geo(), M @ trans(0, 0.364, 0) @ rot_x(-90) @ scale_m(0.29, 0.29, 0.01),
+                       COFFEE if lv > 0.3 else MUG_D))
+    if lv > 0.3:
+        out.append(T._mesh(T._disc_geo(), M @ trans(0.04, 0.368, -0.03) @ rot_x(-90) @ scale_m(0.15, 0.12, 0.01),
                            CREMA))
     # handle loop on -Z
     pts = [(0, 0.22, -0.31), (0, 0.24, -0.52), (0, 0.04, -0.6), (0, -0.16, -0.52), (0, -0.18, -0.31)]
@@ -620,7 +620,11 @@ def gavel(pos=None, rot=(0, 0, 0), scale=1.0, m=None):
 
 
 def gavel_in_hand(style, pose, side='r', scale=1.0):
-    return gavel(m=T.hand_matrix(style, pose, side) @ rot_x(90) @ trans(0, 0.0, 0) @ scale_m(scale))
+    """Handle out of the fist perpendicular to the forearm, toward the character's front/up side."""
+    H = T.hand_matrix(style, pose, side)
+    ref = _v(T.face_forward(style, pose)) + np.array([0, 0.8, 0])
+    sgn = 1.0 if np.dot(H[:3, 2], ref) >= 0 else -1.0
+    return gavel(m=H @ rot_x(90 * sgn) @ scale_m(scale))
 
 
 def sound_block(pos, scale=1.0):
@@ -630,23 +634,24 @@ def sound_block(pos, scale=1.0):
 
 
 def _arc(M, r, a0, a1, n, rad, color):
+    color = tuple(color)
     out = []
     pts = [(r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), 0, r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
            for i in range(n + 1)]
     for a, b in zip(pts[:-1], pts[1:]):
-        out.append(_bar(M, a, b, rad, color, n=6))
+        out.append(_bar(M, a, b, rad, color, n=6, emit=0.12))
     return out
 
 
 def _cuff(M, k):
     """One cuff, ring in local XZ (wrist along Y), hinge at +X; k 0 open .. 1 shut."""
     r = 0.15
-    out = _arc(M, r, -80, 80, 4, 0.035, STEEL)                           # fixed half (with the hinge box)
+    out = _arc(M, r, -80, 80, 4, 0.045, STEEL)                           # fixed half (with the hinge box)
     out.append(_flat(M @ trans(r + 0.02, 0, 0), (0.1, 0.08, 0.16), STEEL_D))
     sw = (1 - _clamp(k)) * 110.0
     J = M @ trans(r * math.cos(math.radians(80)), 0, r * math.sin(math.radians(80)))
     J = J @ rot_y(-sw) @ trans(-r * math.cos(math.radians(80)), 0, -r * math.sin(math.radians(80)))
-    out += _arc(J, r, 80, 270, 6, 0.03, STEEL)
+    out += _arc(J, r, 80, 270, 6, 0.04, STEEL)
     out.append(_gem(J @ trans(r * math.cos(math.radians(270)), 0, r * math.sin(math.radians(270))), 0.04, (240, 244, 250),
                     emit=0.3))
     return out
@@ -663,7 +668,7 @@ def _chain(a, b, n=4, sag=0.12, color=STEEL):
         if i % 2:
             F = F @ rot_z(90)
         L = np.linalg.norm(b - a) / n * 0.6
-        out += _arc(F @ rot_x(90) @ scale_m(1, 1, L / 0.1), 0.05, 0, 360, 6, 0.016, color)
+        out += _arc(F @ rot_x(90) @ scale_m(1, 1, L / 0.14), 0.07, 0, 360, 6, 0.022, color)
     return out
 
 
@@ -682,7 +687,7 @@ def handcuffs_on_wrists(style, pose, k=1.0, t=0.0):
     W = []
     for side in ('l', 'r'):
         H = T.hand_matrix(style, pose, side)
-        Wm = H @ trans(0, T.HAND_C * 0.9, 0) @ rot_y(0 if side == 'r' else 180) @ scale_m(0.8)
+        Wm = H @ trans(0, T.HAND_C * 0.9, 0) @ rot_y(0 if side == 'r' else 180) @ scale_m(0.85)
         Wm = Wm @ rot_y(90)
         out += _cuff(Wm, k)
         W.append(_pt(Wm, 0.17, 0, 0))
@@ -759,9 +764,9 @@ def wall_clock(pos=None, rot=(0, 0, 0), scale=1.0, m=None, time='4:00', alarm=0.
     s = _sc(M)
     rim = _mix((220, 40, 40), (255, 90, 80), pulse * al)
     R = M @ rot_x(90)                                   # loft Y -> local +Z (face normal)
-    out = [_mesh(_loft('clkrim', [(-0.14, 1.0, 1.0), (0.0, 1.08, 1.08), (0.12, 1.08, 1.08), (0.16, 0.96, 0.96)],
-                       ('ngon', 16)), R, rim, emit=0.2 + 0.6 * pulse * al),
-           _mesh(_loft('clkback', [(-0.15, 0.9, 0.9), (0.08, 0.96, 0.96)], ('ngon', 16)), R, (236, 236, 230))]
+    out = [_mesh(S._annulus_geo(16, 0.86), M @ trans(0, 0, 0.04) @ rot_y(90) @ rot_x(360 / 32) @ scale_m(0.3, 1.13, 1.13),
+                 rim, emit=0.2 + 0.6 * pulse * al),
+           _mesh(_loft('clkback', [(-0.15, 0.98, 0.98), (0.06, 1.0, 1.0)], ('ngon', 16)), R, (236, 236, 230))]
     out.append(_tquad(M @ trans(0, 0, 0.09), 1.94, 1.94, _clock_img(), 'lg_clock', unlit=True, emit=0.3))
     hh, mm = (int(v) for v in str(time).split(':'))
     ah = (hh % 12 + mm / 60.0) * 30.0
@@ -805,8 +810,8 @@ def tiny_tie(pos=None, rot=(0, 0, 0), scale=1.0, m=None, color=TIE_RED, stripe=T
                          cast=False))
     if collar:
         for sx in (-1, 1):
-            out.append(_mesh(_loft('tiecol', [(0, 0.06, 0.012), (0.09, 0.01, 0.006)], ('ngon', 3)),
-                             M @ trans(sx * 0.07, 0.03, -0.005) @ rot_z(sx * 125), (250, 250, 250)))
+            out.append(_mesh(_loft('tiecol', [(0, 0.045, 0.01), (0.075, 0.008, 0.005)], ('ngon', 3)),
+                             M @ trans(sx * 0.05, 0.02, -0.006) @ rot_z(sx * 100) @ rot_y(sx * 15), (250, 250, 250)))
     return out
 
 

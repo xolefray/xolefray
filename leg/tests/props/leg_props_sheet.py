@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 from engine import Renderer, trans, rot_x, rot_y
 try:
     import toon as T
-    T.avatar_items('milo', T.sit({}, 1.45)); T.knee_frame if False else None
+    T.avatar_items('milo', T.sit({}, 1.45))
 except Exception as e:                  # live toon.py mid-edit: fall back to the HEAD copy saved here
     print('live toon.py failed (%r): using tests/props/_toon_head/toon.py' % e)
     sys.modules.pop('toon', None)
@@ -75,8 +75,8 @@ if 'props' in ARGS:
     tile('espresso_mug (x4) + steam', it, {'pos': (0.3, 1.8, 4.4), 'target': (0, 0.85, 0), 'fov': 36})
     # S02 pour on the kneecap (sitting on the tub edge)
     p = T.sit({'face': 'angry', 'yaw': 0}, seat_y=1.45)
-    p = T.reach(p, 'r', (0.35, 3.4, 1.4), 'milo')
     knee = L.knee_frame('milo', p, 'r')
+    p = T.reach(p, 'r', L._pt(knee, 0.0, 1.25, 0.5), 'milo')
     kp = L._pt(knee, 0, 0.05, 0.02)
     it = T.avatar_items('milo', p) + L.mug_pour('milo', p, 'r', kp, t=0.3, tilt=120) + \
         L.coffee_splash(kp, 0.25, normal=knee[:3, 2], size=0.8)
@@ -96,7 +96,7 @@ if 'props' in ARGS:
         L.caution_tape((-2.2, 1.4, 0), (2.2, 1.4, 0), sag=0.2, t=1.0)
     p = {'pos': (0, 0, -1.6), 'face': 'sad'}
     it += T.avatar_items('milo', p)
-    tile('caution_tape (posts / flutter)', it, {'pos': (0, 3.0, 9), 'target': (0, 2.2, 0), 'fov': 40}, (0, 1, 0), 10)
+    tile('caution_tape (posts / flutter)', it, {'pos': (0, 3.0, 12), 'target': (0, 2.0, 0), 'fov': 40}, (0, 1, 0), 10)
     it = L.wall_clock((0, 2.2, 0), scale=1.0) + L.wall_clock((0, 0.4, 0.5), (0, 0, 0), scale=0.5, time='8:55', alarm=1,
                                                               t=0.1, bells=True)
     tile('wall_clock 4:00 / alarm bells', it, {'pos': (0, 1.6, 6.5), 'target': (0, 1.4, 0), 'fov': 36}, gr=False,
