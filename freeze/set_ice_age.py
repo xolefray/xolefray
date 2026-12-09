@@ -745,17 +745,24 @@ def _throne_static():
     b.add(hullbox('step1', 4.6, 0.4, 4.0, 0.42, 0.0), I, ICE_1)
     b.add(hullbox('seat', 2.7, 1.45, 2.0, 0.8, 0.1, taper=0.97), I, ICE_W)
     b.add(hullbox('cush', 2.5, 0.12, 1.8, 2.22, 0.15, jit=0.03), I, (170, 226, 250))
-    # tall backrest (tapered, pointed)
-    pts = [(-1.4, 0.8, -1.0), (1.4, 0.8, -1.0), (-1.4, 0.8, -1.6), (1.4, 0.8, -1.6),
-           (-1.25, 5.6, -1.15), (1.25, 5.6, -1.15), (-1.2, 5.6, -1.6), (1.2, 5.6, -1.6), (0.0, 7.4, -1.35)]
-    b.add(_hull(('fz_thr', 'back'), pts), I, ICE_1)
-    # front facet panel on the backrest (bright)
-    b.add(cbox_geo(1.9, 3.4, 0.12, ch=0.05), trans(0, 3.9, -0.98), (196, 238, 255))
+    # backrest = a cluster of three faceted crystal slabs (chamfered, pointed tops)
+    def crystal(k, w, h, d, apex, ch=0.22):
+        pts = []
+        for X in (-1, 1):
+            for Z in (-1, 1):
+                for y in (0.0, h):
+                    pts += [(X * (w / 2 - ch), y, Z * d / 2), (X * w / 2, y, Z * (d / 2 - ch))]
+        pts += [(0.0, h + apex, 0.0), (-w * 0.2, h + apex * 0.6, d * 0.3), (w * 0.2, h + apex * 0.55, -d * 0.3)]
+        return _hull(('fz_thr', k), pts)
+    b.add(crystal('bc', 2.3, 4.6, 0.6, 1.9), trans(0, 0.8, -1.3), ICE_1)
+    b.add(crystal('bs', 1.3, 3.4, 0.55, 1.3), trans(-1.3, 0.8, -1.25) @ rot_z(9) @ rot_y(-12), ICE_W)
+    b.add(crystal('bs', 1.3, 3.4, 0.55, 1.3), trans(1.3, 0.8, -1.25) @ rot_z(-9) @ rot_y(12), ICE_2)
+    b.add(crystal('bf', 1.2, 2.6, 0.3, 0.8), trans(0, 2.4, -0.95), (186, 234, 255))
     # crown of spikes fanning out behind/above the backrest (the ONE spike mesh)
     for i in range(11):
         a = math.radians(-75 + i * 15)
         L = 3.4 + 2.4 * math.cos(a) ** 2 + r.uniform(-0.4, 0.4)
-        base = np.array([math.sin(a) * 1.0, 5.2 + math.cos(a) * 0.6, -1.45])
+        base = np.array([math.sin(a) * 1.0, 5.0 + math.cos(a) * 0.8, -1.55])
         tip = base + np.array([math.sin(a) * L * 0.75, math.cos(a) * L, -0.3])
         b.spike(base, tip, 0.5 + 0.15 * math.cos(a), ICE_C if i % 2 else ICE_W, roll=i * 31)
     # armrests with spike tips

@@ -106,9 +106,9 @@ if 'poses' in ARGS:
     p = T.drink({'face': 'neutral', 'yaw': -30}, 'r', 1.0, 'milo')
     hc = T.head_center('milo', p)
     tile('drink close (latte)', T.avatar_items('milo', p) + F.latte_in_hand('milo', p, 'r'),
-         {'pos': (hc[0] + 1.2, hc[1] - 0.3, hc[2] + 3.4), 'target': (hc[0], hc[1] - 0.5, hc[2]), 'fov': 38})
-    for k in (0.3, 1.0):
-        p = T.chug_overhead({'yaw': 25}, k, 'milo')
+         {'pos': (hc[0] + 2.4, hc[1] - 0.2, hc[2] + 5.0), 'target': (hc[0], hc[1] - 0.6, hc[2]), 'fov': 34})
+    for k in (0.0, 1.0):
+        p = T.chug_overhead({'yaw': 35}, k, 'milo')
         tile(f'chug_overhead k={k}', T.avatar_items('milo', p) + F.chug_jug('milo', p, k, t=0.2),
              {'pos': (5.0, 4.8, 11.5), 'target': (0, 3.8, 0), 'fov': 42})
     p = T.dangle({'face': 'deadpan', 'pos': (0, 1.0, 0)}, 0.5)

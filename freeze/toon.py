@@ -2075,12 +2075,13 @@ def drink(pose=None, side='r', k=1.0, style='milo'):
 
 def chug_frame(style, pose=None, k=1.0):
     """4x4 of the gallon jug for chug_overhead: origin = jug body centre, +Y = toward the spout (spout tip at
-    local y = JUG_SPOUT), +Z = body forward-ish. k 0 jug lifted & tilted 60deg, 1 fully tipped into the maw."""
+    local y = JUG_SPOUT). k 0 = jug level in front of the face, spout at the lips; 1 = tipped 137deg, bottom up
+    and forward, pouring into the maw."""
     st, p = _resolve(style, pose)
     k = max(0.0, min(1.0, float(k)))
     B = _rigid(_root(p) @ _upper(p))
     fwd, up, xa = B[:3, 2], B[:3, 1], B[:3, 0]
-    th = math.radians(70 + 85 * k)
+    th = math.radians(95 + 42 * k)
     d = up * math.cos(th) - fwd * math.sin(th)
     s = p['_s']
     tip = np.array(mouth_point(st, p, out=0.12))

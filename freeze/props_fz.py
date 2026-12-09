@@ -191,7 +191,7 @@ def slushie_jug(pos=None, rot=(0, 0, 0), level=1.0, scale=1.0, m=None):
     shell = (232, 244, 252)
     out = []
     body = [(-0.55, 0.4, 0.29), (0.3, 0.43, 0.31), (0.48, 0.38, 0.27), (0.6, 0.2, 0.16), (0.66, 0.14, 0.12)]
-    out.append(_mesh(_loft('jug', body, ('oct', 0.75, 0.75)), M, shell, alpha=0.5, cast=False))
+    out.append(_mesh(_loft('jug', body, ('oct', 0.75, 0.75)), M, shell, alpha=0.36, cast=False))
     lv = _clamp(level)
     if lv > 0.02:
         ytop = -0.52 + 0.95 * lv
@@ -218,7 +218,7 @@ def slushie_jug(pos=None, rot=(0, 0, 0), level=1.0, scale=1.0, m=None):
 
 def chug_jug(style, pose, k=1.0, t=0.0, level=None):
     M = T.chug_frame(style, pose, k)
-    lv = (1.0 - 0.75 * _clamp(k)) if level is None else level
+    lv = (1.0 - 0.45 * _clamp(k)) if level is None else level
     out = slushie_jug(m=M, level=lv)
     if k > 0.45:                                                # pouring stream spout -> maw
         s = float(np.linalg.norm(M[:3, 0]))
