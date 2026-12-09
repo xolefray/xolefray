@@ -232,7 +232,7 @@ def seated_mobsters(still=False):
         out = []
         for i, (p, yaw) in enumerate(WH['side_seats']):
             st = T.MOBSTERS[(i * 3 + 1) % 4]
-            hy = -SEAT_HEADYAW if yaw > 0 else SEAT_HEADYAW
+            hy = SEAT_HEADYAW if yaw > 0 else -SEAT_HEADYAW
             q = T.sit({'pos': p, 'yaw': yaw, 'face': 'deadpan'}, seat_y=WH['seat_y'])
             q.update(bend=14, head_yaw=hy, head_pitch=-8)
             out += T.crowd_items(st, q)
@@ -310,7 +310,8 @@ def _s06_b(g):
     return fr
 
 
-PEL_CAM_POS = (-5.4, 5.6, -10.4)
+PEL_CAM_POS = (-1.2, 5.6, -6.2)
+PEL_K = 0.72                       # head back ~47 deg: face still turned up toward the lens
 PEL_FOV = 44.0
 PEL_HXY = (560, 760)
 PEL_IN = 4 * F                     # head snaps back over this
@@ -324,7 +325,7 @@ def _pel_pose(g):
     q = milo_base(face='gulp')
     q['mouth'] = 1.0 if tg < 0.05 else lerp(1.0, 0.35, smooth((tg - 0.05) / 0.12))
     q = patch_twitch(q, g, RHY)
-    q = T.pelican(q, min(k, 1.0), MT)
+    q = T.pelican(q, PEL_K * min(k, 1.0), MT)
     q['head_pitch'] -= 6 * (k - min(k, 1.0)) / 0.08
     return q
 
@@ -346,8 +347,6 @@ def _s06_c(g):
     items = room(g) + T.avatar_items(MT, q) + TW.banana_swallow(mouth, sk, T.face_forward(MT, q)) \
         + arrow_items(MT, q, g, RHY)
     ov = []
-    if tg > 0:
-        ov.append(fx('pop', tg, xy=pt_px(c, add(mouth, (0, 0.35, 0))), size=110))
     fr = {'cam': c, 'items': items, **look(WH['head_seat'], 10), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MT, q), 'mouth': pt_px(c, mouth, 0.5)}
     return fr
@@ -392,7 +391,7 @@ def s06(t, g):
 
 
 # ================================================================== S07
-GOONS_CAM = CAMS['goons_wide']
+GOONS_CAM = {'pos': (-1.0, 6.0, -10.8), 'target': (6.0, 1.5, 3.0), 'fov': 56.0}   # Milo's POV across the right-hand rows
 GOONS_PUSH = 0.05                  # micro push-in over the beat
 GOON_T = 0.0                       # stare_lean breathing frozen (dead still)
 SUIT_COLS = [(40, 40, 46), (120, 30, 34), (52, 60, 80)]
@@ -466,15 +465,16 @@ def s07(t, g):
 
 # ================================================================== S08
 KICK = 'fx_s08_door_peak'
-DOORS_CAM = CAMS['doors_wide']
+DOORS_CAM = {'pos': (0.0, 6.4, 2.0), 'target': (0.0, 3.6, 21.0), 'fov': 50.0}   # straight down the room
 BIKER_KICK_Z = 22.3                # biker just outside the doorway on the kick
-BIKER_WALK_T0 = 0.3                # s after the kick he starts marching in
-BIKER_SPEED = 2.4                  # units / s
+BIKER_WALK_T0 = 0.15               # s after the kick he starts marching in
+BIKER_SPEED = 3.0                  # units / s
 BIKER_STOP_Z = 16.2
-MARCH_CUT = 0.6                    # s after the kick: cut to the biker medium
+MARCH_CUT = 0.9                    # s after the kick: cut to the biker medium
 MARCH_CAM_POS = (0.9, 6.4, 9.0)
 MARCH_FOV = 40.0
 MARCH_HXY = (520, 560)
+MARCH_DAY = 0.35
 
 
 def biker_z(g):
@@ -486,7 +486,7 @@ def biker_z(g):
 def biker_pose(g, face='coy', grin=False):
     tk = g - CUE[KICK]
     z = biker_z(g)
-    q = {'pos': (0.0, 0.0, z), 'yaw': 180.0, 'face': face, 'blush': 1.0, 'blush_glow': 1.0}
+    q = {'pos': (0.0, 0.0, z), 'yaw': 180.0, 'face': face, 'blush': 1.0, 'blush_glow': 0.6}
     walking = tk > BIKER_WALK_T0 and z > BIKER_STOP_Z + 1e-3
     if tk < BIKER_WALK_T0:          # the kick: right leg out, settling back
         kk = 1.0 - smooth((tk - 0.08) / 0.25) if tk > -0.1 else 0.0
@@ -508,10 +508,13 @@ def roses_items(q, t):
     return TW.roses_bouquet(m=M, scale=1.35, t=t)
 
 
+GLOW_K = 0.55                      # blush hearts + glow strength (kept low: no glow wash on the face)
+
+
 def _biker_all(q, g):
     h = T.head_center(BK, q)
     fwd = np.array(T.face_forward(BK, q))
-    return T.avatar_items(BK, q) + roses_items(q, g) + TW.blush_glow(add(h, fwd * 0.9), g, size=1.1, k=1.0)
+    return T.avatar_items(BK, q) + roses_items(q, g) + TW.blush_glow(add(h, fwd * 0.9), g, size=1.1, k=GLOW_K)
 
 
 def _s08_a(g):
@@ -529,7 +532,6 @@ def _s08_a(g):
     ov = []
     if tk >= 0:
         ov.append(fx('flash', tk, alpha=0.7))
-        ov.append(fx('shock', tk, xy=pt_px(c, (0, 3.9, WH['doors'][2])), size=420))
     fr = {'cam': c, 'items': items, **look((0, 0, 10), 26, daylight=dk, face='doors'), 'overlay': ov}
     fr['_dbg'] = {'doors': pt_px(c, (0, 3.9, WH['doors'][2]))}
     if q is not None:
@@ -553,8 +555,8 @@ def _s08_b(g):
     tr = g - CUE['w_roses']
     if tr > 0:
         ov.append(fx('sparkle', tr, xy=pt_px(c, add(T.hand_world(BK, q, 'r'), (0, 1.6, 0))), size=120, n=4))
-    fr = {'cam': c, 'items': items, **look(T.head_center(BK, q), 12, daylight=S.doors_k(g, CUE[KICK]), face='doors',
-                                          bloom=0.1), 'overlay': ov}
+    fr = {'cam': c, 'items': items, **look(T.head_center(BK, q), 12, daylight=MARCH_DAY, face='doors',
+                                          bloom=0.08, vig=0.5, amb=0.8), 'overlay': ov}
     fr['_dbg'] = {'biker': face_px(c, BK, q),
                   'roses': pt_px(c, add(T.hand_world(BK, q, 'r'), (0, 1.2, 0)), 1.5)}
     return fr
@@ -585,8 +587,8 @@ def _s08_c(g):
     c = shake_px(c, td, 10, 0.18)
     bp = T.blinker_point(MT, q, 'r')
     items = room(FLAT_T, doors=CUE[KICK], motes=False) + T.avatar_items(MT, q) \
-        + TW.blinker_cue(bp, td + 2 * F, size=0.5, dir=1) \
-        + TW.click_ring(T.eye_world(MT, q, 'r', out=0.05), td, size=0.6, cam=c['pos'])
+        + TW.blinker_cue(bp, td, size=0.5, dir=1) \
+        + (TW.click_ring(T.eye_world(MT, q, 'r', out=0.05), td + 0.06, size=0.55, cam=c['pos']) if td >= 0 else [])
     fr = {'cam': c, 'items': items, **look(WH['head_seat'], 8, daylight=1.0)}
     fr['_dbg'] = {'milo': face_px(c, MT, q), 'eye': pt_px(c, T.eye_world(MT, q, 'r'), 0.3),
                   'arrow': pt_px(c, bp, 0.5)}
@@ -594,9 +596,9 @@ def _s08_c(g):
 
 
 FIN_CAM_POS = (0.8, 6.2, 1.0)
-FIN_FOV = 31.0
-FIN_AIM_XY = (500, 640)            # the midpoint between the two heads lands here
-BIKER_FIN = WH['biker_final']
+FIN_FOV = 33.0
+FIN_AIM_XY = (480, 660)            # the midpoint between the two heads lands here
+BIKER_FIN = (2.5, 0.0, -12.0)
 BIKER_FIN_YAW = WH['biker_final_yaw']
 BIKER_FIN_BEND = 45.0              # leans down beside Milo so the two faces sit close
 MILO_FIN_SQUISH = 0.6              # right eye stuck mid-twitch at the freeze
@@ -605,7 +607,7 @@ MILO_FIN_SQUISH = 0.6              # right eye stuck mid-twitch at the freeze
 def fin_biker(g):
     ts = g - CUE['fx_s08_sax']
     q = {'pos': BIKER_FIN, 'yaw': BIKER_FIN_YAW, 'face': 'grin_wide' if ts >= 0 else 'coy',
-         'blush': 1.0, 'blush_glow': 1.0, 'bend': BIKER_FIN_BEND, 'head_pitch': -30}
+         'blush': 1.0, 'blush_glow': 0.7, 'bend': BIKER_FIN_BEND, 'head_pitch': -30}
     s = snap(ts, 3 * F, 0.3)
     q['head_pitch'] += -6 * (s - min(s, 1.0)) / 0.3 - 4 * min(s, 1.0)
     q['roll'] = 4 * min(s, 1.0)
@@ -637,8 +639,6 @@ def _s08_d(g):
     items = room(FLAT_T, doors=CUE[KICK], motes=False) + T.avatar_items(MT, qm) + _biker_all(qb, g) \
         + TW.blinker_arrow(bp, 1.0, size=0.5, dir=1)
     ov = []
-    if ts > 0:
-        ov.append(fx('sparkle', ts, xy=pt_px(c, T.head_top(BK, qb)), size=120, n=4))
     fr = {'cam': c, 'items': items, **look(WH['head_seat'], 12, daylight=1.0, bloom=0.1), 'overlay': ov}
     fr['_dbg'] = {'biker': face_px(c, BK, qb), 'milo': face_px(c, MT, qm), 'arrow': pt_px(c, bp, 0.5)}
     return fr
