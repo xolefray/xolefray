@@ -197,31 +197,32 @@ def _goods_row(B, M, sl, y, r, depth=1.05, z0=0.0, pal=PROD):
         kind = int(r.integers(0, 5))
         col = pal[int(r.integers(0, len(pal)))]
         nf = int(r.integers(2, 5))
-        for _ in range(nf):
-            if x > sl / 2 - 0.35:
-                break
-            if kind == 0:      # cereal box: tall, label patch
-                w, h = 0.5, 0.9
-                _bx(B, M, (w, h, 0.7), (x + w / 2, y + 0.04 + h / 2, z0 + 0.55), col)
-                _bx(B, M, (w * 0.72, h * 0.34, 0.04), (x + w / 2, y + 0.04 + h * 0.6, z0 + 0.92),
-                    YEL if col != YEL else RED)
-            elif kind == 1:    # cans x2 deep
-                w, h = 0.36, 0.5
-                B.add(frus_geo(5, 0.17, 0.17, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.82), col)
-                B.add(frus_geo(5, 0.175, 0.175, 0.2), M @ trans(x + w / 2, y + 0.3, z0 + 0.82), WHITE)
-            elif kind == 2:    # bottles
-                w, h = 0.36, 0.78
-                B.add(frus_geo(5, 0.16, 0.14, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.8), col)
-                B.add(frus_geo(5, 0.07, 0.06, 0.18), M @ trans(x + w / 2, y + 0.04 + h + 0.09, z0 + 0.8), WHITE)
-            elif kind == 3:    # jars
-                w, h = 0.42, 0.55
-                B.add(frus_geo(5, 0.19, 0.19, h), M @ trans(x + w / 2, y + 0.04 + h / 2, z0 + 0.78), col)
-                B.add(frus_geo(5, 0.17, 0.17, 0.12), M @ trans(x + w / 2, y + 0.04 + h + 0.06, z0 + 0.78), RED_D)
-            else:              # low boxes (pasta / crackers)
-                w, h = 0.62, 0.6
-                _bx(B, M, (w, h, 0.75), (x + w / 2, y + 0.04 + h / 2, z0 + 0.52), col)
-                _bx(B, M, (w * 0.8, 0.12, 0.04), (x + w / 2, y + 0.04 + h * 0.75, z0 + 0.91), WHITE)
-            x += w + 0.03
+        w, h = {0: (0.5, 0.9), 1: (0.36, 0.5), 2: (0.36, 0.78), 3: (0.42, 0.55), 4: (0.62, 0.6)}[kind]
+        nf = max(1, min(nf, int((sl / 2 - 0.3 - x) / (w + 0.03)) + 1))
+        run = nf * (w + 0.03) - 0.03
+        if kind in (0, 4):     # boxes: ONE merged block per facing run + a label per facing (fewer edges)
+            dep, zc = (0.7, 0.55) if kind == 0 else (0.75, 0.52)
+            _bx(B, M, (run, h, dep), (x + run / 2, y + 0.04 + h / 2, z0 + zc), col)
+            for i in range(nf):
+                xc = x + i * (w + 0.03) + w / 2
+                if kind == 0:
+                    _bx(B, M, (w * 0.72, h * 0.34, 0.04), (xc, y + 0.04 + h * 0.6, z0 + 0.92),
+                        YEL if col != YEL else RED)
+                else:
+                    _bx(B, M, (w * 0.8, 0.12, 0.04), (xc, y + 0.04 + h * 0.75, z0 + 0.91), WHITE)
+        else:
+            for i in range(nf):
+                xc = x + i * (w + 0.03) + w / 2
+                if kind == 1:      # cans
+                    B.add(frus_geo(5, 0.17, 0.17, h), M @ trans(xc, y + 0.04 + h / 2, z0 + 0.82), col)
+                    B.add(frus_geo(5, 0.175, 0.175, 0.2), M @ trans(xc, y + 0.3, z0 + 0.82), WHITE)
+                elif kind == 2:    # bottles
+                    B.add(frus_geo(5, 0.16, 0.14, h), M @ trans(xc, y + 0.04 + h / 2, z0 + 0.8), col)
+                    B.add(frus_geo(5, 0.07, 0.06, 0.18), M @ trans(xc, y + 0.04 + h + 0.09, z0 + 0.8), WHITE)
+                else:              # jars
+                    B.add(frus_geo(5, 0.19, 0.19, h), M @ trans(xc, y + 0.04 + h / 2, z0 + 0.78), col)
+                    B.add(frus_geo(5, 0.17, 0.17, 0.12), M @ trans(xc, y + 0.04 + h + 0.06, z0 + 0.78), RED_D)
+        x += run + 0.03
 
 
 def _gondola(out, gx, gi):
@@ -862,7 +863,9 @@ def _facade(out):
                WHITE), ('banp2', 'BANANAS\n29c', YEL, RED_D), ('open', 'OPEN\n24H', ORANGE, WHITE)]
     for k, x in enumerate((-18.5, -12.0, -3.0, 17.0, 20.5)):
         key, txt, bg, fg = posters[k]
-        _quad(out, (2.6, 3.4), trans(x, 3.6, zf + 0.32), _poster(('ext', key), txt, bg, fg), ('ext', key))
+        out.append({'kind': 'box', 'size': (2.6, 3.4, 0.04), 'color': WALL_D, 'bevel': False, 'cast': False,
+                    'm': trans(x, 3.6, zf + 0.32), 'tex': {'front': _poster(('ext', key), txt, bg, fg)},
+                    'tex_key': ('gro', 'ext', key)})   # box: the back reads blank from inside (no mirrored text)
     # entrance tower + big GROCERY sign
     xc = (DOOR_X0 + DOOR_X1) / 2
     g.cbox((DOOR_X1 - DOOR_X0 + 7.0, 18.0 - DOOR_H - 0.4, 1.2), (xc, (18.0 + DOOR_H + 0.4) / 2, zf + 0.3), RED,
@@ -874,9 +877,9 @@ def _facade(out):
     _quad(out, (11.6, 2.9), trans(xc, 14.6, zf + 1.22), _sign('groc', 'GROCERY', WHITE, RED, W=1024, H=256,
           outline=YEL), 'groc', emit=0.25)
     # canopy over the doors
-    g.cbox((DOOR_X1 - DOOR_X0 + 7.0, 0.6, 5.0), (xc, 9.6, zf + 2.6), GREEN, ch=0.12)
+    g.cbox((DOOR_X1 - DOOR_X0 + 7.0, 0.6, 3.2), (xc, 9.6, zf + 1.7), GREEN, ch=0.12)
     for i in range(10):
-        g.cbox(((DOOR_X1 - DOOR_X0 + 7.0) / 10, 0.9, 0.3), (DOOR_X0 - 3.5 + (i + 0.5) * 1.3, 9.1, zf + 5.05),
+        g.cbox(((DOOR_X1 - DOOR_X0 + 7.0) / 10, 0.9, 0.3), (DOOR_X0 - 3.5 + (i + 0.5) * 1.3, 9.1, zf + 3.25),
                WHITE if i % 2 else GREEN, ch=0.04)
     # roofline parapet behind
     g.cbox((X1 - X0 + 2, 1.5, 46.0), (0, H + 0.2, -9.0), (200, 196, 186), ch=0.1, cast=False)
@@ -898,7 +901,7 @@ def _lot(out):
         g.frus(8, 0.35, 0.35, 2.6, (x, SIDEWALK_Y + 1.3, CURB_Z - 1.2), YEL)
         g.frus(8, 0.36, 0.0, 0.4, (x, SIDEWALK_Y + 2.8, CURB_Z - 1.2), YEL)
     # planters with shrubs along the facade
-    for x in (-17.0, -7.0, 22.0):
+    for x in (-17.0, -7.0):
         g.cbox((4.0, 1.4, 2.0), (x, SIDEWALK_Y + 0.7, Z1 + 1.8), (200, 120, 80), ch=0.1)
         g.mesh(rock_geo(2, 1, 0.12, (1.9, 1.0, 0.9)), (x, SIDEWALK_Y + 1.9, Z1 + 1.8), (60, 170, 80))
     # painted lines: fire-lane hatch, stall rows
@@ -1096,7 +1099,7 @@ POST_OUT = {'bloom': 0.3, 'vignette': 0.2, 'grade': (255, 250, 240), 'saturation
 FOG_OUT = {'color': (200, 230, 255), 'start': 70.0, 'end': 240.0, 'max': 0.5}
 
 
-def grocery_look(center=None, radius=26, strength=None):
+def grocery_look(center=None, radius=11, strength=None):
     return {'sky': dict(SKY), 'light': dict(LIGHT_IN), 'post': dict(POST_IN),
             'shadows': {'strength': 0.28 if strength is None else strength, 'radius': radius, 'soft': 1.3,
                         'center': tuple(center) if center is not None else GROCERY['aisle_mid']}}
@@ -1175,10 +1178,10 @@ CAMS = {
     'riot_wide': {'pos': (19.0, 10.0, -3.0), 'target': (-2.0, 1.5, -25.0), 'fov': 60},
     'door_inside': {'pos': (5.5, 5.0, -1.0), 'target': (9.0, 3.6, 14.0), 'fov': 50},
     'door_exit': {'pos': (13.0, 3.4, 37.0), 'target': (9.0, 7.0, 15.0), 'fov': 44},
-    'tape_close': {'pos': (_X[0] + 0.3, _X[1] + 4.8, _X[2] + 3.4), 'target': (_X[0], _X[1] + 4.7, _X[2]),
-                   'fov': 30},
-    'parking_low': {'pos': (_X[0] + 1.8, 0.8, _X[2] + 7.4), 'target': (_X[0], 6.0, _X[2] - 1.0), 'fov': 56},
-    'suv_two': {'pos': (22.0, 4.4, 15.0), 'target': (9.5, 3.2, 21.0), 'fov': 50},
+    'tape_close': {'pos': (_X[0] + 0.5, _X[1] + 4.7, _X[2] + 3.6), 'target': (_X[0], _X[1] + 4.3, _X[2]),
+                   'fov': 36},
+    'parking_low': {'pos': (_X[0] + 1.8, 0.8, _X[2] + 8.6), 'target': (_X[0], 7.2, _X[2] - 1.5), 'fov': 54},
+    'suv_two': {'pos': (25.0, 4.6, 15.4), 'target': (10.6, 3.4, 21.0), 'fov': 50},
     'parking_wide': {'pos': (-6.0, 14.0, 62.0), 'target': (8.0, 4.0, 18.0), 'fov': 50},
 }
 

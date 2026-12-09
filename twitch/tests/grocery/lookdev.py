@@ -35,24 +35,27 @@ def shot(name, cam, items_fn, look):
     if ONLY and name not in ONLY:
         return os.path.join(HERE, name + '.png')
     R.render({'cam': cam, 'items': items_fn(), **look})          # warm-up (texture upload)
-    dt = 9.0
+    dt = cpu = 9.0
     for _ in range(3 if FULL else 1):       # min of 3: the 4 cores are shared with other agents
-        t0 = time.time()
+        t0, c0 = time.time(), time.process_time()
         items = items_fn()
         img = R.render({'cam': cam, 'items': items, **look})
-        dt = min(dt, time.time() - t0)
+        dt, cpu = min(dt, time.time() - t0), min(cpu, time.process_time() - c0)
     if not FULL:
         img = img.resize((1080, 1920))
     d = ImageDraw.Draw(img)
     for y in (1105, 1330):
         d.line([(0, y), (40, y)], fill=(255, 0, 255), width=4)
     img.save(os.path.join(HERE, name + '.png'))
-    print(f'{name:14s} {len(items):5d} items  {dt:.3f}s')
+    print(f'{name:14s} {len(items):5d} items  wall {dt:.3f}s  cpu {cpu:.3f}s')
     return os.path.join(HERE, name + '.png')
 
 
 def main():
     out = []
+    if FULL and BARE:   # reference: set_street track frame (documented 0.26 s wall on an idle box)
+        import set_street as SS
+        shot('_ref_street', SS.track_cam(10), lambda: SS.street_items(0), SS.street_look(center=(10, 0, 1.6)))
     milo_e = {'pos': GR['milo_entry'], 'yaw': GR['milo_entry_yaw'], 'face': 'deadpan'}
     gi = lambda cam, **kw: (lambda: S.grocery_items(0.3, cam=cam, **kw))
     pi = lambda cam, **kw: (lambda: S.parking_items(0.3, cam=cam, **kw))
