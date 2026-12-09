@@ -185,6 +185,7 @@ def post(lk, **kw):
 def twitch_pose(q, g, ticks, jolt=5.0):
     q = dict(q)
     q['eye_l_squish'] = T.twitch_k(g, ticks)
+    q['eye_r_squish'] = SQUINT_R * q['eye_l_squish']          # the open eye squints with each twitch
     q['head_pitch'] = float(q.get('head_pitch', 0.0) or 0.0) + T.twitch_jolt(g, ticks, amp=jolt)
     return q
 
@@ -199,10 +200,26 @@ def arrow_items(q, g, ticks, c=None, size=0.5):
     if tk is None:
         return []
     p = T.blinker_point(MT, q, 'l')
-    out = TW.blinker_cue(p, g - tk, size=size, dir=-1)
-    if c is not None:
-        out += TW.click_ring(T.eye_world(MT, q, 'l', out=0.1), g - tk, size=0.9, cam=c['pos'])
+    out = _halo_k(TW.blinker_cue(p, g - tk, size=size, dir=-1))
+    if c is not None:     # small ring round the arrow, outside the head silhouette; no white glow
+        rp = T.blinker_point(MT, q, 'l', gap=RING_GAP)
+        out += [it for it in TW.click_ring(rp, g - tk, size=RING_SIZE, n=8, cam=c['pos']) if not _is_glow(it)]
     return out
+
+
+SQUINT_R = 0.45
+GLOW_K = 0.5                       # arrow's additive halo scaled down (it washed the face)
+RING_GAP = 0.62                    # click ring centre: further out past the temple than the arrow
+RING_SIZE = 0.42
+
+
+def _is_glow(it):
+    return str(it.get('tex_key', ''))[:10] == "('fxss_glo"
+
+
+def _halo_k(items):
+    return [dict(it, size=(it['size'][0] * GLOW_K, it['size'][1] * GLOW_K), alpha=it.get('alpha', 1.0) * 0.75)
+            if _is_glow(it) else it for it in items]
 
 
 # ================================================================== S04 A: riot
@@ -387,22 +404,23 @@ def _s04_d(g):
 
 
 # ================================================================== S04 E: the SUV scoop
-SUV_CAM_POS = (11.8, 3.0, 14.4)   # from the store front, Milo at the curb facing the lens, the lane behind him
-SUV_FOV = 64.0
-SUV_HXY = (620, 420)
+SUV_CAM_POS = (12.6, 1.9, 14.7)   # from the store front, Milo at the curb facing the lens, the lane behind him
+SUV_FOV = 70.0
+SUV_HXY = (560, 430)
 SUV_STOP = (9.9, 0.0, 25.6)
 SUV_YAW = 180.0                    # nose -X, sliding door (+Z flank) faces the store / Milo
 SUV_FROM = (32.0, 0.0, 27.2)
 SUV_SKID_YAW = 34.0                # extra yaw while sliding in
 SUV_IN0 = -0.22                    # enters this long before the screech
-SUV_IN1 = 0.42                     # stops this long after the screech
-DOOR_OPEN = (0.40, 0.50)           # s after screech
-ARMS = (0.50, 0.60)
-YANK = (0.70, 0.86)
+SUV_IN1 = 0.36                     # stops this long after the screech
+DOOR_OPEN = (0.30, 0.40)           # s after screech
+ARMS = (0.40, 0.52)                # arms shoot out of the door gap and clamp his shoulder + arm (held to the yank)
+YANK = (0.70, 0.86)                # sideways into the door
+ARM_SRC_UP = 0.9                   # arms come out of the upper half of the door gap
 SLAM = 0.07                        # door closes over this, ending ON fx_s04_door
 PEEL = 0.30                        # s after the slam the SUV peels off
 MILO_SUV_YAW = MILO_LOT_YAW
-ARM_SLEEVE = (84, 86, 104)         # lighter than the pitch-black SUV so the arms read
+ARM_SLEEVE = (96, 100, 122)         # lighter than the pitch-black SUV so the arms read
 
 
 def _suv_state(g):
@@ -428,16 +446,19 @@ def _suv_milo(g, ts):
     q = milo_lot(face='angry', eyepatch=True, yaw=MILO_SUV_YAW, pos=MILO_CURB)
     q.update(arm_l=(4, 8), arm_r=(4, 8), hand_l='fist', hand_r='fist')
     q['blink'] = blink_at(g, 3.0, 0.7)
-    if ts > ARMS[1] - 0.04:
+    h = clamp((ts - ARMS[1]) / 0.08)
+    if h > 0:              # grabbed: shocked, a tug toward the door, free arm flails
         q['face'] = 'shocked'
+        q.update(roll=6 * h, arm_r=(40 * h, 30 * h), elbow_r=40 * h, hand_r='open')
     u = clamp((ts - YANK[0]) / (YANK[1] - YANK[0]))
-    if u > 0:
+    if u > 0:              # yanked SIDEWAYS into the gap: feet lift, body tilts toward the door
         door = TW.suv_door_point(SUV_STOP, SUV_YAW, 1.0, 0.0)
-        tgt = (door[0], door[1] - 2.4, door[2] + 1.2)
-        p = lerp(MILO_CURB, tgt, ease_in(u, 2.0))
-        q.update(pos=(p[0], p[1] + 0.5 * math.sin(math.pi * u), p[2]), pitch=-35 * u,
-                 arm_l=(80, 40), arm_r=(80, 40), elbow_l=30, elbow_r=30, hand_l='open', hand_r='open',
-                 leg_l=(30 * u, 5), leg_r=(45 * u, 5), knee_l=30, knee_r=40)
+        tgt = (door[0] + 0.6, MILO_CURB[1] + 0.7, door[2] + 0.8)
+        e = ease_in(u, 2.2)
+        p = lerp(MILO_CURB, tgt, e)
+        q.update(pos=(p[0], p[1] + 0.6 * math.sin(math.pi * min(1.0, u * 1.5)), p[2]), roll=6 + 50 * e,
+                 arm_r=(70, 60), elbow_r=20, leg_l=(20 * u, 25 * u), leg_r=(35 * u, 30 * u),
+                 knee_l=30 * u, knee_r=45 * u)
     return q, u
 
 
@@ -465,9 +486,10 @@ def _s04_e(g):
         items += T.avatar_items(MT, q)
     a = clamp((ts - ARMS[0]) / (ARMS[1] - ARMS[0]))
     if a > 0 and td < -SLAM * 0.5:
-        dp = TW.suv_door_point(SUV_STOP, SUV_YAW, 1.0, 0.0)
-        back = add(T.head_center(MT, q), (0, -1.0, 0.1))      # hands clamp his shoulders from behind
-        items += TW.grab_arms(dp, back, k=ease_out(a, 2), spread=2.4, sleeve=ARM_SLEEVE)
+        dp = add(TW.suv_door_point(SUV_STOP, SUV_YAW, 1.0, 0.0), (0, ARM_SRC_UP, 0))
+        sh = T.part_matrices(MT, q)['upper_arm_l'][0][:3, 3]     # his door-side shoulder / upper arm
+        grab = (float(sh[0]), float(sh[1]) + 0.1, float(sh[2]) - 0.15)
+        items += TW.grab_arms(dp, grab, k=ease_out(a, 2), spread=1.1, sleeve=ARM_SLEEVE)
     ov = []
     if td > 0:
         ov.append(fx('pop', td, xy=pt_px(c, TW.suv_door_point(SUV_STOP, SUV_YAW)), size=220))
