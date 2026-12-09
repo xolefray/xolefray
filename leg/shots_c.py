@@ -179,22 +179,22 @@ HALL_X0 = -31.0                        # hip x at the cut (walking +x down the h
 HALL_Z = APZ - 1.0
 HALL_SPEED = 1.15
 HALL_STRIDE = 1.5
-HALL_CAM_OFF = (2.2, 1.55, 5.6)        # camera offset from the dragged HEAD (3/4 front, his side), fixed in x speed
-HALL_FOV = 44.0
-HALL_HXY = (560, 700)                  # where his deadpan face sits on screen
+HALL_CAM_OFF = (8.5, 1.8, -2.4)       # camera offset from the dragged HEAD (3/4 front, his side), fixed in x speed
+HALL_FOV = 52.0
+HALL_HXY = (650, 740)                  # where his deadpan face sits on screen
 
 TOWER_PRE = 0.12                       # push fraction reached by the whoosh (slow drift before)
 
 APT_LEG = (2.0, 0.0, APZ - 5.6)        # the smug leg, beside the desk spot
 APT_LEG_YAW = 62.0                     # 3/4 toward the desk (+x) and the camera
-APT_CAM_POS = (-3.4, 4.4, APZ + 5.0)
-APT_CAM_TGT = (3.6, 2.7, APZ - 6.6)
-APT_FOV = 50.0
+APT_CAM_POS = (-3.6, 4.0, APZ + 3.6)
+APT_KXY = (420, 820)                   # where the smug kneecap sits on screen
+APT_FOV = 54.0
 
 
 def _hall_pose(g):
     tw = g - CUT['S07'][0]
-    q = _awake(g, 'angry', vibe=0.08, face='deadpan', face_side=-1.0,
+    q = _awake(g, 'angry', vibe=0.08, face='deadpan', face_side=1.0,
                blink=blink_at(tw, 3.4, 2.6))
     x = HALL_X0 + T.leg_walk_dist(tw, HALL_SPEED, HALL_STRIDE)
     q.update(pos=(x, 0.0, HALL_Z), yaw=90.0)
@@ -244,12 +244,18 @@ def _apt_leg(g):
     return T.leg_podium(q, clamp(pt))
 
 
+_APT_AIM = None
+
+
 def _s07_c(g):
     """b3: 'buys a standing desk,' - the desk POPS in ON fx_s07_brass; the leg goes smug."""
     tp = g - CUE['fx_s07_brass']
     p = _apt_leg(g)
+    global _APT_AIM
+    if _APT_AIM is None:
+        _APT_AIM = tuple(float(v) for v in T.knee_point(MB, _apt_leg(CUE['s07_b3'] - 0.01), 'r'))
     desk = clamp(tp / 0.35) if tp > 0 else 0.0
-    c = cam(APT_CAM_POS, APT_CAM_TGT, APT_FOV)
+    c = aim(APT_CAM_POS, _APT_AIM, APT_FOV, APT_KXY)
     c = zoom(c, punch(tp, 4 * F, 0.14) + punch(g - CUE['w_desk'], 4 * F, 0.06))
     c = shake_px(c, tp, 14, 0.3)
     ov = []
@@ -272,14 +278,15 @@ def s07(t, g):
 
 # ================================================================== S08  4 AM lunges, tear cubes
 LUNGE_POS = TWL['lunge']
-LUNGE_YAW = 90.0
+LUNGE_YAW = 20.0
 LUNGE_THUMPS = (0.06, 0.56, 1.10, 1.74)   # bottoms of the reps, s after fx_s08_lunges (thumps in lunges.mp3)
-LUNGE_CAM_POS = (-2.6, 3.4, APZ + 3.2)
-LUNGE_CAM_TGT = (3.8, 3.4, APZ - 7.0)
-LUNGE_FOV = 54.0
+LUNGE_CAM_POS = (1.2, 3.4, APZ + 2.6)
+LUNGE_AIM = (4.3, 4.0, APZ - 7.4)       # between the lunge hip and the clock
+LUNGE_HXY = (520, 420)
+LUNGE_FOV = 70
 
 CRY_POS = (TWL['cry'][0], 0.0, TWL['cry'][2])
-CRY_CAM_OFF = (0.6, 0.55, 3.4)           # from the head
+CRY_CAM_OFF = (0.9, 0.8, 5.4)           # from the head
 CRY_FOV = 40.0
 CRY_HXY = (520, 640)
 
@@ -301,9 +308,9 @@ def _lunge_phase(g):
 def _s08_a(g):
     """b1: lunges at 4 A.M. - each rep bottoms on a thump, Milo flops."""
     n = _lunge_phase(g)
-    q = _awake(g, 'angry', vibe=0.25, pos=LUNGE_POS, yaw=LUNGE_YAW, face='defeated', face_side=-1.0)
+    q = _awake(g, 'angry', vibe=0.25, pos=LUNGE_POS, yaw=LUNGE_YAW, face='defeated', face_side=1.0)
     p = T.leg_lunge(q, n / 1.5, rate=1.5, depth=1.0, style=MB)
-    c = cam(LUNGE_CAM_POS, LUNGE_CAM_TGT, LUNGE_FOV)
+    c = aim(LUNGE_CAM_POS, LUNGE_AIM, LUNGE_FOV, LUNGE_HXY)
     c = zoom(c, punch(g - CUE['w_four8'], 4 * F, 0.12))
     tl = g - CUE['fx_s08_lunges']
     for th in LUNGE_THUMPS:
@@ -362,10 +369,9 @@ FACE09_OFF = (-0.7, -0.35, 3.6)        # tight face cam from the head (b1)
 FACE09_FOV = 40.0
 FACE09_HXY = (520, 560)
 
-LOW09_POS = (2.6, 0.55, 4.6)             # b2 tile level, front-right: him left, the path to the toilet right
-LOW09_HXY = (430, 960)
-LOW09_AIM = (0.2, 0.0, 0.2)              # floor point near the start of the slide
-LOW09_FOV = 54.0
+LOW09_POS = (0.6, 0.6, 6.2)
+LOW09_HXY = (250, 250)
+LOW09_FOV = 80.0
 
 FIN09_POS = (-1.7, 2.9, 5.0)             # b3 / FREEZE: front-left; face left-high, toilet + phone right
 FIN09_FOV = 72.0
@@ -423,7 +429,7 @@ def _slide_k(g):
 def _hand_push(q, k, g):
     """Right hand down on the phone (k <= ~0.3 of the glide), then stays reaching after it."""
     ph = phone_pos(min(k, 0.22))
-    return T.reach(dict(q, bend=10), 'r', add(ph, (-0.18, 0.22, 0.12)), MB)
+    return T.reach(dict(q, bend=24), 'r', add(ph, (-0.18, 0.22, 0.12)), MB)
 
 
 def _s09_a(g):
@@ -455,11 +461,23 @@ def _s09_b(g):
     q = _sit09(g, 0.25 * smooth(tr / 0.4), brows='neutral' if tr < 0 else 'curious',
                turn=-35.0 * smooth(tr / 0.25), pop=clamp(tr / 0.2) if tr > 0 else 1.0, head_yaw=40)
     q = _hand_push(q, k, g)
-    c = aim(LOW09_POS, LOW09_AIM, LOW09_FOV, LOW09_HXY)
+    c = aim(LOW09_POS, _low_aim(), LOW09_FOV, LOW09_HXY)
     items = B.bath_items(g, 'night') + T.avatar_items(MB, q) + _phone_floor(g, phone_pos(k))
     fr = {'cam': c, 'items': items, **_night_look(T.head_center(MB, q))}
     fr['_dbg'] = {'milo': face_px(c, MB, q), 'knee': knee_px(c, q), 'phone': pt_px(c, phone_pos(k), 0.4)}
     return fr
+
+
+_LOW_CACHE = []
+
+
+def _low_aim():
+    """Fixed b2 aim: the head of the pushing pose (bend + head_yaw move it off the rest pose)."""
+    if not _LOW_CACHE:
+        g0 = CUE['w_trick']
+        q = _hand_push(_sit09(g0, 0.0, brows='neutral', head_yaw=40), 0.22, g0)
+        _LOW_CACHE.append(tuple(float(v) for v in T.head_center(MB, q)))
+    return _LOW_CACHE[0]
 
 
 def _s09_c(g):
@@ -471,8 +489,7 @@ def _s09_c(g):
     s = snap(tc - 2 * F, 4 * F, 0.2) if tc > 2 * F else 0.0
     flare = math.exp(-tc * 6.0) if tc > 0 else 0.0
     q = _sit09(g, 0.25 + 0.75 * s, brows='curious', turn=-35.0, head_yaw=lerp(40.0, 4.0, clamp(s)))
-    if tc < 2 * F:
-        q = _hand_push(q, k, g)
+    # (no hand push in b3: the phone glides on by itself; the reaching bend put his head into the lens)
     h = T.head_center(MB, q)
     c = cam(FIN09_POS, (0, 0, 0), FIN09_FOV)
     c = aim(FIN09_POS, BTH['head'] if False else _FIN_AIM, FIN09_FOV, FIN09_HXY)

@@ -225,8 +225,8 @@ S04A_SPEED, S04A_STRIDE = 1.45, 1.6
 S04A_LANE = 1.9
 S04A_OFF = (7.6, 2.6, 4.6)                      # cam offset from the leg's ground point
 S04A_AIM = (-0.4, 1.4, 0.0)                     # aim offset from the leg's ground point
-S04A_FOV = 40.0
-S04A_HXY = (540, 760)
+S04A_FOV = 48.0
+S04A_HXY = (540, 700)
 S04A_PUSH = 0.12                                # fov push over the setup
 S04A_PUNCH = 0.14                               # zoom punch on w_boxers
 
@@ -399,7 +399,7 @@ S04D1_FOV = 44.0
 S04D1_HXY = (540, 600)
 S04D2_CAM_POS = (0.8, 7.0, -306.2)
 S04D2_FOV = 56.0
-S04D2_HXY = (520, 400)
+S04D2_HXY = (520, 330)
 BARISTA_POS = (-1.3, 0.0, -306.6)
 BARISTA_YAW = 25.0
 
@@ -516,11 +516,11 @@ def _s05c(g):
 
 
 # --- D: caution tape, the LEFT leg alone (right leg filtered out of the frame)
-S05D_CAM_OFF = (0.4, 0.45, 5.4)                 # from the left kneecap
-S05D_FOV = 40.0
-S05D_HXY = (520, 700)
-S05D_PUSH = 0.1
-S05D_PUNCH = 0.12
+S05D_CAM_OFF = (0.4, -0.25, 5.4)                 # from the left kneecap
+S05D_FOV = 44.0
+S05D_HXY = (520, 560)
+S05D_PUSH = 0.03
+S05D_PUNCH = 0.07
 
 
 def _no_right_leg(items, pose):
@@ -630,7 +630,7 @@ S06A_REACH = (0.05, 0.62)                       # reach_down k 0->1: (s after th
 S06A_CAM_POS = (1.8, 3.0, 8.4)                  # A1: front 3/4 two-shot (his head above his own knee)
 S06A_AIM = (-0.7, 2.7, 2.4)
 S06A_FOV = 50.0
-S06A_HXY = (540, 640)
+S06A_HXY = (540, 500)
 S06A2_OFF = (1.5, 1.2, 4.9)                     # A2 (ON fx_s06_scratch): close on the glaring knee + the bottle
 S06A2_AIM_OFF = (0.3, 0.15, 0.0)               # aim = kneecap + this
 S06A2_FOV = 36.0
@@ -668,7 +668,7 @@ def _s06a(g):
     ov = []
     if ts >= 0:
         kp = project(cam, toon.knee_point(MB, q, 'r'))
-        ov.append(fx('snap', (kp[0] - 170, kp[1] - 160), ts, size=110))
+        ov.append(fx('snap', (kp[0] + 250, kp[1] - 340), ts, size=110))
     fr = {'cam': cam, 'items': items, **BA.bath_look(center=S06A_POS, radius=12), 'overlay': ov}
     fr['_dbg'] = {'knee': knee_px(cam, MB, q), 'milo': head_px(cam, MB, q)}
     return fr
@@ -797,18 +797,18 @@ def _s06d(g):
 
 # --- E: defendant table, cuffs; his own leg up on the table, smug
 S06E_CUT = 0.5                                  # s after the gavel peak
-S06E_LEG_R = (150.0, -58.0)                      # his own leg props itself up on the defendant table
-S06E_KNEE_R = 75.0
-S06E_WRISTS = (5.35, 3.35, 2.35)                # cuffed wrists held up in front of his chest
+S06E_POS = (5.4, 0.0, 2.9)                      # he stands behind the defendant table
+S06E_LEG_R = (118.0, -16.0)                      # his own leg props itself up on the defendant table
+S06E_KNEE_R = 62.0
+S06E_WRISTS = (5.15, 3.9, 2.3)                # cuffed wrists held up in front of his chest
 S06E_CAM_POS = (4.6, 4.6, -3.0)
-S06E_AIM = (5.6, 4.11, 3.4)                     # his head
-S06E_FOV = 46.0
-S06E_HXY = (580, 470)
+S06E_AIM = (5.4, 4.8, 2.9)                      # his head
+S06E_FOV = 50.0
+S06E_HXY = (560, 360)
 
 
 def _s06e_pose(g):
-    p = toon.sit({'pos': COURT['defendant'], 'yaw': 180.0, 'face': 'defeated', 'blink': blink_at(g, 2.6, 0.4)},
-                 seat_y=COURT['defendant_seat_y'])
+    p = {'pos': S06E_POS, 'yaw': 180.0, 'face': 'defeated', 'blink': blink_at(g, 2.6, 0.4)}
     p.update(leg_r_state='awake', knee_r_brows='smug', knee_r_glasses=True, knee_r_tie=True, leg_vibe=0.05, leg_t=g)
     p['leg_r'] = S06E_LEG_R
     p['knee_r'] = S06E_KNEE_R
