@@ -387,6 +387,10 @@ def _resolve(style, pose):
     st = _style(style)
     p = dict(DEFAULT_POSE)
     p.update(pose or {})
+    for k in ('leg_l', 'leg_r'):
+        if isinstance(p[k], str):                       # leg film: 'leg_r': 'asleep' == 'leg_r_state'
+            p[k + '_state'] = p[k]
+            p[k] = 0.0
     for k in ('arm_l', 'arm_r', 'leg_l', 'leg_r'):
         p[k] = _pair(p[k])
     for k in ('elbow_l', 'elbow_r', 'knee_l', 'knee_r', 'twist_l', 'twist_r', 'bend', 'head_yaw', 'head_pitch', 'lift'):
@@ -402,6 +406,8 @@ def _resolve(style, pose):
 
 
 def _root(p):
+    if p.get('leg_root'):
+        return _lg_body_root(p)
     px, py, pz = p['pos']
     s = p['_s']
     q = float(p.get('squash', 1.0) or 1.0)
@@ -427,14 +433,20 @@ def _head_local(p):
 def _thigh_m(p, side):
     sign = -1.0 if side == 'l' else 1.0
     fwd, sd = p['leg_' + side]
+    if side == 'r' and (p.get('leg_root') or p.get('leg_vibe')):
+        return _lg_thigh_r(p, fwd, sd)
     return _root(p) @ trans(HIP_X * sign, HIP_Y, 0) @ rot_x(-fwd) @ rot_z(sign * sd)
 
 
 def _shin_m(p, side):
+    if p.get('leg_%s_fold' % side):
+        return _lg_shin_fold(p, side)
     return _thigh_m(p, side) @ trans(0, -THIGH_L, 0) @ rot_x(p['knee_' + side])
 
 
 def _sole_m(p, side):
+    if p.get('ankle_' + side):
+        return _shin_m(p, side) @ trans(0, -SHIN_L, 0) @ rot_x(float(p['ankle_' + side])) @ trans(0, -ANKLE_Y, 0)
     return _shin_m(p, side) @ trans(0, -SHIN_L - ANKLE_Y, 0)
 
 
@@ -1127,6 +1139,9 @@ def _build(st, p):
     skirt, coat = st.get('skirt'), st.get('coat')
     for sd in ('l', 'r'):
         t, s, so = _thigh_m(p, sd), _shin_m(p, sd), _sole_m(p, sd)
+        if st.get('boxers'):            # leg film: boxer shorts, bare legs + feet, per-leg state
+            items += _lg_leg_items(st, p, sd, t, s, so, skin)
+            continue
         if skirt:                       # two flared halves that follow the thighs: a skirt standing, a lap seated
             legs = st.get('legs', skin)
             items.append(_mesh(_loft(('skirt',), [(0.04, 0.25, 0.24, 0, 0), (-0.55, 0.29, 0.28, 0, 0.01),
@@ -1155,6 +1170,8 @@ def _build(st, p):
         if seams:
             items.append(_mesh(_limb_geo('seamk', 0.08, 0.17 * pf, 0.17 * pf, n=6), s @ trans(0, 0.04, 0), seams))
     items.append(_mesh(_pelvis_geo(pf), R, pants))
+    if _lg_any_knee(p):
+        items += _lg_knee_items(st, p)
     if coat:
         items.append(_mesh(_loft(('coathip',), [(2.12, 0.41, 0.25), (2.6, 0.415, 0.252)], shape=('oct', 0.62, 0.6)),
                            R, coat))
@@ -1372,6 +1389,8 @@ def _outfit_items(st, U, R):
         out.append(_mesh(_panel_geo('badge2', [(-0.28, 3.52), (-0.16, 3.52), (-0.16, 3.46), (-0.28, 3.46)], dz=0.03),
                          U, (250, 250, 250)))
     out += _fz_outfit_items(st, U, R)
+    if st.get('apron') or st.get('robe') or st.get('boxers'):
+        out += _lg_outfit_items(st, U, R)
     if st.get('necklace'):
         for i in range(9):
             a = math.radians(-60 + i * 15)

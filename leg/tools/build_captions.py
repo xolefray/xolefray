@@ -3,31 +3,26 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "YOU TAKE ONE *SIP*"), (4, "OF A *SLUSHIE*"), (7, "AND GET A *BRAIN FREEZE*"), (12, "SO *F###ING* SHARP"),
- (15, "YOU *SEE GOD.*"),
- (18, "SO YOU,"), (20, "BEING A *SEMIGENIUS,*"), (23, "*CHUG* THE WHOLE *GALLON*"),
- (27, "TO *NUMB* THE NERVE *PERMANENTLY.*"),
- (32, "YOUR HEAD HITS"), (35, "*ABSOLUTE ZERO.*"), (37, "YOU *EXHALE*"), (39, "AND *FLASH-FREEZE*"),
- (41, "THE ENTIRE *GAS STATION.*"), (45, "*SWAT* KICKS"), (47, "THE DOOR IN"), (50, "AND SLIDES INTO"),
- (53, "A *F###ING BOWLING STRIKE.*"),
- (57, "THEY THROW A *FLASHBANG—*"), (61, "YOU *BLOW* ON IT"), (65, "AND TURN IT INTO"), (69, "AN *ICE CUBE.*"),
- (72, "*F###.*"),
- (73, "WAIT— I KNOW."), (76, "THE *UN* HIRES YOU"), (80, "TO *REFREEZE*"), (82, "THE *ICE CAPS.*"),
- (85, "ONE *ICED LATTE,*"), (88, "BIG *EXHALE—*"), (90, "*BOOM.*"), (91, "*GLACIER'S BACK.*"),
- (93, "*POLAR BEARS* ARE *THRIVING.*"), (97, "*GENIUS.*"),
- (98, "WAIT, *F###—*"), (100, "IT'S *JULY*"), (102, "AND IT *MELTS*"), (105, "IN *TEN MINUTES.*"),
- (108, "*PERFECT.*"), (109, "*COLDER* DRINK"), (111, "MEANS *BIGGER FREEZE.*"),
- (114, "SO YOU *LOCK* YOURSELF"), (118, "IN A *MEAT FREEZER*"), (122, "EATING *DRY-ICE SMOOTHIES*"),
- (125, "FOR A *F###ING YEAR.*"), (129, "YOUR *TONGUE* FREEZES"), (132, "TO THE *BLENDER?*"), (135, "*GOOD—*"),
- (136, "MORE *SURFACE AREA.*"),
- (139, "*ONE YEAR* LATER,"), (142, "RECORD *HEATWAVE.*"), (144, "THEY *DANGLE* YOU"), (147, "OVER THE *PACIFIC*"),
- (150, "AND *CROWBAR*"), (152, "THE BLENDER OFF."), (155, "*WHOOSH.*"), (156, "ONE *EXHALE* TURNS"),
- (159, "THE ENTIRE *PLANET*"), (162, "INTO A *F###ING*"), (165, "*CUE BALL.*"),
- (167, "WELCOME BACK,"), (169, "*ICE AGE.*"), (171, "AT LEAST THE *HEADACHE'S GONE.*"),
- (176, "*F###ING GENIUS.*"),
+ (0, "YOU *SCROLL* ON THE *TOILET*"), (5, "FOR *FORTY MINUTES*"), (8, "AND YOUR *RIGHT LEG*"),
+ (12, "FALLS COMPLETELY *ASLEEP.*"), (15, "NOT MILD *TINGLING—*"), (18, "STRAIGHT-UP *DEAD MEAT.*"),
+ (21, "YOU'RE *LATE* FOR WORK,"), (25, "SO INSTEAD OF"), (28, "*WALKING* IT OFF,"), (31, "YOU DUMP A *QUADRUPLE ESPRESSO*"), (36, "DIRECTLY ONTO YOUR *KNEECAP.*"),
+ (40, "*HUGE MISTAKE.*"), (42, "IT DOESN'T JUST *WAKE UP—*"), (47, "IT HITS PURE"), (50, "*F###ING ENLIGHTENMENT.*"),
+ (52, "IT *KICKS* THE BATHROOM *DOOR*"), (57, "OFF THE *HINGES*"), (60, "AND *DRAGS* YOUR LIMP *TORSO*"),
+ (65, "INTO THE *STREET.*"),
+ (68, "YOUR UPPER HALF"), (71, "IS STILL IN *BOXERS,*"), (75, "*SCRAPING* FACE-DOWN"), (77, "ACROSS THE *ASPHALT,*"),
+ (80, "WHILE YOUR RIGHT LEG"), (84, "RUNS A *FOUR-MINUTE MILE*"), (88, "AND *NETWORKS*"), (90, "AT A *COFFEE SHOP.*"),
+ (94, "BY *THURSDAY*"), (96, "IT'S GOT A *LINKEDIN,*"), (100, "A *MORNING ROUTINE,*"), (103, "AND A *RESTRAINING ORDER*"),
+ (107, "AGAINST YOUR *LEFT LEG*"), (111, "FOR *\"HOLDING IT BACK.\"*"),
+ (115, "YOU TRY *DRUGGING* IT"), (119, "WITH *NYQUIL,*"), (121, "SO IT DRAGS YOU"), (125, "TO *COURT,*"),
+ (127, "PROVES YOU'RE A"), (130, "*TOXIC ROOMMATE,*"), (132, "AND WINS *FULL CUSTODY*"), (136, "OF YOUR *PELVIS.*"),
+ (139, "NOW YOU'RE LEGALLY"), (142, "A *PASSENGER.*"), (144, "IT MOVES YOU"), (147, "TO A *HIGH-RISE,*"),
+ (150, "BUYS A *STANDING DESK,*"),
+ (154, "AND MAKES YOU DO *LUNGES*"), (159, "AT *4 AM*"), (162, "WHILE YOU *CRY*"), (165, "INTO THE *CARPET.*"),
+ (168, "THERE'S ONLY *ONE WAY*"), (172, "TO END THIS."), (175, "YOU JUST GOTTA *TRICK* IT BACK"),
+ (181, "ONTO A *F###ING TOILET.*"),
 ]
-NUM = {'f###ing': 'fucking', 'f###': 'fuck'}
-assert len(W) == 178, len(W)
+NUM = {'f###ing': 'fucking', 'f###': 'fuck', '4': 'four'}
+assert len(W) == 185, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):
