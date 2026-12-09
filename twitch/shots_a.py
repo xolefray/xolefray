@@ -73,17 +73,23 @@ S03A_D, S03A_FOV, S03A_HXY = 7.0, (32.0, 26.0), (540, 560)
 S03B_POS, S03B_AIM, S03B_FOV, S03B_AXY = (0.5, 5.0, -10.0), (0.9, 4.4, -21.5), 40.0, (540, 560)
 S03C_D, S03C_FOV, S03C_HXY = 10.5, (34.0, 30.0), (540, 400)
 S03D_OFF, S03D_FOV, S03D_HXY = (-5.9, 4.0, -6.0), 46.0, (600, 480)
-S03E_CUT = 16.3                                  # absolute s; replaced below by a cue-relative value
-S03E_X, S03E_Y, S03E_DZ, S03E_Z, S03E_AIMY = -7.5, 4.0, (-0.6, 1.5), (-23.6, -28.3), 3.2
-S03E_FOV, S03E_AXY = 46.0, (540, 560)
+# S03 E side-on missile: camera perpendicular to the spear line (+X side, banana stand culled), mid-body height
+LINE_X = 3.5
+SIDE_D, SIDE_Y, SIDE_AIMY, SIDE_FOV, SIDE_AXY = 17.0, 3.1, 2.9, 52.0, (540, 640)
+SIDE_Z = (-24.4, -26.5)                          # camera pans along the line from takeoff to the glass
+CULL_BOX = (4.4, 24.0, -29.0, -19.5)             # x0, x1, z0, z1
+BANANA_E = (3.5, 0.0, -27.4)                     # in front of the yogurt glass, facing the lens
+BANANA_LOOK = 60.0                               # startled head turn toward the incoming cop (screen-left)
+FLY_Z0, FLY_Y = -21.0, 2.9
 BANANA_YAW_E = -70.0                             # faces the lens / the incoming cop in the side view
 BANANA = GROCERY['banana_guy_spot']              # (3.5, 0, -26.4)
-T_LAUNCH = CUE['s03_b3'] + 0.55                  # leaves the ground
-S03E_CUT = T_LAUNCH + 0.1                       # cut to the side view while he is in the air
+T_LAUNCH = CUE['s03_b3'] + 0.62                  # leaves the ground (cut to the side view)
+S03E_CUT = T_LAUNCH
 T_HIT = CUE['fx_s03_crash_peak'] - 0.36          # cop meets banana guy
 T_CRASH = CUE['fx_s03_crash_peak']               # banana guy hits the yogurt glass (cups explode)
 COP_LAUNCH = (3.5, 0.0, -18.8)                   # cheated back up the aisle for a longer flight
-HIT_Z = BANANA[2] + 2.5                          # missile CENTRE when his fists reach the banana guy
+HIT_Z = -27.4 + 2.55                             # missile CENTRE when his fists reach the banana guy
+STOP_Z = GROCERY['impact'][2] + 2.75            # missile centre when the banana guy hits the glass
 IMPACT = GROCERY['impact']
 
 
@@ -604,17 +610,18 @@ def _s03_c(g):
 
 
 def _cop_flight_center(g):
-    """missile body centre along the spear line (-Z)."""
-    z0 = COP_LAUNCH[2]
+    """missile body centre along the spear line (-Z): takeoff, fists meet the banana guy at T_HIT, carry him
+    into the glass by T_CRASH, then drop face-down in front of the fridge."""
     if g < T_HIT:
         u = clamp((g - T_LAUNCH) / (T_HIT - T_LAUNCH))
-        z = z0 + (HIT_Z - z0) * u
-        y = 1.9 + 0.5 * smooth(u / 0.2)
-        return (COP_LAUNCH[0], y, z)
-    u = clamp((g - T_HIT) / 0.5)
-    z = HIT_Z - 1.6 * (1 - (1 - u) ** 2)
-    y = 2.4 - 1.75 * u * u
-    return (COP_LAUNCH[0], max(0.65, y), z)
+        z = FLY_Z0 + (HIT_Z - FLY_Z0) * u
+        y = FLY_Y - 0.9 * (1 - smooth(u / 0.18))
+        return (LINE_X, y, z)
+    if g < T_CRASH:
+        u = (g - T_HIT) / (T_CRASH - T_HIT)
+        return (LINE_X, FLY_Y + 0.15 * math.sin(math.pi * u), HIT_Z + (STOP_Z - HIT_Z) * u)
+    u = clamp((g - T_CRASH) / 0.4)
+    return (LINE_X, max(0.65, FLY_Y - (FLY_Y - 0.65) * u * u), STOP_Z + 0.5 * u)
 
 
 def _s03_d(g):
@@ -638,29 +645,28 @@ def _s03_d(g):
 
 
 def _banana_center(g):
-    th = g - T_HIT
-    a = np.array([BANANA[0], 2.6, BANANA[2]])
-    b = np.array([IMPACT[0], IMPACT[1], IMPACT[2] + 0.4])
+    """speared: carried on the cop's fists into the glass, then stuck in the broken door."""
+    a = np.array([LINE_X, 2.7, BANANA_E[2]])
+    b = np.array([LINE_X, IMPACT[1], IMPACT[2] + 0.35])
     if g < T_CRASH:
-        u = clamp(th / (T_CRASH - T_HIT))
+        u = clamp((g - T_HIT) / (T_CRASH - T_HIT))
         c = a + (b - a) * u
-        c[1] += 1.2 * math.sin(math.pi * u)
         return tuple(float(v) for v in c)
     u = clamp((g - T_CRASH) / 0.45)
-    c = b + np.array([0.0, -0.3 * u * u, -0.4 * u])
-    return tuple(float(v) for v in c)
+    return tuple(float(v) for v in b + np.array([0.0, -0.3 * u * u, -0.35 * u]))
 
 
 def _banana_pose(g):
     th = g - T_HIT
     if th < 0:
-        look_k = smooth((g - (T_HIT - 0.4)) / 0.15)
-        return {'pos': BANANA, 'yaw': BANANA_YAW_E + 25.0 * look_k,
-                'face': 'shocked' if look_k > 0.5 else 'neutral', 'blink': blink_at(g, 2.7, 0.4),
-                'arm_r': (55.0, 6.0), 'elbow_r': 40.0, 'hand_r': 'fist', 'head_yaw': 30.0 * look_k}
+        lk = snap(g - (T_HIT - 0.42), 3 * F, 0.2)
+        return {'pos': BANANA_E, 'yaw': 90.0, 'face': 'shocked' if lk > 0.5 else 'neutral',
+                'blink': 0.0 if lk > 0.5 else blink_at(g, 2.7, 0.4),
+                'arm_r': (62.0 + 20.0 * lk, 8.0), 'elbow_r': 45.0 - 25.0 * lk, 'hand_r': 'fist',
+                'arm_l': (10.0 + 50.0 * lk, 25.0 * lk), 'elbow_l': 30.0 * lk,
+                'head_yaw': BANANA_LOOK * lk, 'lift': 0.25 * math.sin(math.pi * clamp((g - (T_HIT - 0.42)) / 0.25))}
     tf = min(th, T_CRASH - T_HIT + 0.05)
-    p = toon.flung({'yaw': 180.0}, tf, center=_banana_center(g), spin=0.7)
-    return p
+    return toon.flung({'yaw': 90.0}, tf, center=_banana_center(g), spin=0.45)
 
 
 def _banana_bunch(pb, g):
@@ -669,40 +675,74 @@ def _banana_bunch(pb, g):
         M = toon.hand_upright(BG, pb, 'r') @ toon.trans(0, 0.1, 0.1)
         return TW.banana_bunch(m=M, n=5)
     u = clamp(th / 0.9)
-    pos = (BANANA[0] + 1.8 * u, 2.4 + 3.0 * u - 4.6 * u * u, BANANA[2] - 0.6 * u)
+    pos = (LINE_X + 0.8 * u, 4.6 + 2.6 * u - 4.0 * u * u, BANANA_E[2] - 1.0 * u)
     return TW.banana_bunch(pos=(pos[0], max(0.2, pos[1]), pos[2]), rot=(200 * u, 90 * u, 140 * u))
+
+
+def _side_cull(items):
+    """drop the banana stand + produce bins between the side camera and the spear line (floor, ceiling, glows kept)."""
+    out = []
+    for it in items:
+        tk = it.get('tex_key')
+        if it.get('ceiling') or (isinstance(tk, tuple) and len(tk) > 1 and tk[1] == 'floor') or \
+                (isinstance(tk, tuple) and tk[0] == 'sl_glow'):
+            out.append(it)
+            continue
+        m = it.get('m')
+        c = np.asarray(m, float).reshape(4, 4)[:3, 3] if m is not None else np.array(it.get('pos', (0, 99, 0)), float)
+        if CULL_BOX[0] < c[0] < CULL_BOX[1] and CULL_BOX[2] < c[2] < CULL_BOX[3] and c[1] < 9.5:
+            continue
+        out.append(it)
+    return out
+
+
+def _streaks(g, center):
+    """horizontal white motion streaks trailing behind the missile (world boxes along +Z)."""
+    out = []
+    if g >= T_CRASH:
+        return out
+    for i in range(9):
+        r = np.random.default_rng((77, i))
+        dy, dx, L, ph = r.uniform(-0.9, 0.9), r.uniform(-0.6, 0.6), r.uniform(1.6, 3.4), r.uniform(0, 1)
+        u = ((g - T_LAUNCH) * 3.0 + ph) % 1.0
+        z = center[2] + 2.6 + 0.4 + u * 2.5 + L / 2
+        a = 0.75 * math.sin(math.pi * u) * clamp((g - T_LAUNCH) / 0.06)
+        out.append(TW.FX._add({'kind': 'box', 'size': (0.05, 0.05, L), 'color': (255, 255, 255),
+                            'm': toon.trans(center[0] + dx, center[1] + dy, z)}, a))
+    return out
 
 
 def _s03_e(g):
     tc = g - T_CRASH
     th = g - T_HIT
-    pc = toon.missile(_cop_pose(g, 180.0, {'blink': 0.0}), center=_cop_flight_center(g), k=1.0)
-    if th >= 0:
-        pc['face'] = 'grit'
+    tl = g - T_LAUNCH
+    cc = _cop_flight_center(g)
+    pc = toon.missile(_cop_pose(g, 180.0, {'blink': 0.0}), center=cc, k=clamp(0.55 + tl / (4 * F)))
+    pc['face'] = 'grit'
     pb = _banana_pose(g)
-    u = smooth((g - S03E_CUT) / (T_CRASH - S03E_CUT + 0.1))
-    az = lerp(S03E_Z[0], S03E_Z[1], u)
-    cam = framed((S03E_X, S03E_Y, az + lerp(S03E_DZ[0], S03E_DZ[1], u)), (BANANA[0], S03E_AIMY, az), S03E_FOV, S03E_AXY)
+    u = smooth((g - T_LAUNCH) / (T_CRASH - T_LAUNCH))
+    zc = lerp(SIDE_Z[0], SIDE_Z[1], u)
+    cam = framed((LINE_X + SIDE_D, SIDE_Y, zc), (LINE_X, SIDE_AIMY, zc), SIDE_FOV, SIDE_AXY)
     if tc >= 0:
         cam = shake(cam, tc, 0.32, 0.55, 17.0, roll=2.5)
     cam = shake(cam, th, 0.12, 0.2, 23.0, 1.1)
-    items = set_items(g, cam, t_crash=T_CRASH) + toon.avatar_items(CP, pc) + toon.avatar_items(BG, pb)
-    items += _banana_bunch(pb, g)
+    items = _side_cull(set_items(g, cam, t_crash=T_CRASH)) + toon.avatar_items(CP, pc) + toon.avatar_items(BG, pb)
+    items += _banana_bunch(pb, g) + _streaks(g, cc)
     imp = (IMPACT[0], IMPACT[1], IMPACT[2] + 0.6)
-    items += TW.impact_star(imp, tc, 1.5, life=0.45)
+    items += TW.impact_star(add(imp, (0.6, 0.6, 0.3)), tc, 1.4, life=0.45)
     if tc >= 0:
-        items += TW.yogurt_explosion(tc, imp, dir=(0.35, 0.45, 1.0), n=26, size=1.1, seed=7, floor=0.0, spread=1.2,
+        items += TW.yogurt_explosion(tc, imp, dir=(0.45, 0.45, 1.0), n=26, size=1.1, seed=7, floor=0.0, spread=1.2,
                                      wall=((IMPACT[0], IMPACT[1], IMPACT[2] + 0.05), (0, 0, 1)))
     if th >= 0:
-        items += TW.impact_star(add(_banana_center(T_HIT), (0.3, 0.4, 0.5)), th, 0.7, color=(255, 255, 255), life=0.22)
+        items += TW.impact_star((LINE_X + 0.8, 3.2, HIT_Z - 2.7), th, 0.7, color=(255, 255, 255), life=0.22)
     ov = []
     ip = pt_px(cam, imp)
     if tc >= 0:
         ov.append({'kind': 'fx', 'name': 'flash', 't': tc, 'alpha': 0.6})
-        ov.append({'kind': 'fx', 'name': 'stars', 'xy': (ip[0], ip[1] - 80), 't': tc, 'size': 200})
-    ov += speed_ov(g - S03E_CUT, (ip[0], ip[1]), 0.5, 0.8, 'radial') if th < 0 else []
-    fr = {'cam': cam, 'items': items, **look((3.5, 0, -26.0), 11), 'overlay': ov}
-    fr['_dbg'] = {'cop': head_px(cam, pc, CP), 'banana': head_px(cam, pb, BG), 'impact': pt_px(cam, imp, 200)}
+        ov.append({'kind': 'fx', 'name': 'stars', 'xy': (ip[0] - 60, ip[1] - 120), 't': tc, 'size': 200})
+    fr = {'cam': cam, 'items': items, **look((LINE_X, 0, -26.0), 11), 'overlay': ov}
+    fr['_dbg'] = {'cop': head_px(cam, pc, CP), 'banana': head_px(cam, pb, BG), 'impact': pt_px(cam, imp, 200),
+                  'cop_mid': pt_px(cam, cc, 60)}
     return fr
 
 
