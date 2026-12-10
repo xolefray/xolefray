@@ -42,7 +42,7 @@ GAMER_SEAT, GAMER_YAW, GAMER_SEAT_Y = HX['gamer_seat'], HX['gamer_yaw'], HX['gam
 CAM_S01A_POS = (-399.35, 3.85, -4.4)
 CAM_S01A_FOV = (60.0, 54.0)                        # slow push over the beat
 CAM_S01A_HXY = (520, 400)
-PAD_SCALE = 1.3
+PAD_SCALE = 0.5
 PAD_YAW, PAD_TILT, PAD_ROLL = 8.0, 62.0, 14.0           # buttons face up + toward the lens at frame 0
 PAD_SPIN = (140.0, 70.0)                           # deg/s tumble (x, z)
 PAD_T0 = 0.03                                      # the pad has been falling this long at frame 0
@@ -122,12 +122,12 @@ BUSH_HIP = 0.72                                    # bush top as a fraction of h
 CROUCH_HEAD_YAW = -45.0
 SQ_LEG, SQ_KNEE, SQ_BEND, SQ_PITCH, SQ_HEAD_PITCH = 72.0, 95.0, 20.0, 26.0, -40.0
 CAM_S03C_AZ, CAM_S03C_D, CAM_S03C_Y = 5.0, 11.0, 2.6   # azimuth (deg, yaw-style) / distance / height
-CAM_S03C_FOV = (50.0, 46.0)
-CAM_S03C_AXY = (330, 690)
+CAM_S03C_FOV = (54.0, 50.0)
+CAM_S03C_AXY = (470, 740)
 T_CRICK = CUE['fx_s03_crickets']
 CAM_S03D_AZ, CAM_S03D_D, CAM_S03D_Y = 14.0, 8.2, 3.0
-CAM_S03D_FOV = 56.0
-CAM_S03D_AXY = (300, 570)
+CAM_S03D_FOV = 58.0
+CAM_S03D_AXY = (460, 640)
 CRICK_BLINK = T_CRICK + 0.9
 
 
@@ -331,8 +331,8 @@ def _s01_a(g):
     c = project(cam, tuple(pc))
     tf = g + PAD_T0
     if tf < 0.45 and c[1] < 1900:                  # falling streaks around the pad (motion read)
-        ov.insert(0, ov_fx('gravity', (c[0], c[1] + 120), tf, w=int(abs(b[0] - a[0]) * 1.2), h=420,
-                           strength=1.0))
+        ov.insert(0, ov_fx('gravity', (c[0], c[1] + 120), tf, w=int(abs(b[0] - a[0]) * 1.7), h=460,
+                           strength=0.6))
     fr = {'cam': cam, 'items': items, **lk, 'overlay': ov}
     pad_now = pc
     fr['_dbg'] = {'gamer': head_px(cam, q, GM), 'pad': (round(c[0]), round(c[1]), round(math.hypot(b[0] - a[0], b[1] - a[1])))}

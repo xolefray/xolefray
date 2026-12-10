@@ -297,8 +297,8 @@ def _s06_a(g):
     ov = [hud_stars(g)]
     tl = td - DIVE_LAND
     if 0 <= tl < 0.4:
-        ov.append(fx('dust', tl, xy=pt_px(c, (DIVE_P1[0] - 1.6, 0.1, DIVE_P1[2] + 0.8)), size=140))
-    fr = {'cam': c, 'items': items, **plook(g, c, DIVE_P2), 'overlay': ov}
+        pass
+    fr = {'cam': c, 'items': items, **plook(g, c, DIVE_P2, amb=1.3, key=1.35), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MR, q), 'fwd': facing(c, MR, q), 'door': pt_px(c, add(SEAT, (1.4, 1.0, 0)), 1.0)}
     return fr
 
@@ -382,27 +382,28 @@ def _s06_b(g):
             items += H.zap_arcs(tuple(hip), tp, size=2.0, n=5, seed=9)
             if tp < 0.2:
                 ov.append(fx('flash', tp, color=(200, 230, 255), alpha=0.5))
-    fr = {'cam': c, 'items': items, **plook(g, c, milo_tase_feet(g)), 'overlay': ov}
+    fr = {'cam': c, 'items': items, **plook(g, c, milo_tase_feet(g), amb=1.25, key=1.3), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MR, q), 'fwd': facing(c, MR, q), 'cop': face_px(c, COP_STYLE, qc),
                   'muzzle': pt_px(c, tuple(H.taser_muzzle(Mr)), 0.3)}
     return fr
 
 
 # ---- C / D: rigid on the asphalt, chewing; HP bar
-LIE_FEET = (7.8, 0.0, 21.0)           # where the timber fall lands (feet), head toward -X
-LIE_YAW = 90.0
-LIE_TWIST = 62.0                      # spin about the long axis so the face reads to the lens (dive_ground side)
+LIE_FEET = (4.0, 0.0, 18.2)           # lying along the car's flank, feet toward the wash exit, head toward the cruisers
+LIE_YAW = 180.0                       # tased: head toward local -Z -> world +Z
+LIE_TWIST = 0.0
+LIE_HEAD_LIFT = 30.0                  # chin tucked: he strains to look down his body (face toward the feet-end lens)
 CHEW_IN = 0.18                        # s before the crunch the bar starts to travel
 CHEW_K0 = 0.66                        # bar already up at the chest when b2 opens (in frame), then SHOVED in
-CAM_C_POS = (3.9, 1.5, 15.8)          # low on the asphalt, the dive_ground side (behind/beside the car)
-CAM_C_FOV = 52.0
-CAM_C_XY = (620, 720)
-CAM_D_POS = (3.4, 1.9, 13.4)         # C's side, pulled up and back (room for the HP bar)       # outside the exit facade (z > 14.4)
-CAM_D_FOV = 50.0
-CAM_D_XY = (640, 840)
-HP_XY = (470, 500)
-DOOR_CD = 0.15                        # the driver door has swung back (keeps the cruisers behind him in view)
-HP_W = 420
+CAM_C_POS = (5.9, 6.0, 14.6)          # high over his FEET end looking down along him: face upright on screen
+CAM_C_FOV = 28.0
+CAM_C_XY = (540, 560)
+CAM_D_POS = (6.3, 7.6, 14.6)          # same axis, higher and wider (room for the HP bar right above his head)
+CAM_D_FOV = 40.0
+CAM_D_XY = (540, 700)
+HP_XY = (540, 420)
+DOOR_CD = 0.0                         # the driver door has swung shut again (clear of his head)
+HP_W = 450
 
 
 def milo_lying(g, chew=True):
@@ -423,6 +424,7 @@ def milo_lying(g, chew=True):
     else:
         q = T.tased(base)
     q = lying(q, LIE_YAW, LIE_TWIST)
+    q['head_pitch'] = float(q.get('head_pitch', 0.0) or 0.0) + LIE_HEAD_LIFT
     amp = 0.55 if tb2 < 0.25 else 0.4
     q = T.apply_vibrate(q, g, amp=amp, hz=15)
     return q, k
@@ -435,7 +437,7 @@ def lying_items(g, c):
     tc = g - CUE['fx_s06_crunch']
     items += H.candy_bar(m=Mb, scale=0.6 * 1.25, melt=1.0, bite=0.35 if tc > 0 else 0.0, t=g)
     hip = np.array(T.hip_point(MR, q, 'l')) * 0.5 + np.array(T.hip_point(MR, q, 'r')) * 0.5
-    items += H.zap_arcs(tuple(hip + np.array([1.0, 0.2, 0])), g, size=1.3, n=3, seed=21)
+    items += H.zap_arcs(tuple(hip + np.array([0.0, 0.3, 0.7])), g, size=0.9, n=3, seed=21)
     return q, items, Mb
 
 
@@ -452,7 +454,7 @@ def _s06_c(g):
     ov = [hud_stars(g)]
     if 0 <= tc < 0.3:
         ov.append(fx('pop', tc, xy=pt_px(c, add(T.mouth_point(MR, q), (0.0, 0.9, -0.3))), size=110))
-    fr = {'cam': c, 'items': items, **plook(g, c, LIE_FEET, 14), 'overlay': ov}
+    fr = {'cam': c, 'items': items, **plook(g, c, LIE_FEET, 14, amb=1.2, key=1.4), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MR, q), 'fwd': facing(c, MR, q), 'bar': pt_px(c, tuple(Mb[:3, 3]), 0.5)}
     return fr
 
@@ -468,7 +470,7 @@ def _s06_d(g):
     ov = [hud_stars(g), H.hp_bar(0.0, t=tb, xy=HP_XY, w=HP_W, drop_t=tbeep if tbeep >= 0 else None)]
     if 0 <= tbeep < 0.2:
         ov.append(fx('flash', tbeep, color=(255, 40, 40), alpha=0.28))
-    fr = {'cam': c, 'items': items, **plook(g, c, LIE_FEET, 14), 'overlay': ov}
+    fr = {'cam': c, 'items': items, **plook(g, c, LIE_FEET, 14, amb=1.2, key=1.4), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MR, q), 'fwd': facing(c, MR, q), 'hp': (HP_XY[0], HP_XY[1], 60)}
     return fr
 
@@ -486,12 +488,15 @@ def s06(t, g):
 # ================================================================== S07  backseat -> cell -> bunk
 BS_SEAT = W['backseat_seat']
 BS_SEAT_Y = W['backseat_seat_y']
+BS_KEY = (255, 214, 176)              # warm key so the skin reads skin, not grey
+BS_AMB = (206, 190, 204)
+BS_HANDS = (2.55, 1.0)                # cuffed fists in the lap (body y, forward)
 CAM_E_POS = CAMS['backseat']['pos']
 CAM_E_FOV = 60.0
 CAM_E_XY = (500, 580)
 CAM_E_PUSH = 0.10
-CAM_F_POS = add(CAMS['backseat']['pos'], (0.3, -0.15, 0.0))   # b2: closer (stays behind the cage, z < 2)
-CAM_F_FOV = 38.0
+CAM_F_POS = CAMS['backseat_cage']['pos']    # b2: frontal, through the cage from the front seat
+CAM_F_FOV = 40.0
 CAM_F_XY = (540, 640)
 CAM_F_PUSH = 0.12
 
@@ -503,6 +508,10 @@ def milo_backseat(g, tb):
     q['head_yaw'] = float(q.get('head_yaw', 0.0) or 0.0) + 5.0 * sway
     q['head_pitch'] = float(q.get('head_pitch', 0.0) or 0.0) - 1.5 * math.sin(tb * 1.1)
     q['roll'] = float(q.get('roll', 0.0) or 0.0) + 1.5 * sway + 0.6 * math.sin(g * 9.0) * 0.4   # road rumble
+    for sd, sx in (('l', -0.09), ('r', 0.09)):                      # cuffed hands resting in front, in the lap
+        q = T.reach(q, sd, T._body_pt(MR, q, sx, BS_HANDS[0], BS_HANDS[1]), MR)
+        q['hand_' + sd] = 'fist'
+    q['handcuffs'] = True
     return q
 
 
@@ -518,7 +527,8 @@ def _s07_back(g, close):
         c = aim(CAM_F_POS, hc, CAM_F_FOV, CAM_F_XY)
         c = zoom(c, CAM_F_PUSH * smooth(tb / (CUE['s07_b3'] - CUE['s07_b2'])))
     items = S.backseat_items(g, c, speed=1.0, police=1.0) + T.avatar_items(MR, q)
-    lk = _post(S.backseat_look(g, police=1.0), ldir=key_from(c, 0.3), bloom=0.2)
+    lk = _post(S.backseat_look(g, police=1.0), ldir=key_from(c, 0.3), bloom=0.2, key=1.2)
+    lk['light'] = dict(lk['light'], color=BS_KEY, ambient_color=BS_AMB)
     fr = {'cam': c, 'items': items, **lk, 'overlay': []}
     fr['_dbg'] = {'milo': face_px(c, MR, q), 'fwd': facing(c, MR, q)}
     return fr
@@ -557,10 +567,10 @@ def _s07_cell(g):
     latch = add(MILO_CELL, CLANG_OFF)
     items = S.cell_items(g, c) + T.avatar_items(MJ, q) \
         + H.cell_door(CD['closed_center'], 0.0, k, w=DOOR_W, h=DOOR_H, t=max(0.0, tp), wall=False)
-    items += H.clang_fx(latch, tp, size=0.55, seed=4)
+    items += H.clang_fx(latch, tp, size=0.4, seed=4)
     ov = []
-    if 0 <= tp < 0.2:
-        ov.append(fx('flash', tp, alpha=0.6))
+    if 0 <= tp < 2 * F:
+        ov.append(fx('flash', tp * 2.7, alpha=0.35))      # 2 frames only
     fr = {'cam': c, 'items': items, **_post(S.cell_look('front'), ldir=key_from(c, 0.3)), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MJ, q), 'fwd': facing(c, MJ, q), 'latch': pt_px(c, latch, 0.5)}
     return fr
@@ -572,11 +582,26 @@ BUNK_SEAT_Y = W['bunk_seat_y']
 LAST_G = (math.ceil(END * FPS - 1e-6) - 1) / FPS      # the film's last frame (hard cut there)
 MASH_END_PHASE = 2.5                  # rad of the jab cycle on the last frame: hand mid-way DOWN (mid-click)
 MASH_RATE = (MASH_END_PHASE + 2 * math.pi * 7) / (math.pi * (LAST_G - CUE['w_mashing']))   # ~6.7 jabs/s
-CAM_H_DIST = 6.8                      # back from the head along the set's bunk_tight axis (bars at z 3)
-CAM_H_FOV = 40.0
-CAM_H_LIFT = 1.4                       # camera raised: looks down a touch so the hands sit above the band
-CAM_H_XY = (540, 420)
+CAM_H_DIST = 4.4                      # back from the head along the set's bunk_tight axis (bars at z 3)
+CAM_H_FOV = 50.0
+CAM_H_LIFT = 2.4                       # camera raised: looks down a touch so the hands sit above the band
+CAM_H_XY = (540, 400)
 CAM_H_PUSH = 0.03
+
+
+MASH_Y, MASH_Z = 3.66, 0.98            # thumbs_mash, but higher + further out toward the lens (bigger, above the band)
+
+
+def mash_hands(q, tm):
+    """toon.thumbs_mash with the pad raised/forward; before w_mashing the cuffed fists hold still on the pad."""
+    a = math.pi * MASH_RATE * tm if tm >= 0 else 0.0
+    ul, ur = (max(0.0, math.sin(a)), max(0.0, -math.sin(a))) if tm >= 0 else (0.0, 0.0)
+    q = dict(q)
+    for sd, x, u in (('l', -0.1, ul), ('r', 0.1, ur)):
+        q = T.reach(q, sd, T._body_pt(MJ, q, x, MASH_Y + 0.14 * u, MASH_Z - 0.05 * u), MJ)
+        q['hand_' + sd] = 'thumb' if u > 0.25 else 'fist'
+    q['handcuffs'] = True
+    return q
 
 
 def _s07_bunk(g):
@@ -584,7 +609,9 @@ def _s07_bunk(g):
     tm = g - CUE['w_mashing']
     base = {'pos': (BUNK[0], 0.0, BUNK[2] + 0.35), 'yaw': 0.0, 'face': 'deadpan', 'bump': 1.0,
             'blink': blink_at(tb, 2.2, 1.5), 'look': (0.0, -0.05)}
-    q = T.bunk_sit(base, seat_y=BUNK_SEAT_Y, t=tm if tm >= 0 else None, style=MJ, rate=MASH_RATE)
+    q = T.bunk_sit(base, seat_y=BUNK_SEAT_Y, t=None, style=MJ)
+    q = mash_hands(q, tm)
+    q['head_pitch'] = float(q.get('head_pitch', 0.0) or 0.0) - 9.0      # chin up a touch: face to the raised lens
     if tm >= 0:
         q['head_pitch'] = float(q.get('head_pitch', 0.0) or 0.0) + 1.2 * math.sin(tm * 2 * math.pi * MASH_RATE / 2)
     hc = np.array(T.head_center(MJ, q))
