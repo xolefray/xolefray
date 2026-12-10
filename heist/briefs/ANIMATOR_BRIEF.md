@@ -1,6 +1,6 @@
 # ANIMATOR brief (common to all four animator agents)
 
-You are staging and animating one act of a ~48 s vertical animated comedy short ("Why do you randomly choke on your own saliva?"). Everything you need already exists and has been approved: renderer, cast, props, sets, overlays, audio
+You are staging and animating one act of a ~42 s vertical animated comedy short ("When you play way too much GTA 6"). Everything you need already exists and has been approved: renderer, cast, props, sets, overlays, audio
 timeline. Your job is the direction of each shot: staging, camera, acting, timing to the sound, comic clarity.
 The bar is a polished, appealing animated short that reads instantly on a phone, even muted.
 
@@ -46,7 +46,7 @@ SHOTS = {'S01': s01, 'S02': s02, ...}  # one entry per shot you own
    band (y 1105-1330), the top 160, the bottom 330 or the right 130 px. Use `engine.project(cam, xyz)` on
    `avatar.head_center` / `head_top` / feet to MEASURE where faces land and how tall they are; print it per setup.
    Close-up face >= 240 px tall, medium >= 130 px. The strip y 1340-1590 is ground / legs / floor only.
-2. THE NAMED THING MUST BE ON SCREEN, BIG, WHEN THE NARRATOR NAMES IT (first date, choke + wrong-pipe droplet cutaway, clamped mouth, purple face, tear cubes, lawnmower vibrate, date scream, busboys spear-tackle, dessert cart crash, ego brows \ /, breadsticks, crime scene tape + police lights, hazmat, chef + butter, stretcher + ginger ale, NEW IDENTITY folder, giant pen, stamp, OHIO basement, fake mustache, glass of water, purple again, pistols at the faucet). Start big and close, then widen.
+2. THE NAMED THING MUST BE ON SCREEN, BIG, WHEN THE NARRATOR NAMES IT (falling glowing controller + bloodshot eyes, door kick + ski mask + claw hammer, hammer BOING off the glass, BONK + forehead bump, alarm light, one 50% OFF watch, wanted stars HUD (2 then 3), fast-food back lot + red dumpster, tiny bush, helicopter spotlight on his butt, silver hatchback into the car wash, sparkly exit + smug grin, EIGHT cruisers, taser wires, candy bar, empty HP bar, cruiser backseat serene, jail door CLANG, invisible-controller thumb mashing). Start big and close, then widen.
    Kit overlays (`overlay.py`, e.g. speed lines / flash) go in the frame's 'overlay' list with 't' = seconds since their cue.
 3. ONE clear subject per setup, a readable silhouette against a simpler background, an obvious place to look.
    If two things matter, stage them side by side or cut between them; never one behind the other.
@@ -63,7 +63,7 @@ SHOTS = {'S01': s01, 'S02': s02, ...}  # one entry per shot you own
    between setups unless DIRECTION says otherwise.
 8. LOOK: `world.look('day', ...)` for sunny town, the set LOOK
    helpers (see each set's API digest) for those sets, so all acts match. Shadow centre = the subject's feet.
-9. CONTINUITY: use the set landmarks (the landmark dicts in set_restaurant and set_safehouse — see their API digests); each
+9. CONTINUITY: use the set landmarks (the landmark dicts in set_heist and set_carwash — see their API digests); each
    act prompt lists the state at its start and end.
 10. PERFORMANCE: keep each setup <= 0.9 s per 1080x1920 frame; include only what the camera can see (the town is ~750 items, the storm wall and chest piles add more).
 
@@ -103,12 +103,12 @@ Do not render video. Other animators share the 4 CPU cores. Aim to finish an act
  4. A group of four does not fit side by side with big faces: stagger them in depth or split the beat into two
     setups. No body, arm or held prop across a face.
  5. The background says where we are: each set reads instantly: the
-    restaurant, crime-scene restaurant, entrance/street, interrogation room and Ohio basement are clearly different places.
+    gamer bedroom, jewelry store, fast-food back lot, car wash, cruiser barricade lot, cruiser backseat and jail cell are clearly different places.
  6. A beat longer than ~3 s gets a HARD change inside it (cut to a closer setup on a sound cue, zoom punch).
  7. No object or character is cut by the frame edge unless it is meant to be (no half trash can, no arm chunk).
  8. (No cards in this film.) Thrown or flying props travel through open frame, not behind bodies or through the band.
  9. Bolts, glows and flashes sit behind or beside faces, never on them (except tear cubes, which spray sideways from the eyes).
-10. THE LAST FRAME OF THE FILM: the handler in a tactical crouch aiming two pistols at the rusty faucet + purple Milo (fake mustache) behind, both faces >= 200 px, high in frame.
+10. THE LAST FRAME OF THE FILM: tight on deadpan Milo (orange jumpsuit) on the jail bunk, thumbs mid-jab on an invisible controller, face >= 300 px; the film hard-cuts there mid-click (no freeze). It must loop into frame 0 (falling glowing controller).
 11. GLOW WASH (hit every act of the leg film): a white / emissive / glowing subject on a bright background turns
     into a blob. Default recipe in your look for those setups: the subject's halo ~0.2x, bloom ~0.08, vignette
     ~0.55, ambient x0.72, and darken whatever sits directly behind the subject (x0.6-0.8). Faces/brows on it must
