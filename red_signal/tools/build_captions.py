@@ -86,6 +86,8 @@ for k, c in enumerate(chunks):
     s0 = 0.0 if k == 0 else W[c[0]]['s']
     if k + 1 < len(chunks) and shot_of(chunks[k + 1][0]) == sid:
         e = W[chunks[k + 1][0]]['s']
+        if e - W[c[-1]]['e'] > 1.0:                 # long silent hold (e.g. the S10 transformation): clear the band
+            e = W[c[-1]]['e'] + 0.6
     elif k + 1 == len(chunks):
         e = END
     else:
