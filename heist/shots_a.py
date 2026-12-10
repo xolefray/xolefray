@@ -72,8 +72,8 @@ K_HOLD, K_COCK = 0.14, 0.0                         # hammer held high / cocked b
 SWING_DUR = 0.26                                   # accelerating swing ending ON the boing peak
 WIND_T0 = CUE['s02_b1'] + 0.55                     # wind-up (hammer cocks back) starts
 CAM_S02A_POS = (1.8, 5.4, -7.8)
-CAM_S02A_FOV = 54.0
-CAM_S02A_HXY = (520, 620)
+CAM_S02A_FOV = 58.0
+CAM_S02A_HXY = (520, 570)
 GLASS_CUT = T_BOING + 0.62
 CAM_S02B_POS = (1.2, 3.95, -5.8)
 CAM_S02B_FOV = 42.0
@@ -93,6 +93,7 @@ SALE_YAW = 160.0                                   # board + sign turned toward 
 GRAB_SPOT = (3.5, 0.0, 5.0)                        # Milo beside the stand (his right hand reaches it)
 GRAB_YAW = 185.0
 WATCH_SCALE = 2.1
+WATCH_SCALE_RUN = 1.7                              # S03 run: smaller so it stays under the HUD stars
 T_GRAB = GRAB_CUT + 0.32                           # the watch leaves the board
 RUN_END = (0.3, 0.0, 10.8)                         # he exits past the lens
 CAM_S02E_POS = (4.6, 4.7, -2.8)
@@ -101,27 +102,28 @@ CAM_S02E_FOV = 50.0
 CAM_S02E_AXY = (520, 560)
 # S03
 T_DING = CUE['fx_s03_ding']
-RUN_S = (0.42, 0.56)
+RUN_S = (0.474, 0.52)                              # camera stays between two street lamps
 CAM_S03A_OFF = (6.0, 4.6, 8.6)                     # tracking cam offset from the runner's feet
 CAM_S03A_AIMOFF = (0.0, 4.6, 0.0)
 CAM_S03A_FOV = 36.0
-CAM_S03A_HXY = (430, 560)
+CAM_S03A_HXY = (430, 660)
 DUMP_POS = (HX['dumpster'][0], 0.0, HX['dumpster'][2])
 DUMP_SCALE = 1.55
-WADDLE_A = (802.8, 0.0, 4.6)
+WADDLE_A = (802.0, 0.0, 4.2)
 WADDLE_B = (798.4, 0.0, 1.0)
-WADDLE_YAW = -60.0
+WADDLE_YAW = -25.0
 CAM_S03B = {'pos': (806.0, 5.2, 17.5), 'target': (798.2, 2.6, 1.0), 'fov': 37}
 BUSH = HX['bush']
-BUSH_YAW = 70.0                                    # body faces +X+Z (toward the lens), butt toward the building
-BUSH_SCALE = 1.0
-CAM_S03C_AZ, CAM_S03C_D, CAM_S03C_Y = 40.0, 11.0, 2.6   # azimuth (deg, yaw-style) / distance / height
+BUSH_YAW = 70.0                                    # body faces +X (profile to the lens: butt high to screen-left)
+BUSH_SCALE = 1.3
+CROUCH_HEAD_YAW = -45.0
+CAM_S03C_AZ, CAM_S03C_D, CAM_S03C_Y = 22.0, 11.0, 2.6   # azimuth (deg, yaw-style) / distance / height
 CAM_S03C_FOV = (46.0, 42.0)
-CAM_S03C_AXY = (520, 750)
+CAM_S03C_AXY = (440, 730)
 T_CRICK = CUE['fx_s03_crickets']
-CAM_S03D_AZ, CAM_S03D_D, CAM_S03D_Y = 46.0, 8.6, 3.0
-CAM_S03D_FOV = 46.0
-CAM_S03D_AXY = (520, 620)
+CAM_S03D_AZ, CAM_S03D_D, CAM_S03D_Y = 34.0, 8.2, 3.0
+CAM_S03D_FOV = 52.0
+CAM_S03D_AXY = (350, 610)
 CRICK_BLINK = T_CRICK + 0.9
 
 
@@ -426,9 +428,10 @@ K_HIT, HIT_PT = _hit_k()
 CASE_POS = (0.0, 0.0, HIT_PT[2])
 
 
-def _store_props(g, cam, alarm_on=0.0, t_boing=None, taken=None, t_take=0.0):
+def _store_props(g, cam, alarm_on=0.0, t_boing=None, taken=None, t_take=0.0, sale=True):
     out = H.display_case(CASE_POS, 0.0, CASE_SCALE, t_boing=t_boing, hit=HIT_PT if t_boing is not None else None)
-    out += H.sale_stand(SALE_POS, SALE_YAW, 1.0, taken=taken, t=t_take)
+    if sale:                                       # cheated out of the case setups (it sat cut at the frame edge)
+        out += H.sale_stand(SALE_POS, SALE_YAW, 1.0, taken=taken, t=t_take)
     out += H.alarm_light(ALARM_POS, g, scale=1.6, on=alarm_on, cam=cam['pos'] if cam else None)
     return out
 
@@ -470,7 +473,7 @@ def case_pose(g):
 
 def _s02_frame(g, cam, q, dbg_extra=None, ov=None, t_boing=None):
     items = S.store_items(g, cam=cam, door=0.93, alarm=0.0, hero_case=False, sale=False, beacon=False)
-    items += _store_props(g, cam, 0.0, t_boing=t_boing)
+    items += _store_props(g, cam, 0.0, t_boing=t_boing, sale=False)
     items += T.avatar_items(RB, q) + (hammer_items(q) if 'hammer_dir' in q else dropped_hammer(g))
     fr = {'cam': cam, 'items': items, **S.store_look('inside', g), 'overlay': ov or []}
     fr['_dbg'] = {'milo': head_px(cam, q)}
@@ -673,11 +676,13 @@ def _s03_a(g):
     p = {'pos': feet, 'yaw': HX['run_yaw'] - 25.0, 'face': face, 'bump': 1.0, 'mask_tilt': -10.0,
          'blink': blink_at(g, 2.5, 0.7), 'look': (0.5, 0.0) if td > 0.1 else (0.0, 0.0)}
     q = T.grab_run(p, g - a, speed=2.4)
+    q['arm_r'] = (100.0, 8.0)                      # watch held up at head height, clear of the HUD
+    q['elbow_r'] = 50.0
     q['head_yaw'] = -20.0
     cam = framed(add(feet, CAM_S03A_OFF), add(feet, CAM_S03A_AIMOFF), CAM_S03A_FOV, CAM_S03A_HXY)
     cam = with_fov(cam, punch(td, 0.1))
     items = S.street_items(g, cam=cam) + T.avatar_items(RB, q)
-    items += H.plastic_watch(m=T.hand_upright(RB, q, 'r') @ trans(0, 0.15, 0), scale=WATCH_SCALE, color=2)
+    items += H.plastic_watch(m=T.hand_upright(RB, q, 'r') @ trans(0, 0.15, 0), scale=WATCH_SCALE_RUN, color=2)
     fr = {'cam': cam, 'items': items, **S.street_look(g, center=feet), 'overlay': hud(g)}
     fr['_dbg'] = {'milo': head_px(cam, q)}
     return fr
@@ -708,7 +713,7 @@ def crouch_pose(g, still=False):
     p = {'pos': BUSH, 'yaw': BUSH_YAW, 'face': 'deadpan', 'bump': 1.0, 'mask_tilt': -10.0,
          'blink': 0.0, 'look': (-0.2, 0.0)}
     q = T.bush_crouch(p, k, 0.0 if still else tc)
-    q['head_yaw'] = 22.0                          # face swung to the lens
+    q['head_yaw'] = CROUCH_HEAD_YAW               # face swung to the lens
     return q
 
 

@@ -393,14 +393,15 @@ LIE_FEET = (7.8, 0.0, 21.0)           # where the timber fall lands (feet), head
 LIE_YAW = 90.0
 LIE_TWIST = 62.0                      # spin about the long axis so the face reads to the lens (dive_ground side)
 CHEW_IN = 0.18                        # s before the crunch the bar starts to travel
-CHEW_K0 = 0.45                        # bar already up at the chest when b2 opens (in frame), then SHOVED in
-CAM_C_POS = (6.2, 1.3, 14.6)          # low on the asphalt, the dive_ground side (behind/beside the car)
-CAM_C_FOV = 48.0
-CAM_C_XY = (720, 600)
-CAM_D_POS = (9.4, 3.4, 15.4)       # outside the exit facade (z > 14.4)
-CAM_D_FOV = 38.0
-CAM_D_XY = (560, 820)
-HP_XY = (540, 470)
+CHEW_K0 = 0.66                        # bar already up at the chest when b2 opens (in frame), then SHOVED in
+CAM_C_POS = (3.9, 1.5, 15.8)          # low on the asphalt, the dive_ground side (behind/beside the car)
+CAM_C_FOV = 52.0
+CAM_C_XY = (620, 720)
+CAM_D_POS = (3.4, 1.9, 13.4)         # C's side, pulled up and back (room for the HP bar)       # outside the exit facade (z > 14.4)
+CAM_D_FOV = 50.0
+CAM_D_XY = (640, 840)
+HP_XY = (470, 500)
+DOOR_CD = 0.15                        # the driver door has swung back (keeps the cruisers behind him in view)
 HP_W = 420
 
 
@@ -447,7 +448,7 @@ def _s06_c(g):
     c = zoom(c0, 0.06 * smooth(tb / 1.9) + punch(tc, 3 * F, 0.16))
     c = shake_px(c, tb, 16, 0.25)
     c = shake_px(c, tc, 12, 0.25, seed=2.0)
-    items = lot(g, c, door=1.0) + items
+    items = lot(g, c, door=DOOR_CD) + items
     ov = [hud_stars(g)]
     if 0 <= tc < 0.3:
         ov.append(fx('pop', tc, xy=pt_px(c, add(T.mouth_point(MR, q), (0.0, 0.9, -0.3))), size=110))
@@ -463,7 +464,7 @@ def _s06_d(g):
     hc = T.head_center(MR, q)
     c = aim(CAM_D_POS, hc, CAM_D_FOV, CAM_D_XY)
     c = zoom(c, 0.10 * smooth(tb / 1.9) + punch(tbeep, 3 * F, 0.08))
-    items = lot(g, c, door=1.0) + items
+    items = lot(g, c, door=DOOR_CD) + items
     ov = [hud_stars(g), H.hp_bar(0.0, t=tb, xy=HP_XY, w=HP_W, drop_t=tbeep if tbeep >= 0 else None)]
     if 0 <= tbeep < 0.2:
         ov.append(fx('flash', tbeep, color=(255, 40, 40), alpha=0.28))

@@ -223,6 +223,13 @@ def milo_bush(g, face='deadpan', extra=None):
     return q
 
 
+def _knees(q):
+    a = np.array(T.knee_point(ROB, q, 'l'))
+    b = np.array(T.knee_point(ROB, q, 'r'))
+    m = (a + b) / 2
+    return (float(m[0]), BUSH[1], float(m[2]))
+
+
 def _butt(q):
     a = np.array(T.hip_point(ROB, q, 'l'))
     b = np.array(T.hip_point(ROB, q, 'r'))
@@ -231,14 +238,15 @@ def _butt(q):
 
 
 BUTT = _butt(milo_bush(CUT['S04'][0]))
+BUSH_AT = _knees(milo_bush(CUT['S04'][0]))   # the tiny bush goes round his knees; the butt sticks out behind
 # A1: low wide (chopper over the lot, searchlight sweeping), A2 (ON fx_s04_thunk_peak): close on the lit butt
-WIDE_CAM_OFF = (3.2, -0.9, 13.0)      # camera from the butt
+WIDE_CAM_OFF = (11.0, -0.9, 8.5)      # camera from the butt: side/back 3/4, low
 WIDE_FOV = 54.0
-WIDE_BUTT_XY = (580, 930)
+WIDE_BUTT_XY = (560, 900)
 CAM_S04_A1 = aim(add(BUTT, WIDE_CAM_OFF), BUTT, WIDE_FOV, WIDE_BUTT_XY)
-BUTT_CAM_OFF = (2.2, -0.5, 6.4)       # A2: low, behind/right
-BUTT_FOV = 50.0
-BUTT_XY = (520, 860)
+BUTT_CAM_OFF = (5.2, 0.2, 3.9)        # A2: side/back 3/4 at butt height
+BUTT_FOV = 58.0
+BUTT_XY = (430, 840)
 CAM_S04_A = aim(add(BUTT, BUTT_CAM_OFF), BUTT, BUTT_FOV, BUTT_XY)
 HELI_XY = (400, 480)                  # chopper body on screen in A1
 HELI_Z = BUSH[2] - 4.5                # hovers over the lot, in front of the building wall
@@ -261,12 +269,51 @@ def _heli_home():
 HELI_POS = _heli_home()
 SPOT_R = 0.95
 SPOT_K = 0.42
-SPOT_AIM = (0.0, -0.25, 0.35)         # beam centre a touch low/behind the hips so the disc sits on the denim                         # disc strength on the butt (glow-wash guard)
+SPOT_AIM = (0.0, 0.0, -0.1)          # beam centre a touch low/behind the hips so the disc sits on the denim                         # disc strength on the butt (glow-wash guard)
 SNAP_DUR = 0.1                        # beam shoots in, lands ON fx_s04_thunk_peak
 SWEEP_A = add(BUSH, (-7.0, 0.36, 3.0))  # search pool sweeps from here toward the bush before the lock
 SWEEP_B = add(BUSH, (-2.2, 0.36, 1.6))
 DING_PUNCH = 0.15
 THUNK_PUNCH = 0.06
+
+
+BEAM_STOPS = ((0.42, 1.0), (0.55, 0.6), (0.66, 0.3))   # (fraction of the way to the butt, strength): fades out above him
+HIT_R = 0.75                          # hard white disc on the denim
+HIT_K = 0.85
+
+
+def spot_beam(src, target, t, k=1.0, radius=1.4):
+    """the searchlight beam from src toward target, fading out well before it reaches the body (no additive volume
+    over Milo), plus the source flare."""
+    out = []
+    a, b = np.array(src, float), np.array(target, float)
+    for i, (f, al) in enumerate(BEAM_STOPS):
+        e = tuple(a + (b - a) * f * ease_out(k))
+        for it in H.spotlight_cone(src, e, k=1.0, radius=radius * f, t=t, spot=0.0):
+            if it.get('kind') == 'cone':
+                it = dict(it, alpha=it['alpha'] * al)
+                out.append(it)
+            elif i == 0 and it.get('alpha', 1) > 0:
+                out.append(it)
+    return out
+
+
+def spot_hit(src, target, c, t):
+    """the HIT: a hard white disc + hot core sitting just in front of the denim (toward the lens), a floor pool."""
+    out = []
+    tg = np.array(target, float)
+    to_cam = np.array(c['pos'], float) - tg
+    to_cam /= np.linalg.norm(to_cam)
+    p = tuple(tg + to_cam * 0.7)
+    flick = 0.95 + 0.05 * math.sin(t * 31)
+    pop = 1.0
+    for it in H.spotlight_cone(src, target, k=1.0, radius=HIT_R, t=t, floor=0.36, spot=1.0, cam=c['pos']):
+        if it.get('tex_key') == 'hx_spot':
+            out.append(dict(it, pos=p, size=(HIT_R * 1.5 * pop, HIT_R * 1.5 * pop), alpha=HIT_K * flick))
+            out.append(dict(it, pos=p, size=(HIT_R * 0.8, HIT_R * 0.8), alpha=0.6 * flick))
+        elif it.get('kind') == 'mesh':          # floor pool
+            out.append(it)
+    return out
 
 
 def _heli(g):
@@ -282,7 +329,7 @@ def _heli_src(g):
 def _lot_base(g, c, q, rustle=0.0, heli=True):
     items = SH.lot_items(g, cam=c, dumpster=False, bush=False)
     items += H.fast_food_dumpster(DUMPSTER, 0.0, DUMPSTER_SCALE)
-    items += H.tiny_bush(BUSH, t=g, rustle=rustle)
+    items += H.tiny_bush(BUSH_AT, t=g, rustle=rustle)
     items += T.avatar_items(ROB, q)
     if heli:
         items += H.helicopter(_heli(g), HELI_YAW, g, scale=HELI_SCALE, bank=HELI_BANK)
@@ -301,9 +348,9 @@ def _s04_a1(g):
     if k_lock <= 0:                       # searching: beam sweeps the asphalt toward the bush
         u = smooth((g - CUE['fx_s04_chopper']) / (CUE['fx_s04_thunk'] - CUE['fx_s04_chopper'] - 0.12))
         items += H.spotlight_cone(src, lerp(SWEEP_A, SWEEP_B, u), k=1.0, radius=1.7, t=g, floor=0.36, spot=0.0,
-                                  cam=c['pos'])
+                                  cam=c['pos'])     # on the empty asphalt: full beam is fine
     else:                                 # the SNAP onto the butt (0.1 s before the cut)
-        items += H.spotlight_cone(src, add(BUTT, SPOT_AIM), k=k_lock, radius=SPOT_R, t=g, floor=0.36, spot=0.0, cam=c['pos'])
+        items += spot_beam(src, add(BUTT, SPOT_AIM), g, k=k_lock)
     lk = keyed(SH.lot_look('night', g, center=BUSH), bloom=0.2)
     fr = {'cam': c, 'items': items, **lk, 'overlay': [hud(g)]}
     fr['_dbg'] = {'butt': pt_px(c, BUTT, 1.0), 'heli': pt_px(c, _heli(g), 4.0)}
@@ -320,8 +367,8 @@ def _s04_a(g):
     c = zoom(CAM_S04_A, 0.03 * smooth(tk / 2.0) + punch(tk, 3 * F, THUNK_PUNCH) + punch(td, 4 * F, DING_PUNCH))
     c = shake_px(c, tk, 26, 0.4)
     items = _lot_base(g, c, q, rustle=clamp(math.exp(-tk * 4)), heli=False)     # chopper above frame
-    items += H.spotlight_cone(_heli_src(g), add(BUTT, SPOT_AIM), k=1.0, radius=SPOT_R, t=g, floor=0.36, spot=SPOT_K,
-                              cam=c['pos'])
+    items += spot_beam(_heli_src(g), add(BUTT, SPOT_AIM), g)
+    items += spot_hit(_heli_src(g), add(BUTT, SPOT_AIM), c, g)
     lk = keyed(SH.lot_look('spot', g, center=BUSH), amb=0.72, bloom=0.1, vignette=0.55)
     bp = project(c, BUTT)
     ov = [hud(g), fx('flash', tk, color='white', alpha=0.45), fx('shock', tk, xy=(bp[0], bp[1]), size=260)]
@@ -372,8 +419,8 @@ def _s04_b(g):
     q = _smug_pose(g)
     c = zoom(CAM_S04_B, 0.06 * smooth(tb / 1.4))
     items = SH.lot_items(g, cam=c, dumpster=False, bush=False)
-    items += H.tiny_bush(BUSH, t=g) + T.avatar_items(ROB, q)
-    items += H.spotlight_cone(_heli_src(g), add(BUTT, SPOT_AIM), k=1.0, radius=SPOT_R, t=g, floor=0.36, spot=0.35, cam=c['pos'])
+    items += H.tiny_bush(BUSH_AT, t=g) + T.avatar_items(ROB, q)
+    items += spot_beam(_heli_src(g), add(BUTT, SPOT_AIM), g)
     lk = keyed(SH.lot_look('spot', g, center=BUSH), key=1.15, amb=0.9, ldir=SMUG_LDIR, bloom=0.12, vignette=0.5)
     fr = {'cam': c, 'items': items, **lk, 'overlay': [hud(g)]}
     fr['_dbg'] = {'milo': face_px(c, ROB, q)}
@@ -448,9 +495,9 @@ BRUSH_A = (0.0, 0.0, -7.0)
 BRUSH_B = (0.0, 0.0, 5.0)
 TUN_Z0 = -6.0                         # car origin z at the cut
 TUN_V = 2.2                           # units/s creeping toward the lens
-TUN_CAM_POS = (1.8, 4.6, 9.0)
+TUN_CAM_POS = (1.6, 5.6, 7.4)
 TUN_FOV = 46.0
-TUN_XY = (520, 640)                   # driver head at mid-setup
+TUN_XY = (520, 560)                   # driver head at mid-setup
 
 
 def _tun_cam():
@@ -579,7 +626,7 @@ def _s05_b(g):
     items += car_items(pos, CAR_YAW, g, q, sparkle=1.0)
     items += H.sparkle_particles(g, add(pos, (0.0, 2.9, 5.0)), n=8, area=(4.0, 0.6, 2.5), size=0.3, seed=7,
                                  rate=2.2)
-    lk = keyed(SW.wash_look('night', g, face='front', center=pos), key=1.2, bloom=0.16)
+    lk = keyed(SW.wash_look('night', g, face='front', center=pos), key=1.7, amb=1.1, bloom=0.14)
     fr = {'cam': c, 'items': items, **lk, 'overlay': [hud(g)]}
     fr['_dbg'] = {'milo': face_px(c, ROB, q)}
     return fr
@@ -587,7 +634,7 @@ def _s05_b(g):
 
 # ================================================================== S05 C: the pull-back, eight cruisers
 CRUISERS = WX['cruiser_slots']
-WIDE_AZ, WIDE_EL, WIDE_D, WIDE_FOV, WIDE_XY = 32.0, 20.0, 68.0, 72.0, (500, 800)
+WIDE_AZ, WIDE_EL, WIDE_D, WIDE_FOV, WIDE_XY = 4.0, 18.0, 44.0, 70.0, (520, 660)
 
 
 def _wide_cam():
@@ -597,7 +644,7 @@ def _wide_cam():
 
 
 CAM_S05_C = _wide_cam()
-PULL_IN = 0.35                        # starts this much tighter (fov) and snaps out in PULL_DUR
+PULL_IN = 0.3                        # starts this much tighter (fov) and snaps out in PULL_DUR
 PULL_DUR = 0.22
 SIREN_PUNCH = 0.08
 
@@ -641,7 +688,7 @@ def _s05_d(g):
     c = zoom(CAM_S05_D, 0.08 * smooth(tb / 1.8) + punch(g - W_FELONY, 4 * F, FELONY_PUNCH))
     items = SW.wash_items(g, cam=c, police=1.0)
     items += car_items(STOP_POS, CAR_YAW, g, q, sparkle=0.0)
-    lk = keyed(SW.wash_look('police', g, face='front', police=1.0, center=STOP_POS), key=1.25, bloom=0.2,
+    lk = keyed(SW.wash_look('police', g, face='front', police=1.0, center=STOP_POS), key=1.75, amb=1.1, bloom=0.16,
                vignette=0.45)
     hc = project(c, T.head_center(ROB, q))
     ov = [hud(g), fx('sweatdrops', tb % 0.7, xy=(hc[0] + 150, hc[1] - 120), size=90, n=2)]
