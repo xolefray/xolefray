@@ -22,7 +22,7 @@ CONTRACT
 LAYOUT (origin, Y up, floor y 0, avatar 5.3; 1 m ~ 2.9 units)
     Dining room x -15..15, z -16 (back wall: KITCHEN doors x 4, wine shelf) .. 18 (front wall: 3 WINDOWS + ENTRANCE),
     ceiling 12.  Crimson AISLE runner x 4 (2.6 wide) from the kitchen doors to the DESSERT CART (4, 0, 8.8).
-    Hero table (-5, 0, 9.5) top y 2.55; Milo + date sit cheated 3/4 toward +Z (the two-shot cam looks -Z).
+    Hero table (-5, 0, 6.5) top y 2.55; Milo + date sit cheated 3/4 toward +Z (the two-shot cam looks -Z).
     Outside: sidewalk z 18.6..26 (top y 0.35), road z 26..40, far buildings z 46.
 """
 import math
@@ -511,14 +511,6 @@ def _front_wall(k, out):
     k.cbox((X1 - X0 + 1.2, 0.2, FRONT_T + 1.0), (0, H - 0.65, zc + 0.3), GOLD, ch=0.05)
 
 
-def _front_skin_img():
-    def f():
-        W, H = 1200, 336
-        im = _damask_img(30, 8.4, 'front').copy()
-        return im
-    return tex('r_frontskin', f)
-
-
 def _window(k, out, x, outside=True):
     """window at x in the front wall: gold frame, mullions, glass, velvet drapes + valance inside."""
     zi = Z1
@@ -692,7 +684,7 @@ def _hero_static(k, out, dressed):
         k.frus(12, 0.52, 0.54, 0.05, (px, TOP + 0.03, pz), PLATE, cast=False)
         k.frus(12, 0.4, 0.4, 0.06, (px, TOP + 0.04, pz), GOLD_D, cast=False)
         k.frus(12, 0.36, 0.36, 0.08, (px, TOP + 0.05, pz), PLATE, cast=False)
-        gx, gz = px + math.cos(a) * 0.65, pz - math.sin(a) * 0.65
+        gx, gz = px + (0.55 if px < x else -0.55), pz - 0.35       # glasses cluster by the candles
         k.frus(8, 0.15, 0.15, 0.04, (gx, TOP + 0.02, gz), GLASS, cast=False)
         k.frus(6, 0.035, 0.035, 0.4, (gx, TOP + 0.22, gz), GLASS, cast=False)
         k.frus(8, 0.13, 0.19, 0.34, (gx, TOP + 0.58, gz), GLASS, cast=False)
@@ -817,8 +809,8 @@ def _lightbar(M, x, y, t, k_on, colors=(P_RED, P_BLUE), w=2.6):
     return out
 
 
-POLICE_CAR = (17.5, 0.0, 29.4)
-AMBULANCE = (4.6, 0.0, 32.8)
+POLICE_CAR = (14.0, 0.0, 29.6)
+AMBULANCE = (-3.2, 0.0, 29.8)
 
 
 def police_k(t):
@@ -1016,7 +1008,7 @@ def _vehicles(t, police, out_k):
     out = []
     Mp = _police_car(k, out, POLICE_CAR, 0.0)
     if out_k:
-        Ma = _ambulance(k, out, AMBULANCE, -90.0)
+        Ma = _ambulance(k, out, AMBULANCE, 180.0)
     items = k.build() + out
     items += _lightbar(Mp, -0.3, 4.05, t, police)
     if out_k:
@@ -1030,14 +1022,6 @@ def _vehicles(t, police, out_k):
             items.append({'kind': 'quad', 'size': (40.0, 14.0), 'color': col, 'm': trans(POLICE_CAR[0], 7.0, Z1 + 0.7),
                           'alpha': 0.08 * on * police, 'blend': 'add', 'unlit': True, 'cast': False})
     return items
-
-
-_VEH = {}
-
-
-def _veh_cached(t, police, out_k):
-    # geometry is static; only the light bar items change -> rebuild cheap (Kit cached in SL._GEO by name)
-    return _vehicles(t, police, out_k)
 
 
 # ================================================================ public: dining room
@@ -1083,13 +1067,6 @@ def restaurant_look(mode='candle', t=0.0, center=None, radius=16, police=1.0):
 
 
 # ================================================================ public: street outside
-def _outside_static():
-    if 'out' in _C:
-        return _C['out']
-    _C['out'] = None
-    return None
-
-
 def street_out_items(t=0.0, cam=None, police=1.0, tape=None, entrance=1.0):
     chunks, hk, cart_items = _static()
     out = _gather(chunks, cam)
@@ -1163,10 +1140,9 @@ REST = {
     'hero_table': HT, 'hero_r': HT_R, 'table_top': TOP, 'seat_y': SEAT_Y,
     'milo_seat': _ML, 'milo_yaw': MILO_YAW, 'milo_head': _head(_ML, MILO_YAW),
     'date_seat': _DL, 'date_yaw': DATE_YAW, 'date_head': _head(_DL, DATE_YAW),
-    'breadsticks': (HT[0] + 0.05, TOP, HT[2] + 0.3),
+    'breadsticks': (HT[0] + 0.15, TOP, HT[2] + 0.85),
     'candles': [(HT[0] + 0.05, TOP, HT[2] - 0.75), (HT[0] + 0.35, TOP, HT[2] - 0.55)],
-    'milo_plate': None, 'date_plate': None,
-    'flop_head': (HT[0] - 0.6, TOP + 0.5, HT[2] - 0.1),
+    'flop_head': (HT[0] + 0.1, TOP + 0.45, HT[2] + 0.05),
     'date_fall': (_DL[0] + 1.6, 0.0, _DL[2] - 1.2),
     'busboy_start': [(AISLE_X - 0.7, 0.0, -13.6), (AISLE_X + 0.7, 0.0, -13.6)],
     'busboy_path': [(AISLE_X, 0.0, -13.6), (AISLE_X, 0.0, 5.6)],
@@ -1181,9 +1157,9 @@ REST = {
     'chef_path': [(KIT_X, 0.0, Z0 - 1.5), (KIT_X, 0.0, 4.0), (7.6, 0.0, 11.0), (ENT_X, 0.0, 15.0),
                   (ENT_X, 0.0, Z1 + 3.0), (ENT_X - 4.0, 0.0, 24.0)],
     'stretcher_path': [(HT[0] + 0.5, 0.0, HT[2] + 3.0), (ENT_X - 1.0, 0.0, 14.5), (ENT_X, 0.0, Z1 + 0.5),
-                       (ENT_X - 1.2, 0.0, 22.6), (AMBULANCE[0], 0.0, 25.6)],
+                       (ENT_X - 1.0, 0.0, 23.0), (AMBULANCE[0] + 7.6, 0.0, AMBULANCE[2])],
     'host_stand': (13.0, 0.0, 13.4), 'chandeliers': CHANDELIERS,
-    'police_car': POLICE_CAR, 'ambulance': AMBULANCE, 'ambulance_rear': (AMBULANCE[0], 0.0, AMBULANCE[2] - 6.6),
+    'police_car': POLICE_CAR, 'ambulance': AMBULANCE, 'ambulance_rear': (AMBULANCE[0] + 6.6, 0.0, AMBULANCE[2]),
     'sidewalk_y': SW_Y, 'backdrop': BACK_O,
 }
 
@@ -1217,7 +1193,7 @@ def chef_cam(s, fov=50):
 
 def stretcher_cam(s, fov=46):
     p = _path_pt(REST['stretcher_path'][2:], s)
-    return {'pos': (p[0] + 2.4, 4.8, p[2] + 8.0), 'target': (p[0] - 0.3, 3.1, p[2] - 0.8), 'fov': fov}
+    return {'pos': (p[0] + 0.6, 4.4, p[2] + 7.8), 'target': (p[0] - 0.2, 3.5, p[2] - 1.0), 'fov': fov}
 
 
 def ecu_cam(point, dist=5.0, fov=30, yaw=0.0, up=0.0, lift=0.0):
@@ -1236,12 +1212,12 @@ CAMS = {
     'wide_room': {'pos': (-12.0, 10.5, 16.0), 'target': (1.5, 2.0, -5.0), 'fov': 56},
     'busboy_track': busboy_cam(0.5),
     'cart_impact': {'pos': (-1.0, 4.4, 15.5), 'target': (CART[0], 2.4, CART[2] - 0.5), 'fov': 42},
-    'flop_close': {'pos': (HT[0] - 2.4, TOP + 1.3, HT[2] + 3.2), 'target': (HT[0] - 0.2, TOP + 0.45, HT[2] - 0.05),
+    'flop_close': {'pos': (HT[0] + 2.6, TOP + 1.3, HT[2] + 2.4), 'target': (HT[0] - 0.05, TOP + 0.5, HT[2] + 0.25),
                    'fov': 40},
-    'windows': {'pos': (-4.6, 6.4, -6.0), 'target': (-4.4, 5.4, 18.0), 'fov': 50},
+    'windows': {'pos': (-4.6, 6.4, -6.0), 'target': (-4.4, 4.4, 18.0), 'fov': 50},
     'entrance': {'pos': (3.5, 5.4, 3.5), 'target': (ENT_X, 3.8, 18.0), 'fov': 46},
     'chef_track': chef_cam(0.55),
-    'stretcher': stretcher_cam(0.4),
+    'stretcher': stretcher_cam(0.55),
     'street_wide': {'pos': (18.0, 9.0, 44.5), 'target': (7.0, 5.0, 21.0), 'fov': 54},
     'backdrop': {'pos': (BACK_O[0], BACK_O[1] + 30.0, BACK_O[2] + 30.0),
                  'target': (BACK_O[0], BACK_O[1] + 30.0, BACK_O[2] - 30.0), 'fov': 60},

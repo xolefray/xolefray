@@ -42,7 +42,7 @@ def milo(face='happy', flop=False, **kw):
         return []
     p = toon.sit({'pos': RS['milo_seat'], 'yaw': RS['milo_yaw'], 'face': face}, seat_y=RS['seat_y'])
     if flop:
-        p.update({'bend': 55, 'arm_r': (80, 10), 'elbow_r': 5})
+        p.update({'pitch': 52, 'bend': 0, 'arm_r': (150, 10), 'elbow_r': 5, 'head_roll': 70})
     p.update(kw)
     return av('milo_black', p)
 
@@ -56,6 +56,12 @@ def date(face='happy'):
 
 def stand(style, pos, yaw, **kw):
     return av(style, dict({'pos': pos, 'yaw': yaw, 'face': 'shocked'}, **kw))
+
+
+def flying(style, center, yaw, pitch=90, face='angry'):
+    if toon is None or BARE:
+        return []
+    return av(style, toon.plank({'yaw': yaw, 'face': face}, pitch=pitch, center=center))
 
 
 def shot(name, cam, items, look):
@@ -90,8 +96,10 @@ def main():
     bb = []
     p = S.path_pt('busboy_path', 0.5)
     for dx in (-0.7, 0.7):
-        bb += stand('cashier', (p[0] + dx, 2.2, p[2]), 0.0, pitch=90, face='angry')
+        bb += flying('cashier', (p[0] + dx, 2.6, p[2]), 0.0)
     out.append(shot('wide_room', K['wide_room'], room(K['wide_room']) + seated + staff + bb, L))
+    out.append(shot('wide_police', K['wide_room'], S.restaurant_items(1.25, cam=K['wide_room'], police=1.0, tape=0.2)
+                    + milo('sad', flop=True), S.restaurant_look('police', 1.25)))
     out.append(shot('busboy_track', K['busboy_track'], room(K['busboy_track']) + staff + bb, L))
     out.append(shot('cart_impact', K['cart_impact'], room(K['cart_impact']) + seated + staff, L))
     out.append(shot('flop_close', K['flop_close'], room(K['flop_close']) + milo('sad', flop=True) + date('shocked'), L))
@@ -111,12 +119,12 @@ def main():
                                                                          entrance=1.0) + hz, Lp))
     out.append(shot('entrance_candle', K['entrance'], S.restaurant_items(t, cam=K['entrance']), L))
     p = tuple(S._path_pt(RS['chef_path'][:3], 0.55))
-    chef = stand('p8', (p[0], 3.2, p[2]), 0.0, pitch=-90, face='shocked')
+    chef = flying('p8', (p[0], 3.4, p[2]), 0.0, pitch=-90, face='shocked')
     out.append(shot('chef_track', K['chef_track'], S.restaurant_items(tt, cam=K['chef_track'], police=1.0, tape=0.2,
                                                                       kitchen=0.6) + chef, Lp))
     LS = S.street_out_look(tt)
-    p = tuple(S._path_pt(RS['stretcher_path'][2:], 0.4))
-    st = stand('milo_black', (p[0], 2.6, p[2]), 90.0, pitch=-80, face='happy')
+    p = tuple(S._path_pt(RS['stretcher_path'][2:], 0.55))
+    st = flying('milo_black', (p[0], 3.0, p[2]), -40.0, pitch=-70, face='happy')
     out.append(shot('stretcher_red', K['stretcher'], S.street_out_items(1.0833, cam=K['stretcher'], tape=0.2) + st,
                     S.street_out_look(1.0833)))
     out.append(shot('stretcher', K['stretcher'], S.street_out_items(tt, cam=K['stretcher'], tape=0.2) + st, LS))
