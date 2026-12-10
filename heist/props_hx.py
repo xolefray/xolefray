@@ -153,11 +153,11 @@ def game_controller(pos=None, rot=(0, 0, 0), scale=1.0, m=None, glow=1.0, t=0.0)
     out = [_box(M, (0.78, 0.2, 0.46), PAD)]
     for sx in (-1, 1):
         G = M @ trans(sx * 0.38, -0.04, -0.12) @ rot_y(sx * 18) @ rot_x(-14)
-        out.append(_gem(G, (0.2, 0.13, 0.36), PAD))
+        out.append(_gem(G, (0.2, 0.14, 0.34), (66, 62, 92)))
         out.append(_box(M @ trans(sx * 0.3, 0.1, 0.24), (0.22, 0.05, 0.05), PAD_D))          # shoulder button
         out.append(_add(_box(M @ trans(sx * 0.39, 0.0, 0.235) @ rot_y(-sx * 10), (0.26, 0.05, 0.03),
                              NEON_C if sx < 0 else NEON_M, bevel=False), 0.95 * pul))
-        out.append(_add(_box(G @ trans(sx * 0.19, 0.02, 0.0), (0.03, 0.05, 0.5), NEON_C if sx < 0 else NEON_M,
+        out.append(_add(_box(G @ trans(sx * 0.17, 0.03, -0.02), (0.03, 0.04, 0.34), NEON_C if sx < 0 else NEON_M,
                              bevel=False), 0.95 * pul))
     out.append(_add(_box(M @ trans(0, -0.02, 0.235), (0.5, 0.04, 0.03), NEON_C, bevel=False), 0.95 * pul))
     out.append(_add(_box(M @ trans(0, 0.105, 0.06), (0.16, 0.012, 0.05), NEON_M, bevel=False), pul))
@@ -300,12 +300,12 @@ def sale_stand(pos=(0, 0, 0), yaw=0.0, scale=1.0, taken=None, t=0.0):
            _cyl(M @ trans(0, 1.0, 0), 0.16, 1.9, (240, 240, 244), seg=8),
            _box(M @ trans(0, 1.95, 0), (1.7, 0.1, 1.1), (250, 250, 252))]
     B = M @ trans(0, 2.15, 0) @ rot_x(-25)
-    out.append(_box(B, (1.55, 0.06, 0.95), (30, 30, 40)))
+    out.append(_box(B, (1.75, 0.08, 1.15), (235, 230, 220)))
     for i in range(6):
         if taken is not None and i == taken:
             continue
-        x, z = (-0.5 + 0.5 * (i % 3)), (-0.22 if i < 3 else 0.22)
-        out += plastic_watch(m=B @ trans(x, 0.05, z) @ rot_x(-90) @ rot_z(10 * (i % 2) - 5), scale=0.95, color=i)
+        x, z = (-0.55 + 0.55 * (i % 3)), (-0.27 if i < 3 else 0.27)
+        out += plastic_watch(m=B @ trans(x, 0.07, z) @ rot_x(-90) @ rot_z(90 + 10 * (i % 2) - 5), scale=1.35, color=i)
     out.append(_bar(M, (0.75, 1.95, -0.4), (0.75, 3.3, -0.4), 0.04, STEEL_D, n=4))
     wob = 6 * math.sin(t * 9) * math.exp(-max(0.0, t) * 2) if taken is not None else 0.0
     S = M @ trans(0.75, 3.95, -0.36) @ rot_z(wob) @ rot_y(-12)
@@ -357,8 +357,8 @@ def alarm_light(pos, t, scale=1.0, on=1.0, rpm=90.0, beam=5.0, ceiling=True, cam
     out.append(_box(trans(*c) @ rot_y(ang) @ scale_m(scale), (0.4, 0.22, 0.05), (255, 230, 200), unlit=True))
     for k2 in (0, 180):
         B = trans(*c) @ rot_y(ang + k2) @ scale_m(scale) @ trans(beam / 2, 0, 0) @ rot_z(90)
-        out.append(_add({'kind': 'cone', 'radius': 0.9 * beam / 5.0, 'height': beam, 'segments': 10,
-                         'color': ALARM, 'm': B}, 0.2 * on))
+        out.append(_add({'kind': 'cone', 'radius': 0.55 * beam / 5.0, 'height': beam, 'segments': 10,
+                         'color': ALARM, 'm': B}, 0.16 * on))
     lv = alarm_lights(t, rpm, cam_dir=(_v(cam) - c) if cam is not None else (0, 0, 1))['level']
     out.append(_glow(c, 2.4 * scale * (0.6 + 0.8 * lv), ALARM, on * (0.4 + 0.5 * lv)))
     out.append(_glow(c, 0.8 * scale, (255, 220, 200), on * 0.8 * lv))
@@ -545,70 +545,77 @@ def _car_wheels(M, xs, zs, r, k_spin, hub=(170, 176, 186)):
     return out
 
 
-SEAT = (-0.75, 1.22, -0.45)      # hatchback driver hip point (local)
+CAR = 2.2            # base scale of hatchback / cruiser geometry (toy proportions vs a 5.3-tall person)
+SEAT = (-0.6, 0.75, -0.42)       # hatchback driver hip point (local, before CAR)
 
 
 def hatchback_seat(pos=(0, 0, 0), yaw=0.0, scale=1.0):
-    """World hip point of the driver seat (put Milo's sitting pelvis here, facing +X of the car = yaw-90)."""
-    return _pt(trans(*_v(pos)) @ rot_y(yaw) @ scale_m(scale), *SEAT)
+    """World hip point of the driver seat. Milo: T.drive({'pos': (x, 0, z), 'yaw': yaw + 90}, seat_y=y)."""
+    return _pt(trans(*_v(pos)) @ rot_y(yaw) @ scale_m(scale * CAR), *SEAT)
+
+
+def steering_wheel(m, scale=1.0):
+    """Dark steering wheel on a frame (e.g. T.wheel_frame(style, pose)): rim in the local XY plane."""
+    M = _v(m) @ scale_m(scale)
+    return [_cyl(M @ rot_x(90), 0.55, 0.1, INK, seg=10), _cyl(M @ rot_x(90), 0.16, 0.14, (70, 70, 80), seg=6),
+            _box(M, (1.0, 0.1, 0.06), INK, bevel=False)]
 
 
 def hatchback(pos=(0, 0, 0), yaw=0.0, t=0.0, scale=1.0, k_spin=0.0, dirt=0.0, sparkle=0.0, door=0.0, seed=0,
-              bounce=0.0):
-    """Beat-up silver hatchback 4.8 long x 2.0 wide x 2.0 tall (nose +X, driver side -Z). Hollow cabin (roof,
-    pillars, see-through glass, dark interior, seats, wheel) so a driver at hatchback_seat reads. Dents (dark
-    facets), grey primer patch on the hood/fender, rust spot, crooked bumper, NO badge. k_spin = distance rolled
-    (wheel spin); dirt 0..1 = brown grime + splotches; sparkle 0..1 = clean shine, glints + sparkle_particles;
-    door 0..1 swings the driver door open; bounce adds a suspension jiggle with t."""
+              bounce=0.0, wheel=True):
+    """Beat-up silver hatchback, 10.6 long x 4.4 wide x 5.1 tall (nose +X, driver side -Z). Hollow cabin (roof,
+    pillars, see-through glass, dark interior, seats, wheel) so a driver at hatchback_seat reads chest-up. Dents
+    (dark facets), grey primer patches, rust spot, crooked bumper, NO badge. k_spin = distance rolled (world);
+    dirt 0..1 = grime tint + brown splotches; sparkle 0..1 = clean white shine + glints + sparkle_particles;
+    door 0..1 swings the driver door open; bounce adds a suspension jiggle with t; wheel=False hides the
+    built-in steering wheel (then draw steering_wheel(T.wheel_frame(...)))."""
+    sc = scale * CAR
     jig = bounce * 0.05 * math.sin(t * 22)
-    M = trans(*_v(pos)) @ rot_y(yaw) @ scale_m(scale)
+    M = trans(*_v(pos)) @ rot_y(yaw) @ scale_m(sc)
     Bd = M @ trans(0, jig, 0) @ rot_z(bounce * 1.5 * math.sin(t * 17))
-    body_c = _mix(SILVER, DIRT, 0.45 * dirt)
-    body_c = _mix(body_c, (238, 244, 252), 0.6 * sparkle)
-    em = 0.25 * sparkle
+    body_c = _mix(SILVER, DIRT, 0.5 * dirt)
+    body_c = _mix(body_c, (240, 246, 255), 0.65 * sparkle)
+    em = 0.3 * sparkle
     prof = [(-2.35, 0.35), (2.25, 0.35), (2.4, 0.6), (2.35, 0.95), (1.0, 1.2), (-2.2, 1.22), (-2.4, 0.9)]
     out = [T._mesh(_extrude('hatch', prof, 2.0), Bd, body_c, emit=em)]
     out.append(_box(Bd @ trans(-0.6, 1.23, 0), (3.1, 0.02, 1.76), (54, 54, 64), bevel=False))
-    # cabin
-    A, Bp, Cp, D = (0.95, 1.2), (0.05, 1.95), (-1.65, 1.95), (-2.15, 1.22)
-    out.append(_box(Bd @ trans(-0.8, 1.98, 0), (1.85, 0.1, 1.84), body_c, emit=em))
+    A, Bp, Cp, D = (0.95, 1.2), (0.0, 2.3), (-1.7, 2.3), (-2.15, 1.22)
+    gl = dict(alpha=0.35, cast=False, emit=0.15)
+    out.append(_box(Bd @ trans(-0.85, 2.33, 0), (1.95, 0.1, 1.84), body_c, emit=em))
     for sz in (-1, 1):
         z = sz * 0.88
         out.append(_bar(Bd, (A[0], A[1], z), (Bp[0], Bp[1], z), 0.06, body_c, n=4, emit=em))
         out.append(_bar(Bd, (Cp[0], Cp[1], z), (D[0], D[1], z), 0.09, body_c, n=4, emit=em))
-        out.append(_bar(Bd, (-0.55, 1.2, z), (-0.55, 1.95, z), 0.06, body_c, n=4, emit=em))
-        rear = _extrude('hatch_rw', [(-0.55, 1.22), (-0.55, 1.92), (-1.62, 1.92), (-2.1, 1.24)], 0.02)
-        out.append(T._mesh(rear, Bd @ trans(0, 0, z), CARGLASS, alpha=0.4, cast=False, emit=0.15))
+        out.append(_bar(Bd, (-0.65, 1.2, z), (-0.65, 2.3, z), 0.06, body_c, n=4, emit=em))
+        rear = _extrude('hatch_rw2', [(-0.65, 1.22), (-0.65, 2.27), (-1.67, 2.27), (-2.1, 1.24)], 0.02)
+        out.append(T._mesh(rear, Bd @ trans(0, 0, z), CARGLASS, **gl))
         if sz > 0:
-            front = _extrude('hatch_fw', [(0.9, 1.22), (0.08, 1.92), (-0.53, 1.92), (-0.53, 1.22)], 0.02)
-            out.append(T._mesh(front, Bd @ trans(0, 0, z), CARGLASS, alpha=0.4, cast=False, emit=0.15))
-    ws_a, ws_l = math.degrees(math.atan2(Bp[1] - A[1], Bp[0] - A[0])), math.hypot(Bp[0] - A[0], Bp[1] - A[1])
-    out.append(_box(Bd @ trans((A[0] + Bp[0]) / 2, (A[1] + Bp[1]) / 2, 0) @ rot_z(ws_a), (ws_l, 0.02, 1.72), CARGLASS,
-                    bevel=False, alpha=0.4, cast=False, emit=0.15))
-    rw_a, rw_l = math.degrees(math.atan2(Cp[1] - D[1], Cp[0] - D[0])), math.hypot(Cp[0] - D[0], Cp[1] - D[1])
-    out.append(_box(Bd @ trans((Cp[0] + D[0]) / 2, (Cp[1] + D[1]) / 2, 0) @ rot_z(rw_a), (rw_l, 0.02, 1.72),
-                    CARGLASS, bevel=False, alpha=0.5, cast=False))
-    # interior
+            front = _extrude('hatch_fw2', [(0.9, 1.22), (0.03, 2.27), (-0.63, 2.27), (-0.63, 1.22)], 0.02)
+            out.append(T._mesh(front, Bd @ trans(0, 0, z), CARGLASS, **gl))
+    for (p, q), al in (((A, Bp), 0.3), ((D, Cp), 0.5)):
+        ang, L = math.degrees(math.atan2(q[1] - p[1], q[0] - p[0])), math.hypot(q[0] - p[0], q[1] - p[1])
+        out.append(_box(Bd @ trans((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0) @ rot_z(ang), (L, 0.02, 1.72), CARGLASS,
+                        bevel=False, alpha=al, cast=False, emit=0.15))
     for sz in (-1, 1):
-        out.append(_box(Bd @ trans(-1.0, 1.55, sz * 0.45) @ rot_z(-12), (0.16, 0.7, 0.62), (70, 70, 84)))
-    out.append(_box(Bd @ trans(-1.85, 1.45, 0), (0.18, 0.5, 1.6), (70, 70, 84)))
-    out.append(_cyl(Bd @ trans(0.35, 1.55, -0.45) @ rot_z(65), 0.24, 0.05, INK, seg=8))
-    out.append(_bar(Bd, (0.6, 1.25, -0.45), (0.38, 1.5, -0.45), 0.04, INK, n=4))
-    # door (driver, -Z)
+        out.append(_box(Bd @ trans(-0.95, 1.6, sz * 0.45) @ rot_z(-12), (0.16, 0.8, 0.62), (70, 70, 84)))
+    out.append(_box(Bd @ trans(-1.9, 1.5, 0), (0.18, 0.6, 1.6), (70, 70, 84)))
+    if wheel:
+        out += steering_wheel(Bd @ trans(0.25, 1.6, -0.42) @ rot_y(90) @ rot_x(-30), scale=0.45)
     hd = -72 * _clamp(door)
     Dm = Bd @ trans(0.95, 0, -1.0) @ rot_y(hd)
-    out.append(_box(Dm @ trans(-0.75, 0.8, -0.03), (1.5, 0.78, 0.07), body_c, emit=em))
-    out.append(_box(Dm @ trans(-1.3, 0.98, -0.08), (0.22, 0.05, 0.05), INK))
-    dwin = _extrude('hatch_dw', [(-0.05, 1.22), (-0.87, 1.92), (-1.48, 1.92), (-1.48, 1.22)], 0.02)
-    out.append(T._mesh(dwin, Dm @ trans(0, 0, 0.1), CARGLASS, alpha=0.4, cast=False, emit=0.15))
+    out.append(_box(Dm @ trans(-0.8, 0.8, -0.03), (1.6, 0.78, 0.07), body_c, emit=em))
+    out.append(_box(Dm @ trans(-1.35, 0.98, -0.08), (0.22, 0.05, 0.05), INK))
+    dwin = _extrude('hatch_dw2', [(-0.05, 1.22), (-0.92, 2.27), (-1.58, 2.27), (-1.58, 1.22)], 0.02)
+    out.append(T._mesh(dwin, Dm @ trans(0, 0, 0.1), CARGLASS, **gl))
+    out.append(_bar(Dm, (-1.6, 1.2, 0.1), (-1.6, 2.27, 0.1), 0.05, body_c, n=4))
     if door > 0.02:
-        out.append(_box(Bd @ trans(0.2, 0.8, -0.995), (1.48, 0.72, 0.01), (60, 60, 70), bevel=False, cast=False))
-    # damage, no badge
-    out.append(_gem(Bd @ trans(-1.3, 0.75, -1.0) @ scale_m(0.45, 0.22, 0.05), 1.0, SILVER_D))
+        out.append(_box(Bd @ trans(0.15, 0.8, -0.995), (1.58, 0.72, 0.01), (60, 60, 70), bevel=False, cast=False))
+    out.append(_gem(Bd @ trans(-1.4, 0.75, -1.0) @ scale_m(0.45, 0.22, 0.05), 1.0, SILVER_D))
     out.append(_gem(Bd @ trans(1.7, 0.8, 1.0) @ scale_m(0.3, 0.18, 0.05), 1.0, SILVER_D))
     out.append(_gem(Bd @ trans(-2.3, 0.85, 0.5) @ scale_m(0.05, 0.16, 0.28), 1.0, SILVER_D))
     out.append(_box(Bd @ trans(1.75, 1.08, -0.55) @ rot_z(-10), (0.8, 0.012, 0.7), PRIMER, bevel=False))
     out.append(_box(Bd @ trans(1.85, 0.72, -1.005), (0.75, 0.45, 0.012), PRIMER, bevel=False))
+    out.append(_box(Bd @ trans(1.6, 0.7, 1.005), (0.6, 0.35, 0.012), PRIMER, bevel=False))
     out.append(_box(Bd @ trans(-1.9, 0.55, 1.005), (0.22, 0.16, 0.012), RUST, bevel=False))
     out.append(_box(Bd @ trans(2.42, 0.45, 0) @ rot_z(4) @ rot_y(3), (0.16, 0.22, 2.04), (70, 72, 80)))
     out.append(_box(Bd @ trans(-2.42, 0.48, 0), (0.14, 0.2, 2.02), (70, 72, 80)))
@@ -618,20 +625,21 @@ def hatchback(pos=(0, 0, 0), yaw=0.0, t=0.0, scale=1.0, k_spin=0.0, dirt=0.0, sp
         out.append(_box(Bd @ trans(-2.38, 1.0, sz * 0.78), (0.06, 0.26, 0.26), (230, 30, 30), emit=0.5))
     if dirt > 0:
         r = _rng(seed, 21)
-        for i in range(9):
+        for i in range(12):
             sz = 1 if i % 2 else -1
-            out.append(_box(Bd @ trans(r.uniform(-2.0, 2.0), r.uniform(0.45, 0.95), sz * 1.008) @ rot_z(r.uniform(0, 90)),
-                            (r.uniform(0.2, 0.5), r.uniform(0.12, 0.3), 0.01), (100, 80, 52), bevel=False,
-                            alpha=float(0.85 * dirt), cast=False))
-        out.append(_box(Bd @ trans(0.8, 1.6, 0) @ rot_z(math.degrees(math.atan2(0.75, -0.9))) @ trans(0, 0.012, 0),
-                        (0.8, 0.01, 1.2), (120, 100, 70), bevel=False, alpha=float(0.5 * dirt), cast=False))
-    out += _car_wheels(Bd, (1.5, -1.5), 0.9, 0.45, k_spin)
+            out.append(_box(Bd @ trans(r.uniform(-2.1, 2.1), r.uniform(0.42, 1.0), sz * 1.008) @ rot_z(r.uniform(0, 90)),
+                            (r.uniform(0.25, 0.6), r.uniform(0.15, 0.35), 0.01), (96, 74, 46), bevel=False,
+                            alpha=float(0.9 * dirt), cast=False))
+        for i in range(4):
+            out.append(_box(Bd @ trans(r.uniform(1.2, 2.2), 1.1, r.uniform(-0.7, 0.7)) @ rot_z(-10) @ rot_y(r.uniform(0, 90))
+                            @ trans(0, 0.03, 0), (0.4, 0.01, 0.3), (96, 74, 46), bevel=False, alpha=float(0.8 * dirt), cast=False))
+    out += _car_wheels(Bd, (1.5, -1.5), 0.9, 0.45, k_spin / sc)
     if sparkle > 0:
-        for gx, gy, gz in ((0.6, 1.5, 0.87), (-1.2, 1.6, 0.89)):
-            out.append(_box(Bd @ trans(gx, gy, gz) @ rot_z(-40), (0.1, 0.7, 0.01), (255, 255, 255), unlit=True,
+        for gx, gy, gz in ((0.5, 1.7, 0.87), (-1.2, 1.8, 0.89)):
+            out.append(_box(Bd @ trans(gx, gy, gz) @ rot_z(-40), (0.1, 0.8, 0.01), (255, 255, 255), unlit=True,
                             alpha=0.7 * sparkle, cast=False, bevel=False))
-        out += sparkle_particles(t, _pt(Bd, 0, 1.4, 0), n=int(4 + 10 * sparkle), area=(5.0, 1.6, 2.4),
-                                 size=0.6 * scale * sparkle, seed=seed)
+        out += sparkle_particles(t, _pt(Bd, 0, 1.5, 0), n=int(5 + 11 * sparkle), area=(5.2 * sc, 1.8 * sc, 2.6 * sc),
+                                 size=0.75 * sc * sparkle, seed=seed)
     return out
 
 

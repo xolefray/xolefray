@@ -14,8 +14,8 @@ CONTRACT
     car_at(s) -> (pos, yaw)  car path s 0..1: car_enter (0) .. car_inside (0.45) .. car_exit (0.8) .. car_stop (1).
     backseat_items(t=0.0, cam=None, speed=1.0, police=1.0) -> [items]  cruiser rear seat; city scrolls past.
     backseat_look(t=0.0, police=1.0) -> look (dim cool, dash glow, passing street-light sweeps + soft red/blue).
-    cell_items(t=0.0, cam=None, door=True) -> [items]  jail cell + corridor; door=True draws MY placeholder-free
-            frame only (the sliding door itself is props_hx's: see WASH['cell_door']).
+    cell_items(t=0.0, cam=None) -> [items]  jail cell + corridor + bars with the door gap (the sliding door itself
+            is props_hx's: see WASH['cell_door']).
     cell_look(face='front') -> look (harsh overhead white-green).  face='back' for cams inside looking +Z.
     driver_cam(head, side=1, dist=4.2, fov=36), face_cam(head, yaw, dist, fov, up, lift): re-aim helpers.
 LANDMARKS  WASH dict (world coords), CAMS.
@@ -768,7 +768,7 @@ def _cell_static():
     return items
 
 
-def cell_items(t=0.0, cam=None, door=True):
+def cell_items(t=0.0, cam=None):
     out = list(_cell_static())
     fl = 1.0 if (t * 0.7) % 1.0 > 0.04 else 0.55          # the light buzzes / flickers once in a while
     out.append(sprite(_jc((0.0, CCEIL - 0.7, -1.6)), 1.6, (255, 255, 255), 0.5 * fl))

@@ -552,8 +552,8 @@ def gamer_items(t=0.0, cam=None):
 def gamer_look(t=0.0):
     fl = 0.95 + 0.05 * math.sin(t * 9.0)
     return {'sky': (10, 10, 24),
-            'light': {'dir': (0.08, -0.3, 1.0), 'ambient': 0.46, 'key': 0.78 * fl, 'color': (140, 200, 255),
-                      'ambient_color': (190, 120, 230)},
+            'light': {'dir': (0.08, -0.3, 1.0), 'ambient': 0.4, 'key': 0.85 * fl, 'color': (90, 196, 255),
+                      'ambient_color': (210, 90, 220)},
             'shadows': {'strength': 0.3, 'radius': 12, 'soft': 1.4, 'center': _o((0, 0, -1.5), GO)},
             'post': {'bloom': 0.42, 'vignette': 0.38, 'grade': (240, 238, 255), 'saturation': 1.22}}
 
@@ -601,10 +601,10 @@ def _case(k, out, c, L, D, yaw=0.0, seed=0, dressed=True):
                 k.frus(10, 0.2, 0.2, 0.06, (x, CASE_TOP + 0.1, z), (220, 224, 232), cast=False, M=M)
                 k.frus(10, 0.14, 0.14, 0.07, (x, CASE_TOP + 0.11, z), (30, 40, 70), cast=False, M=M)
                 k.cbox((0.16, 0.03, 0.8), (x, CASE_TOP + 0.07, z), GOLD_D, cast=False, M=M)
-            else:                  # necklace on a tiny velvet bust
-                k.frus(6, 0.24, 0.12, 0.55, (x, CASE_TOP + 0.33, z), INK, cast=False, M=M)
-                k.frus(10, 0.2, 0.2, 0.04, (x, CASE_TOP + 0.4, z), GOLD, rot=(0, 0, 70), cast=False, M=M)
-                k.frus(6, 0.06, 0.0, 0.09, (x, CASE_TOP + 0.3, z + 0.12), (255, 60, 110), emit=0.5, cast=False, M=M)
+            else:                  # gold necklace + pendant gem on a white pad
+                k.cbox((0.6, 0.06, 0.5), (x, CASE_TOP + 0.09, z), (240, 240, 246), cast=False, M=M)
+                k.frus(12, 0.22, 0.22, 0.03, (x, CASE_TOP + 0.13, z), GOLD, cast=False, M=M)
+                k.frus(6, 0.07, 0.0, 0.1, (x, CASE_TOP + 0.16, z + 0.2), (255, 60, 110), emit=0.5, cast=False, M=M)
     for i in range(2):
         p = M @ np.array([r.uniform(-L / 3, L / 3), CASE_TOP + 0.45, r.uniform(-D / 4, D / 4), 1.0])
         out.append(sprite(p[:3], 0.7, (255, 255, 255), 0.55))
@@ -693,8 +693,8 @@ def _s_front_inside(k, out):
     for i, x in enumerate((-9.0, -5.2, 5.2, 9.0)):
         k.cbox((1.4, 2.6, 1.4), (x, 1.3, ZF - 1.4), WHITE, ch=0.05)
         k.cbox((1.5, 0.12, 1.5), (x, 2.62, ZF - 1.4), GOLD)
-        k.frus(6, 0.5, 0.25, 1.4, (x, 3.4, ZF - 1.4), INK)
-        k.frus(8, 0.22, 0.2, 0.5, (x, 4.3, ZF - 1.4), INK)
+        k.frus(6, 0.5, 0.25, 1.4, (x, 3.4, ZF - 1.4), TEAL_D)
+        k.frus(8, 0.22, 0.2, 0.5, (x, 4.3, ZF - 1.4), TEAL_D)
         k.frus(12, 0.42, 0.42, 0.06, (x, 3.75, ZF - 1.2), GOLD, rot=(0, 0, 75))
         _gem(k, (x, 3.38, ZF - 0.96), 0.18, [(255, 60, 110), (120, 230, 255)][i % 2])
         out.append(sprite((x, 3.6, ZF - 0.9), 1.0, (255, 255, 255), 0.6))
@@ -709,7 +709,7 @@ def _s_front_inside(k, out):
 
 def _s_facade(k, out):
     zf = ZF                    # glass plane
-    zo = ZF + 0.4              # outer face of the frame
+    zo = ZF + 0.62             # just in front of the outer face of the masonry (zf + 0.6)
     # masonry pillars + kick plate + sign band + upper storey
     for xa, xb in ((-14.0, X0 + 0.4), (X1 - 0.4, 14.0)):
         k.cbox((xb - xa, 13.4, 0.8), ((xa + xb) / 2, 6.7, zf + 0.2), PLUM)
@@ -745,7 +745,7 @@ def _s_facade(k, out):
     for i, x in enumerate((-9.0, -3.0, 3.0, 9.0)):
         lit = i in (0, 2)
         k.cbox((2.6, 3.6, 0.1), (x, 17.4, zo + 0.06), (255, 210, 130) if lit else (40, 44, 80), emit=0.7 if lit else 0.0)
-        k.cbox((3.0, 0.3, 0.5), (x, 15.4, zo + 0.2), (200, 190, 180))
+        k.cbox((3.0, 0.3, 0.5), (x, 15.4, zo), (200, 190, 180))
     # neighbours: closed shop with roll-down shutter (left), dark brick shop (right)
     k.cbox((16.0, 22.0, 1.0), (-22.0, 11.0, zf + 0.1), (52, 70, 96))
     out.append(fq((10.0, 6.0), (-22.0, 3.6, zf + 0.62), (0, 0, 0), _shutter_img(), 'hx_shutter'))
@@ -772,6 +772,7 @@ def _s_outside(k, out):
     k.frus(8, 0.3, 0.3, 1.1, (8.5, SW_Y + 0.55, zo + 6.2), (220, 40, 40))
     k.frus(8, 0.36, 0.2, 0.3, (8.5, SW_Y + 1.2, zo + 6.2), (220, 40, 40))
     k.frus(8, 0.6, 0.55, 2.0, (-9.5, SW_Y + 1.0, zo + 6.0), (40, 90, 70))
+    k.cbox((20.0, 0.02, 0.4), (0, SW_Y + 0.01, zo + 0.2), (60, 62, 80), cast=False)
     # warm light spilling out of the store onto the sidewalk
     out.append(fq((24.0, 6.0), (0, SW_Y + 0.03, zo + 3.0), (0, -90, 0), _glow_img((255, 250, 230)),
                   ('sl_glow', (255, 250, 230)), blend='add', unlit=True, alpha=0.35, decal=True))
@@ -1057,10 +1058,10 @@ def run_cam(s, fov=46):
 # ================================================================ BACK LOT (local coords, offset LO)
 BL_Z = -4.0                       # back wall plane of the fast-food building (faces +Z)
 BL_X0, BL_X1 = -16.0, 10.0
-BUSH = (9.0, SW_Y, 6.6)           # tiny-bush spot on the grass island (y = grass top)
-DUMP = (-11.0, 0.0, -1.7)         # red dumpster spot (centre, against the wall)
-BDOOR = (-5.5, 0.0, BL_Z)
-DTHRU = (3.6, 3.8, BL_Z)
+BUSH = (2.6, SW_Y, 7.2)           # tiny-bush spot on the grass island (y = grass top)
+DUMP = (-5.6, 0.0, -1.7)          # red dumpster spot (centre, against the wall)
+BDOOR = (-11.0, 0.0, BL_Z)
+DTHRU = (5.2, 3.8, BL_Z)
 
 
 def _l_ground(k, out):
@@ -1122,11 +1123,11 @@ def _l_props(k, out):
     # crates, grease drum, trash bags, pallet, wooden fence (left), concrete wall (right)
     for i, (x, y, z) in enumerate(((-14.4, 0.0, -2.6), (-14.4, 1.2, -2.6), (-13.0, 0.0, -2.4))):
         k.cbox((1.3, 1.2, 1.3), (x + 0.65, y + 0.6, z), [(220, 60, 60), (60, 110, 210), (240, 180, 40)][i], ch=0.06)
-    k.frus(10, 0.8, 0.8, 2.0, (-2.4, 1.0, -3.0), (120, 126, 140))
-    k.frus(10, 0.85, 0.85, 0.12, (-2.4, 2.0, -3.0), (90, 96, 110))
-    for i, (x, z) in enumerate(((-8.2, -2.6), (-7.6, -1.6), (-8.6, -1.2))):
+    k.frus(10, 0.8, 0.8, 2.0, (-1.2, 1.0, -3.0), (120, 126, 140))
+    k.frus(10, 0.85, 0.85, 0.12, (-1.2, 2.0, -3.0), (90, 96, 110))
+    for i, (x, z) in enumerate(((-15.6, 0.2), (-14.8, 1.0), (-16.2, 1.4))):
         k.rock(70 + i, (x, 0.6, z), (0.9, 0.75, 0.8), (36, 36, 44))
-    k.cbox((3.0, 0.4, 2.4), (-2.0, 0.2, 0.2), (170, 120, 70), rot=(14, 0, 0))
+    k.cbox((3.0, 0.4, 2.4), (-14.6, 0.2, 3.2), (170, 120, 70), rot=(14, 0, 0))
     for z in np.arange(-3.0, 16.0, 2.0):
         k.cbox((0.3, 5.0, 1.8), (-20.0, 2.5, float(z)), (150, 100, 64) if int(z) % 4 else (136, 90, 56))
     k.cbox((0.4, 0.4, 20.0), (-20.0, 4.2, 6.0), (110, 74, 46))
@@ -1145,9 +1146,10 @@ def _l_stand_ins():
             dk.frus(8, 0.22, 0.22, 0.3, (x + sx * 2.2, 0.22, z + sz * 1.2), INK, rot=(0, 0, 90))
     bk = Kit('hxl_bush')
     x, y, z = BUSH
-    bk.rock(81, (x, y + 0.55, z), (0.95, 0.75, 0.85), (60, 160, 70))
-    bk.rock(82, (x - 0.35, y + 0.75, z + 0.1), (0.6, 0.55, 0.6), (80, 186, 84))
-    bk.rock(83, (x + 0.4, y + 0.7, z - 0.1), (0.55, 0.5, 0.55), (50, 140, 64))
+    z -= 0.35                     # the bush sits just in front of his feet: his butt pokes out toward +Z
+    bk.rock(81, (x, y + 0.5, z), (0.85, 0.6, 0.7), (60, 160, 70))
+    bk.rock(82, (x - 0.35, y + 0.7, z + 0.1), (0.55, 0.5, 0.5), (80, 186, 84))
+    bk.rock(83, (x + 0.4, y + 0.65, z - 0.1), (0.5, 0.45, 0.5), (50, 140, 64))
     return dk.build(), bk.build()
 
 
@@ -1234,25 +1236,25 @@ HEIST = {
 
 CAMS = {
     # S01 b1: ECU of bloodshot eyes lit by the screen; controller drops through the lower frame
-    'gamer_eyes': {'pos': _o((0.35, 4.05, -3.35), GO), 'target': _o((0.0, 3.62, -0.4), GO), 'fov': 40},
+    'gamer_eyes': {'pos': _o((0.45, 3.9, -4.1), GO), 'target': _o((0.0, 3.55, -0.4), GO), 'fov': 42},
     'gamer_wide': {'pos': _o((6.8, 7.0, 6.4), GO), 'target': _o((-0.6, 3.6, -3.0), GO), 'fov': 50},
     # S01 b2: exterior low angle, kick + door + JEWELRY sign
-    'door_kick': {'pos': (-5.2, 1.3, 18.2), 'target': (-0.4, 5.6, 11.2), 'fov': 52},
+    'door_kick': {'pos': (-7.4, 1.1, 15.6), 'target': (-0.6, 5.4, 11.4), 'fov': 54},
     'store_ext': {'pos': (5.0, 6.5, 34.0), 'target': (0.0, 6.5, 10.0), 'fov': 50},
     # S02 b1-b2: hammer on the case, robber face ~3/4 from behind the case
     'case_close': {'pos': (-3.4, 5.3, -6.6), 'target': (0.1, 3.9, -0.3), 'fov': 40},
     # S02 b3: bonk close on the forehead
     'bonk_close': _ecu((0.0, 4.75, 0.45), 4.4, 32, 200.0, up=0.15, lift=-0.35),
     # S02 b4: grab + run, interior toward the exit
-    'grab_run': {'pos': (-6.4, 6.8, -8.0), 'target': (3.4, 2.8, 6.4), 'fov': 50},
+    'grab_run': {'pos': (-3.6, 5.8, -5.6), 'target': (3.2, 2.9, 6.6), 'fov': 50},
     'store_wide': {'pos': (9.5, 8.8, 8.6), 'target': (-1.5, 2.4, -6.0), 'fov': 54},
     # S03 b1: street run track (animate run_cam(s))
     'street_run': run_cam(0.5),
     # S03 b2-b3: back lot wide (dumpster left, bush right), bush close
-    'backlot_wide': {'pos': _o((1.5, 7.6, 25.0), LO), 'target': _o((-1.0, 2.6, 0.5), LO), 'fov': 52},
-    'bush_close': {'pos': (_BW[0] + 3.6, 2.5, _BW[2] + 5.4), 'target': (_BW[0] - 0.1, 1.55, _BW[2] + 0.3), 'fov': 40},
+    'backlot_wide': {'pos': _o((-1.2, 7.4, 25.5), LO), 'target': _o((-1.6, 2.6, 1.0), LO), 'fov': 52},
+    'bush_close': {'pos': (_BW[0] + 3.4, 2.1, _BW[2] + 5.0), 'target': (_BW[0] - 0.1, 1.6, _BW[2] + 0.2), 'fov': 40},
     # S04 b1: spotlight from above, wide (heli at the top of frame)
-    'spot_wide': {'pos': (_BW[0] + 2.0, 1.8, _BW[2] + 15.5), 'target': (_BW[0] - 0.6, 9.5, _BW[2] - 2.0), 'fov': 62},
+    'spot_wide': {'pos': (_BW[0] + 2.4, 3.2, _BW[2] + 11.5), 'target': (_BW[0] - 0.4, 7.4, _BW[2] - 2.0), 'fov': 60},
 }
 
 
