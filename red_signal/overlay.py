@@ -125,10 +125,16 @@ RED = (240, 53, 63)
 BLUEWHITE = (191, 230, 255)
 
 _G = '/usr/share/fonts/truetype/google-fonts/'
+_L = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')    # project-local fonts (any OS)
+_W = os.path.join(os.environ.get('WINDIR', 'C:\\Windows'), 'Fonts')
 _FONT_CANDIDATES = [
+    (os.path.join(_L, 'Montserrat[wght].ttf'), True),
     (_G + 'ofl/montserrat/Montserrat[wght].ttf', True),       # variable: weight 800 / 900
     (_G + 'Poppins-Bold.ttf', False),
     ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', False),
+    (os.path.join(_W, 'ariblk.ttf'), False),                  # Windows fallbacks
+    (os.path.join(_W, 'seguibl.ttf'), False),
+    (os.path.join(_W, 'arialbd.ttf'), False),
 ]
 _FONTS = {}
 FONT_USED = None

@@ -148,7 +148,10 @@ def _door_rig():
     S['rig_lamp'] = C.light('rig_lamp', 'POINT', (0.5, RY + 5.0, 10.4), 500.0, (255, 200, 120), radius=0.6,
                             shadow=False)
     S['rig_red'] = C.light('rig_red', 'POINT', (0.0, RY - 3.4, 9.2), 0.0, (255, 30, 20), radius=1.0, shadow=False)
-    S['rig_face'] = C.light('rig_face', 'POINT', (-1.0, RY - 4.0, 8.0), 140.0, (190, 205, 240), radius=1.0,
+    # Claire's face key = spill from the red tail lamps on the outer wall, just in front of her face (was a cold
+    # blue-white light BEHIND her, which left her face grey-white like the mimics' PALE skin; matches S06's red wash).
+    # Energy flashes with the tail lamps in _door_common.
+    S['rig_face'] = C.light('rig_face', 'POINT', (-2.0, RY - 0.8, 9.4), 300.0, (255, 40, 30), radius=1.0,
                             shadow=False)
     S['rig_root'] = o
 
@@ -167,6 +170,10 @@ def build():
     S['sig'] = sets.signal_post(SIG)
     _cab()
     _door_rig()
+    # b2/b3 exterior: red taillight wash on Claire / the rookie (flashes with the tail lamps, as in S06) + a soft
+    # warm fill so living skin never reads as the grey mimic PALE in the cold flashback grade
+    S['ext_red'] = C.light('ext_red', 'POINT', (1.0, -11.0, 7.0), 4000.0, (255, 40, 30), radius=2.0, shadow=False)
+    S['ext_fill'] = C.light('ext_fill', 'POINT', (2.5, -13.0, 6.5), 160.0, (255, 196, 160), radius=2.0, shadow=False)
     S['graves'] = rig.Avatar('graves')
     S['rookie'] = rig.Avatar('rookie')
     S['claire'] = rig.Avatar('claire')
@@ -220,6 +227,8 @@ def _show_sets(which):
     C.show(S['rig_root'], which in ('d1', 'd2'))
     for k in ('lever', 'door', 'rig_lamp', 'rig_red', 'rig_face'):
         C.show(S[k], which in ('d1', 'd2'))
+    for k in ('ext_red', 'ext_fill'):
+        C.show(S[k], which in ('b2', 'b3'))
     C.show(S['snow'].cl.o, which in ('b2', 'b3'))
     C.show(S['snow_d'].cl.o, which in ('d1', 'd2'))
 
@@ -286,6 +295,7 @@ def _ext_common(g):
     tr.set_door(1.0)
     tr.set_headlights(0.0)
     S['sig'].set('red', 0.25 + 0.75 * (k > 0.5), wash=6000.0)
+    S['ext_red'].data.energy = 4000.0 * max(0.4, k)     # never fully off: her skin must not drop back to grey
     for kk in ('graves',):
         S[kk].pose({'hidden': True})
     return k
@@ -374,6 +384,7 @@ def _door_common(g):
     k = _flash(g)
     C.set_emit(S['m_tail'], None, 10.0 * k)
     S['rig_red'].data.energy = 900.0 * k
+    S['rig_face'].data.energy = 300.0 * max(0.4, k)
     S['rookie'].pose({'hidden': True})
     S['br_r'].follow(g, S['rookie'])
     return k

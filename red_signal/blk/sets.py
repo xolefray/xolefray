@@ -11,6 +11,7 @@ Track runs along +Y. Gauge: rails at x = +-RAIL_X. Characters standing ON the tr
     props: shovel(), shotgun(), switch_stand(loc), milepost(loc, text)
 """
 import math
+import os
 import numpy as np
 import bpy
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -494,9 +495,17 @@ def _label(text, w=512, h=160, bg=(250, 210, 30), fg=(20, 20, 20), border=True):
         for i in range(-h, w + h, 40):
             d.polygon([(i, 0), (i + 20, 0), (i + 20 - h, h), (i - h, h)], fill=(20, 20, 20, 255))
         d.rectangle([14, 14, w - 15, h - 15], fill=bg + (255,))
-    try:
-        f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(h * 0.36))
-    except Exception:
+    f = None
+    _here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(_here, 'fonts', 'DejaVuSans-Bold.ttf'),
+              '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+              os.path.join(os.environ.get('WINDIR', 'C:\\Windows'), 'Fonts', 'arialbd.ttf')):
+        try:
+            f = ImageFont.truetype(p, int(h * 0.36))
+            break
+        except Exception:
+            pass
+    if f is None:
         f = ImageFont.load_default()
     tw = d.textbbox((0, 0), text, font=f)
     d.text(((w - (tw[2] - tw[0])) / 2, (h - (tw[3] - tw[1])) / 2 - tw[1]), text, fill=fg + (255,), font=f)

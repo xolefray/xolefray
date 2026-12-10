@@ -25,11 +25,13 @@ BLADE_DIR = (-0.12, 0.99)          # horizontal direction hand -> blade (toward 
 HOLD_ARM = (75, 10)
 CAM_A = dict(loc=(0.4, 13.0, 7.0), aim=(-0.2, 0.0, 4.75), lens=22.0)
 CAM_B = dict(back=10.0, x=0.4, z=3.9, aim_dz=4.75, lens=22.0)
-CAM_C = dict(behind=9.0, speed=2.0, x=0.4, z=7.0, ahead=40.0, aim_z=2.6, lens=24.0)
-# mimics: (cast key, name, side, y offset ahead of where the boys are at s07_b2)
-MIMICS = [('pete', 'pete', 1, -10), ('miller_a', 'miller_a', -1, -12), ('miller_b', 'miller_b', -1, -15),
-          ('sams_dad', 'sams_dad', 1, -17), ('pete', 'm_pete2', -1, -22), ('miller_a', 'm_mil3', 1, -26),
-          ('pete', 'm_pete3', 1, -33), ('miller_b', 'm_mil4', -1, -39)]
+CAM_C = dict(behind=24.0, x=0.4, z=12.0, ahead=60.0, aim_z=2.0, lens=45.0)  # high + long, tracks WITH the runners
+# mimics: (cast key, name, side, y offset ahead of where the boys are at s07_b2). The boys cover ~36 units during
+# setup C, so the line starts 60+ ahead: still ~25 ahead of them when the shot ends (they line the tracks AHEAD;
+# the boys only reach Sam's dad in S08/S09).
+MIMICS = [('pete', 'pete', 1, -60), ('miller_a', 'miller_a', -1, -63), ('miller_b', 'miller_b', -1, -67),
+          ('sams_dad', 'sams_dad', 1, -70), ('pete', 'm_pete2', -1, -76), ('miller_a', 'm_mil3', 1, -81),
+          ('pete', 'm_pete3', 1, -88), ('miller_b', 'm_mil4', -1, -95)]
 MIM_X0, MIM_X1 = 8.6, 3.4          # start behind the pines -> stand on the bank
 S = {}
 
@@ -164,7 +166,7 @@ def pose(t):
                 p = dict(rig.mimic_walk(g - st) if 0 < u < 1 else rig.mimic_stand(g, 1.0), pos=(x, my, 0.12),
                          yaw=yaw, fill=0.3, head_roll=(6 if i % 3 == 0 else -4) * rig.ramp(g, st + 0.7, st + 1.2))
                 a.pose(p)
-            cy = Y_B2 + c['behind'] - c['speed'] * (g - B2)
+            cy = run_y(g) + c['behind']                    # keep pace with the boys (was 2 u/s vs their 16)
             sx, sy, sz = C.shake(g, 0.05, 8.0, 9)
             C.aim(S['cam'], (c['x'] + sx, cy + sy, c['z'] + sz), (0.0, cy - c['ahead'], c['aim_z']), lens=c['lens'])
             snow_c = (0, cy - 12, 6)
