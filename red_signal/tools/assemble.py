@@ -20,6 +20,9 @@ FR = os.path.join(ROOT, 'out', 'frames')
 # in between): frame 3200 = 106.667 s. The Claire's-voice line after it is cut.
 END_T = 106.667
 NF = round(min(END_T, timing.END) * timing.FPS)
+# with the score laid in by tools/add_score.py when present, else the original mix
+AUDIO = next(p for p in (os.path.join(ROOT, 'audio', f) for f in ('final_mix_score.wav', 'final_mix.wav'))
+             if os.path.exists(p))
 FREEZE_F = int(timing.CUE['freeze'] * timing.FPS)
 
 
@@ -82,7 +85,7 @@ def main():
     os.makedirs(os.path.join(ROOT, 'delivery'), exist_ok=True)
     dst = os.path.join(ROOT, 'delivery', 'red_signal.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1080x1920',
-                           '-r', str(timing.FPS), '-i', '-', '-i', os.path.join(ROOT, 'audio', 'final_mix.wav'),
+                           '-r', str(timing.FPS), '-i', '-', '-i', AUDIO,
                            '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18',
                            '-pix_fmt', 'yuv420p', '-af', 'afade=t=out:st=%.3f:d=0.03' % (NF / timing.FPS - 0.03),
                            '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart',
