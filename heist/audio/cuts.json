@@ -1,0 +1,48 @@
+{
+ "fps": 30,
+ "end": 44.033333,
+ "shots": [
+  {
+   "id": "S01",
+   "start": 0.0,
+   "end": 4.633333,
+   "line": "Ninety hours of GTA six later, you're convinced robbing a jewelry store is brain-dead easy."
+  },
+  {
+   "id": "S02",
+   "start": 4.633333,
+   "end": 12.1,
+   "line": "One tap shatters the case, right? Wrong — reinforced glass. Your hammer rebounds straight into your skull, so you panic-grab one clearance watch and sprint."
+  },
+  {
+   "id": "S03",
+   "start": 12.1,
+   "end": 17.833333,
+   "line": "Two stars? Light work. You duck behind a Wendy's and crouch inside one tiny bush, waiting for the cops to forget you exist."
+  },
+  {
+   "id": "S04",
+   "start": 17.833333,
+   "end": 24.633333,
+   "line": "A chopper spotlight locks straight onto your ass sticking out the leaves. Fine — classic respray. You floor your Civic straight through an eight-dollar car wash."
+  },
+  {
+   "id": "S05",
+   "start": 24.633333,
+   "end": 29.733333,
+   "line": "You roll out spotless, grinning — straight into eight squad cars. Turns out hot wax doesn't clear a felony."
+  },
+  {
+   "id": "S06",
+   "start": 29.733333,
+   "end": 35.2,
+   "line": "You bail on foot, eat a taser, and desperately chew a melted pocket Snickers, trying to regen your health bar on the pavement."
+  },
+  {
+   "id": "S07",
+   "start": 35.2,
+   "end": 44.033333,
+   "line": "Cuffed in the cruiser, you chill — worst case, you respawn outside the station minus fifty bucks. Smash cut: ten years, no parole. You're still mashing start to reload your last save."
+  }
+ ]
+}

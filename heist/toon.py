@@ -808,11 +808,15 @@ def _face_items(st, p, hm, plane_z=None):
     h = 0.07 * eh * (1.0 - blink)
     tw = _tw_any(p)
     ehg = _ck_huge(p)                           # choke film: eyes popped huge (0 = off)
+    hse = _hs_eye_kind(st, p, expr)             # heist film: bloodshot / serene closed arcs (None = off)
     for s in (-1, 1):
         x = s * EYE_X + 0.016 * float(lx)
         y = EYE_Y + edy + 0.012 * float(ly)
         if ehg > 0.0:
             out += _ck_eye(place, x, y, s, ehg, blink, lx, ly, nk, disc)
+            continue
+        if hse:
+            out += _hs_eye(hse, st, p, place, x, y, s, blink, lx, ly, nk, disc)
             continue
         if tw:                                  # twitch film: eye under the eyepatch / per-eye lid squish
             if _tw_patch_side(p) == s:
@@ -840,6 +844,8 @@ def _face_items(st, p, hm, plane_z=None):
             dy, ang = dy - 0.034 * sq, ang + 20 * sq
         if ehg > 0.0:                           # brows ride up over the popped eyes
             dy = dy + 0.05 * ehg
+        if hse == 'bloodshot':                  # wide stare: brows up a touch
+            dy = dy + 0.022
         out.append(_flat(place(s * (EYE_X + 0.004), BROW_Y + dy + edy * 0.5, 0.02, s * ang),
                          (0.094, bh, 0.016), ink, **nk))
     # mouth
@@ -870,6 +876,8 @@ def _face_items(st, p, hm, plane_z=None):
         out += _tw_mouth(mk, p, place, ink, nk, w)
     elif mk in ('droop', 'shriek', 'yell'):
         out += _ck_mouth(mk, p, place, ink, nk, w)
+    elif mk in ('grin_smug', 'soft_smile'):
+        out += _hs_mouth(mk, p, place, ink, nk, w)
     elif mk == 'frown':
         for s in (-1, 1):
             out.append(_flat(place(s * w * 0.25, y - 0.004, 0.004, -s * 14), (w * 0.55, 0.014, 0.012), ink, **nk))
@@ -1216,8 +1224,9 @@ def _build(st, p):
                            R, coat))
     # torso + neck
     items.append(_mesh(_torso_geo(pf, pf), U, shirt))
+    mask = _hs_mask(st, p)              # heist film: ski mask colour (None = off)
     items.append(_mesh(_limb_geo('neck', 0.45, 0.105, 0.115, n=6), U @ trans(0, NECK_Y + 0.42, 0),
-                       _ck_skin(skin, p) if p.get('choke_k') else skin))
+                       mask or (_ck_skin(skin, p) if p.get('choke_k') else skin)))
     fz = 0.255 * pf * 1.0
     if st.get('belt'):
         items.append(_mesh(_loft(('belt', pf), [(2.5, 0.372 * pf, 0.232 * pf), (2.62, 0.372 * pf, 0.232 * pf)],
@@ -1267,6 +1276,8 @@ def _build(st, p):
             items.append(_mesh(_fist_geo(hk), h, hands))
         else:
             items.append(_mesh(_hand_geo(hk), h, hands))
+        if p.get('handcuffs') and sd == 'r':     # heist film: steel cuffs on both wrists + chain
+            items += _hs_cuffs(p)
         prop = p.get('prop_' + sd)
         if prop:
             import avatar
@@ -1280,16 +1291,19 @@ def _build(st, p):
     if p.get('choke_k'):
         hskin = _ck_skin(hskin, p)
     head_i0 = len(items)
-    items.append(_mesh(_head_geo(), hm, hskin))
+    items.append(_mesh(_head_geo(), hm, mask or hskin))
     hat = st.get('hat')
     plane = HOOD_Z + 0.002 if (hat and hat[0] == 'hood') else None
     items += _face_items(st, p, hm, plane)
-    items += _hair_items(st, hm, p['_hs'])
+    if not (mask or _hs_mask_up(st, p)):
+        items += _hair_items(st, hm, p['_hs'])
     items += _fz_head_extras(st, p, hm, hskin)
     if _tw_any(p) or _tw_style(st) or _ALIAS.get(p['face'], p['face']) == 'scrunch':
         items += _tw_head_extras(st, p, hm, hskin)
     if _ck_any(st, p):
         items += _ck_head_extras(st, p, hm, hskin, U)
+    if _hs_any(st, p):
+        items += _hs_head_extras(st, p, hm, hskin, U, mask)
     if float(p.get('head_flash') or 0.0) > 0:
         items = items[:head_i0] + _fz_flash(items[head_i0:], st, p, hm)
     glow = float(p.get('glow', 0.0) or 0.0)
@@ -1442,6 +1456,8 @@ def _outfit_items(st, U, R):
         out += _tw_outfit_items(st, U, R)
     if any(st.get(k) for k in _CK_OUTFIT):
         out += _ck_outfit_items(st, U, R)
+    if any(st.get(k) for k in _HS_OUTFIT):
+        out += _hs_outfit_items(st, U, R)
     if st.get('necklace'):
         for i in range(9):
             a = math.radians(-60 + i * 15)

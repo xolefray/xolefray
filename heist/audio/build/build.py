@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-""""Why do you randomly choke on your own saliva?" (choke) -- complete audio build.
+""""When you play way too much GTA 6" (heist) -- complete audio build.
 
 narration_raw.mp3 (ElevenLabs "Adam") -> segment-wise pocketsphinx alignment (one segment per shot = paragraph of
 audio/narration.txt), pause tightening on the original-speed take, 1.3x speed-up WITHOUT pitch change (ffmpeg atempo),
@@ -41,8 +41,8 @@ def log(*a):
 # =====================================================================================================
 def read_script():
     txt = open(ROOT + '/narration.txt', encoding='utf-8').read().strip()
-    paras = [re.sub(r'\s+', ' ', p.strip()) for p in re.split(r'\n\s*\n', txt) if p.strip()]
-    assert len(paras) == 8, len(paras)
+    paras = [re.sub(r'\s+', ' ', p.strip()) for p in re.split(r'\n+', txt) if p.strip()]
+    assert len(paras) == 7, len(paras)
     return paras
 
 
@@ -91,12 +91,14 @@ SHOT_LINE = list(PARAS)
 # =====================================================================================================
 # 1. DECODE + FORCED ALIGNMENT (pocketsphinx, segment by segment)
 # =====================================================================================================
-EXTRA_DICT = {'hazmat': 'HH AE Z M AE T', 'breadsticks': 'B R EH D S T IH K S', 'ohio': 'OW HH AY OW',
-              'saliva': 'S AH L AY V AH', 'lawnmower': 'L AO N M OW ER', 'busboys': 'B AH S B OY Z',
-              'fucking': 'F AH K IH NG', 'mustache': 'M AH S T AE SH', 'stretcher': 'S T R EH CH ER',
-              'poisoned': 'P OY Z AH N D', 'handler': 'HH AE N D L ER', 'feds': 'F EH D Z', 'cartel': 'K AA R T EH L',
-              'federal': 'F EH D ER AH L', 'garlic': 'G AA R L IH K', 'spear': 'S P IH R', 'tackle': 'T AE K AH L',
-              'ginger': 'JH IH N JH ER', 'sipping': 'S IH P IH NG', 'swearing': 'S W EH R IH NG'}
+EXTRA_DICT = {'gta': 'JH IY T IY EY', "wendy's": 'W EH N D IY Z', 'civic': 'S IH V IH K',
+              'snickers': 'S N IH K ER Z', 'respray': 'R IY S P R EY', 'regen': 'R IY JH EH N',
+              'rebounds': 'R IY B AW N D Z', 'jewelry': 'JH UW AH L R IY', 'taser': 'T EY Z ER',
+              'cruiser': 'K R UW Z ER', 'cuffed': 'K AH F T', 'respawn': 'R IY S P AO N', 'felony': 'F EH L AH N IY',
+              'clearance': 'K L IH R AH N S', 'spotless': 'S P AA T L AH S', 'squad': 'S K W AA D',
+              'chopper': 'CH AA P ER', 'spotlight': 'S P AA T L AY T', 'mashing': 'M AE SH IH NG',
+              'wax': 'W AE K S', 'reinforced': 'R IY IH N F AO R S T', 'parole': 'P ER OW L', 'bail': 'B EY L',
+              'ass': 'AE S', 'hammer': 'HH AE M ER', 'bush': 'B UH SH', 'snickers': 'S N IH K ER Z'}
 ALIAS = {}
 
 
@@ -398,17 +400,18 @@ def ws(word, shot, nth=0):
 
 # ---- beats (briefs/DIRECTION.md): first words of each beat, per shot (b1 = first word of the shot)
 BEAT_TXT = {
-    0: ["you're on a fancy first date", 'and you choke on your own', 'not food just saliva'],
-    1: ['too embarrassed to admit you failed at breathing', 'you hold the cough in', 'face turns purple tears pouring',
-        'wheezing like a dying lawnmower'],
-    2: ['your date screams', 'busboys spear tackle the waiter', 'you could say', 'instead your ego takes the wheel'],
-    3: ['you point weakly at the breadsticks', 'tell my mom i knew too much', 'instant federal case'],
-    4: ['hazmat seals the restaurant', 'the chef gets dragged out swearing', 'while you ride out on a stretcher sipping'],
-    5: ['now the feds think a cartel wants you dead', 'way too deep to admit you forgot how to swallow',
-        'so you sign witness protection'],
-    6: ['six months later', 'new name fake mustache hiding in an ohio basement', 'your handler sets down a glass of water'],
-    7: ["you don't even drink it", 'you just choke on your spit again', 'your handler pulls a gun on the sink',
-        'they found us'],
+    0: ['ninety hours of gta six later', "you're convinced robbing a jewelry store is brain dead easy"],
+    1: ['one tap shatters the case right', 'wrong reinforced glass', 'your hammer rebounds straight into your skull',
+        'so you panic grab one clearance watch and sprint'],
+    2: ['two stars', "you duck behind a wendy's",
+        'and crouch inside one tiny bush waiting for the cops to forget you exist'],
+    3: ['a chopper spotlight locks straight onto your ass sticking out the leaves', 'fine classic respray',
+        'you floor your civic straight through an eight dollar car wash'],
+    4: ['you roll out spotless grinning', 'straight into eight squad cars', "turns out hot wax doesn't clear a felony"],
+    5: ['you bail on foot eat a taser', 'and desperately chew a melted pocket snickers',
+        'trying to regen your health bar on the pavement'],
+    6: ['cuffed in the cruiser you chill', 'worst case you respawn outside the station minus fifty bucks',
+        'smash cut ten years no parole', "you're still mashing start to reload your last save"],
 }
 
 
@@ -440,12 +443,9 @@ def beat_i(k, b):
 
 
 # named words
-I_WAITER = ws('waiter', 2)               # S03 impact: plates crash
-I_FEDERAL = ws('federal', 3)             # S04 impact: gavel
-I_PROT = ws('protection', 5)             # S06 impact: stamp (end of the word)
 PUNCH = {}
 THUD_AFTER = 0.0
-TAIL = 0.90          # END = last word end + this (sting tail over the freeze frame)
+TAIL = 0.35          # END = last word end + this (sting tail over the freeze frame)
 LEAD = 0.075        # b1 cuts land this far before the first word (0.06-0.09 window after snapping)
 DASHJOIN = -99
 
@@ -546,9 +546,11 @@ def cut_before(t):
 
 # ---- payoff holds: (name, fn(fs, fe) -> payoff time, index of the word whose setup cut follows, need)
 HOLDS = [
-    ('fx_s03_crash', lambda fs, fe: fs[I_WAITER] + 0.15, beat_i(2, 3), 0.60),            # plates crash, then "You could say"
-    ('fx_s04_gavel', lambda fs, fe: fs[I_FEDERAL] + 0.05, SHOT_FIRST[4], 1.00),          # gavel + siren, then the hazmat shot
-    ('fx_s06_stamp', lambda fs, fe: fe[I_PROT] - 0.10, SHOT_FIRST[6], 0.55),             # stamp at the end of "Protection"
+    ('fx_s02_boing', lambda fs, fe: fs[ws('wrong', 1)] + 0.05, beat_i(1, 3), 0.45),
+    ('fx_s02_bonk', lambda fs, fe: fs[ws('skull', 1)] + 0.08, beat_i(1, 4), 0.40),
+    ('fx_s04_thunk', lambda fs, fe: fs[ws('locks', 3)] + 0.08, beat_i(3, 2), 0.50),
+    ('fx_s05_sirens', lambda fs, fe: fs[ws('squad', 4)] + 0.15, beat_i(4, 3), 0.55),
+    ('fx_s07_clang', lambda fs, fe: fs[ws('smash', 6)] + 0.08, beat_i(6, 4), 0.80),
 ]
 SHOT_LEAD = {}          # extra lead of a shot cut before its first word (none in this film)
 
@@ -591,7 +593,7 @@ def stage_timeline(realign=False):
             break
     assert not changed, 'timeline did not converge'
     END = snap(fe[-1] + TAIL)
-    freeze = snap(fs[-1] + 0.3)     # final freeze frame ~0.3 s after the onset of the final "us"
+    freeze = None                   # no freeze: hard cut mid-click at END
     # ---- render the tightened audio (cuts only inside silence, 5 ms crossfades) ----
     N = 240
     NF = 288          # 6 ms fades around inserted silences
@@ -833,11 +835,10 @@ def mix_all(T, S, P):
         rows.append((cid, key, t, t + ONSET[key], gdb, mode, g, depth, overall, clip))
     sfx = sfx[:n]
     tail = np.ones(n)
-    i0 = nsamp(END - 0.35)
-    tail[i0:] = np.linspace(1, 0, n - i0) ** 2
+    tail[-nsamp(0.010):] = np.linspace(1, 0, nsamp(0.010))      # hard cut mid-click: last 10 ms only, avoids a pop
     sfx *= tail[:, None]
     voice_st = np.stack([vo, vo], 1)
-    mix = voice_st + sfx
+    mix = (voice_st + sfx) * tail[:, None]
     meter = pyln.Meter(SR)
     gain = 1.0
     for it in range(8):
@@ -854,6 +855,7 @@ def mix_all(T, S, P):
         out *= 0.995
         k += 1
     out[-1] = 0
+    out *= tail[:, None]
     gl = g2[:, None] * 0.995 ** k
     return dict(out=out, vo=voice_st * gain * gl, sfx=sfx * gain * gl, act=act, rows=rows,
                 v_peak=v_peak, v_rms=v_rms, gain=gain, lim_g=g2, gr_v=gr_v, gate=tail)
@@ -886,13 +888,13 @@ def write_outputs(T, C, MX):
         f.write(f'END = {END:.4f} s ({round(END * FPS)} frames @ {FPS} fps). Narration = one ElevenLabs take (Adam), '
                 f'pauses tightened, sped up {SPEED}x with ffmpeg atempo (pitch unchanged). NO music: voice + ElevenLabs '
                 f'SFX only. Shot cuts are on the 1/30 s grid, 0.06-0.09 s before the shot\'s first word; beat, word and '
-                f'SFX cues are exact times (snap them yourself). Impact frames: fx_s03_crash_peak, fx_s04_gavel_peak, '
-                f'fx_s06_stamp_peak. freeze = {T["freeze"]:.3f}: final freeze frame, held to END (the last word '
-                f'"us" ends {T["fe"][-1]:.3f}; the action-sting tail plays over the freeze).\n\n')
+                f'SFX cues are exact times (snap them yourself). Impact frames: fx_s02_boing_peak, fx_s02_bonk_peak, '
+                f'fx_s04_thunk_peak, fx_s05_sirens_peak, fx_s06_taser_peak, fx_s07_clang_peak. No freeze, no tail: the film '
+                f'hard-cuts mid-click at END (last word "save" ends {T["fe"][-1]:.3f}); `end` cue = END.\n\n')
         f.write('Cue naming: `sNN_bK` = beat K starts (= its first word onset; a new camera setup); `w_<word>` = '
                 'onset of a word a picture event must hit; `fx_sNN_<name>` = where a sound effect starts (sync the '
-                'picture event to it); `fx_*_peak` = loudest moment of a big hit (impact frame); `freeze` = '
-                'hold frame.\n\n')
+                'picture event to it); `fx_*_peak` = loudest moment of a big hit (impact frame); `end` = '
+                'hard cut.\n\n')
         f.write('| shot | start | end | dur | frames |\n|---|---|---|---|---|\n')
         for s in T['shots']:
             f.write(f'| {s["id"]} | {s["start"]:.3f} | {s["end"]:.3f} | {s["end"] - s["start"]:.3f} | '
@@ -975,7 +977,7 @@ def run_checks(T, C, MX, P, S):
         gap = cut_before(T['fs'][ci]) - t
         log(f'  {nm_:14s} at {t:8.3f}  next setup ("{WORDS[ci][0]}") cut {cut_before(T["fs"][ci]):8.3f}  gap {gap:.3f} '
             f'{"OK" if gap >= need - 1e-6 else "SHORT"}')
-    log(f'  final: last word ends {T["fe"][-1]:.3f}, freeze {T["freeze"]:.3f}, END {END:.3f} '
+    log(f'  final: last word ends {T["fe"][-1]:.3f}, END {END:.3f} '
         f'(tail {END - T["fe"][-1]:.3f})')
     w = nsamp(0.5)
     nwin = int(np.ceil(len(out) / w))
@@ -1111,7 +1113,7 @@ def cue_sanity(T, C):
         want = SHOT_IDS[int(m.group(1)) - 1] if m else None
         if c['id'].startswith('w_'):
             want = SHOT_IDS[SHOT_OF[c['idx']]]
-        if (want and c['shot'] != want) or not (0 <= c['t'] < T['END']):
+        if (want and c['shot'] != want) or not (0 <= c['t'] < T['END'] or c['id'] == 'end'):
             bad.append((c['id'], c['t'], c['shot'], want))
     log(f'\ncue sanity: cuts contiguous on frame grid 0 -> END: {"OK" if ok else "FAIL"}; cues outside their shot / '
         f'range: {bad if bad else "none"}')
@@ -1220,57 +1222,58 @@ def peak_time(s, win=0.01):
 
 def prepare(T):
     I = {}
-    for key, word, k, n in [('choke', 'choke', 0, 0), ('spit', 'spit', 0, 0), ('saliva', 'saliva', 0, 0),
-                            ('cough', 'cough', 1, 0), ('purple', 'purple', 1, 0), ('tears', 'tears', 1, 0),
-                            ('lawnmower', 'lawnmower', 1, 0),
-                            ('screams', 'screams', 2, 0), ('poisoned', 'poisoned', 2, 0), ('waiter', 'waiter', 2, 0),
-                            ('ego', 'ego', 2, 0),
-                            ('croak', 'croak', 3, 0), ('federal', 'federal', 3, 0), ('case', 'case', 3, 0),
-                            ('hazmat', 'hazmat', 4, 0), ('swearing', 'swearing', 4, 0), ('butter', 'butter', 4, 0),
-                            ('sipping', 'sipping', 4, 0),
-                            ('feds', 'feds', 5, 0), ('swallow', 'swallow', 5, 0), ('sign', 'sign', 5, 0),
-                            ('protection', 'protection', 5, 0),
-                            ('six', 'six', 6, 0), ('mustache', 'mustache', 6, 0), ('ohio', 'ohio', 6, 0),
-                            ('water', 'water', 6, 0),
-                            ('choke8', 'choke', 7, 0), ('handler8', 'handler', 7, 0), ('gun', 'gun', 7, 0),
-                            ('found', 'found', 7, 0), ('us', 'us', 7, 0)]:
+    for key, word, k, n in [('jewelry', 'jewelry', 0, 0), ('wrong', 'wrong', 1, 0), ('skull', 'skull', 1, 0),
+                            ('panic', 'panic', 1, 0), ('sprint', 'sprint', 1, 0),
+                            ('stars', 'stars', 2, 0), ('light', 'light', 2, 0), ('duck', 'duck', 2, 0),
+                            ('waiting', 'waiting', 2, 0), ('exist', 'exist', 2, 0),
+                            ('chopper', 'chopper', 3, 0), ('locks', 'locks', 3, 0), ('ass', 'ass', 3, 0),
+                            ('leaves', 'leaves', 3, 0), ('floor', 'floor', 3, 0), ('wash', 'wash', 3, 0),
+                            ('spotless', 'spotless', 4, 0), ('straight5', 'straight', 4, 0), ('squad', 'squad', 4, 0),
+                            ('bail', 'bail', 5, 0), ('taser', 'taser', 5, 0), ('chew', 'chew', 5, 0),
+                            ('health', 'health', 5, 0),
+                            ('cuffed', 'cuffed', 6, 0), ('smash', 'smash', 6, 0), ('mashing', 'mashing', 6, 0),
+                            ('save', 'save', 6, 0)]:
         I[key] = ws(word, k, n)
     T['I'] = I
+
+
+PEAKS = ('boing', 'bonk', 'thunk', 'sirens', 'taser', 'clang')
 
 
 def make_sfx(T):
     st, fs, fe, I, END = T['starts'], T['fs'], T['fe'], T['I'], T['END']
     D = {}
-    vdur = fs[I['choke']] - 0.0
-    x = el_load('violin_romance')[nsamp(0.08):nsamp(2.9)]
-    D['violin'] = fades(el_loop('violin', 'violin_romance', 0.08, 2.9, vdur + 0.05, xf=0.3, fi=0.15, fo=0.02),
-                        0.05, 0.02)
-    D['scratch'] = el('scratch', 'record_scratch', 0.12, 1.0, dur=0.8, fo=0.1, note='record scratch on "choke"')
-    D['gasp'] = el('gasp', 'panic_gasp', 0.0, 0.6, fo=0.06)
-    D['grunt'] = el('grunt', 'muffled_grunt', 0.20, 1.9, dur=1.3, fo=0.25, note='muffled strained grunt on "cough"')
-    D['mower'] = el('mower', 'lawnmower', 0.25, 2.0, dur=min(1.7, st[2] + 0.30 - fs[I['lawnmower']]), fo=0.25,
-                    note='lawnmower sputter on "lawnmower"')
-    D['scream'] = el('scream', 'date_scream', 0.0, 1.3, dur=1.15, fo=0.2, note='date scream on "screams"')
-    D['crash'] = el('crash', 'plates_crash', 0.28, 2.0, dur=1.6, fo=0.45, note='waiter through the dessert cart')
-    D['pulse'] = el('pulse', 'bass_pulse', 0.0, 3.0, dur=1.8, fo=0.5, lpf=500, note='bass pulse on "ego"')
-    D['cough'] = el('cough', 'raspy_cough', 0.04, 0.9, fo=0.1, note='raspy croak')
-    D['gavel'] = el('gavel', 'gavel', 0.0, 1.0, dur=0.95, fo=0.2, note='gavel on "federal"')
-    D['siren'] = el('siren', 'siren_doppler', 1.2, 4.0, dur=1.9, fi=0.15, fo=0.5, note='police siren just after the gavel')
-    D['radio'] = el('radio', 'radio_beep', 0.10, 1.0, dur=0.8, fo=0.1, note='radio static beep')
-    D['shout'] = el('shout', 'chef_shout', 0.40, 2.0, dur=1.5, fi=0.05, fo=0.3, note='muffled chef shout')
-    D['slurp'] = el('slurp', 'slurp', 0.38, 2.4, dur=1.5, fo=0.35, note='slurp through the straw')
-    D['thud'] = el('thud', 'briefcase_slap', 0.0, 0.68, fo=0.1, note='folder slapped on the table')
-    D['gulp'] = el('gulp', 'gulp', 0.18, 0.60, fo=0.05, note='nervous gulp')
-    D['scribble'] = el('scribble', 'pen_scribble', 0.0, 1.48, dur=max(0.4, min(1.3, fe[I['protection']] - fs[I['sign']] - 0.12)),
-                       fi=0.02, fo=0.1, note='frantic signing')
-    D['stamp'] = el('stamp', 'rubber_stamp', 0.0, 0.68, dur=0.5, fo=0.2, note='rubber stamp')
-    D['drip'] = el('drip', 'water_drip', 0.40, 3.0, dur=2.4, fo=0.4, note='basement drip')
-    D['clink'] = el('clink', 'glass', 0.90, 3.0, dur=1.3, fo=0.5, note='glass set down')
-    D['wheeze'] = el('wheeze', 'wheeze', 0.35, 1.0, fo=0.06, note='choking wheeze')
-    D['chair'] = el('chair', 'chair_crash', 0.0, 1.0, fo=0.2, note='chair kicked over')
-    D['cock'] = el('cock', 'gun_cock', 0.0, 0.6, fo=0.06, note='two pistols cocked')
-    D['sting'] = el('sting', 'action_sting', 0.0, 2.0, dur=END - fs[I['found']] + 0.05, fo=0.4,
-                    note='action sting over the freeze (tail fades into END)')
+    D['clatter'] = el('clatter', 'controller_clatter', 0.17, 3.0, dur=1.5, fi=0.002, fo=0.3,
+                      note='controller dropped, plays from frame 0')
+    D['kick'] = el('kick', 'door_kick', 0.36, 3.0, dur=1.3, fo=0.3, note='door kick on "jewelry"')
+    D['boing'] = el('boing', 'glass_boing', 0.30, 2.0, dur=1.3, fo=0.3, note='hammer boing on "Wrong"')
+    D['bonk'] = el('bonk', 'bonk', 0.0, 2.0, dur=0.9, fo=0.25, note='bonk on "skull"')
+    D['alarm'] = el_loop('alarm', 'alarm_buzzer', 0.10, 0.90, fs[I['sprint']] - fs[I['panic']] + 0.25, xf=0.08,
+                         fi=0.05, fo=0.2, note='alarm under "panic ... sprint", low')
+    D['sprint'] = el('sprint', 'sprint', 0.12, 2.0, dur=1.4, fi=0.01, fo=0.4, note='sprint on "sprint"')
+    D['ding'] = el('ding', 'star_ding', 0.0, 1.48, dur=0.8, fo=0.15, note='wanted star ding')
+    D['siren'] = el('siren', 'siren_doppler', 1.0, 4.5, dur=min(3.0, fs[I['duck']] - fs[I['light']] + 0.45),
+                    fi=0.15, fo=0.5, lpf=3500, note='distant siren on "Light"')
+    D['crickets'] = el('crickets', 'crickets', 0.10, 3.0, dur=min(2.8, fe[I['exist']] - fs[I['waiting']] + 0.15),
+                       fi=0.08, fo=0.35, note='crickets on "waiting", soft')
+    D['chopper'] = el('chopper', 'chopper', 0.55, 15.0, dur=fe[I['leaves']] - fs[I['chopper']] + 0.2, fi=0.05,
+                      fo=0.35, note='chopper bed from "chopper"')
+    D['thunk'] = el('thunk', 'spotlight_thunk', 0.06, 2.0, dur=1.1, fo=0.25, note='spotlight thunk on "locks"')
+    D['screech'] = el('screech', 'tire_screech', 0.0, 1.48, dur=1.1, fo=0.2, note='tire screech on "floor"')
+    D['wash'] = el('wash', 'carwash', 0.0, 3.0, dur=2.0, fo=0.5, note='car wash on "wash"')
+    D['sparkle'] = el('sparkle', 'sparkle', 0.0, 2.0, dur=1.4, fo=0.3, note='sparkle on "spotless"')
+    D['scratch'] = el('scratch', 'record_scratch', 0.10, 1.0, dur=min(0.75, fs[I['squad']] - fs[I['straight5']] + 0.05),
+                      fo=0.12, note='record scratch on "straight"')
+    D['sirens'] = el('sirens', 'siren_wall', 0.10, 5.0, dur=3.2, fo=0.8, note='eight squad cars on "squad"')
+    D['door'] = el('door', 'van_door', 0.08, 1.0, dur=0.8, fo=0.1, note='door on "bail"')
+    D['taser'] = el('taser', 'taser', 0.20, 1.48, dur=1.0, fo=0.2, note='taser on "taser"')
+    D['crunch'] = el('crunch', 'candy_crunch', 0.20, 2.0, dur=1.5, fo=0.25, note='candy crunch on "chew"')
+    D['beep'] = el('beep', 'lowhp_beep', 0.20, 2.0, dur=1.4, fo=0.1, note='low HP beep on "health"')
+    D['hum'] = el_loop('hum', 'cruiser_hum', 0.08, 3.0, fs[I['smash']] - fs[I['cuffed']] + 0.03, xf=0.5, fi=0.4,
+                       fo=0.01, note='soft cruiser bed until the clang (hard stop)')
+    D['clang'] = el('clang', 'jail_clang', 0.42, 4.0, dur=2.8, fo=0.6, note='jail clang on "Smash"')
+    D['mash'] = el_loop('mash', 'button_mash', 0.30, 2.0, END - fs[I['mashing']] + 0.5, xf=0.15, fi=0.02, fo=0.002,
+                        note='button mashing from "mashing" to END, hard cut')
     out = {}
     for k, v in D.items():
         a = np.abs(v).max(1)
@@ -1279,11 +1282,10 @@ def make_sfx(T):
         out[k] = v
         ONSET[k] = audible_onset(v)
         sf.write(f'{SFXD}/{k}.wav', v.astype(np.float32), SR, subtype='PCM_24')
-    ONSET['crash'] = audible_onset(out['crash'], -14.0)      # the hit itself, not the lead-in
     T['peak'] = {}
-    for k in ('crash', 'gavel', 'stamp'):                    # loudest 10 ms of the first hit (within 0.16 s of the onset)
+    for k in PEAKS:                                          # loudest 10 ms of the first hit (within 0.2 s of the onset)
         a = nsamp(max(0.0, ONSET[k] - 0.01))
-        seg = out[k][a:a + nsamp(0.16)]
+        seg = out[k][a:a + nsamp(0.20)]
         T['peak'][k] = a / SR + peak_time(seg)
     return out
 
@@ -1301,48 +1303,42 @@ def placements(T, S):
 
     def at(key, t, lead=0.0):          # clip placed so that its audible onset lands on t - lead
         return t - lead - ONSET[key]
-    P = [('fx_s01_violin', 'violin', 0.0, -17, 'pk', BED),
-         ('fx_s01_scratch', 'scratch', at('scratch', fs[I['choke']]), -9, 'pk', HARD),
-         ('fx_s01_gasp', 'gasp', at('gasp', fe[I['choke']] + 0.03), -11, 'pk', HARD)]
-    P += [('fx_s02_grunt', 'grunt', at('grunt', fs[I['cough']]), -11, 'pk', HARD),
-          ('fx_s02_mower', 'mower', at('mower', fs[I['lawnmower']]), -10, 'pk', BED)]
-    P += [('fx_s03_scream', 'scream', at('scream', fs[I['screams']]), -8, 'pk', HARD),
-          ('fx_s03_crash', 'crash', at('crash', fs[I['waiter']]), -3, 'pk', IMPACT),
-          ('fx_s03_pulse', 'pulse', at('pulse', fs[I['ego']]), -12, 'pk', BED)]
-    P += [('fx_s04_cough', 'cough', at('cough', fs[I['croak']]), -8, 'pk', HARD),
-          ('fx_s04_gavel', 'gavel', at('gavel', fs[I['federal']]), -2, 'pk', IMPACT),
-          ('fx_s04_siren', 'siren', at('siren', fs[I['federal']] + 0.40), -14, 'rms', BED)]
-    P += [('fx_s05_radio', 'radio', at('radio', fs[I['hazmat']]), -9, 'pk', HARD),
-          ('fx_s05_shout', 'shout', at('shout', fs[I['swearing']]), -14, 'rms', BED),
-          ('fx_s05_slurp', 'slurp', at('slurp', fs[I['sipping']]), -12, 'pk', BED)]
-    P += [('fx_s06_thud', 'thud', at('thud', fs[I['feds']]), -7, 'pk', HARD),
-          ('fx_s06_gulp', 'gulp', at('gulp', fs[I['swallow']] + 0.03), -6, 'pk', HARD),
-          ('fx_s06_scribble', 'scribble', at('scribble', fs[I['sign']]), -12, 'pk', BED),
-          ('fx_s06_stamp', 'stamp', at('stamp', fe[I['protection']] - 0.10), -2, 'pk', IMPACT)]
-    P += [('fx_s07_drip', 'drip', at('drip', fs[I['six']] + 0.30), -20, 'pk', BED),
-          ('fx_s07_clink', 'clink', at('clink', fs[I['water']]), -9, 'pk', HARD)]
-    P += [('fx_s08_wheeze', 'wheeze', at('wheeze', fs[I['choke8']]), -7, 'pk', HARD),
-          ('fx_s08_chair', 'chair', at('chair', fs[I['handler8']]), -5, 'pk', HARD),
-          ('fx_s08_cock', 'cock', at('cock', fs[I['gun']]), -5, 'pk', HARD),
-          ('fx_s08_sting', 'sting', at('sting', fs[I['found']], 0.05), -4, 'pk', LIGHT)]
+    P = [('fx_s01_clatter', 'clatter', 0.0, -9, 'pk', LIGHT),
+         ('fx_s01_kick', 'kick', at('kick', fs[I['jewelry']]), -6, 'pk', HARD)]
+    P += [('fx_s02_boing', 'boing', at('boing', fs[I['wrong']]), -4, 'pk', IMPACT),
+          ('fx_s02_bonk', 'bonk', at('bonk', fs[I['skull']]), -3, 'pk', IMPACT),
+          ('fx_s02_alarm', 'alarm', at('alarm', fs[I['panic']]), -20, 'rms', BED),
+          ('fx_s02_sprint', 'sprint', at('sprint', fs[I['sprint']]), -13, 'rms', BED)]
+    P += [('fx_s03_ding', 'ding', at('ding', fs[I['stars']]), -8, 'pk', HARD),
+          ('fx_s03_siren', 'siren', at('siren', fs[I['light']]), -22, 'rms', BED),
+          ('fx_s03_crickets', 'crickets', at('crickets', fs[I['waiting']]), -17, 'rms', BED)]
+    P += [('fx_s04_chopper', 'chopper', at('chopper', fs[I['chopper']]), -20, 'rms', BED),
+          ('fx_s04_thunk', 'thunk', at('thunk', fs[I['locks']]), -4, 'pk', IMPACT),
+          ('fx_s04_ding', 'ding', at('ding', fs[I['ass']]), -8, 'pk', HARD),
+          ('fx_s04_screech', 'screech', at('screech', fs[I['floor']]), -7, 'pk', HARD),
+          ('fx_s04_wash', 'wash', at('wash', fs[I['wash']]), -15, 'rms', BED)]
+    P += [('fx_s05_sparkle', 'sparkle', at('sparkle', fs[I['spotless']]), -9, 'pk', HARD),
+          ('fx_s05_scratch', 'scratch', at('scratch', fs[I['straight5']]), -7, 'pk', HARD),
+          ('fx_s05_sirens', 'sirens', at('sirens', fs[I['squad']]), -5, 'pk', IMPACT)]
+    P += [('fx_s06_door', 'door', at('door', fs[I['bail']]), -7, 'pk', HARD),
+          ('fx_s06_taser', 'taser', at('taser', fs[I['taser']]), -4, 'pk', IMPACT),
+          ('fx_s06_crunch', 'crunch', at('crunch', fs[I['chew']]), -13, 'rms', HARD),
+          ('fx_s06_beep', 'beep', at('beep', fs[I['health']]), -16, 'rms', BED)]
+    P += [('fx_s07_hum', 'hum', at('hum', fs[I['cuffed']]), -24, 'rms', BED),
+          ('fx_s07_clang', 'clang', at('clang', fs[I['smash']]), -3, 'pk', IMPACT),
+          ('fx_s07_mash', 'mash', at('mash', fs[I['mashing']]), -9, 'rms', BED)]
     return P
 
 
 NAMED = [  # (cue id, word, shot index, nth occurrence in that shot)
-    ('w_choke', 'choke', 0, 0), ('w_spit', 'spit', 0, 0), ('w_saliva', 'saliva', 0, 0),
-    ('w_cough', 'cough', 1, 0), ('w_purple', 'purple', 1, 0), ('w_tears', 'tears', 1, 0),
-    ('w_lawnmower', 'lawnmower', 1, 0),
-    ('w_screams', 'screams', 2, 0), ('w_poisoned', 'poisoned', 2, 0), ('w_busboys', 'busboys', 2, 0),
-    ('w_waiter', 'waiter', 2, 0), ('w_ego', 'ego', 2, 0),
-    ('w_breadsticks', 'breadsticks', 3, 0), ('w_croak', 'croak', 3, 0), ('w_federal', 'federal', 3, 0),
-    ('w_hazmat', 'hazmat', 4, 0), ('w_chef', 'chef', 4, 0), ('w_swearing', 'swearing', 4, 0),
-    ('w_stretcher', 'stretcher', 4, 0), ('w_sipping', 'sipping', 4, 0),
-    ('w_feds', 'feds', 5, 0), ('w_swallow', 'swallow', 5, 0), ('w_sign', 'sign', 5, 0),
-    ('w_protection', 'protection', 5, 0),
-    ('w_six', 'six', 6, 0), ('w_mustache', 'mustache', 6, 0), ('w_ohio', 'ohio', 6, 0),
-    ('w_handler7', 'handler', 6, 0), ('w_water', 'water', 6, 0),
-    ('w_drink', 'drink', 7, 0), ('w_choke8', 'choke', 7, 0), ('w_handler8', 'handler', 7, 0),
-    ('w_gun', 'gun', 7, 0), ('w_found', 'found', 7, 0), ('w_us', 'us', 7, 0),
+    ('w_jewelry', 'jewelry', 0, 0), ('w_wrong', 'wrong', 1, 0), ('w_skull', 'skull', 1, 0),
+    ('w_panic', 'panic', 1, 0), ('w_sprint', 'sprint', 1, 0), ('w_stars', 'stars', 2, 0),
+    ('w_waiting', 'waiting', 2, 0), ('w_chopper', 'chopper', 3, 0), ('w_locks', 'locks', 3, 0),
+    ('w_ass', 'ass', 3, 0), ('w_floor', 'floor', 3, 0), ('w_wash', 'wash', 3, 0),
+    ('w_spotless', 'spotless', 4, 0), ('w_squad', 'squad', 4, 0), ('w_bail', 'bail', 5, 0),
+    ('w_taser', 'taser', 5, 0), ('w_chew', 'chew', 5, 0), ('w_health', 'health', 5, 0),
+    ('w_cuffed', 'cuffed', 6, 0), ('w_smash', 'smash', 6, 0), ('w_mashing', 'mashing', 6, 0),
+    ('w_save', 'save', 6, 0),
 ]
 
 
@@ -1357,17 +1353,18 @@ def build_cues(T, P, S):
         C.append({'id': cid, 't': fs[idx], 'kind': 'word', 'idx': idx})
     for row in P:
         cid, key, t = row[:3]
-        C.append({'id': cid, 't': t + ONSET[key], 'kind': 'sfx', 'idx': None})
+        C.append({'id': cid, 't': 0.0 if cid == 'fx_s01_clatter' else t + ONSET[key], 'kind': 'sfx', 'idx': None})
     # loudest moments of the big hits (impact frames for the picture)
-    for cid, key in [('fx_s03_crash_peak', 'crash'), ('fx_s04_gavel_peak', 'gavel'), ('fx_s06_stamp_peak', 'stamp')]:
+    for cid, key in [('fx_s02_boing_peak', 'boing'), ('fx_s02_bonk_peak', 'bonk'), ('fx_s04_thunk_peak', 'thunk'),
+                     ('fx_s05_sirens_peak', 'sirens'), ('fx_s06_taser_peak', 'taser'), ('fx_s07_clang_peak', 'clang')]:
         t0 = [r[2] for r in P if r[1] == key][0]
         C.append({'id': cid, 't': t0 + T['peak'][key], 'kind': 'event', 'idx': None})
-    C.append({'id': 'freeze', 't': T['freeze'], 'kind': 'event', 'idx': None})
+    C.append({'id': 'end', 't': T['END'], 'kind': 'event', 'idx': None})
     ids = [c['id'] for c in C]
     assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
     for c in C:
         c['t'] = round(max(0.0, c['t']), 3)
-        c['shot'] = shot_of(T, c['t'])
+        c['shot'] = shot_of(T, c['t'] if c['id'] != 'end' else T['END'] - 0.01)
     C.sort(key=lambda c: (c['t'], c['id']))
     return C
 
@@ -1385,7 +1382,7 @@ def main():
         if g[1] != 'in' or g[4] not in ('cut',):
             log(f'  {NW[g[0]]:>12s} | {NW[g[0] + 1]:<12s} {g[1]:5s} {g[2]:.3f} -> {g[3]:.3f} {g[4]}')
     log('hold extras (final s): ' + ', '.join(f'{NW[k]}: +{v:.3f}' for k, v in T['extra'].items()))
-    log(f'END {T["END"]:.4f}  freeze {T["freeze"]:.3f}')
+    log(f'END {T["END"]:.4f}')
     for k in range(NSHOT):
         s = T['shots'][k]
         log(f'{s["id"]} {s["start"]:7.3f}-{s["end"]:7.3f} ({s["end"] - s["start"]:.2f}) ' +
