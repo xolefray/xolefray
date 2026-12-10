@@ -634,7 +634,7 @@ def _s05_b(g):
 
 # ================================================================== S05 C: the pull-back, eight cruisers
 CRUISERS = WX['cruiser_slots']
-WIDE_AZ, WIDE_EL, WIDE_D, WIDE_FOV, WIDE_XY = 4.0, 18.0, 44.0, 70.0, (520, 660)
+WIDE_AZ, WIDE_EL, WIDE_D, WIDE_FOV, WIDE_XY = 4.0, 20.0, 42.0, 78.0, (520, 640)
 
 
 def _wide_cam():

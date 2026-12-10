@@ -43,6 +43,8 @@ CAM_S01A_POS = (-399.35, 3.85, -4.4)
 CAM_S01A_FOV = (60.0, 54.0)                        # slow push over the beat
 CAM_S01A_HXY = (520, 400)
 PAD_SCALE = 1.3
+PAD_YAW, PAD_TILT, PAD_ROLL = 8.0, 62.0, 14.0           # buttons face up + toward the lens at frame 0
+PAD_SPIN = (140.0, 70.0)                           # deg/s tumble (x, z)
 PAD_T0 = 0.03                                      # the pad has been falling this long at frame 0
 PAD_VEL = (0.15, 1.6, -2.2)                         # world: toward the camera (-Z), a little up
 WHIP_OUT = CUE['s01_b2'] - 5 * F                   # whip starts (camera pans right)
@@ -115,15 +117,17 @@ WADDLE_YAW = -25.0
 CAM_S03B = {'pos': (806.0, 5.2, 17.5), 'target': (798.2, 2.6, 1.0), 'fov': 37}
 BUSH = HX['bush']
 BUSH_YAW = 70.0                                    # body faces +X (profile to the lens: butt high to screen-left)
-BUSH_SCALE = 1.3
+BUSH_SCALE = 1.0
+BUSH_HIP = 0.72                                    # bush top as a fraction of his hip height: butt pokes out above
 CROUCH_HEAD_YAW = -45.0
-CAM_S03C_AZ, CAM_S03C_D, CAM_S03C_Y = 22.0, 11.0, 2.6   # azimuth (deg, yaw-style) / distance / height
-CAM_S03C_FOV = (46.0, 42.0)
-CAM_S03C_AXY = (440, 730)
+SQ_LEG, SQ_KNEE, SQ_BEND, SQ_PITCH, SQ_HEAD_PITCH = 72.0, 95.0, 20.0, 26.0, -40.0
+CAM_S03C_AZ, CAM_S03C_D, CAM_S03C_Y = 5.0, 11.0, 2.6   # azimuth (deg, yaw-style) / distance / height
+CAM_S03C_FOV = (50.0, 46.0)
+CAM_S03C_AXY = (330, 690)
 T_CRICK = CUE['fx_s03_crickets']
-CAM_S03D_AZ, CAM_S03D_D, CAM_S03D_Y = 34.0, 8.2, 3.0
-CAM_S03D_FOV = 52.0
-CAM_S03D_AXY = (350, 610)
+CAM_S03D_AZ, CAM_S03D_D, CAM_S03D_Y = 14.0, 8.2, 3.0
+CAM_S03D_FOV = 56.0
+CAM_S03D_AXY = (300, 570)
 CRICK_BLINK = T_CRICK + 0.9
 
 
@@ -318,16 +322,39 @@ def _s01_a(g):
     items = S.gamer_items(g, cam=cam) + T.avatar_items(GM, q)
     rest = raised_hold(T.sit({'pos': GAMER_SEAT, 'yaw': GAMER_YAW}, seat_y=GAMER_SEAT_Y))
     p0 = T.controller_frame(GM, rest)[:3, 3]
-    items += H.controller_fall(g + PAD_T0, tuple(p0), floor=HX['controller_drop'][1], yaw=10.0,
-                               seed=3, glow=1.0, vel=PAD_VEL, scale=PAD_SCALE)
+    M = pad_matrix(g, p0)
+    items += H.game_controller(m=M, scale=PAD_SCALE, glow=1.0, t=g)
     lk = S.gamer_look(g)
-    fr = {'cam': cam, 'items': items, **lk, 'overlay': ov}
-    pad_now = np.array(p0)  # approximate pad position for the probe (ballistic)
+    pc = M[:3, 3]
+    a = project(cam, tuple(pc - M[:3, 0] * 0.575 * PAD_SCALE))
+    b = project(cam, tuple(pc + M[:3, 0] * 0.575 * PAD_SCALE))
+    c = project(cam, tuple(pc))
     tf = g + PAD_T0
-    pad_now = pad_now + np.array(PAD_VEL) * tf + np.array([0, -15.0 * tf * tf, 0])
-    pad_now[1] = max(pad_now[1], 0.1)
-    fr['_dbg'] = {'gamer': head_px(cam, q, GM), 'pad': pt_px(cam, pad_now, 60)}
+    if tf < 0.45 and c[1] < 1900:                  # falling streaks around the pad (motion read)
+        ov.insert(0, ov_fx('gravity', (c[0], c[1] + 120), tf, w=int(abs(b[0] - a[0]) * 1.2), h=420,
+                           strength=1.0))
+    fr = {'cam': cam, 'items': items, **lk, 'overlay': ov}
+    pad_now = pc
+    fr['_dbg'] = {'gamer': head_px(cam, q, GM), 'pad': (round(c[0]), round(c[1]), round(math.hypot(b[0] - a[0], b[1] - a[1])))}
     return fr
+
+
+def pad_matrix(g, p0):
+    """the dropped pad: ballistic from the hands, face tilted up toward the lens (d-pad + buttons read),
+    slow tumble; rests flat on the floor."""
+    from engine import rot_x, rot_y, rot_z
+    tf = g + PAD_T0
+    v = np.array(PAD_VEL)
+    p = np.array(p0) + v * tf + np.array([0.0, -15.0 * tf * tf, 0.0])
+    fl = HX['controller_drop'][1] + 0.12
+    if p[1] <= fl:
+        p[1] = fl
+        return trans(*p) @ rot_y(200.0) @ scale_eye()
+    return trans(*p) @ rot_y(180.0 + PAD_YAW) @ rot_x(PAD_TILT + PAD_SPIN[0] * tf) @ rot_z(PAD_ROLL + PAD_SPIN[1] * tf)
+
+
+def scale_eye():
+    return np.eye(4)
 
 
 def strut_pose(g):
@@ -707,28 +734,52 @@ def _s03_b(g):
     return fr
 
 
+def squat_pose(k=1.0, t=0.0):
+    """squatting INSIDE the tiny bush: deep squat, torso upright-ish and hunched, butt pushed back above the
+    leaves, fists hugging the knees, head swung to the lens (deadpan)."""
+    k = float(k)
+    p = {'pos': BUSH, 'yaw': BUSH_YAW, 'face': 'deadpan', 'bump': 1.0, 'mask_tilt': -10.0, 'blink': 0.0,
+         'look': (-0.25, 0.0), 'ground': True,
+         'leg_l': (SQ_LEG * k, 10 * k), 'leg_r': (SQ_LEG * k, 10 * k), 'knee_l': SQ_KNEE * k, 'knee_r': SQ_KNEE * k,
+         'bend': SQ_BEND * k + 1.0 * math.sin(2 * math.pi * 0.6 * t), 'pitch': SQ_PITCH * k,
+         'head_pitch': SQ_HEAD_PITCH * k, 'head_yaw': CROUCH_HEAD_YAW * k,
+         'arm_l': (20 * k, 10), 'arm_r': (20 * k, 10), 'elbow_l': 30 * k, 'elbow_r': 30 * k,
+         'hand_l': 'fist', 'hand_r': 'fist'}
+    if k > 0.3:
+        for sd in ('l', 'r'):
+            kp = np.array(T.knee_point(RB, p, sd))
+            hw = np.array(T.hand_world(RB, p, sd))
+            u = clamp((k - 0.3) / 0.7)
+            p = T.reach(p, sd, tuple(hw + (kp + np.array([0.0, 0.1, 0.0]) - hw) * u), RB)
+    return p
+
+
 def crouch_pose(g, still=False):
     tc = g - CUE['s03_b3']
     k = clamp(snap(tc, 5 * F, 0.1, 0.25), 0.0, 1.08)
-    p = {'pos': BUSH, 'yaw': BUSH_YAW, 'face': 'deadpan', 'bump': 1.0, 'mask_tilt': -10.0,
-         'blink': 0.0, 'look': (-0.2, 0.0)}
-    q = T.bush_crouch(p, k, 0.0 if still else tc)
-    q['head_yaw'] = CROUCH_HEAD_YAW               # face swung to the lens
-    return q
+    return squat_pose(k, 0.0 if still else tc)
+
+
+def _bush_spot():
+    """bush centre between his knees and feet, sized to reach just under the hips (rest pose; constant)."""
+    q = squat_pose(1.0)
+    kl, kr = T.knee_point(RB, q, 'l'), T.knee_point(RB, q, 'r')
+    hy = T.hip_point(RB, q, 'l')[1]
+    c = ((kl[0] + kr[0]) / 4 + BUSH[0] / 2, BUSH[1], (kl[2] + kr[2]) / 4 + BUSH[2] / 2)
+    return c, max(0.6, (hy - BUSH[1]) * BUSH_HIP / BUSH_SCALE)
 
 
 def _bush_frame(g, cam, q, rustle=0.0):
     items = S.lot_items(g, cam=cam, dumpster=False, bush=False)
     items += H.fast_food_dumpster(DUMP_POS, 0.0, DUMP_SCALE)
-    kl, kr = T.knee_point(RB, q, 'l'), T.knee_point(RB, q, 'r')
-    bc = ((kl[0] + kr[0]) / 2, BUSH[1], (kl[2] + kr[2]) / 2)
-    items += H.tiny_bush(bc, BUSH_SCALE, g, rustle=rustle, seed=2)
+    bc, bh = BUSH_SPOT
+    items += H.tiny_bush(bc, BUSH_SCALE, g, rustle=rustle, seed=2, h=bh)
     items += T.avatar_items(RB, q)
     fr = {'cam': cam, 'items': items, **S.lot_look('night', g, center=BUSH), 'overlay': hud(g)}
     hl, hr = T.hip_point(RB, q, 'l'), T.hip_point(RB, q, 'r')
     fr['_dbg'] = {'milo': head_px(cam, q), 'butt': pt_px(cam, ((hl[0] + hr[0]) / 2, (hl[1] + hr[1]) / 2,
                                                               (hl[2] + hr[2]) / 2), 150),
-                  'bush': pt_px(cam, add(bc, (0, 0.6, 0)), 150)}
+                  'bush': pt_px(cam, add(bc, (0, 0.5 * bh, 0)), 150)}
     return fr
 
 
@@ -755,5 +806,7 @@ def _s03_d(g):
     cam = framed((pos[0], CAM_S03D_Y, pos[2]), aim, CAM_S03D_FOV, CAM_S03D_AXY)
     return _bush_frame(g, cam, q, 0.0)
 
+
+BUSH_SPOT = _bush_spot()
 
 SHOTS = {'S01': s01, 'S02': s02, 'S03': s03}
