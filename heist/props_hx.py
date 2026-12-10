@@ -50,7 +50,7 @@ SILVER_D = (150, 156, 168)
 PRIMER = (132, 124, 122)
 RUST = (170, 90, 50)
 DIRT = (140, 118, 86)
-CARGLASS = (96, 140, 180)
+CARGLASS = (130, 175, 210)
 BRUSH = (40, 110, 255)
 BRUSH_L = (110, 180, 255)
 FOAM = (255, 255, 255)
@@ -59,7 +59,7 @@ COP_WHT = (244, 246, 250)
 HELI = (34, 54, 120)
 YELLOW = (255, 220, 30)
 ZAP = (170, 225, 255)
-CHOC = (96, 54, 30)
+CHOC = (72, 38, 20)
 CHOC_L = (140, 84, 48)
 WRAP = (118, 72, 42)
 WRAP_L = (196, 150, 96)
@@ -299,8 +299,8 @@ def sale_stand(pos=(0, 0, 0), yaw=0.0, scale=1.0, taken=None, t=0.0):
     out = [_cyl(M @ trans(0, 0.06, 0), 0.6, 0.12, (240, 240, 244), seg=8),
            _cyl(M @ trans(0, 1.0, 0), 0.16, 1.9, (240, 240, 244), seg=8),
            _box(M @ trans(0, 1.95, 0), (1.7, 0.1, 1.1), (250, 250, 252))]
-    B = M @ trans(0, 2.15, 0) @ rot_x(-25)
-    out.append(_box(B, (1.75, 0.08, 1.15), (235, 230, 220)))
+    B = M @ trans(0, 2.25, 0.05) @ rot_x(35)
+    out.append(_box(B, (1.75, 0.08, 1.15), (40, 40, 70)))
     for i in range(6):
         if taken is not None and i == taken:
             continue
@@ -452,11 +452,14 @@ def rotor(t, rpm=420.0):
     return (t * rpm / 60.0 * 360.0) % 360.0
 
 
+HELI_S = 2.0         # base scale of the helicopter geometry
+
+
 def helicopter(pos=(0, 0, 0), yaw=0.0, t=0.0, scale=1.0, bank=0.0, light=1.0):
-    """Generic police chopper, ~11 long incl. tail (nose +X): navy body, white belly band, tinted bubble canopy,
+    """Generic police chopper, ~15 long incl. tail, rotor 23 across, body 4 tall (nose +X; pos = body centre): navy body, white belly band, tinted bubble canopy,
     tail boom + fin + spinning tail rotor, skids, 4-blade main rotor (rotor(t)) with a soft blur disc, red/white
     nav blinkers and a searchlight under the nose (heli_spot_point). No text."""
-    M = trans(*_v(pos)) @ rot_y(yaw) @ rot_x(bank) @ scale_m(scale)
+    M = trans(*_v(pos)) @ rot_y(yaw) @ rot_x(bank) @ scale_m(scale * HELI_S)
     body = T._loft(('hx', 'heli'), [(-1.5, 0.55, 0.55), (-0.6, 0.95, 0.85), (0.6, 1.0, 0.9), (1.4, 0.8, 0.75),
                                     (1.95, 0.35, 0.4)], shape=('ngon', 8))
     B = M @ rot_z(-90)
@@ -477,27 +480,41 @@ def helicopter(pos=(0, 0, 0), yaw=0.0, t=0.0, scale=1.0, bank=0.0, light=1.0):
         R = M @ trans(0, 1.4, 0) @ rot_y(ang + 90 * i)
         out.append(_box(R @ trans(2.9, 0, 0), (5.6, 0.05, 0.36), (40, 42, 48), bevel=False, alpha=0.7, cast=False))
     out.append({'kind': 'cyl', 'radius': 5.8, 'height': 0.02, 'segments': 24, 'color': (120, 125, 140),
-                'm': M @ trans(0, 1.4, 0), 'alpha': 0.16, 'cast': False, 'unlit': True})
+                'm': M @ trans(0, 1.4, 0), 'alpha': 0.22, 'cast': False, 'unlit': True})
     TR = M @ trans(-5.6, 1.2, 0.12) @ rot_z(rotor(t, 1300))
     out += [_box(TR, (1.4, 0.12, 0.03), (40, 42, 48), bevel=False), _box(TR @ rot_z(90), (1.4, 0.12, 0.03), (40, 42, 48), bevel=False)]
     blink = (t * 1.5) % 1.0 < 0.15
     out.append(_glow(_pt(M, -5.9, 1.6, 0), 0.8, (255, 40, 40) if blink else (120, 20, 20), 0.9 if blink else 0.3))
     sp = heli_spot_point(m=M)
-    out.append(_cyl(trans(*sp) @ rot_x(0), 0.22, 0.3, (60, 62, 70), seg=8))
+    out.append(_cyl(trans(*sp) @ scale_m(_sc(M)), 0.22, 0.3, (60, 62, 70), seg=8))
     if light > 0:
-        out.append(_glow(sp, 2.5 * scale, (255, 255, 240), 0.9 * light))
+        out.append(_glow(sp, 1.6 * _sc(M), (255, 255, 240), 0.9 * light))
     return out
 
 
 def heli_spot_point(pos=(0, 0, 0), yaw=0.0, scale=1.0, bank=0.0, m=None):
     """World position of the chopper searchlight (source for spotlight_cone)."""
-    M = m if m is not None else trans(*_v(pos)) @ rot_y(yaw) @ rot_x(bank) @ scale_m(scale)
+    M = m if m is not None else trans(*_v(pos)) @ rot_y(yaw) @ rot_x(bank) @ scale_m(scale * HELI_S)
     return _pt(M, 1.3, -0.95, 0)
 
 
-def spotlight_cone(src, target, k=1.0, radius=1.6, t=0.0, floor=None, spot=1.0):
+def _spot_img():
+    def dr(d, im):
+        N = 128
+        a = np.zeros((N, N), np.uint8)
+        yy, xx = np.mgrid[0:N, 0:N]
+        rr = np.hypot(xx - N / 2 + 0.5, yy - N / 2 + 0.5) / (N / 2)
+        a = np.clip((1.0 - rr) / 0.12, 0, 1) * (0.75 + 0.25 * np.clip(1 - rr / 0.7, 0, 1))
+        arr = np.zeros((N, N, 4), np.uint8)
+        arr[..., :3] = 255
+        arr[..., 3] = (a * 255).astype(np.uint8)
+        im.paste(Image.fromarray(arr, 'RGBA'))
+    return _img('spot', (128, 128), dr)
+
+
+def spotlight_cone(src, target, k=1.0, radius=1.6, t=0.0, floor=None, spot=1.0, cam=None):
     """Harsh white volumetric searchlight: 3 nested additive cones src->target (radius at the target) + a bright
-    ellipse ON the target (spot 0..1; keep <=0.6 on faces) + source flare. k 0..1 = the SNAP: the beam shoots
+    disc ON the target (spot 0..1; keep <=0.6 on faces; pass cam so it sits in front of the target) + flare. k 0..1 = the SNAP: the beam shoots
     from src to target over k and the spot flashes in. floor = y of the ground -> a pool of light where the beam
     lands behind the target."""
     if k <= 0:
@@ -516,10 +533,10 @@ def spotlight_cone(src, target, k=1.0, radius=1.6, t=0.0, floor=None, spot=1.0):
     if k > 0.6:
         s = _clamp((k - 0.6) / 0.4)
         d = _unit(b - a)
-        D = _frame_to(b - d * 0.4, -d)
-        out.append(_add(T._mesh(T._disc_geo(), D @ scale_m(radius * 0.95, radius * 0.95, 0.01), (255, 255, 250)),
-                        0.4 * spot * s * flick))
-        out.append(_glow(b - d * 0.3, radius * 2.6, (255, 255, 235), 0.45 * spot * s))
+        sp = b + (_unit(_v(cam) - b) if cam is not None else -d) * 1.2
+        pop = 1.0 + 0.25 * (1 - s)
+        out.append(_bb(sp, radius * 1.6 * pop, radius * 1.6 * pop, _spot_img(), 'hx_spot', alpha=0.5 * spot * s * flick))
+        out.append(_glow(sp, radius * 2.6, (255, 255, 235), 0.3 * spot * s))
         if floor is not None and d[1] < -0.05:
             u = (floor - b[1]) / d[1]
             fp = b + d * max(0.0, u)
@@ -546,7 +563,7 @@ def _car_wheels(M, xs, zs, r, k_spin, hub=(170, 176, 186)):
 
 
 CAR = 2.2            # base scale of hatchback / cruiser geometry (toy proportions vs a 5.3-tall person)
-SEAT = (-0.6, 0.75, -0.42)       # hatchback driver hip point (local, before CAR)
+SEAT = (-0.3, 0.75, -0.42)       # hatchback driver hip point (local, before CAR)
 
 
 def hatchback_seat(pos=(0, 0, 0), yaw=0.0, scale=1.0):
@@ -580,37 +597,37 @@ def hatchback(pos=(0, 0, 0), yaw=0.0, t=0.0, scale=1.0, k_spin=0.0, dirt=0.0, sp
     out = [T._mesh(_extrude('hatch', prof, 2.0), Bd, body_c, emit=em)]
     out.append(_box(Bd @ trans(-0.6, 1.23, 0), (3.1, 0.02, 1.76), (54, 54, 64), bevel=False))
     A, Bp, Cp, D = (0.95, 1.2), (0.0, 2.3), (-1.7, 2.3), (-2.15, 1.22)
-    gl = dict(alpha=0.35, cast=False, emit=0.15)
+    gl = dict(alpha=0.22, cast=False, emit=0.2)
     out.append(_box(Bd @ trans(-0.85, 2.33, 0), (1.95, 0.1, 1.84), body_c, emit=em))
     for sz in (-1, 1):
         z = sz * 0.88
         out.append(_bar(Bd, (A[0], A[1], z), (Bp[0], Bp[1], z), 0.06, body_c, n=4, emit=em))
         out.append(_bar(Bd, (Cp[0], Cp[1], z), (D[0], D[1], z), 0.09, body_c, n=4, emit=em))
-        out.append(_bar(Bd, (-0.65, 1.2, z), (-0.65, 2.3, z), 0.06, body_c, n=4, emit=em))
-        rear = _extrude('hatch_rw2', [(-0.65, 1.22), (-0.65, 2.27), (-1.67, 2.27), (-2.1, 1.24)], 0.02)
+        out.append(_bar(Bd, (-0.95, 1.2, z), (-0.95, 2.3, z), 0.06, body_c, n=4, emit=em))
+        rear = _extrude('hatch_rw3', [(-0.95, 1.22), (-0.95, 2.27), (-1.67, 2.27), (-2.1, 1.24)], 0.02)
         out.append(T._mesh(rear, Bd @ trans(0, 0, z), CARGLASS, **gl))
         if sz > 0:
-            front = _extrude('hatch_fw2', [(0.9, 1.22), (0.03, 2.27), (-0.63, 2.27), (-0.63, 1.22)], 0.02)
+            front = _extrude('hatch_fw3', [(0.9, 1.22), (0.03, 2.27), (-0.93, 2.27), (-0.93, 1.22)], 0.02)
             out.append(T._mesh(front, Bd @ trans(0, 0, z), CARGLASS, **gl))
-    for (p, q), al in (((A, Bp), 0.3), ((D, Cp), 0.5)):
+    for (p, q), al in (((A, Bp), 0.2), ((D, Cp), 0.4)):
         ang, L = math.degrees(math.atan2(q[1] - p[1], q[0] - p[0])), math.hypot(q[0] - p[0], q[1] - p[1])
         out.append(_box(Bd @ trans((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0) @ rot_z(ang), (L, 0.02, 1.72), CARGLASS,
                         bevel=False, alpha=al, cast=False, emit=0.15))
     for sz in (-1, 1):
-        out.append(_box(Bd @ trans(-0.95, 1.6, sz * 0.45) @ rot_z(-12), (0.16, 0.8, 0.62), (70, 70, 84)))
+        out.append(_box(Bd @ trans(-0.8, 1.6, sz * 0.45) @ rot_z(-12), (0.16, 0.8, 0.62), (70, 70, 84)))
     out.append(_box(Bd @ trans(-1.9, 1.5, 0), (0.18, 0.6, 1.6), (70, 70, 84)))
     if wheel:
-        out += steering_wheel(Bd @ trans(0.25, 1.6, -0.42) @ rot_y(90) @ rot_x(-30), scale=0.45)
+        out += steering_wheel(Bd @ trans(0.45, 1.6, -0.42) @ rot_y(90) @ rot_x(-30), scale=0.45)
     hd = -72 * _clamp(door)
     Dm = Bd @ trans(0.95, 0, -1.0) @ rot_y(hd)
-    out.append(_box(Dm @ trans(-0.8, 0.8, -0.03), (1.6, 0.78, 0.07), body_c, emit=em))
-    out.append(_box(Dm @ trans(-1.35, 0.98, -0.08), (0.22, 0.05, 0.05), INK))
-    dwin = _extrude('hatch_dw2', [(-0.05, 1.22), (-0.92, 2.27), (-1.58, 2.27), (-1.58, 1.22)], 0.02)
+    out.append(_box(Dm @ trans(-0.95, 0.8, -0.03), (1.9, 0.78, 0.07), body_c, emit=em))
+    out.append(_box(Dm @ trans(-1.65, 0.98, -0.08), (0.22, 0.05, 0.05), INK))
+    dwin = _extrude('hatch_dw3', [(-0.05, 1.22), (-0.92, 2.27), (-1.88, 2.27), (-1.88, 1.22)], 0.02)
     out.append(T._mesh(dwin, Dm @ trans(0, 0, 0.1), CARGLASS, **gl))
-    out.append(_bar(Dm, (-1.6, 1.2, 0.1), (-1.6, 2.27, 0.1), 0.05, body_c, n=4))
+    out.append(_bar(Dm, (-1.9, 1.2, 0.1), (-1.9, 2.27, 0.1), 0.05, body_c, n=4))
     if door > 0.02:
-        out.append(_box(Bd @ trans(0.15, 0.8, -0.995), (1.58, 0.72, 0.01), (60, 60, 70), bevel=False, cast=False))
-    out.append(_gem(Bd @ trans(-1.4, 0.75, -1.0) @ scale_m(0.45, 0.22, 0.05), 1.0, SILVER_D))
+        out.append(_box(Bd @ trans(0.0, 0.8, -1.012), (1.88, 0.72, 0.01), (60, 60, 70), bevel=False, cast=False))
+    out.append(_gem(Bd @ trans(-1.6, 0.75, -1.0) @ scale_m(0.4, 0.22, 0.05), 1.0, SILVER_D))
     out.append(_gem(Bd @ trans(1.7, 0.8, 1.0) @ scale_m(0.3, 0.18, 0.05), 1.0, SILVER_D))
     out.append(_gem(Bd @ trans(-2.3, 0.85, 0.5) @ scale_m(0.05, 0.16, 0.28), 1.0, SILVER_D))
     out.append(_box(Bd @ trans(1.75, 1.08, -0.55) @ rot_z(-10), (0.8, 0.012, 0.7), PRIMER, bevel=False))
@@ -659,75 +676,91 @@ def sparkle_particles(t, origin, n=10, area=(3.0, 1.5, 2.0), size=0.5, seed=0, r
     return out
 
 
-def car_wash_brushes(pos=(0, 0, 0), yaw=0.0, t=0.0, width=5.6, height=4.2, spin=1.0, frame=True):
-    """Car wash gantry: two vertical spinning blue bristle rollers at x = +-width/2 (local) and one horizontal top
-    roller across; spin = rev/s multiplier. The car drives through along local Z. frame adds grey steel posts."""
-    M = trans(*_v(pos)) @ rot_y(yaw)
-    ang = t * spin * 360.0 * 1.6
+def _foam_puff(q, r, col, alpha=1.0):
+    """Bubbly foam clump: 3 overlapping low-poly spheres."""
     out = []
-
-    def roller(R, L, a):
-        o = [_cyl(R, 0.16, L, (220, 220, 230), seg=6)]
-        for i in range(10):
-            F = R @ rot_y(a + i * 36) @ trans(0.48, 0, 0)
-            o.append(_box(F, (0.7, L * 0.96, 0.1), BRUSH if i % 2 else BRUSH_L, bevel=False))
-        return o
-    for sx in (-1, 1):
-        out += roller(M @ trans(sx * width / 2, height * 0.48, 0), height * 0.92, sx * ang)
-    out += roller(M @ trans(0, height + 0.15, 0) @ rot_z(90), width - 1.4, ang)
-    if frame:
-        for sx in (-1, 1):
-            out.append(_box(M @ trans(sx * (width / 2 + 0.95), (height + 1.0) / 2, 0), (0.3, height + 1.0, 0.3), STEEL_D))
-        out.append(_box(M @ trans(0, height + 1.0, 0), (width + 2.2, 0.3, 0.4), STEEL_D))
+    for dx, dy, dz, rr in ((0, 0, 0, 1.0), (0.7, -0.2, 0.2, 0.7), (-0.6, -0.25, -0.1, 0.65)):
+        it = {'kind': 'sphere', 'radius': float(r * rr), 'color': col, 'emit': 0.35, 'cast': False,
+              'm': trans(q[0] + dx * r, q[1] + dy * r, q[2] + dz * r)}
+        if alpha < 0.99:
+            it['alpha'] = float(alpha)
+        out.append(it)
     return out
 
 
-def foam_jets(pos=(0, 0, 0), yaw=0.0, t=0.0, width=5.6, height=3.2, k=1.0, seed=0):
-    """Pastel foam spraying from two side nozzle bars (x = +-width/2) inward + piles of foam on the floor.
-    Loops with t; k 0..1 = amount."""
+def car_wash_brushes(pos=(0, 0, 0), yaw=0.0, t=0.0, width=10.0, height=7.0, spin=1.0, frame=True):
+    """Car wash gantry for the CAR-scaled cars: two fat vertical spinning blue bristle rollers at x = +-width/2
+    (local) and one horizontal roller across the top (y ~ height). spin = rev/s multiplier. The car drives
+    through along local Z. frame adds grey steel posts + beam."""
+    M = trans(*_v(pos)) @ rot_y(yaw)
+    ang = t * spin * 360.0 * 1.5
+    out = []
+
+    def roller(R, L, a):
+        o = [_cyl(R, 0.7, L, BRUSH, seg=10)]
+        ns = 4
+        for j in range(ns):
+            y = -L / 2 + (j + 0.5) * L / ns
+            for i in range(10):
+                F = R @ trans(0, y, 0) @ rot_y(a + i * 36 + j * 18) @ trans(0.95, 0, 0) @ rot_z(8)
+                o.append(_box(F, (0.75, L / ns * 0.92, 0.2), BRUSH_L if (i + j) % 2 else (70, 140, 255), bevel=False))
+        return o
+    for sx in (-1, 1):
+        out += roller(M @ trans(sx * width / 2, height * 0.47, 0), height * 0.88, sx * ang)
+    out += roller(M @ trans(0, height + 0.3, 0) @ rot_z(90), width - 2.6, ang)
+    if frame:
+        for sx in (-1, 1):
+            out.append(_box(M @ trans(sx * (width / 2 + 1.6), (height + 2.0) / 2, 0), (0.5, height + 2.0, 0.5), STEEL_D))
+        out.append(_box(M @ trans(0, height + 1.75, 0), (width + 3.7, 0.5, 0.6), STEEL_D))
+    return out
+
+
+def foam_jets(pos=(0, 0, 0), yaw=0.0, t=0.0, width=10.0, height=5.5, k=1.0, seed=0, z=1.8):
+    """Pastel foam spraying from two side nozzle bars (at x = +-width/2, local z) inward + foam heaps on the
+    floor. Loops with t; k 0..1 = amount."""
     M = trans(*_v(pos)) @ rot_y(yaw)
     out = []
-    cols = (FOAM, (255, 200, 235), (200, 230, 255))
+    cols = (FOAM, (255, 205, 235), (205, 232, 255))
     for sx in (-1, 1):
-        out.append(_box(M @ trans(sx * width / 2, height / 2 + 0.3, 0.9), (0.14, height, 0.14), (60, 140, 230)))
-        for i in range(int(14 * k)):
+        out.append(_box(M @ trans(sx * width / 2, height / 2 + 0.3, z), (0.25, height, 0.25), (60, 140, 230)))
+        for i in range(int(12 * k)):
             r = _rng(seed, 51, i, sx)
-            u = (t * 1.4 + r.random()) % 1.0
-            y0 = r.uniform(0.6, height)
-            x = sx * (width / 2 - u * width * 0.42)
-            q = _pt(M, x, y0 - 2.0 * u * u, 0.9 + r.uniform(-0.3, 0.3))
-            out += FX._blob(q, 0.18 + 0.22 * u, cols[i % 3], 0.95 * (1 - u ** 3), roll=r.uniform(0, 90))
-    for i in range(int(8 * k)):
+            u = (t * 1.3 + r.random()) % 1.0
+            y0 = r.uniform(1.0, height)
+            x = sx * (width / 2 - 0.3 - u * width * 0.35)
+            q = _pt(M, x, y0 - 3.0 * u * u, z + r.uniform(-0.5, 0.5))
+            out += _foam_puff(q, 0.25 + 0.3 * u, cols[i % 3], alpha=1.0 if u < 0.75 else (1 - u) / 0.25)
+    for i in range(int(7 * k)):
         r = _rng(seed, 52, i)
-        q = _pt(M, r.uniform(-width / 2, width / 2), 0.0, r.uniform(-1.6, 2.4))
-        out.append(_gem(trans(q[0], 0.08, q[2]) @ rot_y(r.uniform(0, 90)), (r.uniform(0.3, 0.6), 0.18, r.uniform(0.3, 0.5)),
-                        cols[i % 3], cast=False))
+        q = _pt(M, r.uniform(-width / 2, width / 2), 0.0, r.uniform(-3, 4))
+        out += _foam_puff((q[0], 0.2, q[2]), r.uniform(0.4, 0.7), cols[i % 3])
     return out
 
 
 def car_foam(pos=(0, 0, 0), yaw=0.0, k=1.0, scale=1.0, seed=0):
-    """Foam heaped on a hatchback/cruiser at (pos, yaw): k 0..1 grows white/pastel blobs over roof + hood."""
+    """Foam heaped on a hatchback at (pos, yaw, scale): k 0..1 grows bubbly clumps over roof, hood and sides."""
     if k <= 0:
         return []
-    M = trans(*_v(pos)) @ rot_y(yaw) @ scale_m(scale)
+    sc = scale * CAR
+    M = trans(*_v(pos)) @ rot_y(yaw) @ scale_m(sc)
     out = []
     cols = (FOAM, (255, 210, 240), (210, 235, 255))
-    for i in range(14):
+    for i in range(12):
         r = _rng(seed, 61, i)
-        x = r.uniform(-2.0, 1.8)
-        y = 2.05 if -1.7 < x < 0.1 else (1.3 if x > 0.1 else 1.4)
+        x = r.uniform(-2.1, 2.0)
+        y = 2.4 if -1.7 < x < 0.0 else (1.3 if x > 0.0 else 1.35)
         q = _pt(M, x, y, r.uniform(-0.8, 0.8))
-        out.append(_gem(trans(*q) @ rot_y(r.uniform(0, 90)), (0.4 * k * scale, 0.28 * k * scale, 0.4 * k * scale),
-                        cols[i % 3], cast=False))
+        out += _foam_puff(q, 0.42 * k * sc * r.uniform(0.7, 1.1), cols[i % 3])
     return out
 
 
 # ================================================================= S05 cruiser
 def cruiser(pos=(0, 0, 0), yaw=0.0, t=0.0, lights=1.0, scale=1.0, k_spin=0.0, phase=0.0, headlights=True):
-    """Generic police cruiser 5.4 long (nose +X): black body, white doors + plain blue stripe, dark glass cabin,
-    push bar, props_ch.light_bar on the roof strobing with police_lights(t+phase) when lights > 0. ~35 items
-    (8 at once is fine). No text."""
-    M = trans(*_v(pos)) @ rot_y(yaw) @ scale_m(scale)
+    """Generic police cruiser 12.3 long x 4.6 wide x ~4.7 tall to the light bar (nose +X): black body, white
+    doors + plain blue stripe, dark glass cabin, push bar, props_ch.light_bar on the roof strobing with
+    police_lights(t+phase) when lights > 0 (lights scales the glow). ~40 items, 8 at once is fine. No text."""
+    sc = scale * CAR
+    M = trans(*_v(pos)) @ rot_y(yaw) @ scale_m(sc)
     prof = [(-2.7, 0.38), (2.6, 0.38), (2.75, 0.65), (2.7, 1.05), (1.1, 1.22), (-1.6, 1.25), (-2.7, 1.12), (-2.8, 0.7)]
     cab = [(1.05, 1.2), (0.2, 1.95), (-1.25, 1.95), (-1.9, 1.24)]
     out = [T._mesh(_extrude('cruiser', prof, 2.1), M, COP_BLK),
@@ -742,14 +775,14 @@ def cruiser(pos=(0, 0, 0), yaw=0.0, t=0.0, lights=1.0, scale=1.0, k_spin=0.0, ph
         out.append(_box(M @ trans(-2.78, 1.0, sz * 0.8), (0.06, 0.2, 0.3), (230, 30, 30), emit=0.5))
     out.append(_box(M @ trans(2.95, 0.7, 0), (0.1, 0.55, 1.5), (20, 20, 24)))
     out.append(_box(M @ trans(2.85, 0.92, 0), (0.25, 0.08, 1.5), (20, 20, 24)))
-    out += _car_wheels(M, (1.65, -1.65), 0.95, 0.46, k_spin, hub=(200, 204, 212))
+    out += _car_wheels(M, (1.65, -1.65), 0.95, 0.46, k_spin / sc, hub=(200, 204, 212))
     if lights > 0:
-        out += C.light_bar(pos=_pt(M, -0.5, 2.0, 0), yaw=yaw + 90, t=t + phase, scale=0.95 * scale, glow=lights)
+        out += C.light_bar(pos=_pt(M, -0.5, 2.0, 0), yaw=yaw + 90, t=t + phase, scale=0.95 * sc, glow=lights)
     else:
         out.append(_box(M @ trans(-0.5, 2.1, 0), (0.5, 0.16, 1.9), INK))
     if headlights and lights > 0:
         for sz in (-1, 1):
-            out.append(_glow(_pt(M, 2.85, 0.88, sz * 0.72), 1.4 * scale, (255, 250, 220), 0.6))
+            out.append(_glow(_pt(M, 2.85, 0.88, sz * 0.72), 1.4 * sc, (255, 250, 220), 0.6))
     return out
 
 
@@ -824,13 +857,13 @@ def zap_arcs(center, t, size=1.0, n=4, seed=0, hz=15.0):
     c = _v(center)
     tq = int(t * hz)
     r = _rng(seed, 77, tq)
-    out = [_glow(c, 2.2 * size, (110, 180, 255), 0.55 + 0.35 * r.random())]
+    out = [_glow(c, 1.5 * size, (110, 180, 255), 0.45 + 0.3 * r.random())]
     for i in range(n):
         a = r.uniform(0, 2 * math.pi)
         el = r.uniform(-0.6, 1.0)
         dv = np.array([math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el)])
-        out += _bolt(c + dv * 0.15 * size, c + dv * size * r.uniform(0.6, 1.0), tq, seed * 31 + i, n=4,
-                     jit=0.14 * size, w=0.045 * max(0.5, size))
+        out += _bolt(c + dv * 0.25 * size, c + dv * size * r.uniform(0.6, 1.0), tq, seed * 31 + i, n=6,
+                     jit=0.12 * size, w=0.035 * math.sqrt(max(0.3, size)))
     return out
 
 
@@ -857,7 +890,8 @@ def candy_bar(pos=None, rot=(0, 0, 0), scale=1.0, m=None, melt=1.0, bite=0.0, t=
         Fl = np.eye(4)
         Fl[:3, :3] = F[:3, :3]
         Fl[:3, 3] = (p + q) / 2
-        out.append(_box(M @ Fl, (0.26 - 0.012 * i, L * 1.15, 0.12), CHOC if i % 2 else CHOC_L, bevel=False))
+        out.append(_box(M @ Fl, (0.27 - 0.015 * i, L * 1.3, 0.12 - 0.01 * (i % 2)), CHOC if i % 2 else (92, 52, 30),
+                        bevel=False))
         p = q
     if melt > 0.2:
         dl = 0.08 + 0.12 * melt * (0.8 + 0.2 * math.sin(t * 5))
@@ -940,9 +974,9 @@ def metal_bunk(pos=(0, 0, 0), yaw=0.0, scale=1.0):
 HUD_KINDS = ('hud_wanted', 'hud_hp')
 
 
-def wanted_stars(n_on, n_total=5, t=0.0, blink=True, new_t=None, xy=(930, 230), size=60, gap=6):
+def wanted_stars(n_on, n_total=5, t=0.0, blink=True, new_t=None, xy=(930, 230), size=64, gap=2):
     """Overlay dict: generic WANTED stars, right-aligned (xy = right edge x, centre y in 1080x1920 ref px;
-    5 stars span x ~606-930). Stars 0..n_on-1 lit (left to right), the rest dark slots. new_t = s since the
+    5 stars span x ~602-930, ~76 px tall). Stars 0..n_on-1 lit (left to right), the rest dark slots. new_t = s since the
     newest star (index n_on-1) was lit: < 0 -> still dark; 0..0.25 pop + white flash ring; then it blinks
     white/yellow until 1.2 s. blink=True: all lit stars flash yellow<->white at 2 Hz (wanted / searching).
     t = shot time (drives blink). Append to the frame's 'overlay' list."""
@@ -970,7 +1004,7 @@ def _star_sprite(px, state):
     """state: 'on' | 'off' | 'white'."""
     def dr(d, s):
         c = px * s / 2
-        R = px * s * 0.42
+        R = px * s * 0.46
         if state == 'off':
             d.polygon(_star_poly(c, c, R * 1.12, R * 1.12 * 0.52), fill=(20, 20, 26, 230))
             d.polygon(_star_poly(c, c, R * 0.92, R * 0.92 * 0.5), fill=(70, 70, 84, 200))
@@ -995,7 +1029,7 @@ def _fx_wanted(o, k, img):
     img = img.convert('RGBA') if img.mode != 'RGBA' else img
     t = float(o.get('t', 0.0))
     n_on, n = int(o.get('n_on', 0)), int(o.get('n_total', 5))
-    size, gap = o.get('size', 60), o.get('gap', 6)
+    size, gap = o.get('size', 64), o.get('gap', 2)
     xr, yc = o.get('xy', (930, 230))
     new_t = o.get('new_t')
     px = max(8, int(round(size * 1.25 * k)))
@@ -1020,12 +1054,8 @@ def _fx_wanted(o, k, img):
                 state = 'white' if int(new_t * 8) % 2 == 0 else 'on'
         if lit and state == 'on' and o.get('blink', True) and int(t * 4) % 2 == 1:
             state = 'white'
-        if state == 'off' and lit is False:
-            _paste(img, _star_sprite(px, 'off'), cx, cy)
-        elif state == 'off':
-            _paste(img, _star_sprite(px, 'off'), cx, cy)
-        else:
-            _paste(img, _star_sprite(px, 'off'), cx, cy)
+        _paste(img, _star_sprite(px, 'off'), cx, cy)
+        if state != 'off':
             _paste(img, _star_sprite(px, state), cx, cy, sc=max(0.05, sc))
     return img.convert('RGB')
 
@@ -1035,8 +1065,8 @@ def _fx_hp(o, k, img):
     t = float(o.get('t', 0.0))
     lv = _clamp(float(o.get('level', 0.0)))
     cx, cy = o.get('xy', (540, 900))
-    W, H = o.get('w', 340) * k, 46 * k
-    lab = 74 * k
+    W, H = o.get('w', 340) * k, 52 * k
+    lab = 80 * k
     x0, y0 = cx * k - W / 2, cy * k - H / 2
     lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
@@ -1048,7 +1078,7 @@ def _fx_hp(o, k, img):
     d.rounded_rectangle((x0 - lab, y0, x0 + W, y0 + H), radius=10 * k, fill=INK + (255,))
     d.rounded_rectangle((x0 - lab + 3 * k, y0 + 3 * k, x0 + W - 3 * k, y0 + H - 3 * k), radius=8 * k, outline=rim,
                         width=max(1, int(3 * k)))
-    d.text((x0 - lab / 2 + 2 * k, y0 + H / 2), o.get('label', 'HP'), font=_font(30 * k), fill=(255, 255, 255, 255),
+    d.text((x0 - lab / 2 + 2 * k, y0 + H / 2), o.get('label', 'HP'), font=_font(34 * k), fill=(255, 255, 255, 255),
            anchor='mm')
     ix0, iy0, ix1, iy1 = x0 + 8 * k, y0 + 9 * k, x0 + W - 9 * k, y0 + H - 9 * k
     d.rectangle((ix0, iy0, ix1, iy1), fill=(58, 16, 22, 255))

@@ -324,6 +324,23 @@ def _sign_img():
     return tex('hx_sign', f)
 
 
+def _blade_img():
+    """vertical blade sign: JEWELRY stacked top to bottom (the only text in the film's sets)."""
+    def f():
+        W, H = 220, 1000
+        im = Image.new('RGBA', (W, H), c4(NAVY))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((6, 6, W - 7, H - 7), radius=24, outline=c4(GOLD), width=9)
+        fn = font(118)
+        for i, ch in enumerate('JEWELRY'):
+            d.text((W / 2, 150 + i * 118), ch, font=fn, fill=c4((255, 222, 110)), anchor='mm')
+        x, y = W / 2, 52
+        d.polygon([(x - 40, y - 8), (x - 22, y - 28), (x + 22, y - 28), (x + 40, y - 8), (x, y + 34)],
+                  fill=c4((120, 236, 255)))
+        return im
+    return tex('hx_blade', f)
+
+
 def _shutter_img():
     def f():
         W, H = 256, 256
@@ -552,10 +569,10 @@ def gamer_items(t=0.0, cam=None):
 def gamer_look(t=0.0):
     fl = 0.95 + 0.05 * math.sin(t * 9.0)
     return {'sky': (10, 10, 24),
-            'light': {'dir': (0.08, -0.3, 1.0), 'ambient': 0.4, 'key': 0.85 * fl, 'color': (90, 196, 255),
-                      'ambient_color': (210, 90, 220)},
+            'light': {'dir': (0.22, -0.3, 1.0), 'ambient': 0.38, 'key': 0.95 * fl, 'color': (60, 186, 255),
+                      'ambient_color': (236, 70, 214)},
             'shadows': {'strength': 0.3, 'radius': 12, 'soft': 1.4, 'center': _o((0, 0, -1.5), GO)},
-            'post': {'bloom': 0.42, 'vignette': 0.38, 'grade': (240, 238, 255), 'saturation': 1.22}}
+            'post': {'bloom': 0.42, 'vignette': 0.38, 'grade': (240, 238, 255), 'saturation': 1.32}}
 
 
 # ================================================================ JEWELRY STORE (world coords, offset SO = 0)
@@ -565,7 +582,7 @@ WIN_Y0, WIN_Y1 = 0.9, 8.2
 HERO_CASE = (0.0, 0.0, -1.6)
 CASE_TOP = 2.5                 # velvet/base top (glass lid on top to 3.7)
 CASE_GLASS = 3.7
-SALE = (6.4, 0.0, 6.4)
+SALE = (4.8, 0.0, 5.4)
 ALARM = (0.0, CEIL, 2.5)
 
 
@@ -601,10 +618,13 @@ def _case(k, out, c, L, D, yaw=0.0, seed=0, dressed=True):
                 k.frus(10, 0.2, 0.2, 0.06, (x, CASE_TOP + 0.1, z), (220, 224, 232), cast=False, M=M)
                 k.frus(10, 0.14, 0.14, 0.07, (x, CASE_TOP + 0.11, z), (30, 40, 70), cast=False, M=M)
                 k.cbox((0.16, 0.03, 0.8), (x, CASE_TOP + 0.07, z), GOLD_D, cast=False, M=M)
-            else:                  # gold necklace + pendant gem on a white pad
-                k.cbox((0.6, 0.06, 0.5), (x, CASE_TOP + 0.09, z), (240, 240, 246), cast=False, M=M)
-                k.frus(12, 0.22, 0.22, 0.03, (x, CASE_TOP + 0.13, z), GOLD, cast=False, M=M)
-                k.frus(6, 0.07, 0.0, 0.1, (x, CASE_TOP + 0.16, z + 0.2), (255, 60, 110), emit=0.5, cast=False, M=M)
+            else:                  # gold bead necklace (U arc) + pendant gem
+                for b in range(7):
+                    aa = math.pi * (0.15 + 0.7 * b / 6)
+                    k.frus(6, 0.045, 0.045, 0.06, (x + 0.26 * math.cos(aa), CASE_TOP + 0.09,
+                                                    z + 0.05 - 0.22 * math.sin(aa)), GOLD, cast=False, M=M)
+                k.frus(6, 0.08, 0.0, 0.12, (x, CASE_TOP + 0.12, z - 0.24), (255, 60, 110), emit=0.5,
+                       rot=(0, 0, 0), cast=False, M=M)
     for i in range(2):
         p = M @ np.array([r.uniform(-L / 3, L / 3), CASE_TOP + 0.45, r.uniform(-D / 4, D / 4), 1.0])
         out.append(sprite(p[:3], 0.7, (255, 255, 255), 0.55))
@@ -726,8 +746,8 @@ def _s_facade(k, out):
     k.cbox((DOOR_W + 1.0, WIN_Y1 + 0.3 - DOOR_H, 0.7), (0, (DOOR_H + WIN_Y1 + 0.3) / 2, zf + 0.15), GOLD_D)
     k.cbox((28.0, 4.6, 0.8), (0, 8.3 + 2.3, zf + 0.2), NAVY)
     k.cbox((28.4, 0.4, 1.2), (0, 13.2, zf + 0.3), PLUM_D)
-    out.append(fq((13.0, 2.6), (0, 10.6, zo + 0.05), (0, 0, 0), _sign_img(), 'hx_sign', emit=0.85))
-    out.append(sprite((0, 10.6, zo + 0.6), 12.0, (255, 210, 110), 0.22))
+    out.append(fq((10.0, 2.0), (0, 10.9, zo + 0.05), (0, 0, 0), _sign_img(), 'hx_sign', emit=0.85))
+    out.append(sprite((0, 10.9, zo + 0.6), 12.0, (255, 210, 110), 0.22))
     for x in (-10.0, 10.0):
         k.frus(8, 0.3, 0.3, 0.3, (x, 9.4, zo + 0.25), GOLD, rot=(0, 0, 90))
         out.append(sprite((x, 9.4, zo + 0.5), 2.2, (255, 220, 160), 0.5))
@@ -737,8 +757,8 @@ def _s_facade(k, out):
         n = int(w / 1.2)
         for i in range(n):
             col = TEAL if i % 2 == 0 else WHITE
-            k.cbox((w / n, 0.12, 2.0), (xa + (i + 0.5) * w / n, 8.15, zo + 1.0), col, rot=(0, -22, 0), cast=False)
-        k.cbox((w, 0.5, 0.1), ((xa + xb) / 2, 7.55, zo + 1.95), TEAL_D, cast=False)
+            k.cbox((w / n, 0.12, 1.5), (xa + (i + 0.5) * w / n, 8.05, zo + 0.7), col, rot=(0, -26, 0), cast=False)
+        k.cbox((w, 0.45, 0.1), ((xa + xb) / 2, 7.55, zo + 1.42), TEAL_D, cast=False)
     # upper storey: brick + windows
     k.cbox((28.0, 8.0, 0.8), (0, 17.4, zf + 0.2), (106, 60, 74))
     out.append(fq((28.0, 8.0), (0, 17.4, zo + 0.02), (0, 0, 0), _brick_img((106, 60, 74), 'up'), ('hx_brick', 'up')))
@@ -988,7 +1008,7 @@ def _t_street_furn(k, out, x0, x1, seed):
         x = float(x)
         k.frus(8, 0.3, 0.3, 1.1, (x, SW_Y + 0.55, 6.4), (220, 40, 40))
         k.frus(8, 0.36, 0.2, 0.3, (x, SW_Y + 1.2, 6.4), (220, 40, 40))
-        k.frus(8, 0.6, 0.55, 2.0, (x + 3.0, SW_Y + 1.0, 6.3), (40, 90, 70))
+        k.frus(8, 0.6, 0.55, 2.0, (x + 3.0, SW_Y + 1.0, 1.0), (40, 90, 70))
 
 
 def _street_static():
@@ -1072,7 +1092,6 @@ def _l_ground(k, out):
     k.cbox((9.0, SW_Y, 5.6), (x, SW_Y / 2, z), CURB, ch=0.08, cast=False)
     out.append({'kind': 'box', 'size': (8.4, 0.06, 5.0), 'color': GRASS, 'bevel': False,
                 'm': trans(x, SW_Y + 0.02, z), 'tex': {'top': _grass_img()}, 'tex_key': 'hx_grass', 'cast': False})
-    k.frus(10, 0.9, 0.9, 0.04, (x - 2.8, SW_Y + 0.06, z - 1.2), (150, 110, 70), cast=False)
     # puddle
     k.frus(12, 1.6, 1.6, 0.02, (-2.0, 0.02, 3.0), (60, 80, 130), cast=False, emit=0.2)
 
@@ -1220,8 +1239,8 @@ HEIST = {
     'hero_case': HERO_CASE, 'case_size': (5.2, 2.2), 'case_top': CASE_TOP, 'case_glass_top': CASE_GLASS,
     'hammer_hit': (0.35, CASE_GLASS + 0.02, -1.25), 'robber_case': (0.0, 0.0, 0.55), 'robber_case_yaw': 180.0,
     'sale_stand': SALE, 'sale_top': 2.45, 'alarm': ALARM,
-    'exit': (0.0, 0.0, ZF + 1.0), 'grab_path': [(0.0, 0.0, 0.55), (4.6, 0.0, 5.4), (SALE[0] - 1.2, 0.0, SALE[2] + 0.4),
-                                                (1.2, 0.0, ZF - 1.0), (0.0, 0.0, ZF + 2.5)],
+    'exit': (0.0, 0.0, ZF + 1.0), 'grab_path': [(0.0, 0.0, 0.55), (3.0, 0.0, 3.2), (SALE[0] - 1.4, 0.0, SALE[2] + 0.3),
+                                                (0.8, 0.0, ZF - 1.4), (0.0, 0.0, ZF + 2.5)],
     # night street run (x -70 -> 70, facing +X = yaw 90)
     'run_path': [run_pt(0.0), run_pt(1.0)], 'run_yaw': 90.0,
     # back lot
@@ -1230,31 +1249,31 @@ HEIST = {
     'waddle_path': [_o((-1.0, 0.0, 12.0), LO), _o((-6.5, 0.0, 2.0), LO), _o((DUMP[0] + 3.8, 0.0, DUMP[2] + 2.6), LO),
                     _o((4.0, 0.0, 4.4), LO), _o((BUSH[0], SW_Y, BUSH[2]), LO)],
     'bush': _BW, 'bush_yaw': 180.0, 'butt': (_BW[0], _BW[1] + 1.55, _BW[2] + 0.85),
-    'heli_anchor': (_BW[0] - 3.0, 30.0, _BW[2] - 10.0), 'spot_target': (_BW[0], _BW[1] + 1.4, _BW[2] + 0.6),
+    'heli_anchor': (_BW[0] - 2.0, 14.0, _BW[2] - 16.0), 'spot_target': (_BW[0], _BW[1] + 1.4, _BW[2] + 0.6),
     'lamp_lot': _o((14.4, 10.0, 3.2), LO),
 }
 
 CAMS = {
     # S01 b1: ECU of bloodshot eyes lit by the screen; controller drops through the lower frame
-    'gamer_eyes': {'pos': _o((0.45, 3.9, -4.1), GO), 'target': _o((0.0, 3.55, -0.4), GO), 'fov': 42},
+    'gamer_eyes': {'pos': _o((0.6, 4.05, -3.5), GO), 'target': _o((0.0, 3.7, -0.4), GO), 'fov': 40},
     'gamer_wide': {'pos': _o((6.8, 7.0, 6.4), GO), 'target': _o((-0.6, 3.6, -3.0), GO), 'fov': 50},
     # S01 b2: exterior low angle, kick + door + JEWELRY sign
-    'door_kick': {'pos': (-7.4, 1.1, 15.6), 'target': (-0.6, 5.4, 11.4), 'fov': 54},
+    'door_kick': {'pos': (-5.0, 0.8, 21.0), 'target': (0.0, 5.5, 10.8), 'fov': 68},
     'store_ext': {'pos': (5.0, 6.5, 34.0), 'target': (0.0, 6.5, 10.0), 'fov': 50},
     # S02 b1-b2: hammer on the case, robber face ~3/4 from behind the case
-    'case_close': {'pos': (-3.4, 5.3, -6.6), 'target': (0.1, 3.9, -0.3), 'fov': 40},
+    'case_close': {'pos': (-4.9, 5.3, -5.6), 'target': (0.2, 3.9, -0.2), 'fov': 40},
     # S02 b3: bonk close on the forehead
     'bonk_close': _ecu((0.0, 4.75, 0.45), 4.4, 32, 200.0, up=0.15, lift=-0.35),
     # S02 b4: grab + run, interior toward the exit
-    'grab_run': {'pos': (-3.6, 5.8, -5.6), 'target': (3.2, 2.9, 6.6), 'fov': 50},
+    'grab_run': {'pos': (-4.6, 6.2, -6.8), 'target': (2.0, 3.0, 7.4), 'fov': 50},
     'store_wide': {'pos': (9.5, 8.8, 8.6), 'target': (-1.5, 2.4, -6.0), 'fov': 54},
     # S03 b1: street run track (animate run_cam(s))
     'street_run': run_cam(0.5),
     # S03 b2-b3: back lot wide (dumpster left, bush right), bush close
     'backlot_wide': {'pos': _o((-1.2, 7.4, 25.5), LO), 'target': _o((-1.6, 2.6, 1.0), LO), 'fov': 52},
-    'bush_close': {'pos': (_BW[0] + 3.4, 2.1, _BW[2] + 5.0), 'target': (_BW[0] - 0.1, 1.6, _BW[2] + 0.2), 'fov': 40},
+    'bush_close': {'pos': (_BW[0] + 3.9, 2.8, _BW[2] + 6.6), 'target': (_BW[0] - 0.1, 1.9, _BW[2] + 0.2), 'fov': 40},
     # S04 b1: spotlight from above, wide (heli at the top of frame)
-    'spot_wide': {'pos': (_BW[0] + 2.4, 3.2, _BW[2] + 11.5), 'target': (_BW[0] - 0.4, 7.4, _BW[2] - 2.0), 'fov': 60},
+    'spot_wide': {'pos': (_BW[0] + 2.4, 1.5, _BW[2] + 17.0), 'target': (_BW[0] - 0.4, 2.0, _BW[2] - 2.0), 'fov': 56},
 }
 
 

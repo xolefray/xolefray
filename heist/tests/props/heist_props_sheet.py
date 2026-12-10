@@ -77,8 +77,8 @@ CC = {'pos': (2.5, 4.4, 6.5), 'target': (0, 2.5, 0), 'fov': 38}
 for tb in (0.02, 0.07, 0.3):
     tile(f'display_case boing t={tb} w={H.case_wobble(tb):.2f}', H.display_case((0, 0, 0), t_boing=tb, hit=(0.2, 3.25, 0.3)),
          CC, lk=ROOM)
-it = H.sale_stand((0, 0, 0), 0, taken=2, t=0.3) + H.plastic_watch((-1.6, 2.6, 1.2), (0, 20, 15), scale=2.0, color=0)
-tile('sale_stand taken=2 + plastic_watch x2', it, {'pos': (0, 4.0, 7.5), 'target': (0, 2.8, 0), 'fov': 40}, lk=ROOM)
+it = H.sale_stand((0, 0, 0), 0, taken=2, t=0.3) + H.plastic_watch((-1.3, 3.4, 1.2), (0, 20, 15), scale=2.0, color=0)
+tile('sale_stand taken=2 + plastic_watch x2', it, {'pos': (0, 5.5, 7.5), 'target': (0, 2.8, 0), 'fov': 40}, lk=ROOM)
 # --- alarm
 DARK = look('night', center=(0, 1, 0), radius=12)
 for t in (0.0, 0.17, 0.4):
@@ -102,60 +102,65 @@ tile('tiny_bush rustle + still', it, {'pos': (1, 2.0, 5), 'target': (1, 0.6, 0),
 # --- helicopter + spotlight
 for t in (0.0, 0.02, 0.05):
     tile(f'helicopter rotor t={t}', H.helicopter((0, 0, 0), 25, t),
-         {'pos': (6, 2, 14), 'target': (-1.5, 0, 0), 'fov': 44}, lk='night', floor=[])
-SRC = (8, 16, -12)
+         {'pos': (10, 10, 30), 'target': (-3, 0, 0), 'fov': 44}, lk='night', floor=[])
+SRC = (10, 22, -16)
 cs = {'pos': (5.0, 4.2, 9.5), 'target': (0.0, 1.6, 0), 'fov': 42}
 pb = T.crouch({'pos': (0, 0, 0.2), 'yaw': 180}) if hasattr(T, 'crouch') else {}
 for kk in (0.4, 0.8, 1.0):
     it = T.avatar_items(ROB, pb) + H.tiny_bush((0, 0, 0.6)) + H.fast_food_dumpster((-4, 0, -3)) + \
         H.helicopter(SRC, -130, kk) + H.spotlight_cone(H.heli_spot_point(SRC, -130), (0, 1.8, -0.3), k=kk, radius=1.5,
-                                                       floor=0.0, spot=0.6)
+                                                       floor=0.0, spot=0.6, cam=cs['pos'])
     ovs = [H.wanted_stars(3, t=kk, new_t=(kk - 0.8) * 1.0)] if kk >= 0.8 else [H.wanted_stars(2, t=kk)]
     tile(f'spotlight_cone k={kk} + HUD stars', it, cs, lk='night', floor=[ground(ASPH)], ov=ovs)
 # --- hatchback
-CH = {'pos': (-5.5, 4.5, -8.5), 'target': (0, 1.2, 0), 'fov': 40}
+CH = {'pos': (-11, 8, -17), 'target': (0, 2.4, 0), 'fov': 40}
 tile('hatchback dirt=1 (driver side -Z)', H.hatchback((0, 0, 0), 0, dirt=1.0), CH)
 pd = None
 try:
-    pd = T.drive({'pos': tuple(H.hatchback_seat()), 'yaw': 90}, seat_y=H.SEAT[1])
-    pd['pos'] = (H.SEAT[0], 0, H.SEAT[2])
+    sp = H.hatchback_seat()
+    pd = T.drive({'pos': (sp[0], 0, sp[2]), 'yaw': 90}, seat_y=sp[1])
 except Exception as e:
     print('drive pose failed', e)
-it = H.hatchback((0, 0, 0), 0, door=1.0, k_spin=0.5) + (T.avatar_items(ROB, pd) if pd else [])
-tile('hatchback door=1 + driver', it, CH)
-tile('hatchback sparkle=1 t=.3', H.hatchback((0, 0, 0), 0, t=0.3, sparkle=1.0), {'pos': (6, 4, 8), 'target': (0, 1.2, 0), 'fov': 40},
+it = H.hatchback((0, 0, 0), 0, door=1.0, k_spin=0.5, wheel=pd is None) + (T.avatar_items(ROB, pd) if pd else [])
+if pd:
+    it += H.steering_wheel(T.wheel_frame(ROB, pd))
+tile('hatchback door=1 + driver (T.drive)', it, CH)
+it = H.hatchback((0, 0, 0), 0, wheel=pd is None, t=0.5) + (T.avatar_items(ROB, pd) if pd else []) + \
+    (H.steering_wheel(T.wheel_frame(ROB, pd)) if pd else [])
+tile('hatchback driver side, closed', it, {'pos': (3, 6, -15), 'target': (-0.5, 3.4, -1), 'fov': 38})
+tile('hatchback sparkle=1 t=.3', H.hatchback((0, 0, 0), 0, t=0.3, sparkle=1.0), {'pos': (12, 8, 16), 'target': (0, 2.4, 0), 'fov': 40},
      lk='night', floor=[ground(ASPH)])
 # --- car wash
-CW = {'pos': (4.5, 4.0, 11), 'target': (0, 2.2, 0), 'fov': 44}
+CW = {'pos': (6, 7.0, 22), 'target': (0, 4.0, 0), 'fov': 44}
 for t in (0.0, 0.1, 0.2):
     it = H.car_wash_brushes((0, 0, 0), 0, t) + H.foam_jets((0, 0, 0), 0, t) + \
-        H.hatchback((0, 0, 0.5), 90, t=t, dirt=0.6, k_spin=t * 6, bounce=0.5) + H.car_foam((0, 0, 0.5), 90, k=0.7)
+        H.hatchback((0, 0, 1.0), 90, t=t, dirt=0.6, k_spin=t * 6, bounce=0.5) + H.car_foam((0, 0, 1.0), 90, k=0.7)
     tile(f'car_wash_brushes + foam_jets t={t}', it, CW, lk='room', floor=[ground((150, 160, 175))])
 # --- cruisers
 for t in (0.05, 0.3):
     it = []
     for i in range(8):
         a = math.radians(-70 + i * 140 / 7)
-        p = (14 * math.sin(a), 0, -14 * math.cos(a) + 4)
-        it += H.cruiser(p, math.degrees(-a) + 90 + 90, t)
-    it += H.hatchback((0, 0, 6), 90, sparkle=0.6, t=t)
-    tile(f'8 cruisers t={t}', it, {'pos': (0, 15, 26), 'target': (0, 0, -2), 'fov': 50}, lk=H.C.police_look(NIGHT, t),
+        p = (24 * math.sin(a), 0, -24 * math.cos(a) + 4)
+        it += H.cruiser(p, math.degrees(-a) + 90 + 90, t, phase=0.13 * (i % 2))
+    it += H.hatchback((0, 0, 10), 90, sparkle=0.6, t=t)
+    tile(f'8 cruisers t={t}', it, {'pos': (0, 22, 44), 'target': (0, 0, -4), 'fov': 48}, lk=H.C.police_look(NIGHT, t, k=0.6),
          floor=[ground(ASPH)], r=25)
-tile('cruiser close', H.cruiser((0, 0, 0), 20, 0.3), {'pos': (6, 4, 8), 'target': (0, 1.2, 0), 'fov': 40}, lk='night',
+tile('cruiser close', H.cruiser((0, 0, 0), 20, 0.3), {'pos': (12, 8, 16), 'target': (0, 2.4, 0), 'fov': 40}, lk='night',
      floor=[ground(ASPH)])
 # --- taser / candy
 pl = {'pos': (0, 0.6, 0), 'pitch': -90, 'face': 'shocked'}
 for t in (0.04, 0.2, 0.45):
     it = T.avatar_items(ROB, pl) + H.taser(pos=(4.5, 2.5, 3), rot=(0, -120, 0)) + \
         H.taser_wires(H.taser_muzzle(trans(4.5, 2.5, 3) @ rot_y(-120)), (0, 1.0, 1.5), t) + \
-        (H.zap_arcs((0, 1.0, 1.8), t, size=1.8, n=5) if t > 0.1 else [])
-    tile(f'taser + taser_wires + zap_arcs t={t}', it, {'pos': (3, 5, 10), 'target': (1, 1, 1.5), 'fov': 42},
+        (H.zap_arcs((0, 1.0, 1.0), t, size=2.2, n=5) if t > 0.1 else [])
+    tile(f'taser + taser_wires + zap_arcs t={t}', it, {'pos': (2, 5, 8), 'target': (1.5, 1, 1.5), 'fov': 42},
          lk='night', floor=[ground(ASPH)])
 it = []
 for i, mlt in enumerate((0.0, 0.5, 1.0)):
-    it += H.candy_bar((-1.0 + i, 0.3, 0), (0, 0, -20 - 25 * i), melt=mlt, t=0.2)
-it += H.candy_bar((1.2, 0.3, 1.0), (0, 0, -60), melt=1.0, bite=0.6)
-tile('candy_bar melt 0/.5/1 + bitten', it, {'pos': (0, 1.2, 4.2), 'target': (0.1, 0.6, 0), 'fov': 36})
+    it += H.candy_bar((-1.2 + 1.1 * i, 0.4, 0), (0, 0, -10 - 30 * i), melt=mlt, t=0.2)
+it += H.candy_bar((0.2, 0.15, 1.2), (0, 0, -80), melt=1.0, bite=0.6)
+tile('candy_bar melt 0/.5/1 + bitten', it, {'pos': (0, 2.6, 9.5), 'target': (0.0, 0.7, 0), 'fov': 30})
 # --- jail
 CJ = {'pos': (2.5, 4.0, 11), 'target': (0, 3.0, 0), 'fov': 44}
 for k in (0.4, 0.85, 1.0):
