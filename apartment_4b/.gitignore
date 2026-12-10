@@ -1,0 +1,11 @@
+audio/*.wav
+audio/*.mp3
+!audio/narration_raw.mp3
+audio/work/
+out/
+tests/
+__pycache__/
+*.pyc
+*.log
+delivery/*.png
+delivery/*.mp4

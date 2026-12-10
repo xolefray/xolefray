@@ -293,5 +293,60 @@
   "what": "winter wind in pines, night ambience",
   "seconds": 30,
   "loop": true
+ },
+ "door_pound": {
+  "what": "frantic fist pounding on a wooden apartment door",
+  "seconds": 3.0,
+  "loop": false
+ },
+ "breaker": {
+  "what": "electrical breaker thunk, lights cut out",
+  "seconds": 2.0,
+  "loop": false
+ },
+ "knock_slow": {
+  "what": "three slow polite knocks on a wooden door",
+  "seconds": 3.0,
+  "loop": false
+ },
+ "phone_die": {
+  "what": "phone low-battery chime then power-down tone",
+  "seconds": 2.0,
+  "loop": false
+ },
+ "deadbolt_chain": {
+  "what": "door slam, deadbolt thrown, slide chain rattled",
+  "seconds": 2.5,
+  "loop": false
+ },
+ "stair_door": {
+  "what": "running steps, stairwell fire door bangs shut",
+  "seconds": 2.5,
+  "loop": false
+ },
+ "key_lock": {
+  "what": "brass key into hand then turned in a lock",
+  "seconds": 2.0,
+  "loop": false
+ },
+ "elevator": {
+  "what": "steel elevator doors sliding closed, motor hum",
+  "seconds": 3.0,
+  "loop": false
+ },
+ "ding": {
+  "what": "distant elevator chime",
+  "seconds": 1.5,
+  "loop": false
+ },
+ "tape": {
+  "what": "cassette recorder click then lo-fi hiss and crackle",
+  "seconds": 4.0,
+  "loop": false
+ },
+ "wet_breath": {
+  "what": "slow wet raspy creature breathing overhead",
+  "seconds": 4.0,
+  "loop": false
  }
 }
