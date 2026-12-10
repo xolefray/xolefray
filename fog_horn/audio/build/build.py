@@ -1785,6 +1785,172 @@ def auto(n, pts):
     return 10 ** (np.interp(t, ts, ds) / 20)
 
 
+# ---------------- ElevenLabs Sound Effects v3 takes (one take each; see audio/elevenlabs_sfx/nodes.json) ----------------
+ELD = ROOT + '/elevenlabs_sfx'
+
+
+def el_load(name):
+    """decode an ElevenLabs take to 48 kHz stereo float, onset-trimmed (first sample above -45 dB re peak)"""
+    f = f'{ELD}/{name}.mp3'
+    if not os.path.exists(f):
+        return None
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(float)
+    a = np.abs(x).max(1)
+    on = np.where(a > a.max() * 10 ** (-45 / 20))[0]
+    x = x[max(0, on[0] - nsamp(0.004)):]
+    return x
+
+
+def el_fit(x, d, fo=0.06, off=0.0):
+    """a d-second window of x starting at off; faded out over fo"""
+    x = x[nsamp(off):nsamp(off) + nsamp(d)].copy()
+    n = min(len(x) // 2, nsamp(fo))
+    if n > 0:
+        x[-n:] *= np.linspace(1, 0, n)[:, None]
+    return x
+
+
+def el_tail(x, d, fi=0.15):
+    """the LAST d seconds of x (a rising sound ending at its top), faded in"""
+    x = x[-nsamp(d):].copy() if len(x) > nsamp(d) else x.copy()
+    n = min(len(x) // 2, nsamp(fi))
+    x[:n] *= np.linspace(0, 1, n)[:, None]
+    return x
+
+
+def el_loop(x, d, xf=0.25, off=0.0, fo=0.1):
+    """x tiled (equal-power crossfades) to d seconds, starting at off"""
+    x = x[nsamp(off):] if nsamp(off) < len(x) // 2 else x
+    n, k = nsamp(d), nsamp(xf)
+    out = x.copy()
+    ci = np.sqrt(np.linspace(0, 1, k))[:, None]
+    while len(out) < n:
+        out = np.concatenate([out[:-k], out[-k:] * ci[::-1] + x[:k] * ci, x[k:]])
+    return el_fit(out, d, fo)
+
+
+def el_pitch(x, r):
+    """varispeed by ratio r (>1 higher/shorter)"""
+    up, dn = int(round(1000 / r)), 1000
+    return resample_poly(x, up, dn, axis=0)
+
+
+def el_peak_t(x):
+    e = uniform_filter1d(np.abs(x).max(1), nsamp(0.01))
+    return len(e) and np.argmax(e) / SR
+
+
+def el_sfx(D, PRE, T):
+    """replace the synthesised SFX with the ElevenLabs takes, keeping cue times, lengths and automation"""
+    st, fs, c, END = T['starts'], T['fs'], T['cue'], T['END']
+    E = {k: el_load(k) for k in ['horn_short', 'horn_long', 'countdown', 'chains_tease', 'fire1', 'fire2', 'snap',
+                                 'gust', 'rope', 'creak', 'piano', 'lever', 'swallow', 'heart', 'flash', 'cage',
+                                 'lamp', 'run', 'mimic_steps', 'portrait', 'skid', 'yank', 'crack', 'squelch',
+                                 'shriek', 'suck', 'sting', 'stare', 'chains', 'slip', 'grab', 'shove', 'drag',
+                                 'slam', 'klaxon', 'rifle', 'realization', 'screech', 'click', 'boom', 'bed']}
+    miss = [k for k, v in E.items() if v is None]
+    if miss:
+        log('ElevenLabs SFX missing (synth kept): ' + ' '.join(miss))
+    used = []
+
+    def put(key, v, pre=None):
+        D[key] = v
+        used.append(key)
+        if pre is not None:
+            PRE[key] = pre
+        elif key in PRE:
+            PRE[key] = min(el_peak_t(v), 2.5)
+
+    h = E['horn_long']                    # (the horn_short take came back a -52 dB hum: horns 1-2 are cut from this)
+    if h is not None:
+        d1 = len(D['horn1']) / SR
+        d2 = len(D['horn2']) / SR
+        put('horn1', el_fit(h, d1, 0.12))
+        put('horn2', el_fit(el_pitch(h, 0.97), d2, 0.1))
+        put('horn3', h)
+    if E['countdown'] is not None:
+        put('countdown', E['countdown'])
+    simple = {'chains_tease': 'chains_tease', 'fire1': 'fire1', 'fire2': 'fire2', 'snap': 'snap', 'gust': 'gust',
+              'rope': 'rope', 'creak': 'creak', 'piano': 'piano', 'lever': 'lever', 'swallow': 'swallow',
+              'heart': 'heart', 'flash': 'flash', 'cage': 'cage', 'skid': 'skid', 'yank': 'yank', 'crack': 'crack',
+              'sting': 'sting', 'chains': 'chains', 'slip': 'slip', 'grab': 'grab', 'shove': 'shove',
+              'drag': 'drag', 'slam': 'slam', 'rifle': 'rifle', 'realization': 'realization', 'click': 'click',
+              'boom': 'boom'}
+    for key, src in simple.items():
+        if E[src] is not None:
+            put(key, E[src].copy())
+    if E['chains_tease'] is not None:                 # distant: keep its brightness off the voice band
+        put('chains_tease', lp(E['chains_tease'], 1800, 2))
+    for key in ('realization', 'sting', 'crack', 'slam', 'boom'):     # land the hit itself on the cue
+        if E.get(key) is not None:
+            PRE[key] = min(el_peak_t(D[key]), 2.5)
+    if E['lamp'] is not None:
+        for k in range(N_LAMPS):
+            u = k / (N_LAMPS - 1)
+            put(f'lamp{k + 1}', el_fit(lp(el_pitch(E['lamp'], 1.0 - 0.05 * k), 9000 - 6500 * u), 0.6, 0.15), pre=0.0)
+    if E['portrait'] is not None:
+        for key, r in (('portrait1', 1.0), ('portrait2', 0.94), ('tessa', 1.12)):
+            v = el_pitch(E['portrait'], r)
+            put(key, v, pre=min(el_peak_t(v), 0.6))
+    if E['run'] is not None:
+        r = E['run']
+        for key, off in (('run1', 0.0), ('run2', 2.1), ('run3', 3.7), ('run4', 5.2)):
+            d = len(D[key]) / SR
+            v = el_loop(r, d, off=off)
+            if key == 'run2':
+                v *= (1 - 0.6 * np.linspace(0, 1, len(v)))[:, None]
+            n = min(len(v) // 3, nsamp(0.05))
+            v[:n] *= np.linspace(0, 1, n)[:, None]
+            put(key, v)
+    if E['mimic_steps'] is not None:
+        put('mimic_steps', el_loop(E['mimic_steps'], len(D['mimic_steps']) / SR, fo=0.3))
+    if E['squelch'] is not None:
+        q = E['squelch']
+        put('stretch', el_loop(q, len(D['stretch']) / SR, fo=0.15))
+        put('squelch', el_fit(q, 1.1, 0.15, off=min(0.5, max(0.0, len(q) / SR - 1.2))))
+    if E['shriek'] is not None:
+        sh = E['shriek'].copy()
+        ncut = nsamp(c['dropout'] - c['shriek'])
+        sh = sh[:ncut + nsamp(0.03)].copy()
+        if len(sh) > ncut:
+            sh[ncut:] *= np.linspace(1, 0, len(sh) - ncut)[:, None]
+        put('shriek', sh)
+    if E['suck'] is not None:
+        v = E['suck']
+        tp = el_peak_t(v)
+        v = el_fit(v, tp + 0.04, 0.04)                    # the vacuum ends the instant it peaks: the dropout
+        put('suck', v, pre=tp)
+    if E['stare'] is not None:
+        v = el_loop(E['stare'], len(D['stare']) / SR, fo=0.2)
+        n = nsamp(0.4)
+        v[:n] *= np.linspace(0, 1, n)[:, None]
+        put('stare', v)
+    if E['klaxon'] is not None:
+        dk = END - c['klaxon']
+        kl = lp(el_loop(E['klaxon'], dk + 0.1, xf=0.05), 3000, 2)          # under the last lines: soften its top
+        rel = lambda t: t - c['klaxon']                                    # noqa
+        g = auto(len(kl), [(0, 0), (1.5, 0), (2.3, -6), (rel(c['click']), -6), (rel(c['click']) + 0.01, -10),
+                           (rel(c['boom']) - 0.02, -10), (rel(c['boom']) + 0.03, None)])
+        put('klaxon', kl * g[:, None])
+    if E['screech'] is not None:
+        d = len(D['screech']) / SR
+        v = el_tail(E['screech'], d)
+        v[-nsamp(0.004):] *= np.linspace(1, 0, nsamp(0.004))[:, None]   # cut dead at `silence`
+        put('screech', v)
+    if E['bed'] is not None:
+        bed = el_loop(E['bed'], END + 0.1, xf=2.0)
+        gb = auto(len(bed), [(0, -8), (c['drone_in'], -8), (c['drone_in'] + 1.5, 0), (st[4], 0), (st[4] + 0.05, -6),
+                             (st[5], -6), (st[5] + 0.05, -3), (st[6], -3), (st[6] + 0.05, 0),
+                             (c['dropout'] - 0.02, 0), (c['dropout'] + 0.2, -32), (c['sting'] - 0.02, -32),
+                             (c['sting'] + 0.4, 0), (c['fire2'], 0), (st[13], -8), (c['boom'], -8),
+                             (c['boom'] + 0.5, -16), (END, -20)])
+        put('bed', bed * gb[:, None])
+    log(f'ElevenLabs SFX: {len(used)} sounds replaced; synth kept: ' +
+        ' '.join(sorted(k for k in D if k not in used)))
+
+
 def make_sfx(T):
     st, fs, fe, c = T['starts'], T['fs'], T['fe'], T['cue']
     END = T['END']
@@ -1873,6 +2039,7 @@ def make_sfx(T):
                          (c['sting'] + 0.4, 0), (c['fire2'], 0), (st[13], -8), (c['boom'], -8),
                          (c['boom'] + 0.5, -16), (END, -20)])
     D['bed'] = bed * gb[:, None]
+    el_sfx(D, PRE, T)
     out = {}
     for k, v in D.items():
         v = np.asarray(v, float)
