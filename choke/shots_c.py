@@ -207,12 +207,13 @@ def slam_to(q, k, style, side, hand, lo, up=(0.45, 5.4, 0.3), bend=24.0):
 
 
 # ================================================================== S06  interrogation room
-FED_POS = (0.55, 0.0, 2.1)           # stepped up to the table edge (I['fed_stand'] is out of reach of the folder)
-FED_YAW = 180.0
-FOLDER_LAND = (0.15, I['table_top'], -0.15)     # folder bottom centre after the slap
-FOLDER_YAW = 6.0
+FED_POS = (3.15, 0.0, -0.7)          # at the table's side (screen right), leaning over it: Milo + folder face the lens
+FED_YAW = -90.0
+FOLDER_LAND = (0.55, I['table_top'], -0.75)     # folder bottom centre after the slap (in front of Milo)
+FOLDER_YAW = -4.0
 FOLDER_TOP = I['table_top'] + 0.28
 SLAP_IN = 3 * F                       # hand slam duration (ends ON the thud)
+SLAP_HAND = (0.28, 0.36, 0.1)         # palm on the folder, relative to its bottom centre
 
 
 def milo_i(**kw):
@@ -233,11 +234,11 @@ def fed_slap(g):
     else:
         k = 1.0 - 0.32 * smooth((tt - 0.45) / 0.3)          # stays planted, then straightens a bit
     q = {'pos': FED_POS, 'yaw': FED_YAW, 'face': 'cold'}
-    lo = (FOLDER_LAND[0] + 0.1, FOLDER_TOP + 0.08, FOLDER_LAND[2] + 0.25)
+    lo = add(FOLDER_LAND, SLAP_HAND)
     q = slam_to(q, k, FED, 'r', None, lo, up=(0.45, 5.0, 0.6), bend=30.0)
     if tt < 0:
         h = np.array(T.hand_world(FED, q, 'r'))
-        fpos = (h[0] - 0.1, max(FOLDER_LAND[1], h[1] - 0.36), h[2] - 0.25)
+        fpos = (h[0] - SLAP_HAND[0], max(FOLDER_LAND[1], h[1] - SLAP_HAND[1]), h[2] - SLAP_HAND[2])
         tilt = 18 * (1 - clamp(k))
         M = trans(*fpos) @ rot_y(FOLDER_YAW) @ rot_x(-tilt)
     else:
@@ -433,8 +434,20 @@ def s06(t, g):
 STILL_T = 0.6                       # frozen bulb sway for the dead-still establish
 
 
-def room_b(t, chair_tip=None, drip_t=None):
-    items = S.basement_items(t, chair_tip=chair_tip, drip=False)
+def chair_m(k, pos, yaw=0.0, piv=0.68):
+    """Milo's wooden chair (the set's mesh) at any spot; k tips it back about its rear feet like S.chair_items."""
+    k = clamp(k)
+    ang = 82.0 * smooth(k)
+    return trans(pos[0], 0.0, pos[2]) @ rot_y(yaw) @ trans(0, 0, -piv) @ rot_x(-ang) @ trans(0, 0, piv)
+
+
+def room_b(t, chair_tip=None, drip_t=None, chair_pos=None, chair_yaw=0.0):
+    """Basement set; chair_pos moves Milo's chair (S08 action cheat: closer to the handler and the lens)."""
+    if chair_pos is None:
+        items = S.basement_items(t, chair_tip=chair_tip, drip=False)
+    else:
+        items = list(S._basement_static()) + S._bulb_items(t) \
+            + S._wrap(S._chair_static(), chair_m(chair_tip or 0.0, chair_pos, chair_yaw))
     return items + S.faucet_drip(t if drip_t is None else drip_t)
 
 
@@ -622,33 +635,48 @@ def _s08_b(g):
 
 
 # ---- b3-b4: kick, crouch, aim at the faucet
-KICK_POS = (801.85, 0.0, -0.55)      # handler beside the chair (stepped over from the box during the choke)
-KICK_YAW = -105.0
+# Layout (top view): the chair stays at B['chair'] and tips back ON the kick; the handler dives to the far side of
+# the rusty sink (behind it, facing the lens) and aims both pistols at the faucet in front of him.  For the final
+# setup Milo is cheated onto the floor in front of the junk boxes (slid off the toppled chair), upright, so his
+# purple face reads >= 220 px beside the handler.
 KICK_T = 'fx_s08_chair'
+KICK_POS = (801.75, 0.0, -0.45)       # handler beside the chair (stepped over from the box during the choke)
+KICK_YAW = -100.0
 TIP_DUR = 0.35                        # chair tip duration from the kick
-DIVE_T0 = 0.12                        # s after the kick the dive starts
-DIVE_DUR = 0.36                       # lands in the crouch (ends before fx_s08_cock)
-CROUCH_POS = B['handler_crouch']
-CROUCH_YAW = 28.0                     # body opened toward the lens; the arms swing the rest of the way to the faucet
-AIM_PITCH = 3.0
-CHIN_TUCK = 46.0                      # tipped Milo lifts his head so his purple face reads from the lens
+DIVE_T0 = 0.10                        # s after the kick the dive starts
+DIVE_DUR = 0.40                       # lands in the crouch (before fx_s08_cock)
+DIVE_LIFT = 0.9
+CROUCH_POS = (803.0, 0.0, -4.2)       # beside the sink, faucet in front-right of him: his face + both guns read from the lens
+AIM_PITCH = 0.0
+DEEP = 0.6                            # extra crouch depth (knees bend further) so his head sits lower in frame
+CHIN_TUCK = 40.0
+MILO_CURL = 30.0
 TIP_BACK = 0.68                       # the set chair's pivot (back feet)
+MILO_FLOOR = (801.8, 0.0, -4.5)       # final: slid off the toppled chair, sitting on the floor against the junk box (cheat)
+MILO_FLOOR_YAW = 12.0
 
 
 def tip_k(g):
-    tk = g - CUE[KICK_T]
-    return clamp(tk / TIP_DUR)
+    return clamp((g - CUE[KICK_T]) / TIP_DUR)
 
 
 def milo_tipped(g):
     kc = tip_k(g)
     ang = 82.0 * smooth(kc)
     q = dict(milo_b(), **T.choke_face(1.0, 'worried'))
-    q['mustache_big'] = True
     q = T.tipped_back(q, ang / 90.0, seat_y=B['seat_y'], back=TIP_BACK, style=MH)
-    q['head_pitch'] = 14 * kc + (CHIN_TUCK - 14) * smooth((g - CUE[KICK_T] - TIP_DUR) / 0.2)
-    q['look'] = (0.0, 0.3)
+    up = smooth((g - CUE[KICK_T] - TIP_DUR) / 0.2)
+    q['head_pitch'] = 14 * kc + (CHIN_TUCK - 14) * up
+    q['bend'] = MILO_CURL * up
     return T.apply_vibrate(q, g, 0.8)
+
+
+def milo_floor(g):
+    q = dict({'pos': MILO_FLOOR, 'yaw': MILO_FLOOR_YAW, 'mustache_big': True}, **T.choke_face(1.0, 'worried'))
+    q = T.sit(q, 0.3)
+    q.update(knee_l=12, knee_r=6, leg_l=(78, 10), leg_r=(82, -4), bend=-14, head_pitch=-2,
+             arm_l=(20, 40), arm_r=(30, 46), elbow_l=60, elbow_r=50, hand_l=None, hand_r=None)
+    return T.apply_vibrate(q, g, 0.7)
 
 
 def aim_yaw_to(pos, target):
@@ -660,21 +688,26 @@ def handler_action(g, face='cold'):
     tk = g - CUE[KICK_T]
     if tk < DIVE_T0:
         q = {'pos': KICK_POS, 'yaw': KICK_YAW, 'face': face}
-        a = smooth((tk + 0.2) / 0.12) * (1 - smooth((tk - 0.02) / 0.1)) if tk > -0.2 else 0.0
-        kk = clamp(snap(tk + 0.05, 3 * F, 0.2), 0, 1.2) if tk > -0.05 else 0.0
-        kk *= 1 - smooth((tk - 0.06) / 0.08)
-        q.update(leg_r=(-25 * a + 75 * kk, 0), knee_r=40 * a + 5 * kk, bend=6 * a - 8 * kk,
-                 arm_l=(20 * kk, 30), arm_r=(-20 * kk, 30))
+        a = smooth((tk + 0.2) / 0.12) * (1 - smooth((tk - 0.0) / 0.06)) if tk > -0.2 else 0.0   # knee up
+        kk = clamp(snap(tk + 2 * F, 2 * F, 0.2), 0, 1.2) if tk > -2 * F else 0.0              # kick out
+        q.update(leg_r=(-10 * a + 85 * kk, 0), knee_r=70 * a * (1 - min(kk, 1)) + 4 * kk, bend=4 * a - 10 * kk,
+                 arm_l=(20 * kk, 35), arm_r=(-25 * kk, 35))
         return q
     u = clamp((tk - DIVE_T0) / DIVE_DUR)
     e = smooth(u)
     pos = lerp(KICK_POS, CROUCH_POS, e)
-    yaw = lerp(KICK_YAW, CROUCH_YAW, e)
-    lift = 0.6 * math.sin(math.pi * u)
-    face_yaw = aim_yaw_to(CROUCH_POS, B['faucet'])
-    kc = clamp(snap(tk - DIVE_T0 - DIVE_DUR * 0.6, 4 * F, 0.15), 0, 1.15)
-    q = {'pos': pos, 'yaw': yaw, 'face': face, 'lift': lift}
-    q = T.tactical_crouch(q, aim_yaw=face_yaw - yaw, aim_pitch=AIM_PITCH, style=HD, k=clamp(kc))
+    fy = aim_yaw_to(CROUCH_POS, B['faucet'])
+    yaw = lerp(KICK_YAW, fy, e)
+    kc = clamp(snap(tk - DIVE_T0 - DIVE_DUR * 0.55, 4 * F, 0.15), 0, 1.15)
+    q = {'pos': pos, 'yaw': yaw, 'face': face, 'lift': DIVE_LIFT * math.sin(math.pi * u)}
+    if u < 1:
+        q['pitch'] = 25.0 * math.sin(math.pi * u)        # diving forward
+    q = T.tactical_crouch(q, aim_yaw=fy - yaw, aim_pitch=AIM_PITCH, style=HD, k=clamp(kc))
+    d = DEEP * clamp(kc)
+    q['knee_l'] = q['knee_l'] + 30 * d
+    q['knee_r'] = q['knee_r'] + 22 * d
+    q['leg_l'] = (q['leg_l'][0] + 18 * d, q['leg_l'][1])
+    q['leg_r'] = (q['leg_r'][0] + 14 * d, q['leg_r'][1])
     if kc > 1:
         q['bend'] = q.get('bend', 0.0) + 8 * (kc - 1) / 0.15
     return q
@@ -682,28 +715,31 @@ def handler_action(g, face='cold'):
 
 def pistols(q):
     Ml, Mr = T.pistol_frames(HD, q)
-    return C.pistol(Ml, scale=1.25) + C.pistol(Mr, scale=1.25), (Ml, Mr)
+    return C.pistol(Ml, scale=1.3) + C.pistol(Mr, scale=1.3), (Ml, Mr)
 
 
-def action_frame(g, c, face='cold', mouth=None):
+def action_frame(g, c, face='cold', mouth=None, final=False):
     kc = tip_k(g)
-    qm = milo_tipped(g) if g >= CUE[KICK_T] else milo_choke(g)
+    if final:
+        qm = milo_floor(g)
+    else:
+        qm = milo_tipped(g) if g >= CUE[KICK_T] else milo_choke(g)
     qh = handler_action(g, face)
     if mouth is not None:
         qh['mouth_open'] = mouth
     items = room_b(g, chair_tip=kc) + T.avatar_items(MH, qm) + T.avatar_items(HD, qh)
     items += choke_fx(qm, g, CUE['fx_s08_wheeze'], c, marks=False)
     items += C.purple_steam(T.head_top(MH, qm), g - CUE['fx_s08_wheeze'], size=0.7)
-    if g - CUE[KICK_T] >= DIVE_T0:
+    if g - CUE[KICK_T] >= DIVE_T0 + DIVE_DUR * 0.5:
         gi, _ = pistols(qh)
         items += gi
     items += C.water_glass(m=trans(*B['glass_spot']))
     return items, qm, qh
 
 
-ACT_CAM_POS = (804.3, 6.3, 3.6)
-ACT_FOV = 52.0
-ACT_AIM_PT = (801.6, 2.0, -3.2)
+ACT_CAM_POS = (803.2, 6.4, 8.6)
+ACT_FOV = 50.0
+ACT_AIM_PT = (802.2, 2.4, -2.4)
 ACT_AIM_XY = (520, 640)
 
 
@@ -716,21 +752,21 @@ def _s08_c(g):
     c = shake_px(c, tk, 18, 0.3)
     items, qm, qh = action_frame(g, c)
     ov = []
-    if tk >= 0:
-        ov.append(fx('dust', tk, xy=pt_px(c, add(B['chair'], (0, 0, -1.6))), size=220))
+    if tk >= TIP_DUR:
+        ov.append(fx('dust', tk - TIP_DUR, xy=pt_px(c, add(B['chair'], (0, 0, -2.5))), size=220))
     if tg >= 0:
         _, (Ml, Mr) = pistols(qh)
         for M in (Ml, Mr):
-            ov.append(fx('pop', tg, xy=pt_px(c, C.muzzle_point(M, 1.25)), size=90))
-    fr = {'cam': c, 'items': items, **blook(CROUCH_POS, 12, face='milo'), 'overlay': ov}
+            ov.append(fx('pop', tg, xy=pt_px(c, C.muzzle_point(M, 1.3)), size=80))
+    fr = {'cam': c, 'items': items, **blook(CROUCH_POS, 14, face='milo'), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MH, qm), 'handler': face_px(c, HD, qh), 'faucet': pt_px(c, B['faucet'], 0.6)}
     return fr
 
 
 SINK_CUT = CUE['w_gun'] + 0.25
-SINK_CAM_POS = (801.6, 4.9, 0.9)
-SINK_FOV = 42.0
-SINK_XY = (600, 640)
+SINK_CAM_POS = (802.2, 4.6, 1.4)
+SINK_FOV = 40.0
+SINK_XY = (640, 700)
 
 
 def _s08_d(g):
@@ -738,27 +774,36 @@ def _s08_d(g):
     ts = g - SINK_CUT
     c = aim(SINK_CAM_POS, B['faucet'], SINK_FOV, SINK_XY)
     c = zoom(c, 0.08 * smooth(ts / 0.6) + punch(g - CUE['w_gun'] - 0.4, 3 * F, 0.08))
-    items, qm, qh = action_frame(g, c)
+    items, qm, qh = action_frame(g, c, final=True)
     fr = {'cam': c, 'items': items, **blook(B['sink'], 8, face='milo'), 'overlay': []}
     _, (Ml, Mr) = pistols(qh)
-    fr['_dbg'] = {'faucet': pt_px(c, B['faucet'], 0.6), 'muzzle': pt_px(c, C.muzzle_point(Mr, 1.25), 0.2),
+    fr['_dbg'] = {'faucet': pt_px(c, B['faucet'], 0.6), 'muzzle': pt_px(c, C.muzzle_point(Mr, 1.3), 0.2),
                   'handler': face_px(c, HD, qh)}
     return fr
 
 
-FIN_CAM_POS = (804.0, 6.1, 3.1)
-FIN_FOV = 46.0
-FIN_AIM_PT = (801.7, 2.0, -3.4)
-FIN_AIM_XY = (500, 620)
+FIN_CAM_POS = (804.6, 5.4, 6.0)
+FIN_FOV = 38.0
+FIN_AIM_XY = (495, 620)               # the mean of Milo's face, the handler's face and the faucet lands here
+_FIN_AIM = []
 WORDS_B4 = ('s08_b4', 'w_found', 'w_us')
+
+
+def fin_aim_pt():
+    if not _FIN_AIM:
+        g = CUE['freeze']
+        a = np.array(T.head_center(MH, milo_floor(g)))
+        b = np.array(T.head_center(HD, handler_action(g)))
+        _FIN_AIM.append(tuple((a + b + np.array(B['faucet'])) / 3))
+    return _FIN_AIM[0]
 
 
 def _s08_e(g):
     """b4: '"They found us."' - FINAL: handler aiming at the faucet, purple Milo behind. Held from freeze."""
     g = min(g, CUE['freeze'])
-    c = aim(FIN_CAM_POS, FIN_AIM_PT, FIN_FOV, FIN_AIM_XY)
+    c = aim(FIN_CAM_POS, fin_aim_pt(), FIN_FOV, FIN_AIM_XY)
     m = flap(g, [CUE[w] for w in WORDS_B4], CUE['freeze'] - 0.04)
-    items, qm, qh = action_frame(g, c, face='cold', mouth=m)
+    items, qm, qh = action_frame(g, c, face='cold', mouth=m, final=True)
     fr = {'cam': c, 'items': items, **blook(CROUCH_POS, 12, face='milo'), 'overlay': []}
     fr['_dbg'] = {'milo': face_px(c, MH, qm), 'handler': face_px(c, HD, qh), 'faucet': pt_px(c, B['faucet'], 0.6)}
     return fr
