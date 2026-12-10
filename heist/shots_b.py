@@ -646,7 +646,7 @@ def _wide_cam():
 CAM_S05_C = _wide_cam()
 PULL_IN = 0.3                        # starts this much tighter (fov) and snaps out in PULL_DUR
 PULL_DUR = 0.22
-SIREN_PUNCH = 0.08
+SIREN_PUNCH = 0.04
 
 
 def _s05_c(g):
@@ -654,7 +654,7 @@ def _s05_c(g):
     tp = g - CUE['fx_s05_sirens_peak']
     on = 1.0 if tp >= 0 else 0.0
     c = zoom(CAM_S05_C, PULL_IN * (1 - ease_out(ts / PULL_DUR, 3)) + punch(tp, 3 * F, SIREN_PUNCH)
-             + 0.03 * smooth(tp / 0.8))
+             + 0.0 * smooth(tp / 0.8))
     c = shake_px(c, tp, 12, 0.4)
     q = driver(STOP_POS, CAR_YAW, face='grin_smug', g=g, extra={'head_yaw': DRV_HEAD_YAW})
     items = SW.wash_items(g, cam=c, police=on)
