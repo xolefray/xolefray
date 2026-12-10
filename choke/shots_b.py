@@ -189,7 +189,7 @@ def head_dir(style, q):
 MILO_SEAT = {'pos': R['milo_seat'], 'yaw': R['milo_yaw']}
 CHOKE_K = (0.5, 0.3)               # purple fades over S04
 FLOP_DROP = 0.22                   # s: head drops onto the cloth from the cut
-FLOP_LIFT = 26.0                   # deg of bend missing at the cut (he is still falling)
+FLOP_LIFT = 18.0                   # deg of bend missing at the cut (he is still falling)
 HEAD_LIFT = -12.0                  # chin lifted off the cloth toward the lens
 HEAD_YAW_FIX = -50.0               # head turned (cheek on the cloth) so the face looks at the lens
 
@@ -224,8 +224,8 @@ BASKET_DIR = 88.0                 # deg (world yaw) from the table centre toward
 BASKET_R = 1.25                    # basket distance from the table centre
 
 
-CANDLE_DIR = 160.0                 # candle on the far side of his head from the lens
-CANDLE_R = 0.8
+CANDLE_DIR = 270.0                 # candle on the far side of his head from the lens
+CANDLE_R = 1.0
 
 
 def _ring(r, h, ang=None):
@@ -320,10 +320,11 @@ def _s04_b(g):
 
 
 # --- S04 C: smash cut, tape + police ------------------------------------------------------------------------
-CAM_S04_C_POS = (-2.0, 4.2, -1.5)
-CAM_S04_C_FOV = 50.0
-CAM_S04_C_HXY = (700, 960)   # Milo's head (flopped) low-centre, windows above
+CAM_S04_C_POS = (-2.0, 7.0, -1.0)
+CAM_S04_C_FOV = 58.0
+CAM_S04_C_HXY = (600, 940)   # Milo's head (flopped) low-centre, windows above
 SIREN_PUNCH = 0.12
+ROOM_TAPE = [((-10.0, 4.7, 13.4), (1.0, 5.7, 13.4)), ((-10.0, 5.9, 13.6), (1.0, 4.5, 13.6))]
 
 
 def CAM_S04_C():
@@ -339,6 +340,8 @@ def _s04_c(g):
     items = S.restaurant_items(g, cam=c, police=1.0, tape=CUE['fx_s04_gavel_peak'] - 0.02, hero=False)
     items += hero_dressing(g) + T.avatar_items(MS, q)
     items += C.police_flood([w['center'] for w in R['windows']], g, size=7.0, k=1.0)
+    for i, (p0, p1) in enumerate(ROOM_TAPE):            # tape strung across the room too, nearer the lens
+        items += C.crime_scene_tape(p0, p1, g - CUE['fx_s04_gavel_peak'] + 0.04 - 0.08 * i, width=0.5, sag=0.35)
     lk = keyed(S.restaurant_look('police', g, center=R['hero_table'], radius=14), key=1.1)
     fr = {'cam': c, 'items': items, **lk, 'overlay': [flash_ov(tg, 'white', 0.9)]}
     w = R['windows'][1]
@@ -422,8 +425,8 @@ CAM_S05_B_X = 14.2                  # camera on the +X side, in the clear lane b
 CAM_S05_B_Y = 5.6
 CAM_S05_B_Z = (-1.0, 1.2)
 CAM_S05_B_FOV = 44.0
-CHEF_HXY = (740, 760)               # chef centre on screen
-SHOUT_PUNCH = 0.15
+CHEF_HXY = (770, 760)               # chef centre on screen
+SHOUT_PUNCH = 0.08
 BUTTER_SCALE = 0.7
 BUTTER_ROLL = 90.0                  # with rot_y(180): label face to the lens, reading left-to-right
 SWEAR_END = [w['e'] for w in WORDS if w['shot'] == 'S05' and w['beat'] == 2][-1]
@@ -482,7 +485,7 @@ def _s05_b(g):
     ctr = _chef_center(g)
     pos = (CAM_S05_B_X, CAM_S05_B_Y, lerp(CAM_S05_B_Z[0], CAM_S05_B_Z[1], _chef_k(g)))
     c = aim(pos, ctr, CAM_S05_B_FOV, CHEF_HXY)
-    c = zoom(c, 0.04 * smooth(tb / 1.0) + punch(g - CUE['fx_s05_shout'], 4 * F, SHOUT_PUNCH))
+    c = zoom(c, 0.02 * smooth(tb / 1.0) + punch(g - CUE['fx_s05_shout'], 4 * F, SHOUT_PUNCH))
     c = shake_px(c, g - CUE['fx_s05_shout'], 8, 0.3)
     items = S.restaurant_items(g, cam=c, police=1.0, tape=CUE['fx_s04_gavel_peak'] - 1.0, hero=False, cart=False)
     items += hero_dressing(g)
@@ -510,14 +513,14 @@ STR_Z = (18.4, 22.6)               # stretcher centre z over b3 (rolling out the
 STR_YAW = 90.0                     # pillow (+X local) toward the doors: feet first, face to the street
 RIDER_OFF = (0.0, 0.0, 0.25)       # hips on the mattress relative to the stretcher centre
 CAN_SIP_AT = 'fx_s05_slurp'
-SIP_MAX = 0.8                      # can held a bit below the mouth so the straw (not the can) meets the lips
+SIP_MAX = 0.3                      # arm lift at the slurp; the can itself is placed so the straw tip meets the lips
 SIP_RAISE = 0.18                   # s: can rises to the mouth before the slurp
 CAM_S05_C_POS = (13.8, 6.8, 31.0)
 CAM_S05_C_FOV = 36.0
 STR_HXY = (560, 600)
-CAM_S05_D_OFF = (2.5, 1.4, 6.8)    # close: from the head, toward the street + right
+CAM_S05_D_OFF = (-3.0, 1.5, 7.6)    # close: from the head, toward the street + right
 CAM_S05_D_FOV = 34.0
-SIP_HXY = (520, 620)
+SIP_HXY = (520, 500)
 SLURP_PUNCH = 0.1
 
 
@@ -547,11 +550,24 @@ def _pusher(g, p):
     return T.carry_side({'pos': tuple(float(v) for v in pos), 'yaw': STR_YAW - 90.0}, t=g, style='hazmat4', hip=2.1)
 
 
+def can_frame(q, k):
+    """can upright in the right fist (k 0) -> raised so the bendy straw tip sits on the lips (k 1)."""
+    h = np.array(T.hand_world(MS, q, 'r'))
+    m = np.array(T.mouth_point(MS, q, out=0.05))
+    d = m - h
+    Rm = rot_y(math.degrees(math.atan2(-d[0], -d[2])))
+    hold = np.array(T.hand_upright(MS, q, 'r'))[:3, 3]
+    sipc = m - np.array(C.straw_tip(Rm))
+    M = Rm.copy()
+    M[:3, 3] = hold + (sipc - hold) * smooth(k)
+    return M
+
+
 def _stretcher_frame(g, c, q, p, roll, sip, dbg, pusher=True):
     items = S.street_out_items(g, cam=c, police=1.0, tape=CUE['fx_s04_gavel_peak'] - 1.0, entrance=1.0)
     items += C.stretcher(pos=p, yaw=STR_YAW, k_roll=roll, t=g)
     items += T.avatar_items(MS, q)
-    M = T.hand_upright(MS, q, 'r', tilt=40 * sip)
+    M = can_frame(q, sip / SIP_MAX)
     items += C.can_straw(m=M, bend=1.0)
     dbg['milo'] = face_px(c, MS, q)
     dbg['can'] = pt_px(c, M[:3, 3], 0.72)

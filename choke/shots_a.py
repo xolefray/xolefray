@@ -50,6 +50,7 @@ SETTING_SPREAD = 0.68
 BASKET_POS = REST['breadsticks']
 BASKET_SCALE = 0.72                               # the full-size basket hid both faces in the two-shot
 CANDLE_GLOW = 0.45
+CLEAN_GLOW = (-4.8, 2.9, 5.85)                    # warm glow where the candles were (close-ups)
 CART = REST['dessert_cart']
 T_CRASH = CUE['fx_s03_crash_peak']
 
@@ -74,22 +75,25 @@ S03A_D, S03A_YAWOFF, S03A_FOV, S03A_HXY = 6.4, 14.0, 31.0, (520, 600)
 FLIP_CUT = CUE['fx_s03_scream'] + 0.62
 FLIP_T0 = FLIP_CUT + 0.12                          # chair-flip starts
 FLIP_DUR = 0.7
-S03B_YAWOFF, S03B_D, S03B_UP, S03B_FOV, S03B_AXY = 55.0, 9.0, 1.2, 40.0, (520, 660)
-S03B_FOLLOW = 0.8
+S03B_YAWOFF, S03B_D, S03B_UP, S03B_FOV, S03B_AXY = 55.0, 9.0, 1.2, 34.0, (520, 640)
+S03B_FOLLOW = 0.88
 S03B_AIM = (-2.0, 3.3, 4.0)
 FLIP_K = 0.6
 FLIP_CLEAR = (0.35, 0.0, 1.5)                     # world offset over the flip (clears the chair)
-BUSBOY_X = (3.25, 4.75)
+BUSBOY_X = (3.45, 4.55)
 FLY_Y = 2.55
+BUSBOY_REST_Y = 1.7                                # they end piled on the wreck, not flat on the floor
 FLY_Z0, FLY_Z1 = -13.0, 3.15                       # missile centre z at the s03_b2 cue / at the hit
 T_HIT = T_CRASH - 0.2                              # busboys' fists reach the waiter
 IMPACT_CUT = CUE['s03_b2'] + 0.72
 WAITER = REST['waiter_spot']
-WAITER_FLY = ((4.0, 2.6, 6.6), (3.0, 10.5, 12.5))
-WAITER_TL = 0.75                                   # s from the hit until he leaves the frame
+WAITER_FLY = ((4.0, 2.65, 6.3), (3.7, 2.9, 7.9), (3.0, 9.5, 10.5))   # stand, cart (peak), exit
+WAITER_YAW_D = -55.0                               # faces the crash camera
+WAITER_TL = 0.42                                   # s from the crash until he leaves the frame
 S03C_S = (0.12, 0.5)                               # busboy_cam s over the track setup
 S03C_TGT = (0.4, 0.0, 0.0)
-S03D_POS, S03D_AIM, S03D_FOV, S03D_AXY = (0.4, 7.6, 17.4), (4.0, 3.0, 7.2), 45.0, (500, 640)
+CRASH_C = (4.0, 3.2, 6.4)                          # orbit centre of the crash camera
+S03D_A, S03D_D, S03D_Y, S03D_FOV, S03D_AXY = 36.0, 10.5, 4.4, 48.0, (450, 690)
 S03E_D, S03E_YAWOFF, S03E_FOV, S03E_HXY = (6.0, 5.4), 8.0, 30.0, (520, 600)
 S03F_D, S03F_YAWOFF, S03F_UP, S03F_FOV, S03F_HXY = (6.2, 5.8), 13.0, -0.5, (30.0, 28.0), (520, 640)
 PURPLE_S03 = 0.8
@@ -213,12 +217,20 @@ def look(g, center):
     return S.restaurant_look('candle', g, center=center, radius=14)
 
 
-def room(g, cam):
-    """dining room (hero dressing + cart supplied here), candle setting, breadsticks, the dessert cart (crash)."""
+def room(g, cam, clean=False):
+    """dining room (hero dressing + cart supplied here), candle setting, breadsticks, the dessert cart (crash).
+    clean=True (Milo close-ups): plates only, candles + wine glasses cheated out of frame (they crossed his chin
+    and the caption band); a warm candle glow stays where the candles were."""
     items = S.restaurant_items(g, cam=cam, hero=False, cart=False)
-    items += C.table_setting(SETTING_TOP, SETTING_YAW, g, spread=SETTING_SPREAD, wine=(0.55, 0.6), candle_on=False)
-    for (cx, cy, cz), sc, sd, h in zip(REST['candles'], (1.0, 0.85), (3, 7), (0.7, 0.5)):
-        items += C.candle((cx, cy, cz), g, scale=sc, seed=sd, glow=CANDLE_GLOW, h=h)
+    if clean:
+        for sd in (-1, 1):
+            items += C.plate((SETTING_TOP[0] + sd * SETTING_SPREAD, TOP, SETTING_TOP[2]))
+        items.append(S.sprite(CLEAN_GLOW, 2.6 * C.candle_flicker(g, 3), (255, 180, 90), 0.3))
+    else:
+        items += C.table_setting(SETTING_TOP, SETTING_YAW, g, spread=SETTING_SPREAD, wine=(0.55, 0.6),
+                                 candle_on=False)
+        for (cx, cy, cz), sc, sd, h in zip(REST['candles'], (1.0, 0.85), (3, 7), (0.7, 0.5)):
+            items += C.candle((cx, cy, cz), g, scale=sc, seed=sd, glow=CANDLE_GLOW, h=h)
     items += C.breadstick_basket(BASKET_POS, (0, 15, 0), BASKET_SCALE)
     items += C.dessert_crash(g - T_CRASH, CART, dir=(0, 0, 1), floor=0.0, size=1.0, seed=4)
     return items
@@ -321,7 +333,7 @@ def _s01_b(g):
     cam = head_cam(MS, rest, S01B_YAWOFF, S01B_D, fov, S01B_HXY, S01B_UP)
     cam['roll'] = 4.0 * math.exp(-ts * 6) * math.sin(ts * 50)        # record-scratch jolt
     cam = shake(cam, tg, 0.05, 0.22, 20.0)
-    items = room(g, cam) + T.avatar_items(MS, pm)
+    items = room(g, cam, clean=True) + T.avatar_items(MS, pm)
     hp = head_px(cam, pm)
     ov = [ov_fx('snap', (hp[0] + 0.55 * hp[2], hp[1] - 0.45 * hp[2]), ts, size=110)]
     if tg >= 0:
@@ -376,7 +388,7 @@ def _s02_a(g):
     d = lerp(S02A_D[0], S02A_D[1], clamp(k, 0, 1.1))
     fov = lerp(*S02A_FOV, smooth(ts / 1.8))
     cam = head_cam(MS, milo_rest(), S01B_YAWOFF, d, fov, S02A_HXY, 0.3)
-    items = room(g, cam) + T.avatar_items(MS, pm)
+    items = room(g, cam, clean=True) + T.avatar_items(MS, pm)
     hp = head_px(cam, pm)
     ov = speed_ov(ts, (hp[0], hp[1]), 0.25, 0.8)
     fr = {'cam': cam, 'items': items, **look(g, MILO_SEAT), 'overlay': ov}
@@ -395,7 +407,7 @@ def _s02_b(g):
     fov = S02B_FOV * (1 - 0.03 * smooth((g - CUE['s02_b2']) / 1.0)) * (punch(tg, 0.12) if tg >= 0 else 1.0)
     cam = head_cam(MS, milo_rest(), S02B_YAWOFF, S02B_D, fov, S02B_HXY, 0.25)
     cam = shake(cam, tg, 0.05, 0.25, 18.0)
-    items = room(g, cam) + T.avatar_items(MS, pm)
+    items = room(g, cam, clean=True) + T.avatar_items(MS, pm)
     hp = head_px(cam, pm)
     ov = []
     if tg >= 0:
@@ -421,7 +433,7 @@ def _s02_c(g):
     ttear = g - CUE['w_tears']
     fov = lerp(*S02C_FOV, u) * (punch(ttear, 0.08) if ttear >= 0 else 1.0)
     cam = head_cam(MS, milo_rest(), S02C_YAWOFF, S02C_D, fov, S02C_HXY, S02C_UP)
-    items = room(g, cam) + T.avatar_items(MS, pm)
+    items = room(g, cam, clean=True) + T.avatar_items(MS, pm)
     items += choke_fx(cam, pm, g, ttear, tears=ttear >= 0, amp=amp, strain=True)
     if ck > 0.5:
         items += C.purple_steam(T.head_top(MS, pm), g, size=0.9, k=smooth((ck - 0.5) / 0.4))
@@ -470,7 +482,7 @@ def _s02_e(g):
     cam = head_cam(MS, milo_rest(), S02E_YAWOFF, S02E_D, fov, S02E_HXY, 0.2)
     if tm >= 0:
         cam = shake(cam, tm % 0.25, 0.05, 0.22, 22.0, seed=math.floor(tm / 0.25))
-    items = room(g, cam) + T.avatar_items(MS, pm)
+    items = room(g, cam, clean=True) + T.avatar_items(MS, pm)
     items += choke_fx(cam, pm, g, g - CUE['w_tears'], tears=True, amp=amp, strain=True)
     items += C.purple_steam(T.head_top(MS, pm), g, size=0.9, k=1.0)
     hp = head_px(cam, pm)
@@ -569,7 +581,7 @@ def _busboy_poses(g):
         z = _busboy_z(g) + (0.25 if i else 0.0)
         y = FLY_Y + 0.08 * math.sin(g * 9 + i * 2)
         if th > 0:                                 # drop to a belly slide
-            y = lerp(FLY_Y, 0.62, smooth(th / 0.3))
+            y = lerp(FLY_Y, BUSBOY_REST_Y, smooth(th / 0.55) ** 1.5)
         p = T.missile({'yaw': 0.0, 'face': 'grit', 'blink': 0.0}, center=(x, y, z))
         p['roll'] = 6.0 * math.sin(g * 11 + i)
         out.append((st, p))
@@ -579,17 +591,25 @@ def _busboy_poses(g):
 def _waiter_pose(g):
     th = g - T_HIT
     if th < -0.3:
-        return {'pos': WAITER, 'yaw': REST['waiter_yaw'], 'face': 'polite', 'blink': blink_at(g, 2.6, 0.2),
+        return {'pos': WAITER, 'yaw': WAITER_YAW_D, 'face': 'polite', 'blink': blink_at(g, 2.6, 0.2),
                 'arm_r': (80, 10), 'elbow_r': 80, 'head_yaw': 0.0}
-    if th < 0:                                    # sees them coming
+    if th < 0:                                    # hears them coming: shocked face to the lens
         k = snap(th + 0.3, 3 * F, 0.2, 0.2)
-        return {'pos': WAITER, 'yaw': REST['waiter_yaw'], 'face': 'shocked', 'blink': 0.0, 'head_yaw': -60 * clamp(k),
-                'arm_l': (60 * k, 40), 'arm_r': (90, 40), 'elbow_r': 30}
-    # flung: through the cart (z 8.8 at the crash peak), then up and out past the lens (top right)
-    u = clamp(th / WAITER_TL)
-    x, y, z = lerp(WAITER_FLY[0], WAITER_FLY[1], u)
-    y = WAITER_FLY[0][1] + (WAITER_FLY[1][1] - WAITER_FLY[0][1]) * u ** 1.5
-    p = T.flung({'yaw': 180.0, 'blink': 0.0}, th, center=(x, y, z), spin=0.9)
+        return {'pos': WAITER, 'yaw': WAITER_YAW_D, 'face': 'shocked', 'blink': 0.0, 'head_yaw': 0.0,
+                'arm_l': (60 * k, 40), 'arm_r': (60 * k, 40), 'elbow_l': 30, 'elbow_r': 30}
+    tp = T_CRASH - T_HIT
+    if th < tp:                                   # speared: carried backward, leaning back, into the cart
+        e = smooth(th / tp)
+        p = T.plank({'yaw': WAITER_YAW_D, 'face': 'shocked', 'blink': 0.0}, pitch=-38 * e,
+                    center=lerp(WAITER_FLY[0], WAITER_FLY[1], e))
+        p.update(arm_l=(150, 40), arm_r=(150, 40), elbow_l=20, elbow_r=20, leg_l=(30 * e, 6), leg_r=(10, 6))
+        return p
+    # through the cart: tumbling up and out of the top of the frame
+    ta = th - tp
+    u = clamp(ta / WAITER_TL)
+    c = (lerp(WAITER_FLY[1][0], WAITER_FLY[2][0], u), WAITER_FLY[1][1] + (WAITER_FLY[2][1] - WAITER_FLY[1][1]) * u ** 1.2,
+         lerp(WAITER_FLY[1][2], WAITER_FLY[2][2], u))
+    p = T.flung({'yaw': WAITER_YAW_D, 'blink': 0.0}, ta, center=c, spin=0.5)
     p['face'] = 'scream'
     return p
 
@@ -617,7 +637,9 @@ def _s03_c(g):
 def _s03_d(g):
     th = g - T_HIT
     tc = g - T_CRASH
-    cam = framed(S03D_POS, S03D_AIM, S03D_FOV * (punch(tc, 0.12) if tc >= 0 else 1.0), S03D_AXY)
+    a = math.radians(S03D_A)
+    pos = (CRASH_C[0] - S03D_D * math.sin(a), S03D_Y, CRASH_C[2] + S03D_D * math.cos(a))
+    cam = framed(pos, CRASH_C, S03D_FOV * (punch(tc, 0.12) if tc >= 0 else 1.0), S03D_AXY)
     cam = shake(cam, tc, 0.22, 0.45, 19.0, roll=2.5)
     cam = shake(cam, th, 0.06, 0.15, 21.0, seed=1.0)
     items = room(g, cam)
@@ -626,7 +648,7 @@ def _s03_d(g):
         items += T.avatar_items(st, p)
         dbg[st] = head_px(cam, p, st)
     pw = _waiter_pose(g)
-    if g < T_HIT + WAITER_TL:
+    if g < T_CRASH + WAITER_TL:
         items += T.avatar_items(WT, pw)
     dbg['waiter'] = head_px(cam, pw, WT)
     if tc >= 0:
@@ -650,7 +672,7 @@ def _s03_e(g):
     pm = T.apply_vibrate(pm, g, 0.3, 13.0)
     u = smooth(tb / (CUE['s03_b4'] - CUE['s03_b3']))
     cam = head_cam(MS, milo_rest(), S03E_YAWOFF, lerp(*S03E_D, u), S03E_FOV, S03E_HXY, 0.25)
-    items = room(g, cam) + T.avatar_items(MS, pm)
+    items = room(g, cam, clean=True) + T.avatar_items(MS, pm)
     items += C.strain_marks(T.head_center(MS, pm), g, size=0.75, cam=cam['pos'], gap=110)
     items += C.tears_spray(tb + 2.0, T.eye_points(MS, pm), rate=8.0, floor=0.0, size=0.13, seed=5)
     hp = head_px(cam, pm)
@@ -668,7 +690,7 @@ def _s03_f(g):
         pm = T.apply_vibrate(pm, g, 0.3, 13.0)
     else:                                         # ego takes the wheel: cold \ /, dead still
         k = clamp(snap(te, 3 * F, 0.25, 0.25), 0, 1.25)
-        pm = milo_pose(g, 'cold', dict(T.choke_face(PURPLE_S03 * (1 - 0.35 * smooth(te / 0.6)), 'cold', 0.0, 0.0),
+        pm = milo_pose(g, 'cold', dict(T.choke_face(PURPLE_S03 * (1 - 0.5 * smooth(te / 0.6)), 'cold', 0.0, 0.0),
                                        blink=0.0), blink=False)
         pm['head_pitch'] = float(pm.get('head_pitch', 0.0)) + 5.0 * k       # chin down, menacing
         pm['lift'] = 0.0
@@ -676,20 +698,19 @@ def _s03_f(g):
     pi = smooth(te / 0.9) if te >= 0 else 0.0
     fov = lerp(*S03F_FOV, 0.25 * u + 0.75 * pi) * (punch(te, 0.08) if te >= 0 else 1.0)
     cam = head_cam(MS, milo_rest(), S03F_YAWOFF, lerp(*S03F_D, 0.3 * u + 0.7 * pi), fov, S03F_HXY, S03F_UP)
-    items = room(g, cam) + T.avatar_items(MS, pm)
+    items = room(g, cam, clean=True) + T.avatar_items(MS, pm)
     hp = head_px(cam, pm)
     ov = []
     if te < 0:
         items += C.strain_marks(T.head_center(MS, pm), g, size=0.75, cam=cam['pos'], gap=110)
     else:
         ov += speed_ov(te, (hp[0], hp[1]), 0.35, 0.8)
-        ov.append(ov_fx('flash', (540, 700), te, color=(60, 40, 120), alpha=0.5))
     lk = look(g, MILO_SEAT)
     if te >= 0:                                   # the room cools and darkens around him
         k = smooth(te / 0.4)
         lk = dict(lk)
-        lk['post'] = dict(lk['post'], vignette=0.3 + 0.35 * k, saturation=1.14 - 0.12 * k)
-        lk['light'] = dict(lk['light'], ambient=0.62 - 0.1 * k)
+        lk['post'] = dict(lk['post'], vignette=0.3 + 0.12 * k, saturation=1.14 - 0.06 * k, bloom=0.12)
+        lk['light'] = dict(lk['light'], ambient=0.66, key=0.55)
     fr = {'cam': cam, 'items': items, **lk, 'overlay': ov}
     fr['_dbg'] = {'milo': hp}
     return fr

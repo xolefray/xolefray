@@ -207,9 +207,9 @@ def slam_to(q, k, style, side, hand, lo, up=(0.45, 5.4, 0.3), bend=24.0):
 
 
 # ================================================================== S06  interrogation room
-FED_POS = (3.15, 0.0, -0.7)          # at the table's side (screen right), leaning over it: Milo + folder face the lens
-FED_YAW = -90.0
-FOLDER_LAND = (0.55, I['table_top'], -0.75)     # folder bottom centre after the slap (in front of Milo)
+FED_POS = (1.75, 0.0, -2.35)         # standing over Milo's shoulder (screen right), both faces to the lens
+FED_YAW = -15.0
+FOLDER_LAND = (0.5, I['table_top'], -0.98)     # folder bottom centre after the slap (in front of Milo)
 FOLDER_YAW = -4.0
 FOLDER_TOP = I['table_top'] + 0.28
 SLAP_IN = 3 * F                       # hand slam duration (ends ON the thud)
@@ -232,10 +232,10 @@ def fed_slap(g):
     elif tt < 0:
         k = (tt + SLAP_IN) / SLAP_IN
     else:
-        k = 1.0 - 0.32 * smooth((tt - 0.45) / 0.3)          # stays planted, then straightens a bit
+        k = 1.0 - 0.08 * smooth((tt - 0.6) / 0.4)           # stays planted on the folder
     q = {'pos': FED_POS, 'yaw': FED_YAW, 'face': 'cold'}
     lo = add(FOLDER_LAND, SLAP_HAND)
-    q = slam_to(q, k, FED, 'r', None, lo, up=(0.45, 5.0, 0.6), bend=30.0)
+    q = slam_to(q, k, FED, 'r', None, lo, up=(0.2, 5.5, 0.55), bend=26.0)
     if tt < 0:
         h = np.array(T.hand_world(FED, q, 'r'))
         fpos = (h[0] - SLAP_HAND[0], max(FOLDER_LAND[1], h[1] - SLAP_HAND[1]), h[2] - SLAP_HAND[2])
@@ -246,10 +246,10 @@ def fed_slap(g):
     return q, M
 
 
-SLAP_CAM_POS = (1.85, 3.9, 3.3)
-SLAP_FOV = 44.0
-SLAP_AIM_PT = (0.1, 3.1, -1.0)
-SLAP_AIM_XY = (560, 760)
+SLAP_CAM_POS = (0.8, 5.4, 6.8)
+SLAP_FOV = 40.0
+SLAP_AIM_PT = I['milo_head']
+SLAP_AIM_XY = (340, 430)
 SLAP_PUSH = 0.06
 
 
@@ -279,7 +279,7 @@ def _s06_a(g):
 
 
 NERV_CAM_POS = (0.45, 4.4, 0.6)
-NERV_FOV = 38.0
+NERV_FOV = 52.0
 NERV_HXY = (530, 560)
 NERV_PUSH = 0.07
 GLANCE = (0.75, 0.05)               # pupils toward the fed (screen right / camera side)
@@ -315,8 +315,8 @@ def _s06_b(g):
 
 
 # ---- b3: shrug, scribble with the giant pen
-PAPER_POS = (0.55, I['table_top'], -1.05)       # sheet near Milo, on his right-hand side (screen right)
-PAPER_YAW = 180.0                               # signature line toward Milo
+PAPER_POS = (-0.95, I['table_top'], -1.0)       # sheet left of the folder (screen left): Milo signs left-handed
+PAPER_YAW = 168.0                               # signature line toward Milo
 SCRIB_RATE = 7.0
 SHRUG_IN = 4 * F
 SHRUG_HOLD = 0.08
@@ -335,20 +335,22 @@ def milo_scribble(g):
     a = 2 * math.pi * SCRIB_RATE * max(0.0, ts)
     q = milo_i(face='cold')
     e = smooth((ts + SHRUG_HOLD) / 0.1)
-    q['bend'] = 16.0 * e
-    q['head_pitch'] = 18.0 * e
-    sx = PAPER_POS[0] - 0.1 + 0.16 * math.sin(a)
+    q['bend'] = 12.0 * e
+    q['head_pitch'] = 4.0 * e                    # face stays to the lens (eyes down at the paper)
+    q['look'] = (0.0, -0.8 * e)
+    q['head_yaw'] = 3.0 * math.sin(a * 0.5)
+    sx = PAPER_POS[0] + 0.1 + 0.16 * math.sin(a)
     sz = PAPER_POS[2] - 0.3 + 0.05 * math.sin(2.13 * a)
-    q = T.reach(q, 'r', (sx, PAPER_POS[1] + 0.28, sz), MS)
-    q['hand_r'] = 'fist'
-    q = T.reach(q, 'l', (-0.45, PAPER_POS[1] + 0.09, PAPER_POS[2] - 0.15), MS)
-    q['hand_l'] = None
+    q = T.reach(q, 'l', (sx, PAPER_POS[1] + 0.28, sz), MS)
+    q['hand_l'] = 'fist'
+    q = T.reach(q, 'r', (0.15, FOLDER_TOP + 0.09, FOLDER_LAND[2] - 0.2), MS)
+    q['hand_r'] = None
     return q, ts
 
 
-SCR_CAM_POS = (1.6, 5.6, 1.9)
-SCR_FOV = 42.0
-SCR_HXY = (500, 470)
+SCR_CAM_POS = (-0.8, 6.6, 4.6)
+SCR_FOV = 56.0
+SCR_HXY = (560, 310)
 
 
 def _s06_c(g):
@@ -363,10 +365,10 @@ def _s06_c(g):
         + C.paper_sheet(m=trans(*PAPER_POS) @ rot_y(PAPER_YAW), sign=sign)
     ov = []
     if ts is not None:
-        Mp = T.pen_frame(MS, q) @ trans(0, -0.5, 0)
+        Mp = T.pen_frame(MS, q, 'l') @ trans(0, -0.5, 0)
         items += C.giant_pen(m=Mp)
         if ts > 0:
-            ov.append(fx('speed', ts, dir='radial', xy=pt_px(c, C.pen_tip(Mp)), strength=0.5))
+            ov.append(fx('speed', ts, dir='radial', xy=pt_px(c, C.pen_tip(Mp)), strength=0.3))
     fr = {'cam': c, 'items': items, **ilook(I['milo_seat'], 8), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MS, q), 'paper': pt_px(c, PAPER_POS, 0.5)}
     if ts is not None:
@@ -377,10 +379,10 @@ def _s06_c(g):
 # ---- b3b: STAMP insert
 STAMP_CUT = CUE['fx_s06_stamp_peak'] - 5 * F
 STAMP_IN = 3 * F
-STAMP_AT = (FOLDER_LAND[0] + 0.25, FOLDER_TOP, FOLDER_LAND[2] + 0.3)   # APPROVED lands on the folder cover
-STAMP_CAM_POS = (0.75, 7.6, 2.3)
-STAMP_FOV = 34.0
-STAMP_XY = (520, 640)
+STAMP_AT = (FOLDER_LAND[0] + 0.3, FOLDER_TOP, FOLDER_LAND[2] + 0.18)   # APPROVED lands on the folder cover
+STAMP_CAM_POS = (0.6, 7.0, 1.9)
+STAMP_FOV = 40.0
+STAMP_XY = (630, 640)
 
 
 def fed_stamp(g):
@@ -410,11 +412,11 @@ def _s06_d(g):
         + C.new_identity_folder(m=trans(*FOLDER_LAND) @ rot_y(FOLDER_YAW), slap=1.0) \
         + C.paper_sheet(m=trans(*PAPER_POS) @ rot_y(PAPER_YAW), sign=1.0) \
         + C.rubber_stamp(m=Ms, scale=1.0) \
-        + C.stamp_mark(m=trans(*STAMP_AT) @ rot_y(FOLDER_YAW), scale=1.5, t=tp)
+        + C.stamp_mark(m=trans(*STAMP_AT) @ rot_y(FOLDER_YAW), scale=1.35, t=tp)
     ov = []
     if tp >= 0:
-        items += C.slap_impact(add(STAMP_AT, (0, 0.05, 0)), tp, size=1.0, seed=3)
-        ov.append(fx('pop', tp, xy=pt_px(c, STAMP_AT), size=200))
+        ov.append(fx('pop', tp, xy=pt_px(c, STAMP_AT), size=260))
+        ov.append(fx('shock', tp, xy=pt_px(c, STAMP_AT), size=300, flat=0.6))
     fr = {'cam': c, 'items': items, **ilook(STAMP_AT, 8), 'overlay': ov}
     fr['_dbg'] = {'approved': pt_px(c, STAMP_AT, 0.45), 'fist': pt_px(c, tuple(h), 0.5)}
     return fr
@@ -457,23 +459,23 @@ def milo_b(**kw):
     return T.chair_sit_plain(q, seat_y=B['seat_y'])
 
 
-EST_CAM = CAMS['establish']
+EST_CAM_POS = CAMS['establish']['pos']
+EST_FOV = 48.0
+EST_CAL_XY = (470, 420)               # OHIO calendar high; Milo's face then lands ~y 700
 
 
 def _s07_a(g):
     """b1: 'Six months later.' - DEAD STILL establish: OHIO calendar, bulb, the chair with Milo."""
     q = milo_b()
-    c = EST_CAM
+    c = aim(EST_CAM_POS, B['calendar'], EST_FOV, EST_CAL_XY)
     items = room_b(STILL_T, drip_t=g) + T.avatar_items(MH, q)
     fr = {'cam': c, 'items': items, **blook(B['chair'], 12)}
     fr['_dbg'] = {'milo': face_px(c, MH, q), 'calendar': pt_px(c, B['calendar'], 1.5)}
     return fr
 
 
-MUS_CAM_POS = (800.75, 4.55, 2.6)
-MUS_FOV = 40.0
-MUS_HXY = (520, 760)
-MUS_PUSH = 0.06
+MUS_CAM = aim(CAMS['mustache_close']['pos'], B['milo_head'], 52.0, (520, 790))
+MUS_PUSH = 0.03
 MUS_TILT = -9.0
 MUS_SLIP = -9.0                      # extra droop on "Ohio"
 
@@ -489,8 +491,8 @@ def _s07_b(g):
     q['head_pitch'] = -1.5 * math.sin(2 * math.pi * tb / 3.0)
     if to > 0:
         q['head_pitch'] += -4.0 * clamp(snap(to, 3 * F, 0.3), 0, 1.3)
-    c = aim(MUS_CAM_POS, B['milo_head'], MUS_FOV, MUS_HXY)
-    c = zoom(c, MUS_PUSH * smooth(tb / 2.8) + punch(tm, 3 * F, 0.12))
+    c = MUS_CAM
+    c = zoom(c, MUS_PUSH * smooth(tb / 2.8) + punch(tm, 3 * F, 0.08))
     items = room_b(g) + T.avatar_items(MH, q)
     ov = []
     if tm > 0:
@@ -501,9 +503,13 @@ def _s07_b(g):
 
 
 GLASS_IN = 0.55                      # set_down k 0 -> 1 over this, ending ON fx_s07_clink
-GS_CAM_POS = (798.9, 3.4, 3.2)
-GS_FOV = 44.0
-GS_HXY = (470, 420)
+GS_CUT = CUE['w_water'] - 0.38          # 'glass': cut to the box-level close
+GS_CAM_POS = (799.2, 4.4, 6.0)         # C1: handler medium (glass in his hand at the chest)
+GS_FOV = 40.0
+GS_HXY = (470, 400)
+GS2_CAM_POS = (799.3, 3.3, 3.0)      # C2: box level, the glass lands big
+GS2_FOV = 42.0
+GS2_XY = (500, 720)
 
 
 def handler_set(g):
@@ -534,9 +540,14 @@ def _s07_c(g):
     qh, k = handler_set(g)
     qm = milo_b(look=(-0.6, -0.3), blink=blink_at(tb, 2.6, 0.4))
     gl, M = glass_items(g, qh)
-    hh = T.head_center(HD, {'pos': B['handler_spot'], 'yaw': B['handler_spot_yaw']})
-    c = aim(GS_CAM_POS, hh, GS_FOV, GS_HXY)
-    c = zoom(c, 0.05 * smooth(tb / 1.6) + punch(tc, 3 * F, 0.08))
+    if g < GS_CUT:
+        hh = T.head_center(HD, {'pos': B['handler_spot'], 'yaw': B['handler_spot_yaw']})
+        c = aim(GS_CAM_POS, hh, GS_FOV, GS_HXY)
+        c = zoom(c, 0.05 * smooth(tb / 0.8))
+    else:
+        c = aim(GS2_CAM_POS, add(B['glass_spot'], (0, 0.3, 0)), GS2_FOV, GS2_XY)
+        c = zoom(c, 0.04 * smooth((g - GS_CUT) / 0.8) + punch(tc, 3 * F, 0.08))
+        c = shake_px(c, tc, 6, 0.15)
     items = room_b(g) + T.avatar_items(MH, qm) + T.avatar_items(HD, qh) + gl
     ov = []
     if tc > 0:
@@ -564,9 +575,10 @@ def handler_idle(**kw):
     return q
 
 
-STARE_CAM_POS = (798.75, 3.55, 1.9)
-STARE_FOV = 40.0
-STARE_HXY = (640, 560)
+STARE_CAM_POS = (799.4, 3.8, 6.0)
+STARE_FOV = 56.0
+STARE_HXY = (470, 640)                # midpoint of Milo's head and the glass lands here
+STARE_MID = tuple((np.array(B['milo_head']) + np.array(B['glass_spot']) + np.array((0, 0.3, 0))) / 2)
 STARE_LOOK = (0.75, -0.45)            # pupils down-left at the glass
 
 
@@ -575,10 +587,10 @@ def _s08_a(g):
     tc = g - CUT['S08'][0]
     tin = g - (CUE['s08_b2'] - 0.35)
     q = milo_b(face='deadpan', look=STARE_LOOK)
-    q['head_yaw'] = -10.0
-    q['head_pitch'] = 6.0 - 5.0 * smooth(tin / 0.3)
+    q['head_yaw'] = -22.0
+    q['head_pitch'] = 10.0 - 6.0 * smooth(tin / 0.3)
     q['bend'] = -3.0 * smooth(tin / 0.3)
-    c = aim(STARE_CAM_POS, T.head_center(MH, milo_b()), STARE_FOV, STARE_HXY)
+    c = aim(STARE_CAM_POS, STARE_MID, STARE_FOV, STARE_HXY)
     c = zoom(c, 0.06 * smooth(tc / 0.9))
     items = room_b(g) + T.avatar_items(MH, q) + C.water_glass(m=trans(*B['glass_spot']))
     fr = {'cam': c, 'items': items, **blook(B['chair'], 8), 'overlay': []}
@@ -586,9 +598,9 @@ def _s08_a(g):
     return fr
 
 
-CHOKE_CAM_POS = (800.6, 4.3, 1.8)
-CHOKE_FOV = 34.0
-CHOKE_HXY = (520, 700)
+CHOKE_CAM_POS = CAMS['choke_close']['pos']
+CHOKE_FOV = 54.0
+CHOKE_HXY = (520, 640)
 TEAR_FLOOR = 0.0
 
 
@@ -738,16 +750,17 @@ def action_frame(g, c, face='cold', mouth=None, final=False):
 
 
 ACT_CAM_POS = (803.2, 6.4, 8.6)
-ACT_FOV = 50.0
-ACT_AIM_PT = (802.2, 2.4, -2.4)
-ACT_AIM_XY = (520, 640)
+ACT_FOV = 54.0
+ACT_AIM_PT = (801.6, 2.4, -1.6)          # on the kick ...
+ACT_AIM_PT2 = (802.9, 2.6, -2.6)         # ... pans with the dive to the crouch + faucet
+ACT_AIM_XY = (500, 800)
 
 
 def _s08_c(g):
     """b3: 'Your handler pulls a gun' - chair kicked back ON fx_s08_chair, dive, tactical crouch, cock ON fx_s08_cock."""
     tk = g - CUE[KICK_T]
     tg = g - CUE['fx_s08_cock']
-    c = aim(ACT_CAM_POS, ACT_AIM_PT, ACT_FOV, ACT_AIM_XY)
+    c = aim(ACT_CAM_POS, lerp(ACT_AIM_PT, ACT_AIM_PT2, smooth((tk - DIVE_T0) / 0.45)), ACT_FOV, ACT_AIM_XY)
     c = zoom(c, punch(tg, 3 * F, 0.14))
     c = shake_px(c, tk, 18, 0.3)
     items, qm, qh = action_frame(g, c)
