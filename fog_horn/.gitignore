@@ -1,0 +1,6 @@
+audio/*.wav
+audio/*.mp3
+out/
+tests/
+__pycache__/
+*.pyc
