@@ -394,10 +394,11 @@ LIE_YAW = 180.0                       # tased: head toward local -Z -> world +Z
 LIE_TWIST = 0.0
 LIE_HEAD_LIFT = 30.0                  # chin tucked: he strains to look down his body (face toward the feet-end lens)
 CHEW_IN = 0.18                        # s before the crunch the bar starts to travel
-CHEW_K0 = 0.66                        # bar already up at the chest when b2 opens (in frame), then SHOVED in
+CHEW_K1 = 0.74                        # fist stops at the chin (bar tip in the mouth, face stays clear)
+CHEW_K0 = 0.5                        # bar already up at the chest when b2 opens (in frame), then SHOVED in
 CAM_C_POS = (5.9, 6.0, 14.6)          # high over his FEET end looking down along him: face upright on screen
 CAM_C_FOV = 28.0
-CAM_C_XY = (540, 560)
+CAM_C_XY = (520, 640)
 CAM_D_POS = (6.3, 7.6, 14.6)          # same axis, higher and wider (room for the HP bar right above his head)
 CAM_D_FOV = 40.0
 CAM_D_XY = (540, 700)
@@ -412,9 +413,9 @@ def milo_lying(g, chew=True):
     if tc < -CHEW_IN:
         k = CHEW_K0 + 0.12 * smooth((g - CUE['s06_b2']) / (CUE['fx_s06_crunch'] - CHEW_IN - CUE['s06_b2']))
     elif tc < 0:
-        k = CHEW_K0 + 0.12 + (0.88 - CHEW_K0) * clamp((tc + CHEW_IN) / CHEW_IN) ** 2
+        k = CHEW_K0 + 0.12 + (CHEW_K1 - 0.12 - CHEW_K0) * clamp((tc + CHEW_IN) / CHEW_IN) ** 2
     else:
-        k = 1.0
+        k = CHEW_K1
     face = 'grit' if tc < -CHEW_IN - 0.15 else 'eyes_wide'
     base = robber(pos=LIE_FEET, yaw=LIE_YAW, face=face)
     if chew:
@@ -437,7 +438,7 @@ def lying_items(g, c):
     tc = g - CUE['fx_s06_crunch']
     items += H.candy_bar(m=Mb, scale=0.6 * 1.25, melt=1.0, bite=0.35 if tc > 0 else 0.0, t=g)
     hip = np.array(T.hip_point(MR, q, 'l')) * 0.5 + np.array(T.hip_point(MR, q, 'r')) * 0.5
-    items += H.zap_arcs(tuple(hip + np.array([0.0, 0.3, 0.7])), g, size=0.9, n=3, seed=21)
+    items += H.zap_arcs(tuple(hip + np.array([0.0, 0.3, 0.7])), g, size=0.7, n=3, seed=21)
     return q, items, Mb
 
 
@@ -447,7 +448,7 @@ def _s06_c(g):
     q, items, Mb = lying_items(g, None)
     hc = T.head_center(MR, q)
     c0 = aim(CAM_C_POS, hc, CAM_C_FOV, CAM_C_XY)
-    c = zoom(c0, 0.06 * smooth(tb / 1.9) + punch(tc, 3 * F, 0.16))
+    c = zoom(c0, 0.06 * smooth(tb / 1.9) + punch(tc, 3 * F, 0.10))
     c = shake_px(c, tb, 16, 0.25)
     c = shake_px(c, tc, 12, 0.25, seed=2.0)
     items = lot(g, c, door=DOOR_CD) + items
@@ -585,7 +586,7 @@ MASH_RATE = (MASH_END_PHASE + 2 * math.pi * 7) / (math.pi * (LAST_G - CUE['w_mas
 CAM_H_DIST = 4.4                      # back from the head along the set's bunk_tight axis (bars at z 3)
 CAM_H_FOV = 50.0
 CAM_H_LIFT = 2.4                       # camera raised: looks down a touch so the hands sit above the band
-CAM_H_XY = (540, 400)
+CAM_H_XY = (540, 430)
 CAM_H_PUSH = 0.03
 
 
