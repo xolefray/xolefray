@@ -31,8 +31,8 @@ STYLES = {
                    shoes=BLACK_BOOT, hand=(28, 26, 28), face='graves_scar',
                    acc=[('coat', (32, 40, 74)), ('cap', (30, 38, 70)), ('gloves', (28, 26, 28))]),
     'claire': dict(name='claire', skin=SKIN_PEACH, shirt=(120, 30, 44), sleeve=(120, 30, 44), pants=DARK_PANTS,
-                   shoes=BOOT, face='determined',
-                   acc=[('hair', (92, 52, 34), 'long'), ('parka', (120, 30, 44), (214, 200, 180)),
+                   shoes=BOOT, face='determined', fem=True,          # fem: lashes + blush on every face decal
+                   acc=[('hair', (128, 64, 38), 'long_fem'), ('parka', (120, 30, 44), (214, 200, 180)),
                         ('scarf', (226, 200, 120), (180, 60, 50))]),
     'maya': dict(name='maya', skin=SKIN_PEACH, shirt=(150, 60, 230), sleeve=(150, 60, 230), pants=(70, 50, 110),
                  shoes=(240, 240, 250), face='smile', scale=0.72,

@@ -382,9 +382,9 @@ CHUNKS = [
     (104.75, 105.158, '*OVERRIDE* SWITCH TO', 104.75),
     (105.158, 105.466, 'OVERRIDE *SWITCH* TO', 104.75),
     (105.466, 105.6, 'OVERRIDE SWITCH *TO*', 104.75),
-    (105.6, 106.02, '*UNLOCK* EVERY DOOR,', 105.6),
-    (106.02, 106.273, 'UNLOCK *EVERY* DOOR,', 105.6),
-    (106.273, 106.707, 'UNLOCK EVERY *DOOR,*', 105.6),
+    (105.6, 106.02, '*UNLOCK* EVERY DOOR.', 105.6),
+    (106.02, 106.273, 'UNLOCK *EVERY* DOOR.', 105.6),
+    (106.273, 106.707, 'UNLOCK EVERY *DOOR.*', 105.6),    # film now ends on this line (comma -> period, hand edit)
     (106.707, 106.807, '*AND* SPOKE IN', 106.707),
     (106.807, 107.123, 'AND *SPOKE* IN', 106.707),
     (107.123, 107.265, 'AND SPOKE *IN*', 106.707),

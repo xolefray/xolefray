@@ -60,7 +60,8 @@ class Avatar:
         # per-avatar skin material: its emission tracks pose 'fill' exactly like the face decal does
         self.skin_m = C.mat(st['skin'], name=n + '.skin')
         self.head = C.box(n + '.head', (1.24, 1.2, 1.2), self.skin_m, (0, 0, 0.6), self.neck, 0.22)
-        self.face_mat = C.image_mat(FA.face_image(st.get('face', 'neutral'), st['skin']), n + '.face_m')
+        self.face_mat = C.image_mat(FA.face_image(st.get('face', 'neutral'), st['skin'], fem=st.get('fem', False)),
+                                    n + '.face_m')
         self.face = C.textured_quad(n + '.face', 0.98, 0.98, self.face_mat, self.head, (0, -0.605, -0.02))
         # arms / legs
         hand = st.get('hand', self.skin_m)
@@ -154,7 +155,8 @@ class Avatar:
         face = q['face'] or st.get('face', 'neutral')
         key = (face, q['mouth'], q['blink'], tuple(q['look']))
         if key != self._face_key:
-            self.face_mat.node_tree.nodes['TEX'].image = FA.face_image(face, st['skin'], q['mouth'], q['blink'], q['look'])
+            self.face_mat.node_tree.nodes['TEX'].image = FA.face_image(face, st['skin'], q['mouth'], q['blink'], q['look'],
+                                                                       fem=st.get('fem', False))
             self._face_key = key
         self.face_mat.node_tree.nodes['BSDF'].inputs['Emission Strength'].default_value = 0.6 * q['fill']
         b = self.skin_m.node_tree.nodes['Principled BSDF']
@@ -235,6 +237,13 @@ def _hair(a, col, kind='short'):
     elif kind == 'long':
         a.on_head((1.32, 1.3, 0.32), col, (0, 0.04, 0.56), bev=0.1, name='hair')
         a.on_head((1.36, 0.4, 1.6), col, (0, 0.48, -0.28), bev=0.1, name='hair_back')
+    elif kind == 'long_fem':   # reads as long from the FRONT: swept bangs, face-framing sides, locks over the shoulders
+        a.on_head((1.36, 1.34, 0.32), col, (0, 0.03, 0.58), bev=0.1, name='hair')
+        a.on_head((0.86, 0.14, 0.22), col, (0.16, -0.66, 0.48), rot=(0, -8, 0), bev=0.06, name='hair_bangs')
+        for s in (-1, 1):
+            a.on_head((0.2, 0.9, 1.25), col, (s * 0.72, -0.08, -0.05), bev=0.08, name='hair_side')
+            a.on_head((0.42, 0.16, 0.85), col, (s * 0.64, -0.72, -0.95), bev=0.07, name='hair_lock')
+        a.on_head((1.4, 0.42, 1.9), col, (0, 0.5, -0.4), bev=0.1, name='hair_back')
 
 
 def _moustache(a, col):

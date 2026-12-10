@@ -257,7 +257,38 @@ def _extras(canvas, d, name, skin):
 _CACHE = {}
 
 
-def face_pil(name='neutral', skin=(250, 222, 190), mouth=None, blink=0.0, look=(0, 0)):
+# eye half-sizes (rx, ry) per kind, for where lashes sit; kinds not listed get no lashes
+_LASH_EYE = {'oval': (16, 23), 'shiny': (18, 25), 'oval_lid': (16, 23), 'wide': (29, 34), 'half': (19, 16)}
+
+
+def _blush(d, skin):
+    c = tuple(int(skin[i] * 0.62 + (236, 128, 132)[i] * 0.38) for i in range(3)) + (255,)
+    for cx, sgn in ((EYE_X[0], -1), (EYE_X[1], 1)):
+        d.ellipse(_b(cx + sgn * 10, EYE_Y + 44, 21, 11), fill=c)
+
+
+def _lashes(d, kind, cx, cy, side, blink):
+    """Two flicks off the OUTER top of each eye (image-left eye: outer = left)."""
+    if kind not in _LASH_EYE:
+        return
+    rx, ry = _LASH_EYE[kind]
+    o = -1 if side == 'r' else 1
+    if blink > 0.6:                 # closed: flick down-out off the end of the lid line
+        _line(d, [(cx + o * 17, cy + 3), (cx + o * 27, cy + 11)], 5)
+        return
+    if kind in ('oval_lid', 'half'):          # flat lid line: flicks off its outer end
+        y = cy - ry * 0.25 + 3.6 if kind == 'oval_lid' else cy - 3
+        ex = rx + 2 if kind == 'oval_lid' else rx
+        _line(d, [(cx + o * ex, y), (cx + o * (ex + 12), y - 8)], 5)
+        _line(d, [(cx + o * ex * 0.5, y - 1), (cx + o * (ex * 0.5 + 6), y - 12)], 5)
+        return
+    for t, ln in ((math.radians(12), 12), (math.radians(42), 10)):   # points on the outer upper rim, pointing out
+        px, py = cx + o * rx * math.cos(t), cy - ry * math.sin(t)
+        a = t + math.radians(12)
+        _line(d, [(px, py), (px + o * ln * math.cos(a), py - ln * math.sin(a))], 5)
+
+
+def face_pil(name='neutral', skin=(250, 222, 190), mouth=None, blink=0.0, look=(0, 0), fem=False):
     if name not in _SPEC:
         raise ValueError('unknown face %r (have %s)' % (name, ', '.join(FACES)))
     if name in NO_BLINK:
@@ -266,9 +297,13 @@ def face_pil(name='neutral', skin=(250, 222, 190), mouth=None, blink=0.0, look=(
     skin = tuple(int(c) for c in skin[:3])
     canvas = Image.new('RGBA', (S * K, S * K), skin + (255,))
     d = ImageDraw.Draw(canvas)
+    if fem:
+        _blush(d, skin)
     _extras(canvas, d, name, skin) if name != 'graves_scar' else None
     for side, cx in (('r', EYE_X[0]), ('l', EYE_X[1])):
         _eye(d, eyes, cx, EYE_Y, side, blink, look, skin + (255,))
+        if fem:
+            _lashes(d, eyes, cx, EYE_Y, side, blink)
         _brow(d, brow, cx, EYE_Y, side)
     if name == 'graves_scar':
         _extras(canvas, d, name, skin)
@@ -279,20 +314,20 @@ def face_pil(name='neutral', skin=(250, 222, 190), mouth=None, blink=0.0, look=(
     return img
 
 
-def face_image(name='neutral', skin=(250, 222, 190), mouth=None, blink=0.0, look=(0, 0)):
+def face_image(name='neutral', skin=(250, 222, 190), mouth=None, blink=0.0, look=(0, 0), fem=False):
     from . import core
     q = lambda v, n: round(float(v) * n) / n
     mouth = None if mouth is None else max(0.0, min(3.0, q(mouth, 2)))
     blink = q(blink, 4)
     look = (q(look[0], 4), q(look[1], 4))
-    key = (name, tuple(int(c) for c in skin[:3]), mouth, blink, look)
+    key = (name, tuple(int(c) for c in skin[:3]), mouth, blink, look, bool(fem))
     img = _CACHE.get(key)
     try:
         ok = img is not None and img.name in __import__('bpy').data.images
     except ReferenceError:          # scene was reset
         ok = False
     if not ok:
-        img = core.pil_to_image(face_pil(name, skin, mouth, blink, look), 'face_%d' % len(_CACHE))
+        img = core.pil_to_image(face_pil(name, skin, mouth, blink, look, fem), 'face_%d' % len(_CACHE))
         _CACHE[key] = img
     return img
 

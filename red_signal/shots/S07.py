@@ -25,14 +25,15 @@ BLADE_DIR = (-0.12, 0.99)          # horizontal direction hand -> blade (toward 
 HOLD_ARM = (75, 10)
 CAM_A = dict(loc=(0.4, 13.0, 7.0), aim=(-0.2, 0.0, 4.75), lens=22.0)
 CAM_B = dict(back=10.0, x=0.4, z=3.9, aim_dz=4.75, lens=22.0)
-CAM_C = dict(behind=24.0, x=0.4, z=12.0, ahead=60.0, aim_z=2.0, lens=45.0)  # high + long, tracks WITH the runners
-# mimics: (cast key, name, side, y offset ahead of where the boys are at s07_b2). The boys cover ~36 units during
-# setup C, so the line starts 60+ ahead: still ~25 ahead of them when the shot ends (they line the tracks AHEAD;
-# the boys only reach Sam's dad in S08/S09).
-MIMICS = [('pete', 'pete', 1, -60), ('miller_a', 'miller_a', -1, -63), ('miller_b', 'miller_b', -1, -67),
-          ('sams_dad', 'sams_dad', 1, -70), ('pete', 'm_pete2', -1, -76), ('miller_a', 'm_mil3', 1, -81),
-          ('pete', 'm_pete3', 1, -88), ('miller_b', 'm_mil4', -1, -95)]
-MIM_X0, MIM_X1 = 8.6, 3.4          # start behind the pines -> stand on the bank
+# C: in FRONT of the runners (like B) but higher and wider, looking back past them down the track they came from.
+CAM_C = dict(ahead=15.0, x=0.4, z=9.0, look_back=28.0, aim_z=2.5, lens=24.0)
+# mimics: (cast key, name, side, y offset from where the boys are at s07_b2; + = BEHIND them, they run toward -Y).
+# They step out of the pines at the tree line BEHIND the boys (nearest ~14 behind when they appear, and the boys
+# keep pulling away): the boys run away while the dead come out. Matches S09/S10, where Sam's dad is behind them.
+MIMICS = [('pete', 'pete', 1, 8), ('miller_a', 'miller_a', -1, 11), ('miller_b', 'miller_b', -1, 14),
+          ('sams_dad', 'sams_dad', 1, 17), ('pete', 'm_pete2', -1, 21), ('miller_a', 'm_mil3', 1, 25),
+          ('pete', 'm_pete3', 1, 30), ('miller_b', 'm_mil4', -1, 36)]
+MIM_X0, MIM_X1 = 8.6, 5.6          # start behind the pines -> stop at the tree line (not on the rails' edge)
 S = {}
 
 def _no_moon_shadow():
@@ -161,15 +162,16 @@ def pose(t):
                 u = min(1.0, max(0.0, (g - st) / 0.6))
                 uq = math.floor(u * 6) / 6.0               # stop-motion steps (6 poses per s)
                 x = side * (MIM_X0 + (MIM_X1 - MIM_X0) * uq)
-                face_yaw = rig.face_to((x, my), (0.0, my + 12.0))
+                face_yaw = rig.face_to((x, my), (0.0, my - 12.0))  # turn to the track, toward the fleeing boys
                 yaw = side * 90 + (face_yaw - side * 90) * rig.ramp(g, st + 0.6, st + 0.72)
                 p = dict(rig.mimic_walk(g - st) if 0 < u < 1 else rig.mimic_stand(g, 1.0), pos=(x, my, 0.12),
                          yaw=yaw, fill=0.3, head_roll=(6 if i % 3 == 0 else -4) * rig.ramp(g, st + 0.7, st + 1.2))
                 a.pose(p)
-            cy = run_y(g) + c['behind']                    # keep pace with the boys (was 2 u/s vs their 16)
+            cy = run_y(g) - c['ahead']                     # keeps pace in front of the boys, looking back
             sx, sy, sz = C.shake(g, 0.05, 8.0, 9)
-            C.aim(S['cam'], (c['x'] + sx, cy + sy, c['z'] + sz), (0.0, cy - c['ahead'], c['aim_z']), lens=c['lens'])
-            snow_c = (0, cy - 12, 6)
+            C.aim(S['cam'], (c['x'] + sx, cy + sy, c['z'] + sz), (0.0, run_y(g) + c['look_back'], c['aim_z']),
+                  lens=c['lens'])
+            snow_c = (0, cy + 12, 6)
     S['sbr'].follow(g, sam, vel=vel, period=0.6 if g >= T_RUN else 0.9, strength=(0.5 if g >= B2 else 0.8) if g >= T_RUN else 1.2)
     S['nbr'].follow(g, noah, vel=vel, period=0.6 if g >= T_RUN else 0.85, strength=(0.5 if g >= B2 else 0.8) if g >= T_RUN else 1.2)
     _shovel(g)
