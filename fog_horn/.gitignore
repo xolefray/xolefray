@@ -4,3 +4,4 @@ out/
 tests/
 __pycache__/
 *.pyc
+out_render*.log
