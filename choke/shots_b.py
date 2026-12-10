@@ -251,11 +251,11 @@ def hero_dressing(g):
 
 
 # --- S04 A: flop medium (face + arm + basket) --------------------------------------------------------------
-FLOP_CAM_DIST = 7.2
+FLOP_CAM_DIST = 8.4
 FLOP_CAM_YAW = 12.0                # world yaw of the camera seen from his head (face looks ~24 deg off it)
 FLOP_CAM_UP = 1.3
 FLOP_FOV = 40.0
-FLOP_HXY = (330, 600)               # where the head lands on screen
+FLOP_HXY = (270, 640)               # where the head lands on screen
 FLOP_PUNCH = 0.16                   # on "breadsticks"
 
 
@@ -429,28 +429,24 @@ def _s05_a(g):
 
 
 # ================================================================== S05 B: chef carried out
-CHEF_LEAD = 35.0                    # world yaw the chef's head leads toward (toward the entrance, +X+Z)
-CHEF_START = (2.2, 3.0, -2.6)       # chef body centre at s05_b2
-CHEF_TRAVEL = 3.6                   # units travelled over the beat
-CHEF_HEAD_YAW = -60.0                # head rolled toward the lens
+# Feet-first down the aisle TOWARD the lens; camera high in front, retreating; he lifts his head (chin to chest)
+# so the swearing face is upright to the lens.  Carriers on both sides (shoulders / knees), turned to the lens.
+CHEF_START = (4.0, 3.0, -7.0)       # chef body centre at s05_b2 (aisle x 4)
+CHEF_TRAVEL = 3.4                   # units toward +Z over the beat
+CHEF_HEAD_PITCH = 65.0              # head lifted toward his feet (= toward the lens)
+CHEF_HEAD_YAW = 0.0
 CARRY_HIP = 2.45
-CAM_S05_B_X = 14.2                  # camera on the +X side, in the clear lane between the table rows (z ~ 0)
-CAM_S05_B_Y = 5.6
-CAM_S05_B_Z = (-1.0, 1.2)
-CAM_S05_B_FOV = 44.0
-CHEF_HXY = (770, 760)               # chef centre on screen
-SHOUT_PUNCH = 0.08
+CAM_S05_B_OFF = (-1.2, 6.4, 8.0)    # camera from the chef centre (in front, high, a bit to his left)
+CAM_S05_B_FOV = 40.0
+CHEF_HXY = (510, 560)               # chef HEAD on screen
+SHOUT_PUNCH = 0.1
 BUTTER_SCALE = 0.7
-BUTTER_ROLL = 90.0                  # with rot_y(180): label face to the lens, reading left-to-right
+BUTTER_ROLL = 90.0
+BUTTER_DOWN = 1.15                  # slid down his chest toward the belly so it clears his lifted face
 SWEAR_END = [w['e'] for w in WORDS if w['shot'] == 'S05' and w['beat'] == 2][-1]
-CARRY_PTS = (('fed', 1.25, 0.0), ('fed2', -1.15, 0.27))   # (style, offset along the body from the centre, walk phase)
-CARRY_SIDE = 0.95                   # carriers stand on the FAR side of the body, facing the lens
-CARRIER_TURN = -15.0
-
-
-def _lead():
-    a = math.radians(CHEF_LEAD)
-    return np.array([math.sin(a), 0.0, math.cos(a)])
+CARRY_PTS = (('fed', -1.0, 1.0, 0.0), ('fed2', -0.7, -1.0, 0.27))   # (style, z along the body, side x, phase)
+CARRY_SIDE = 0.85
+CARRIER_TURN = 40.0                 # from facing the chef, turned toward the lens
 
 
 def _chef_k(g):
@@ -460,8 +456,7 @@ def _chef_k(g):
 def _chef_center(g):
     k = _chef_k(g)
     bob = 0.06 * math.sin(2 * math.pi * 2.2 * (g - CUE['s05_b2']))
-    p = np.array(CHEF_START) + _lead() * CHEF_TRAVEL * k
-    return (float(p[0]), float(p[1]) + bob, float(p[2]))
+    return (CHEF_START[0], CHEF_START[1] + bob, CHEF_START[2] + CHEF_TRAVEL * k)
 
 
 def _chef(g):
@@ -470,48 +465,49 @@ def _chef(g):
     mo = flap(g, CUE['fx_s05_shout'], SWEAR_END, rate=7.5)
     if ts < 0:
         mo = 0.35 + 0.25 * abs(math.sin(9 * (g - CUE['s05_b2'])))
-    q = T.carried({'yaw': 180.0 + CHEF_LEAD, 'mouth_open': mo}, center=ctr, t=g, face_up=True, style='chef')
+    q = T.carried({'yaw': 0.0, 'mouth_open': mo}, center=ctr, t=g, face_up=True, style='chef')
+    q['head_pitch'] = CHEF_HEAD_PITCH
     q['head_yaw'] = CHEF_HEAD_YAW
     return q
 
 
 def _carriers(g):
-    ctr = np.array(_chef_center(g))
-    u = _lead()
-    n = np.array([u[2], 0.0, -u[0]])
-    if n[0] > 0:                                 # far side from the lens (camera at +X)
-        n = -n
-    yaw = math.degrees(math.atan2(-n[0], -n[2])) + CARRIER_TURN
+    ctr = _chef_center(g)
     t = g - CUE['s05_b2']
     out = []
-    for st, du, ph in CARRY_PTS:
-        pos = ctr + n * CARRY_SIDE + u * du
-        q = T.carry_side({'pos': (float(pos[0]), 0.0, float(pos[2])), 'yaw': yaw}, t=0.35 * t + ph, style=st,
-                         hip=CARRY_HIP)
+    for st, dz, sx, ph in CARRY_PTS:
+        pos = (ctr[0] + sx * CARRY_SIDE, 0.0, ctr[2] + dz)
+        yaw = (-90.0 if sx > 0 else 90.0) + (-CARRIER_TURN if sx > 0 else CARRIER_TURN) * -1
+        q = T.carry_side({'pos': pos, 'yaw': yaw}, t=0.35 * t + ph, style=st, hip=CARRY_HIP)
         out.append((st, q))
     return out
+
+
+def _chef_cam(g):
+    ctr = _chef_center(g)
+    hc = T.head_center('chef', _chef(g))
+    return aim(add(ctr, CAM_S05_B_OFF), hc, CAM_S05_B_FOV, CHEF_HXY)
 
 
 def _s05_b(g):
     tb = g - CUE['s05_b2']
     qc = _chef(g)
     ctr = _chef_center(g)
-    pos = (CAM_S05_B_X, CAM_S05_B_Y, lerp(CAM_S05_B_Z[0], CAM_S05_B_Z[1], _chef_k(g)))
-    c = aim(pos, ctr, CAM_S05_B_FOV, CHEF_HXY)
+    c = _chef_cam(g)
     c = zoom(c, 0.02 * smooth(tb / 1.0) + punch(g - CUE['fx_s05_shout'], 4 * F, SHOUT_PUNCH))
     c = shake_px(c, g - CUE['fx_s05_shout'], 8, 0.3)
-    items = S.restaurant_items(g, cam=c, police=1.0, tape=CUE['fx_s04_gavel_peak'] - 1.0, hero=False, cart=False)
+    items = S.restaurant_items(g, cam=c, police=1.0, tape=CUE['fx_s04_gavel_peak'] - 1.0, hero=False, cart=False,
+                               kitchen=1.0)
     items += hero_dressing(g)
-    items += C.dessert_crash(10.0, R['dessert_cart'], dir=(0, 0, 1), floor=0.0)
     items += T.avatar_items('chef', qc)
-    Mb = T.hug_frame('chef', qc) @ rot_z(BUTTER_ROLL) @ rot_y(180)
+    Mb = T.hug_frame('chef', qc) @ trans(0, -BUTTER_DOWN, 0) @ rot_z(BUTTER_ROLL) @ rot_y(180)
     items += C.giant_butter(m=Mb, scale=BUTTER_SCALE, peel=0.45)
     dbg = {'chef': face_px(c, 'chef', qc)}
     for st, q in _carriers(g):
         items += T.avatar_items(st, q)
         dbg[st] = face_px(c, st, q)
     dbg['butter'] = pt_px(c, Mb[:3, 3], 0.75 * BUTTER_SCALE)
-    lk = keyed(S.restaurant_look('police', g, center=(ctr[0], 0, ctr[2]), radius=12), key=1.15)
+    lk = keyed(S.restaurant_look('police', g, center=(ctr[0], 0, ctr[2]), radius=12), key=1.3)
     fr = {'cam': c, 'items': items, **lk, 'overlay': []}
     fr['_dbg'] = dbg
     return fr
