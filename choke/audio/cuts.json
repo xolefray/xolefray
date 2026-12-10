@@ -1,0 +1,54 @@
+{
+ "fps": 30,
+ "end": 46.433333,
+ "shots": [
+  {
+   "id": "S01",
+   "start": 0.0,
+   "end": 5.6,
+   "line": "You're on a fancy first date, doing nothing, and you choke on your own fucking spit. Not food. Just saliva."
+  },
+  {
+   "id": "S02",
+   "start": 5.6,
+   "end": 12.1,
+   "line": "Too embarrassed to admit you failed at breathing, you hold the cough in. Face turns purple, tears pouring, wheezing like a dying lawnmower."
+  },
+  {
+   "id": "S03",
+   "start": 12.1,
+   "end": 18.7,
+   "line": "Your date screams, \"He's been poisoned!\" Busboys spear-tackle the waiter. You could say \"I'm fine\" — instead, your ego takes the wheel."
+  },
+  {
+   "id": "S04",
+   "start": 18.7,
+   "end": 23.633333,
+   "line": "You point weakly at the breadsticks and croak, \"Tell my mom... I knew too much.\" Instant federal case."
+  },
+  {
+   "id": "S05",
+   "start": 23.633333,
+   "end": 29.666667,
+   "line": "Hazmat seals the restaurant. The chef gets dragged out swearing it's just garlic butter, while you ride out on a stretcher sipping ginger ale."
+  },
+  {
+   "id": "S06",
+   "start": 29.666667,
+   "end": 35.6,
+   "line": "Now the feds think a cartel wants you dead. Way too deep to admit you forgot how to swallow, so you sign Witness Protection."
+  },
+  {
+   "id": "S07",
+   "start": 35.6,
+   "end": 41.1,
+   "line": "Six months later. New name, fake mustache, hiding in an Ohio basement. Your handler sets down a glass of water."
+  },
+  {
+   "id": "S08",
+   "start": 41.1,
+   "end": 46.433333,
+   "line": "You don't even drink it — you just choke on your spit again. Your handler pulls a gun on the sink. \"They found us.\""
+  }
+ ]
+}

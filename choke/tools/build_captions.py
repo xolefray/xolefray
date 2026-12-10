@@ -3,29 +3,29 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "TWO HOURS OF *SLEEP*"), (4, "AND FOUR *ENERGY DRINKS* LATER,"), (9, "YOUR *LEFT EYE*"), (12, "STARTS *TWITCHING*"),
- (14, "LIKE A *BROKEN*"), (17, "*TURN SIGNAL.*"),
- (19, "YOU'RE AT THE *GROCERY STORE*"), (24, "TRYING TO ACT *NORMAL,*"), (28, "ACCIDENTALLY *RAPID-FIRE*"),
- (31, "*WINKING* AT A"), (34, "MASSIVE *BIKER.*"), (36, "HE *BLUSHES,*"), (38, "DROPS HIS *MILK*"),
- (41, "AND *WHISPERS,*"), (43, "*\"MIDNIGHT.\"*"),
- (44, "YOU *PANIC*"), (46, "AND *SQUINT,*"), (48, "*SPASMING* STRAIGHT"), (50, "AT AN *UNDERCOVER COP.*"),
- (54, "HE THINKS IT'S"), (57, "THE *RAID* SIGNAL"), (60, "AND *SPEARS* A GUY"), (64, "BUYING *BANANAS*"),
- (66, "INTO THE *YOGURT.*"),
- (69, "*TOTAL RIOT.*"), (71, "YOU *SPRINT* OUTSIDE,"), (74, "*DUCT-TAPE* A BLACK"), (78, "*NAPKIN* OVER YOUR EYE"),
- (82, "AND ACCIDENTALLY"), (84, "LOOK LIKE A *F###ING*"), (88, "*CARTEL BOSS.*"), (90, "A BLACK *SUV*"),
- (93, "*SCOOPS* YOU *UP.*"),
- (96, "*SUDDENLY* YOU'RE"), (98, "RUNNING THE *MAFIA.*"), (101, "\"BOSS, SINK THE *YACHT?\"*"), (105, "*TWITCH.*"),
- (106, "*BOOM.*"), (107, "\"BRIBE THE *MAYOR?\"*"), (110, "*TWITCH.*"), (111, "\"INVADE *CANADA?\"*"),
- (113, "*DOUBLE TWITCH.*"), (115, "YOU HAVEN'T SPOKEN"), (118, "A *F###ING* WORD."),
- (121, "TEN MINUTES LATER"), (124, "YOU OWN *THREE STATES*"), (128, "AND *TORONTO.*"), (130, "YOU FINALLY *CHUG* WATER"),
- (134, "AND EAT A *BANANA.*"), (138, "THE *TWITCH* STOPS."), (141, "*DEAD F###ING SILENCE.*"),
- (144, "*FORTY ARMED MOBSTERS*"), (147, "STARE AT YOU."), (150, "YOU OPEN YOUR MOUTH"), (154, "TO *CONFESS*"),
- (156, "YOU WORK AT *TARGET\u2014*"),
- (160, "WHEN THE *BIKER*"), (163, "*KICKS* THE DOOR DOWN"), (167, "HOLDING *ROSES.*"), (169, "YOUR *RIGHT EYE* TWITCHES."),
- (173, "*\"LOCK THE DOOR.\"*"),
+ (0, "YOU'RE ON A *FANCY*"), (4, "*FIRST DATE,*"), (6, "DOING *NOTHING,*"), (8, "AND YOU *CHOKE*"), (11, "ON YOUR OWN"),
+ (14, "*F###ING SPIT.*"), (16, "NOT *FOOD.*"), (18, "JUST *SALIVA.*"),
+ (20, "TOO *EMBARRASSED*"), (22, "TO ADMIT YOU"), (25, "*FAILED* AT *BREATHING,*"), (28, "YOU HOLD THE"),
+ (31, "*COUGH* IN."), (33, "FACE TURNS *PURPLE,*"), (36, "*TEARS* POURING,"), (38, "*WHEEZING* LIKE A"),
+ (41, "DYING *LAWNMOWER.*"),
+ (43, "YOUR DATE *SCREAMS,*"), (46, "*\"HE'S BEEN POISONED!\"*"), (49, "*BUSBOYS*"), (50, "*SPEAR-TACKLE*"),
+ (52, "THE *WAITER.*"), (54, "YOU COULD SAY"), (57, "*\"I'M FINE\"*"), (59, "INSTEAD, YOUR"), (61, "*EGO* TAKES"),
+ (63, "THE *WHEEL.*"),
+ (65, "YOU POINT *WEAKLY*"), (68, "AT THE *BREADSTICKS*"), (71, "AND *CROAK,*"), (73, "*\"TELL MY MOM...*"),
+ (76, "I KNEW TOO *MUCH.\"*"), (80, "*INSTANT*"), (81, "*FEDERAL CASE.*"),
+ (83, "*HAZMAT* SEALS"), (85, "THE *RESTAURANT.*"), (87, "THE *CHEF* GETS"), (90, "*DRAGGED* OUT"),
+ (92, "*SWEARING* IT'S"), (94, "JUST GARLIC *BUTTER,*"), (97, "WHILE YOU RIDE"), (100, "OUT ON A *STRETCHER*"),
+ (104, "*SIPPING GINGER ALE.*"),
+ (107, "NOW THE *FEDS*"), (110, "THINK A *CARTEL*"), (113, "WANTS YOU *DEAD.*"), (116, "WAY TOO *DEEP*"),
+ (119, "TO ADMIT YOU"), (122, "*FORGOT* HOW TO"), (125, "*SWALLOW,*"), (126, "SO YOU *SIGN*"),
+ (129, "*WITNESS PROTECTION.*"),
+ (131, "*SIX MONTHS* LATER."), (134, "*NEW NAME,*"), (136, "FAKE *MUSTACHE,*"), (138, "HIDING IN AN"),
+ (141, "*OHIO* BASEMENT."), (143, "YOUR *HANDLER*"), (145, "SETS DOWN A"), (148, "*GLASS* OF *WATER.*"),
+ (151, "YOU DON'T EVEN"), (154, "*DRINK* IT"), (156, "YOU JUST *CHOKE*"), (159, "ON YOUR *SPIT*"), (162, "*AGAIN.*"),
+ (163, "YOUR *HANDLER*"), (165, "PULLS A *GUN*"), (168, "ON THE *SINK.*"), (171, "*\"THEY FOUND US.\"*"),
 ]
 NUM = {'f###ing': 'fucking', 'f###': 'fuck'}
-assert len(W) == 176, len(W)
+assert len(W) == 174, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):
