@@ -47,6 +47,11 @@ LEG FILM ADDITIONS (backward compatible; see the LEG FILM section at the end + b
     styles milo_boxers, milo_robe, barista, judge, bailiff, street1..3; per-leg state (leg_r_state / 'leg_r':
     'asleep'|'awake'), leg_r_fold noodle, ankle_l/r, kneecap brows/tie/glasses, leg_root hip-rooted ragdoll drag,
     faces panicked/scheming/defeated/cry, helpers leg_walk/leg_sprint/leg_lunge/leg_toe_slide/leg_podium/leg_ik.
+
+CHOKE FILM ADDITIONS (backward compatible; see the CHOKE FILM section at the end + briefs/API_CHOKE_cast.md)
+    pose keys choke_k (eggplant head), mouth_clamp (puffed cheeks), eyes_huge, sunglasses, mustache_big, earpiece;
+    faces cold/dying/smug_shades/scream_big/swear; styles milo_suit, milo_hoodie, date, waiter, busboy1-2, chef,
+    fed, fed2, handler, hazmat3-4; helpers vibrate/apply_vibrate/choke_face + choke poses (date_sit ... storm_in).
 """
 import math
 
@@ -3726,3 +3731,631 @@ def stare_lean(pose=None, prop='suitcase', style='mob1', t=0.0):
     else:
         q.update(arm_r=(12, 8), elbow_r=6, hand_r='fist')
     return q
+
+
+# =====================================================================================================================
+# CHOKE FILM ADDITIONS (backward compatible: every key below defaults off; see briefs/API_CHOKE_cast.md)
+#   pose keys: choke_k 0..1 (head + neck skin -> deep eggplant purple), mouth_clamp True|0..1 (lips pressed shut,
+#       cheeks puffed out), eyes_huge True|0..1 (eyes pop to big white discs; <1 pops in with overshoot),
+#       sunglasses True|rgb, mustache_big True|rgb (+ mustache_tilt deg), earpiece True.
+#   style keys: sunglasses, earpiece, mustache_big, lashes, earrings rgb, lips rgb, neckline rgb (skin V),
+#       waistcoat rgb, bowtie rgb, chef_coat {'color','buttons','rows'}, neckerchief rgb, hoodie {'color','string'},
+#       hat ('toque', rgb).
+#   faces: cold (\ / calculating), dying (droopy, sagging open mouth), smug_shades (smug + sunglasses),
+#       scream_big (huge shriek), swear (angry yelling chef).
+#   styles: milo_suit, milo_hoodie, date, waiter, busboy1/2, chef, fed, fed2, handler, hazmat3/4 (yellow).
+#   helpers: vibrate, apply_vibrate, choke_face, hug_frame, pen_frame, pistol_frames, tip_chair_frame; poses
+#       date_sit, flip_back, flop_point, carried, carry_side, stretcher_recline, slap_down, scribble, stamp,
+#       set_down, chair_sit_plain, tipped_back, tactical_crouch, storm_in (shrug already exists).
+# =====================================================================================================================
+CK_PURPLE = (98, 40, 122)
+CK_SCLERA = (252, 252, 250)
+CK_MOUTH = (90, 16, 30)
+CK_TONGUE = (226, 96, 116)
+CK_SHADES = (14, 14, 18)
+CK_STACHE = (22, 18, 18)
+
+_FACE.update({
+    'cold': (1.1, 0.48, -0.006, (-0.018, 28, -0.018, 28), 'line', 0.72),
+    'dying': (1.0, 0.42, -0.014, (0.026, -26, 0.026, -26), 'droop', 0.9),
+    'smug_shades': (1.0, 0.62, -0.006, (0.034, -8, -0.002, 8), 'smirk', 1.0),
+    'scream_big': (1.35, 1.45, 0.012, (0.062, -14, 0.062, -14), 'shriek', 1.0),
+    'swear': (1.1, 0.95, -0.004, (-0.016, 28, -0.016, 28), 'yell', 1.0),
+})
+_BROW_H.update({'cold': 0.036, 'dying': 0.028, 'scream_big': 0.03, 'swear': 0.036, 'smug_shades': 0.03})
+_ALIAS.update({'calculating': 'cold', 'ego': 'cold', 'tell_my_mom': 'dying', 'faint': 'dying', 'cool': 'smug_shades',
+               'shriek': 'scream_big', 'poisoned': 'scream_big', 'chef_yell': 'swear', 'cuss': 'swear'})
+EXPRESSIONS = tuple(_FACE) + tuple(_ALIAS)
+_CK_OUTFIT = ('neckline', 'waistcoat', 'bowtie', 'chef_coat', 'neckerchief', 'hoodie')
+
+
+def _ck_k(v):
+    if v is True:
+        return 1.0
+    return max(0.0, min(1.0, float(v or 0.0)))
+
+
+def _ck_huge(p):
+    v = p.get('eyes_huge')
+    if not v:
+        return 0.0
+    k = _ck_k(v)
+    return _ease_back(k) if k < 1.0 else 1.0
+
+
+def _ck_skin(skin, p):
+    return _lerp3(skin, CK_PURPLE, _ck_k(p.get('choke_k')))
+
+
+def _ck_any(st, p):
+    if any(p.get(k) for k in ('choke_k', 'mouth_clamp', 'eyes_huge', 'sunglasses', 'mustache_big', 'earpiece')):
+        return True
+    if any(st.get(k) for k in ('sunglasses', 'earpiece', 'mustache_big', 'lashes', 'earrings', 'lips')):
+        return True
+    h = st.get('hat')
+    return bool(h and h[0] == 'toque') or _ALIAS.get(p['face'], p['face']) in ('dying', 'smug_shades')
+
+
+def _ck_eye(place, x, y, s, g, blink, lx, ly, nk, disc):
+    """Popped eye: ink rim, big white sclera, small pupil + glint. g = size 0..~1.1 (eased pop)."""
+    r = 0.03 + 0.033 * g
+    sy = max(0.06, 1.0 - float(blink))
+    yy = y + 0.012
+    P = place(x + s * 0.006, yy)
+    out = [_mesh(disc, P @ trans(0, 0, 0.002) @ scale_m(r + 0.011, (r + 0.011) * sy, 0.01), INK, **nk),
+           _mesh(disc, P @ trans(0, 0, 0.008) @ scale_m(r, r * sy, 0.01), CK_SCLERA, unlit=True, **nk)]
+    if sy > 0.3:
+        pr = r * 0.36
+        px, py = 0.35 * r * float(lx), 0.35 * r * float(ly)
+        out.append(_mesh(disc, P @ trans(px, py, 0.014) @ scale_m(pr, pr * sy, 0.01), INK, **nk))
+        out.append(_mesh(disc, P @ trans(px - pr * 0.4, py + pr * 0.45, 0.019) @ scale_m(pr * 0.35), (255, 255, 255),
+                         unlit=True, **nk))
+    return out
+
+
+def _ck_clamp(p, place, ink, nk):
+    """Lips pressed hard shut: a fat short bar, tight lip rolls above/below, strain ticks at the corners."""
+    k = _ck_k(p.get('mouth_clamp'))
+    y = MOUTH_Y + 0.004
+    w = 0.13 - 0.03 * k
+    out = [_flat(place(0, y, 0.006), (w, 0.022 + 0.01 * k, 0.012), ink, **nk)]
+    for v in (-1, 1):
+        out.append(_flat(place(0, y + v * 0.026, 0.003), (w * 0.8, 0.012, 0.01), _shade(ink, 1.6), **nk))
+        for s in (-1, 1):                                       # corner strain ticks
+            out.append(_flat(place(s * (w / 2 + 0.012), y + v * 0.014, 0.005, s * v * 40), (0.03, 0.012, 0.01), ink, **nk))
+    return out
+
+
+def _ck_mouth(mk, p, place, ink, nk, w):
+    out = []
+    y = MOUTH_Y
+    disc = _disc_geo()
+    m = p.get('mouth')
+    if mk == 'droop':                                           # sagging open mouth, corners down (dying)
+        m = 0.45 if m is None else float(m)
+        h = 0.03 + 0.07 * m
+        out.append(_mesh(disc, place(0, y - h * 0.3, 0.004) @ scale_m(0.05, h / 2, 0.01), CK_MOUTH, **nk))
+        out.append(_mesh(disc, place(0, y - h * 0.3, 0.001) @ scale_m(0.062, h / 2 + 0.012, 0.01), ink, **nk))
+        for s in (-1, 1):
+            out.append(_flat(place(s * 0.07, y - 0.02, 0.004, s * 38), (0.04, 0.013, 0.012), ink, **nk))
+    elif mk == 'shriek':                                        # huge screaming mouth: top teeth, tongue
+        m = 1.0 if m is None else float(m)
+        h, wd = 0.07 + 0.12 * m, 0.13 + 0.06 * m
+        yc = y - 0.02 - h * 0.22
+        out.append(_mesh(disc, place(0, yc, 0.001) @ scale_m(wd / 2 + 0.014, h / 2 + 0.014, 0.01), ink, **nk))
+        out.append(_mesh(disc, place(0, yc, 0.005) @ scale_m(wd / 2, h / 2, 0.01), CK_MOUTH, **nk))
+        out.append(_flat(place(0, yc + h * 0.36, 0.01), (wd * 0.7, 0.028, 0.008), TEETH, unlit=True, **nk))
+        out.append(_mesh(disc, place(0, yc - h * 0.28, 0.009) @ scale_m(wd * 0.3, h * 0.18, 0.01), CK_TONGUE, **nk))
+    else:                                                       # yell: wide trapezoid, both teeth rows, corners down
+        m = 0.8 if m is None else float(m)
+        h, wd = 0.05 + 0.08 * m, 0.17
+        yc = y - h * 0.25
+        out.append(_flat(place(0, yc, 0.002), (wd + 0.024, h + 0.024, 0.01), ink, **nk))
+        out.append(_flat(place(0, yc, 0.006), (wd, h, 0.01), CK_MOUTH, **nk))
+        for v in (-1, 1):
+            out.append(_flat(place(0, yc + v * (h / 2 - 0.012), 0.01), (wd - 0.02, 0.022, 0.008), TEETH, unlit=True, **nk))
+        for s in (-1, 1):
+            out.append(_flat(place(s * (wd / 2 + 0.02), yc - h / 2, 0.004, -s * 50), (0.05, 0.016, 0.012), ink, **nk))
+    return out
+
+
+def _ck_shades(hm, col, nk):
+    """Big flat aviator-ish sunglasses with glints, bridge and arms to the ears."""
+    out = []
+    y = EYE_Y + 0.006
+    z = _front_z(y) + 0.036
+    disc = _disc_geo()
+    for s in (-1, 1):
+        L = hm @ trans(s * (EYE_X + 0.012), y, z) @ rot_y(s * 8)
+        out.append(_flat(L @ trans(0, 0.024, 0), (0.15, 0.04, 0.016), col, **nk))
+        out.append(_mesh(disc, L @ trans(0, -0.004, 0) @ scale_m(0.075, 0.056, 0.008), col, **nk))
+        out.append(_flat(L @ trans(-0.03, 0.012, 0.012) @ rot_z(35), (0.06, 0.012, 0.004), (230, 236, 255), unlit=True,
+                         **nk))
+        out.append(_flat(hm @ trans(s * 0.295, y + 0.024, 0.08) @ rot_y(s * 90), (0.32, 0.02, 0.016), col, **nk))
+    out.append(_flat(hm @ trans(0, y + 0.03, z), (0.06, 0.018, 0.016), col, **nk))
+    return out
+
+
+def _ck_head_extras(st, p, hm, skin, U):
+    out = []
+    nk = dict(cast=False)
+    expr = _ALIAS.get(p['face'], p['face'])
+    edy = _FACE.get(expr, _FACE['neutral'])[2]
+
+    def place(x, y, dz=0.0, roll=0.0, yaw=0.0):
+        return hm @ trans(x, y, _front_z(y) + 0.004 + dz) @ rot_y(yaw) @ rot_z(roll)
+    mc = p.get('mouth_clamp')
+    if mc:                                                     # PUFFED cheeks (balloons either side of the mouth)
+        k = _ck_k(mc)
+        pc = _shade(skin, 1.08)
+        for s in (-1, 1):
+            out.append(_mesh(_ico(), place(s * 0.185, -0.15, -0.05 + 0.03 * k, 0, s * 20) @ rot_y(s * 17) @
+                             scale_m(0.06 + 0.055 * k, 0.05 + 0.045 * k, 0.04 + 0.05 * k), pc))
+    if expr == 'dying':                                        # heavy droopy lids
+        for s in (-1, 1):
+            out.append(_flat(place(s * EYE_X, EYE_Y + edy + 0.03, 0.01, -s * 14), (0.072, 0.02, 0.012), INK, **nk))
+    sg = p.get('sunglasses') or st.get('sunglasses') or expr == 'smug_shades'
+    if sg:
+        out += _ck_shades(hm, sg if isinstance(sg, tuple) else CK_SHADES, nk)
+    if st.get('lashes'):
+        for s in (-1, 1):
+            for i, (dx, dy, a) in enumerate(((0.026, 0.034, 40), (0.036, 0.02, 20))):
+                out.append(_flat(place(s * (EYE_X + dx), EYE_Y + edy + dy, 0.008, s * a), (0.034, 0.011, 0.01), INK, **nk))
+    lp = st.get('lips')
+    if lp and not p.get('mouth_clamp'):
+        mk = _FACE.get(expr, _FACE['neutral'])[4]
+        big = mk in ('shriek', 'yell', 'gulp', 'maw', 'grin_wide', 'grit') or (p.get('mouth') or 0) > 0.02 or \
+            mk in ('o', 'open', 'scream', 'droop')
+        if not big:
+            out.append(_flat(place(0, MOUTH_Y + 0.002, -0.0), (0.12, 0.04, 0.01), lp, **nk))
+    er = st.get('earrings')
+    if er:
+        for s in (-1, 1):
+            out.append(_mesh(_ico(), hm @ trans(s * 0.3, -0.13, 0.02) @ scale_m(0.03), er, emit=0.2))
+            out.append(_mesh(_ico(), hm @ trans(s * 0.3, -0.2, 0.02) @ scale_m(0.026, 0.04, 0.026), er, emit=0.2))
+    mb = p.get('mustache_big') or st.get('mustache_big')
+    if mb:                                                     # MASSIVE crooked black fake mustache
+        col = mb if isinstance(mb, tuple) else CK_STACHE
+        tilt = float(p.get('mustache_tilt', -9.0))
+        y = MOUTH_Y + 0.07
+        M = hm @ trans(0.022, y, _front_z(y) + 0.05) @ rot_z(tilt)
+        hi, lo = _shade(col, 1.9), _shade(col, 0.8)
+        out.append(_mesh(_ico(), M @ scale_m(0.17, 0.06, 0.05), col))
+        for s in (-1, 1):
+            out.append(_mesh(_ico(), M @ trans(s * 0.07, 0.02, 0.01) @ rot_z(s * 12) @ scale_m(0.1, 0.05, 0.045),
+                             hi if s < 0 else col))
+            out.append(_mesh(_ico(), M @ trans(s * 0.19, -0.035, 0.0) @ rot_z(s * 28) @ scale_m(0.1, 0.06, 0.045),
+                             lo if s < 0 else col))
+            out.append(_mesh(_ico(), M @ trans(s * 0.29, 0.0, -0.01) @ rot_z(s * 60) @ scale_m(0.06, 0.035, 0.035), col))
+        out.append(_flat(M @ trans(0.3, 0.04, -0.005) @ rot_z(70), (0.05, 0.016, 0.01), (236, 226, 200), **nk))  # glue tab
+    hat = st.get('hat')
+    if hat and hat[0] == 'toque':                              # tall pleated chef's hat
+        col = hat[1]
+        if st.get('hair') and st['hair'][0] != 'bald':
+            out.append(_mesh(_hair_cap_geo(1.04, 0.2, -0.14, 'under'), hm, st['hair'][1]))
+        out.append(_mesh(_loft(('toqueband',), [(0.2, 0.31, 0.33, 0, -0.02), (0.38, 0.305, 0.325, 0, -0.02)],
+                               shape=('oct', 0.6, 0.62)), hm, _shade(col, 0.95)))
+        out.append(_mesh(_loft(('toquetube',), [(0.36, 0.28, 0.3), (0.9, 0.34, 0.35)], shape=('rib', 14, 0.86)),
+                         hm @ trans(0, 0, -0.03), col))
+        for i, (x, z, r) in enumerate([(0, 0, 0.3), (-0.17, 0.08, 0.2), (0.17, -0.06, 0.21), (0.03, -0.16, 0.2),
+                                       (0.0, 0.17, 0.19)]):
+            out.append(_mesh(_ico(), hm @ trans(x, 0.97, z - 0.03) @ rot_y(29 * i) @ scale_m(r * 1.25, r * 0.7, r * 1.25),
+                             col if i % 2 == 0 else _shade(col, 0.94)))
+    if p.get('earpiece') or st.get('earpiece'):                # fed earpiece: bud + coiled clear wire into the collar
+        wc = (214, 222, 228)
+        out.append(_mesh(_ico(), hm @ trans(0.305, -0.04, 0.02) @ scale_m(0.035), wc))
+        pts = [(0.3, -0.07, 0.0), (0.27, -0.2, -0.06), (0.22, -0.34, -0.11), (0.17, -0.46, -0.13)]
+        for a, b in zip(pts[:-1], pts[1:]):
+            c = [(u + v) / 2 for u, v in zip(a, b)]
+            L = math.dist(a, b)
+            ang = math.degrees(math.atan2(b[0] - a[0], -(b[1] - a[1])))
+            out.append(_flat(hm @ trans(*c) @ rot_z(ang), (0.014, L, 0.014), wc, **nk))
+        for i in range(3):                                     # coils down the neck to the collar
+            yy = 4.12 - 0.1 * i
+            out.append(_mesh(_loft(('ckcoil',), [(-0.012, 0.03, 0.03), (0.012, 0.03, 0.03)], shape=('ngon', 6)),
+                             U @ trans(0.15, yy, -0.06) @ rot_z(70), wc))
+    return out
+
+
+def _ck_outfit_items(st, U, R):
+    out = []
+    zf = lambda y: float(np.interp(y, *_TORSO_FZ))
+    nl = st.get('neckline')
+    if nl:
+        out.append(_mesh(_panel_geo('ckneck', [(-0.2, 3.985), (0.2, 3.985), (0.0, 3.64)], dz=0.014), U, nl))
+    wc = st.get('waistcoat')
+    if wc:
+        rings = [(2.48, 0.405, 0.245), (2.9, 0.413, 0.249), (3.4, 0.473, 0.269), (3.76, 0.513, 0.278), (3.93, 0.49, 0.25)]
+        out.append(_mesh(_loft(('ckwaist',), rings, shape=('oct', 0.62, 0.6)), U, wc))
+        out.append(_mesh(_panel_geo('ckwv', [(-0.22, 3.97), (0.22, 3.97), (0.0, 3.12)], dz=0.032), U, st.get('shirt', SHIRT_W)))
+        for y in (3.0, 2.8, 2.6):
+            out.append(_mesh(_disc_geo(), U @ trans(0, y, zf(y) + 0.032) @ scale_m(0.026, 0.026, 0.01), (200, 200, 206)))
+    bt = st.get('bowtie')
+    if bt:
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('ckbow', sx), [(sx * 0.02, 3.935), (sx * 0.13, 3.99), (sx * 0.13, 3.86)][::sx],
+                                        dz=0.06), U, bt))
+        out.append(_mesh(_panel_geo('ckbowk', [(-0.03, 3.96), (0.03, 3.96), (0.03, 3.9), (-0.03, 3.9)], dz=0.068), U,
+                         _shade(bt, 1.5)))
+    cc = st.get('chef_coat')
+    if cc:
+        col, bc, rows = cc['color'], cc.get('buttons', (30, 30, 34)), int(cc.get('rows', 2))
+        out.append(_mesh(_panel_geo('ckflap', [(-0.06, 3.99), (0.26, 3.96), (0.28, 2.5), (-0.06, 2.5)], dz=0.016), U,
+                         _shade(col, 0.93)))
+        out.append(_mesh(_loft(('ckcollar',), [(3.95, 0.23, 0.18), (4.1, 0.2, 0.16)], shape=('ngon', 8)), U, _shade(col, 0.96)))
+        xs = (0.02, 0.2) if rows == 2 else (0.1,)
+        for x in xs:
+            for y in (3.72, 3.42, 3.12, 2.82):
+                out.append(_mesh(_disc_geo(), U @ trans(x, y, zf(y) + 0.03) @ scale_m(0.03, 0.03, 0.012), bc))
+    nc = st.get('neckerchief')
+    if nc:
+        out.append(_mesh(_panel_geo('cknk', [(-0.13, 4.0), (0.13, 4.0), (0.0, 3.8)], dz=0.05), U, nc))
+        out.append(_mesh(_ico(), U @ trans(0, 3.97, zf(3.97) + 0.06) @ scale_m(0.06), _shade(nc, 0.85)))
+    hd = st.get('hoodie')
+    if hd:
+        col = hd['color']
+        dk = _shade(col, 0.84)
+        out.append(_mesh(_ico(), U @ trans(0, 4.0, -0.2) @ scale_m(0.36, 0.17, 0.17), dk))      # hood bunched at the back
+        out.append(_mesh(_loft(('ckhcol',), [(3.92, 0.25, 0.2), (4.06, 0.22, 0.17)], shape=('ngon', 8)), U, dk))
+        out.append(_mesh(_panel_geo('ckpocket', [(-0.22, 3.12), (0.22, 3.12), (0.28, 2.7), (-0.28, 2.7)], dz=0.016), U, dk))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('ckstr', sx), [(sx * 0.06, 3.96), (sx * 0.085, 3.96), (sx * 0.085, 3.6),
+                                                        (sx * 0.06, 3.6)][::sx], dz=0.02), U, hd.get('string', (240, 240, 236))))
+        out.append(_mesh(_loft(('ckhem',), [(2.42, 0.4, 0.236), (2.56, 0.4, 0.236)], shape=('rib', 18, 0.9)), U, dk))
+    return out
+
+
+# ---------------------------------------------------------------- styles
+CHOKE = {}
+CHOKE['milo_suit'] = _suit('milo_suit', SKIN, MILO['hair'], tie=(178, 28, 46), face='neutral', shirt=(38, 46, 76),
+                           pants=(34, 40, 66))
+CHOKE['milo_suit']['suit'] = dict(CHOKE['milo_suit']['suit'], lapel=(50, 60, 96))
+CHOKE['milo_hoodie'] = dict(MILO, name='milo_hoodie', shirt=(116, 126, 118), sleeve_len=2.0, pants=(62, 74, 106),
+                            wristband=None, hoodie={'color': (116, 126, 118), 'string': (240, 240, 236)})
+_DS = (236, 196, 170)
+CHOKE['date'] = {'name': 'date', 'skin': _DS, 'hair': ('bun', (72, 38, 28)), 'shirt': (208, 24, 46), 'sleeve_len': 0.0,
+                 'pants': (208, 24, 46), 'skirt': (208, 24, 46), 'legs': _DS, 'shoes': (170, 16, 36), 'neckline': _DS,
+                 'necklace': (250, 214, 96), 'earrings': (250, 206, 80), 'lashes': True, 'lips': (214, 30, 64),
+                 'face': 'coy', 'scale': 0.95}
+CHOKE['waiter'] = {'name': 'waiter', 'skin': (226, 184, 150), 'hair': ('side', (30, 26, 24)), 'shirt': SHIRT_W,
+                   'sleeve_len': 2.0, 'pants': (24, 24, 28), 'shoes': (18, 18, 20), 'waistcoat': (26, 26, 30),
+                   'bowtie': (20, 20, 24), 'face': 'neutral'}
+_BB = dict(shirt=(248, 248, 244), sleeve_len=2.0, pants=(28, 28, 32), shoes=(20, 20, 22), face='neutral',
+           chef_coat={'color': (248, 248, 244), 'buttons': (214, 170, 60), 'rows': 1})
+CHOKE['busboy1'] = dict(_BB, name='busboy1', skin=(204, 152, 112), hair=('short', (40, 30, 24)), scale=0.98)
+CHOKE['busboy2'] = dict(_BB, name='busboy2', skin=(122, 82, 58), hair=('buzz', (26, 22, 20)), scale=1.05)
+CHOKE['chef'] = {'name': 'chef', 'skin': (240, 200, 170), 'hair': ('short', (60, 44, 36)), 'hat': ('toque', (252, 252, 252)),
+                 'shirt': (250, 250, 250), 'sleeve_len': 2.0, 'pants': (70, 70, 78), 'shoes': (30, 30, 34),
+                 'chef_coat': {'color': (250, 250, 250), 'buttons': (30, 30, 34), 'rows': 2},
+                 'neckerchief': (214, 40, 40), 'moustache': (60, 44, 36), 'face': 'swear', 'scale': 1.06}
+_FED = dict(face='deadpan', cuffs=SHIRT_W, sunglasses=True, earpiece=True)
+CHOKE['fed'] = _suit('fed', (226, 186, 160), ('short', (40, 30, 24)), **_FED)
+CHOKE['fed2'] = _suit('fed2', (196, 140, 100), ('bald', (40, 30, 26)), scale=1.04, **_FED)
+CHOKE['handler'] = _suit('handler', (150, 104, 76), ('buzz', (28, 24, 22)), scale=1.14, **_FED)
+CHOKE['hazmat3'] = _hazmat('hazmat3', (252, 210, 30), (40, 40, 44), (210, 160, 120))
+CHOKE['hazmat4'] = _hazmat('hazmat4', (252, 210, 30), (40, 40, 44), (236, 200, 176), 1.05)
+FEDS = ['fed', 'fed2', 'handler']
+BUSBOYS = ['busboy1', 'busboy2']
+HAZMAT_Y = ['hazmat3', 'hazmat4']
+TOON_STYLES.update(CHOKE)
+
+
+# ---------------------------------------------------------------- choke helpers
+def choke_face(k=1.0, face='worried', huge=1.0, clamp=1.0):
+    """Pose keys of THE purple choke keyframe (S02 / S08): merge into a pose. k = purple amount."""
+    return {'choke_k': float(k), 'mouth_clamp': clamp, 'eyes_huge': huge, 'face': face}
+
+
+def vibrate(g, amp=1.0, hz=14.0):
+    """Deterministic violent jitter at time g (s): dict of offsets {'pos': (dx,dy,dz), 'roll','yaw','pitch',
+    'head_pitch','head_yaw'} (world units / degrees, amp 1 = 'violent in the chair'). apply_vibrate adds it."""
+    a = 2 * math.pi * float(hz) * float(g)
+    A = float(amp)
+    return {'pos': (0.045 * A * (math.sin(a) + 0.5 * math.sin(2.31 * a + 1.3)) / 1.5,
+                    0.018 * A * math.sin(1.73 * a + 0.4), 0.03 * A * math.sin(1.37 * a + 2.1)),
+            'roll': 3.0 * A * math.sin(1.19 * a + 0.7), 'yaw': 2.0 * A * math.sin(1.61 * a + 1.9),
+            'pitch': 1.5 * A * math.sin(0.83 * a + 2.9),
+            'head_pitch': 3.0 * A * math.sin(2.07 * a + 0.3), 'head_yaw': 4.0 * A * math.sin(1.43 * a + 2.6)}
+
+
+def apply_vibrate(pose, g, amp=1.0, hz=14.0):
+    """pose + vibrate(g, amp, hz) (call it LAST, after the pose helper)."""
+    q = dict(pose or {})
+    v = vibrate(g, amp, hz)
+    px, py, pz = q.get('pos', (0.0, 0.0, 0.0))
+    q['pos'] = (px + v['pos'][0], py + v['pos'][1], pz + v['pos'][2])
+    for k in ('roll', 'yaw', 'pitch', 'head_pitch', 'head_yaw'):
+        q[k] = float(q.get(k, 0.0) or 0.0) + v[k]
+    return q
+
+
+def _ck_body(style, q):
+    st, p = _resolve(style, q)
+    return st, p, _root(p) @ _upper(p)
+
+
+def hug_frame(style, pose=None, out=0.62):
+    """4x4 (unscaled) in front of the chest where a hugged object sits (carried): +Y body up, +Z out of the chest."""
+    st, p, B = _ck_body(style, pose)
+    M = _rigid(B)
+    M[:3, 3] = _pt(B, 0.0, 3.25, out)
+    return M
+
+
+def pen_frame(style, pose=None, side='r'):
+    """4x4 at the writing hand: origin = mitt centre, +Y = up the pen shaft (up, tipped back/out), tip at -Y."""
+    st, p, B = _ck_body(style, pose)
+    Bt = _rigid(B)
+    sg = 1.0 if side == 'r' else -1.0
+    y = Bt[:3, 1] * 0.9 - Bt[:3, 2] * 0.12 + Bt[:3, 0] * 0.3 * sg
+    y /= np.linalg.norm(y)
+    z = Bt[:3, 2] - y * np.dot(Bt[:3, 2], y)
+    z /= np.linalg.norm(z)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = np.cross(y, z), y, z, hand_world(st, p, side)
+    return M
+
+
+def pistol_frames(style, pose=None):
+    """(M_l, M_r): 4x4 at each mitt centre, +Z = aim (barrel) direction, +Y = up. Barrel forward along +Z."""
+    st, p, B = _ck_body(style, pose)
+    a, b = np.array(hand_world(st, p, 'l')), np.array(hand_world(st, p, 'r'))
+    sh = np.array(_pt(B, 0.0, SHOULDER_Y, 0.0))
+    z = (a + b) / 2 - sh
+    z /= np.linalg.norm(z)
+    up = _rigid(B)[:3, 1]
+    y = up - z * np.dot(up, z)
+    y /= np.linalg.norm(y)
+    out = []
+    for c in (a, b):
+        M = np.eye(4)
+        M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = np.cross(y, z), y, z, c
+        out.append(M)
+    return tuple(out)
+
+
+def tip_chair_frame(pose=None, k=1.0, back=0.55):
+    """4x4 of a chair tipping back about its rear feet (for tipped_back / flip_back): origin = the floor point under
+    the seat centre of the UPRIGHT chair (local +Y up, +Z the way the sitter faces). pose['pos'] = seat point as for
+    sit() (x, z used)."""
+    q = pose or {}
+    px, _py, pz = q.get('pos', (0.0, 0.0, 0.0))
+    yaw = float(q.get('yaw', 0.0) or 0.0)
+    return (trans(px, 0.0, pz) @ rot_y(yaw) @ trans(0, 0, -back) @ rot_x(-90.0 * max(0.0, min(1.0, float(k))))
+            @ trans(0, 0, back))
+
+
+def _tip_about_foot(q, seat_y, back, pitch, style, lift=0.0):
+    st, p = _resolve(style, q)
+    s = p['_s']
+    px, _py, pz = (q.get('pos') or (0.0, 0.0, 0.0))
+    yaw = math.radians(float(q.get('yaw', 0.0) or 0.0))
+    fx, fz = px - back * math.sin(yaw), pz - back * math.cos(yaw)
+    q.update(pivot=(0.0, SEAT_Y - (float(seat_y) + 0.02) / s, -back / s), pos=(fx, 0.0, fz), pitch=pitch,
+             lift=float(lift), ground=False)
+    return q
+
+
+def date_sit(pose=None, seat_y=1.45, table_y=None, style='date', lean=8.0):
+    """Seated at a small table, back straight-ish, forearms on the table, open hands flat in front.
+    table_y = world table-top height (default seat_y + 1.0); pos x/z = seat point under the hips (as sit)."""
+    q = sit(pose, seat_y)
+    q.update(bend=float(lean), head_pitch=-float(lean) * 0.6)
+    ty = float(seat_y) + 1.0 if table_y is None else float(table_y)
+    st, p, B = _ck_body(style, q)
+    for sd, sx in (('l', -0.3), ('r', 0.3)):
+        w = np.array(_pt(B, sx, 0.0, 0.95))
+        w[1] = ty + 0.07 * p['_s']
+        q = reach(q, sd, tuple(w), style)
+        q['hand_' + sd] = None
+    return q
+
+
+def flip_back(pose=None, k=1.0, seat_y=1.45, back=0.55, style='date'):
+    """Flips BACKWARD out of the chair: k 0 seated -> 1 mid-air on her back, rotated past the floor line about the
+    chair's rear feet with an upward arc, arms rigid straight up/over, legs kicking up. Face: scream_big. Draw the
+    chair at tip_chair_frame(pose, min(1, 1.4 * k))."""
+    k = max(0.0, min(1.0, float(k)))
+    q = sit(pose, seat_y)
+    e = 1 - (1 - k) ** 2
+    q.update(arm_l=(10 + 158 * e, 14), arm_r=(10 + 158 * e, 14), elbow_l=0.0, elbow_r=0.0, hand_l=None, hand_r=None,
+             leg_l=(88 + 44 * e, 10), leg_r=(88 + 30 * e, 6), knee_l=88 - 70 * e, knee_r=88 - 50 * e, bend=-10 * e,
+             head_pitch=12 * e)
+    q.setdefault('face', 'scream_big')
+    return _tip_about_foot(q, seat_y, back, -112.0 * e, style, lift=2.0 * math.sin(math.pi * k * 0.8))
+
+
+def tipped_back(pose=None, k=1.0, seat_y=1.45, back=0.55, style='milo_hoodie'):
+    """Still SEATED but the chair tips back about its rear feet (k 0 upright -> 1 chair back on the floor, legs up in
+    the air). Arms jerk up a little. Chair: tip_chair_frame(pose, k, back) (pass the same pose/back)."""
+    k = max(0.0, min(1.0, float(k)))
+    q = sit(pose, seat_y)
+    q.update(bend=0.0, arm_l=(32 + 50 * k, 8 + 20 * k), arm_r=(32 + 40 * k, 8 + 26 * k), elbow_l=34 + 20 * k,
+             elbow_r=34 + 30 * k, head_pitch=14 * k)
+    return _tip_about_foot(q, seat_y, back, -90.0 * k, style)
+
+
+def flop_point(pose=None, seat_y=1.45, table_y=None, t=0.0, style='milo_suit', tremble=1.0):
+    """Slumped forward onto the table, cheek-down-ish with the face looking forward over the cloth, right arm
+    stretched out along the table pointing (trembling with t), left arm limp on the cloth. Face 'dying'."""
+    ty = float(seat_y) + 1.0 if table_y is None else float(table_y)
+    q = sit(pose, seat_y)
+    st, p = _resolve(style, q)
+    s = p['_s']
+    best = None
+    for b in range(20, 90, 2):                     # bend until the head sits just on the cloth
+        q2 = dict(q, bend=float(b), head_pitch=-48.0)
+        y = head_center(style, q2)[1] - 0.42 * s * p['_hs']
+        if best is None or abs(y - ty) < best[0]:
+            best = (abs(y - ty), b)
+    q.update(bend=float(best[1]), head_pitch=-48.0, head_yaw=10.0)
+    st, p = _resolve(style, q)
+    B = _root(p)
+    w = 2 * math.pi * 9.0 * float(t)
+    tr = float(tremble)
+    tgt = np.array(_pt(B, 0.45, 0.0, 3.0))
+    tgt[1] = ty + (0.45 + 0.04 * tr * math.sin(w)) * s
+    q = reach(q, 'r', tuple(tgt), style)
+    f, sd = q['arm_r']
+    q['arm_r'] = (f + 2.5 * tr * math.sin(w * 1.3), sd + 2.0 * tr * math.sin(w * 0.7 + 1))
+    q['hand_r'] = 'fist'
+    lt = np.array(_pt(B, -0.55, 0.0, 0.7))
+    lt[1] = ty + 0.08 * s
+    q = reach(q, 'l', tuple(lt), style)
+    q.setdefault('face', 'dying')
+    return q
+
+
+def carried(pose=None, center=None, t=0.0, face_up=True, style='chef'):
+    """Rigid HORIZONTAL (face up by default), arms hugging a big object to the chest (object at hug_frame), legs
+    stiff with a small kick (t). center = world body middle (as plank). Face 'swear' + mouth_open flaps."""
+    a = 2 * math.pi * 2.2 * float(t)
+    kw = dict(pitch=-90.0 if face_up else 90.0, roll=0.0, bend=0.0, head_pitch=-14.0, head_yaw=0.0,
+              arm_l=(62, -30), arm_r=(62, -30), elbow_l=62.0, elbow_r=62.0, twist_l=20.0, twist_r=20.0,
+              hand_l=None, hand_r=None, leg_l=(6 + 8 * math.sin(a), 2), leg_r=(6 - 8 * math.sin(a), 2),
+              knee_l=6.0, knee_r=6.0)
+    q = _with(pose, **kw)
+    q.setdefault('face', 'swear')
+    if center is not None:
+        q.update(pivot=(0.0, PLANK_C, 0.0), pos=tuple(float(v) for v in center), ground=False)
+    for sd, sx in (('l', -0.44), ('r', 0.44)):              # mitts clamped on the sides of the hugged object
+        q = reach(q, sd, _body_pt(style, q, sx, 3.3, 0.62), style)
+        q['hand_' + sd] = None
+    return q
+
+
+def carry_side(pose=None, t=None, style='fed', hip=2.5, out=0.75, speed=1.1):
+    """Agent holding ONE END of a horizontal person: both fists together in front at hip height (body y `hip`,
+    `out` forward), slight lean back. t given -> walking legs. The carried body's head/feet go at the midpoint of
+    hand_world l/r."""
+    q = walk(pose, t, speed, 0.7) if t is not None else dict(pose or {})
+    q.update(bend=-6.0, head_pitch=0.0)
+    for sd, sx in (('l', -0.12), ('r', 0.12)):
+        q = reach(q, sd, _body_pt(style, q, sx, hip, out), style)
+        q['hand_' + sd] = 'fist'
+    return q
+
+
+def stretcher_recline(pose=None, style='milo_suit', sip=1.0, lean=62.0):
+    """Lying back on a stretcher, propped on the LEFT elbow, legs straight out, right hand holding a can to the
+    mouth (sip 1) or at the chest (sip 0). pos = point on the stretcher top under the hips (ground=True resolves the
+    lowest point onto it). Can: hand_upright(style, pose, 'r', tilt=40*sip); straw tip near mouth_point(out=0.05)."""
+    sip = max(0.0, min(1.0, float(sip)))
+    lean = float(lean)
+    q = _with(pose, pitch=-lean, roll=0.0, bend=8.0, pivot=(0.0, HIP_Y - 0.3, -0.2), head_pitch=lean * 0.55, leg_l=(90 - lean, 2),
+              leg_r=(90 - lean + 4, -2), knee_l=4.0, knee_r=10.0, arm_l=(-lean + 4, 16), elbow_l=92.0, hand_l=None,
+              ground=True)
+    st, p = _resolve(style, q)
+    B = _rigid(_root(p) @ _upper(p))
+    m = np.array(mouth_point(st, p, out=0.22 * p['_s']))
+    rest = np.array(_pt(_root(p) @ _upper(p), 0.15, 3.3, 0.55))
+    tgt = rest + (m - B[:3, 1] * 0.2 * p['_s'] - rest) * sip
+    q = reach(q, 'r', tuple(tgt), style)
+    q['hand_r'] = 'fist'
+    q.setdefault('face', 'smug_shades')
+    return q
+
+
+def _slam(pose, k, table_y, style, side, hand, up=(0.45, 5.4, 0.3), down=(0.3, 1.05), bend=24.0):
+    k = max(0.0, min(1.0, float(k)))
+    e = k * k                                      # accelerating slam
+    q = _with(pose, bend=float((pose or {}).get('bend', 0.0) or 0.0) + bend * e, head_pitch=14 * e)
+    st, p, B = _ck_body(style, q)
+    sg = 1.0 if side == 'r' else -1.0
+    hi = np.array(_pt(B, sg * up[0], up[1], up[2]))
+    lo = np.array(_pt(_root(p), sg * down[0], 0.0, down[1]))
+    lo[1] = float(table_y) + (0.08 if hand is None else 0.14) * p['_s']
+    q = reach(q, side, tuple(hi + (lo - hi) * e), style)
+    q['hand_' + side] = hand
+    return q
+
+
+def slap_down(pose=None, k=1.0, table_y=2.45, style='fed', side='r'):
+    """Fed SLAPS a folder onto the table: k 0 = open hand raised over the shoulder -> 1 = palm flat on the table in
+    front (bent over it). The folder goes under hand_world(side) on the table top. Snap k 0->1 in ~3 frames."""
+    return _slam(pose, k, table_y, style, side, None)
+
+
+def stamp(pose=None, k=1.0, table_y=2.45, style='fed', side='r'):
+    """Rubber STAMP: k 0 = fist raised high -> 1 = slammed onto the table (stamp handle in the fist, stamp face
+    at hand_world - 0.15 up)."""
+    return _slam(pose, k, table_y, style, side, 'fist', up=(0.4, 5.8, 0.45), down=(0.2, 1.0), bend=18.0)
+
+
+def scribble(pose=None, t=0.0, seat_y=1.45, table_y=None, style='milo_suit', rate=6.0):
+    """Seated, hunched over paper, right hand scribbling fast (zig-zag with t), left hand pinning the paper,
+    head down. Giant pen: pen_frame(style, pose) (+Y up the shaft from the mitt, tip at -Y on the paper)."""
+    ty = float(seat_y) + 1.0 if table_y is None else float(table_y)
+    q = sit(pose, seat_y)
+    q.update(bend=18.0, head_pitch=22.0)
+    st, p, B = _ck_body(style, q)
+    a = 2 * math.pi * float(rate) * float(t)
+    for sd, (x, z) in (('r', (0.18 + 0.1 * math.sin(a), 0.95 + 0.05 * math.sin(2.13 * a))), ('l', (-0.32, 0.9))):
+        w = np.array(_pt(B, x, 0.0, z))
+        w[1] = ty + (0.2 if sd == 'r' else 0.07) * p['_s']
+        q = reach(q, sd, tuple(w), style)
+        q['hand_' + sd] = 'fist' if sd == 'r' else None
+    return q
+
+
+def set_down(pose=None, k=1.0, target=(0.0, 2.0, 1.2), style='handler', side='r'):
+    """Places a glass: k 0 = held at the chest -> 1 = glass bottom on world `target` (box top), bending over as
+    needed. Draw the glass upright at hand_upright(style, pose, side): bottom ~0.2 below the mitt."""
+    k = max(0.0, min(1.0, float(k)))
+    e = k * k * (3 - 2 * k)
+    st, p = _resolve(style, pose or {})
+    s = p['_s']
+    tgt = np.array(target, float) + np.array([0.0, 0.2 * s, 0.0])
+    low = max(0.0, (p['pos'][1] + 3.0 * s - tgt[1]) / s)       # bend more for low targets
+    q = _with(pose, bend=min(55.0, 14.0 * low) * e, head_pitch=12 * e, arm_l=(8, 4), elbow_l=10)
+    st, p, B = _ck_body(style, q)
+    sg = 1.0 if side == 'r' else -1.0
+    rest = np.array(_pt(B, sg * 0.3, 3.1, 0.55))
+    q = reach(q, side, tuple(rest + (tgt - rest) * e), style)
+    q['hand_' + side] = 'fist'
+    return q
+
+
+def chair_sit_plain(pose=None, seat_y=1.45):
+    """Upright on a plain wooden chair: back straight, knees together, hands on the thighs (stiff, deadpan)."""
+    q = sit(pose, seat_y)
+    q.update(bend=0.0, head_pitch=0.0, leg_l=(88, 2), leg_r=(88, 2), arm_l=(26, 3), arm_r=(26, 3), elbow_l=40,
+             elbow_r=40)
+    return q
+
+
+def tactical_crouch(pose=None, aim_yaw=0.0, aim_pitch=0.0, style='handler', k=1.0):
+    """Stiff tactical crouch: wide bent-knee stance, torso forward, BOTH arms locked out forward at eye level, a
+    fist each (pistols at pistol_frames(style, pose): +Z = barrel). aim_yaw/aim_pitch (deg) swing the aim relative
+    to the body. ground=True keeps the feet on pos.y."""
+    k = max(0.0, min(1.0, float(k)))
+    q = _with(pose, leg_l=(62 * k, 16 * k), leg_r=(18 * k, 14 * k), knee_l=78 * k, knee_r=96 * k, ankle_r=-10 * k,
+              bend=16 * k, head_pitch=-14 * k, head_yaw=0.6 * float(aim_yaw), ground=True)
+    st, p, B = _ck_body(style, q)
+    ya, pa = math.radians(float(aim_yaw)), math.radians(float(aim_pitch))
+    d = np.array([math.sin(ya) * math.cos(pa), math.sin(pa), math.cos(ya) * math.cos(pa)])
+    for sd, sx in (('l', -0.09), ('r', 0.09)):
+        side = np.array([math.cos(ya), 0.0, -math.sin(ya)]) * sx
+        loc = np.array([0.0, SHOULDER_Y + 0.02, 0.0]) + d * 1.55 + side
+        tgt = np.array(_pt(B, *loc))
+        rest = np.array(_pt(B, sx * 6, 2.3, 0.3))
+        q = reach(q, sd, tuple(rest + (tgt - rest) * k), style)
+        q['hand_' + sd] = 'fist'
+    return q
+
+
+def storm_in(pose=None, t=0.0, speed=1.3):
+    """Hazmat STRIDE: big purposeful steps, leaning in, fists pumping at chest height, head down. Advance pos along
+    the facing by storm_dist(t, speed)."""
+    a = 2 * math.pi * float(speed) * float(t)
+    s, c = math.sin(a), math.cos(a)
+    base = dict(pose or {})
+    return _with(base, leg_l=(36 * s, 3), leg_r=(-36 * s, 3), knee_l=10 + 55 * max(0.0, -c),
+                 knee_r=10 + 55 * max(0.0, c), arm_l=(-30 * s + 20, 8), arm_r=(30 * s + 20, 8), elbow_l=80, elbow_r=80,
+                 hand_l='fist', hand_r='fist', bend=12, head_pitch=-6,
+                 lift=float(base.get('lift', 0.0) or 0.0) + 0.07 * abs(s))
+
+
+def storm_dist(t, speed=1.3):
+    """Distance covered by storm_in after t seconds (feet roughly planted)."""
+    return 2.0 * 2 * THIGH_L * math.sin(math.radians(36)) * float(speed) * float(t)
