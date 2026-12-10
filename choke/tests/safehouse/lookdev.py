@@ -98,8 +98,15 @@ def main():
     p = Ms[:3, 3]
     mt = av('milo', toon.sit({'pos': (float(p[0]), 0, float(p[2])), 'yaw': 0, 'face': 'shocked'}, seat_y=float(p[1]))
             | {'pitch': -82})
-    hc = av(FED, toon.crouch({'pos': B['handler_crouch'], 'yaw': B['handler_crouch_yaw'], 'face': 'angry'}) |
-            {'arm_l': (90, 0), 'arm_r': (90, 0), 'elbow_l': 0, 'elbow_r': 0})
+    hp = toon.crouch({'pos': B['handler_crouch'], 'yaw': B['handler_crouch_yaw'], 'face': 'angry'}) | {
+        'bend': 8, 'head_pitch': 0}
+    f = B['faucet']
+    for sd in ('l', 'r'):
+        try:
+            hp = toon.reach(hp, sd, f, style=FED)
+        except Exception as e:
+            print('reach failed', e)
+    hc = av(FED, hp)
     out.append(shot('action_wide', K['action_wide'], tipped + mt + hc + glass, BL))
     out.append(shot('faucet_close', K['faucet_close'], base + glass, BL))
     if not ONLY:

@@ -77,7 +77,7 @@ TOP = 2.55                      # table top
 SEAT_Y = 1.75
 AISLE_X, AISLE_W = 4.0, 2.6
 AISLE_Z0, AISLE_Z1 = -15.6, 7.4
-HT = (-5.0, 0.0, 9.5)          # hero table centre (floor)
+HT = (-5.0, 0.0, 6.5)          # hero table centre (floor)
 HT_R = 1.45
 CART = (4.0, 0.0, 8.8)
 KIT_X, KIT_W, KIT_H = 4.0, 4.6, 7.6
@@ -377,7 +377,7 @@ def _shell_back(k, out):
     for s in (-1, 1):
         k.quad((6.0, KIT_H + 2), trans(KIT_X + s * (KIT_W / 2 + 0.6), (KIT_H + 2) / 2, zk + 3.0) @ rot_y(-s * 90),
                _kitchen_img(), 'r_kitchen', emit=0.45)
-    k.cbox((KIT_W + 6, 0.2, 6.2), (KIT_X, -0.1, zk + 3.0), (200, 206, 214), cast=False)
+    k.cbox((KIT_W + 6, 0.2, 5.8), (KIT_X, -0.1, zk + 2.9), (200, 206, 214), cast=False)
     k.cbox((KIT_W + 4, 2.6, 1.4), (KIT_X, 1.3, zk + 1.0), STEEL, ch=0.05)
     k.cbox((KIT_W + 4.2, 0.12, 1.6), (KIT_X, 2.66, zk + 1.0), (230, 236, 242), ch=0.03)
     k.cbox((KIT_W + 4, 0.1, 0.1), (KIT_X, 6.2, zk + 1.6), STEEL_D)
@@ -385,7 +385,7 @@ def _shell_back(k, out):
         k.strut((KIT_X + dx, 6.2, zk + 1.6), (KIT_X + dx, 5.4, zk + 1.6), 0.03, STEEL_D, n=4)
         k.frus(10, 0.42 + 0.06 * (i % 2), 0.46 + 0.06 * (i % 2), 0.25, (KIT_X + dx, 5.1, zk + 1.6),
                (60, 64, 76) if i % 2 else (200, 120, 70), rot=(0, 0, 90))
-    k.cbox((KIT_W + 6, 0.2, 6.2), (KIT_X, KIT_H + 2.1, zk + 3.0), (230, 236, 240), cast=False)
+    k.cbox((KIT_W + 6, 0.2, 5.8), (KIT_X, KIT_H + 2.1, zk + 2.9), (230, 236, 240), cast=False)
     out.append(sprite((KIT_X, 6.6, zk + 2.4), 6.0, (230, 246, 255), 0.35))
     # wine rack (left of the kitchen) + waiter station (right)
     xr = -8.0
@@ -588,8 +588,11 @@ def _entrance_static(k, out):
         k.frus(6, 0.26, 0.3, 0.8, (sx, 6.8, za + 0.45), (255, 226, 160), emit=1.0, cast=False)
         out.append(sprite((sx, 6.8, za + 0.7), 2.4, (255, 200, 120), 0.6))
         _topiary(k, (x + s * (ENT_W / 2 + 1.5), SW_Y, za + 1.0))
-    out.append(SC.flat_quad((14.0, 3.5), (-5.0, 11.0, za + 0.08), (0, 0, 0), _sign_img(), 'r_sign', emit=0.55))
-    k.cbox((14.6, 4.0, 0.3), (-5.0, 11.0, za - 0.05), GOLD_D, ch=0.08)
+    out.append(SC.flat_quad((8.0, 2.0), (x, 12.75, za + 0.2), (0, 0, 0), _sign_img(), 'r_sign', emit=0.55))
+    k.cbox((8.5, 2.4, 0.3), (x, 12.75, za + 0.02), GOLD_D, ch=0.08)
+    for wx in WIN_X:        # little gold lamps over each window
+        k.frus(6, 0.2, 0.5, 0.5, (wx, WIN_Y1 + 1.6, za + 0.4), GOLD_D)
+        k.frus(6, 0.3, 0.3, 0.12, (wx, WIN_Y1 + 1.33, za + 0.4), (255, 226, 160), emit=1.0, cast=False)
 
 
 def _palm(k, p, seed=0):
@@ -665,7 +668,7 @@ def _ring_pool(p, size, alpha):
 
 # ================================================================ tables layout
 TABLES = [(-10.5, -10.5), (-3.5, -10.5), (10.5, -10.5), (-10.5, -3.5), (-3.5, -3.5), (10.5, -3.5),
-          (-10.5, 3.0), (-3.0, 2.5), (10.5, 3.5), (-11.0, 12.5)]
+          (-11.0, 3.0), (10.5, 3.5), (-11.0, 12.5)]
 
 _ML = (HT[0] - 1.45, 0.0, HT[2] - 1.2)
 _DL = (HT[0] + 1.45, 0.0, HT[2] - 1.2)
@@ -685,7 +688,7 @@ def _hero_static(k, out, dressed):
         _candle(k, out, c, h=h, glow=0.6)
     for p, yaw in ((_ML, MILO_YAW), (_DL, DATE_YAW)):
         a = math.radians(yaw)
-        px, pz = p[0] + math.sin(a) * 1.05, p[2] + math.cos(a) * 1.05
+        px, pz = p[0] + math.sin(a) * 1.0, p[2] + math.cos(a) * 1.0
         k.frus(12, 0.52, 0.54, 0.05, (px, TOP + 0.03, pz), PLATE, cast=False)
         k.frus(12, 0.4, 0.4, 0.06, (px, TOP + 0.04, pz), GOLD_D, cast=False)
         k.frus(12, 0.36, 0.36, 0.08, (px, TOP + 0.05, pz), PLATE, cast=False)
@@ -739,7 +742,7 @@ def _outside(k, out):
     k.cbox((100.0, SW_Y, 6.0), (0, SW_Y / 2, 43.0), SIDEWALK, cast=False)
     k.quad((100.0, 30.0), trans(0, 15.0, 46.0) @ rot_y(180), _facade_far_img(), 'r_farfacade', emit=0.25)
     # street lamps (near side)
-    for x in (-18.0, 3.4, 30.0):
+    for x in (-21.0, 36.0):
         k.frus(8, 0.22, 0.16, 9.0, (x, 4.5 + SW_Y, 25.2), (40, 44, 60))
         k.frus(8, 0.4, 0.4, 0.6, (x, 0.6, 25.2), (40, 44, 60))
         k.strut((x, 9.0, 25.2), (x, 9.6, 26.6), 0.08, (40, 44, 60), n=5)
@@ -814,8 +817,8 @@ def _lightbar(M, x, y, t, k_on, colors=(P_RED, P_BLUE), w=2.6):
     return out
 
 
-POLICE_CAR = (-3.0, 0.0, 30.0)
-AMBULANCE = (22.0, 0.0, 30.0)
+POLICE_CAR = (17.5, 0.0, 29.4)
+AMBULANCE = (4.6, 0.0, 32.8)
 
 
 def police_k(t):
@@ -872,10 +875,11 @@ def _static():
 # ================================================================ dynamic parts
 def _swing_doors(kitchen, t):
     """kitchen swing doors (two leaves hinged at the frame, swing toward +Z)."""
-    k = Kit('rest_kdoor')
+    q = round(cl(kitchen) * 60) / 60.0                   # quantised: Kit geometry is cached by name
+    k = Kit('rest_kdoor_%d' % int(q * 60))
     lw = KIT_W / 2
     for s in (-1, 1):
-        ang = -s * 85.0 * cl(kitchen)
+        ang = -s * 85.0 * q
         M = trans(KIT_X + s * lw, 0, Z0 + 0.15) @ rot_y(ang)
         k.cbox((lw - 0.05, 6.6, 0.22), (-s * lw / 2, 3.6, 0), WOOD_D, ch=0.06, M=M)
         k.cbox((lw - 0.4, 2.2, 0.3), (-s * lw / 2, 1.7, 0), WOOD, ch=0.05, M=M)
@@ -887,10 +891,11 @@ def _swing_doors(kitchen, t):
 
 
 def _entrance_doors(open_k):
-    k = Kit('rest_edoor')
+    q = round(ss(0, 1, cl(open_k)) * 60) / 60.0
+    k = Kit('rest_edoor_%d' % int(q * 60))
     lw = ENT_W / 2
     for s in (-1, 1):
-        ang = s * 95.0 * ss(0, 1, cl(open_k))           # swing inward (-Z)
+        ang = -s * 95.0 * q                              # swing inward (-Z)
         M = trans(ENT_X + s * lw, 0, Z1 + FRONT_T / 2) @ rot_y(ang)
         k.cbox((lw - 0.05, ENT_H - 0.1, 0.25), (-s * lw / 2, (ENT_H - 0.1) / 2, 0), WOOD_DD, ch=0.06, M=M)
         k.cbox((lw - 0.7, ENT_H - 2.6, 0.3), (-s * lw / 2, ENT_H / 2 + 0.6, 0), (255, 214, 150), emit=0.35, M=M)
@@ -953,7 +958,7 @@ def _tape_items(t, t_snap):
                     M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = ex, ey, ez, c + ez * 0.02
                     fk = key + (face, d[0] >= 0)
                     pc = tex(fk, lambda pc=pc: pc)
-                    out.append({'kind': 'quad', 'size': (Ls * 1.03, 0.5), 'img': pc, 'tex_key': fk, 'm': M,
+                    out.append({'kind': 'quad', 'size': (Ls * 1.03, 0.62), 'img': pc, 'tex_key': fk, 'm': M,
                                 'cast': False, 'emit': 0.35})
     return out
 
@@ -972,8 +977,10 @@ def _police_inside(t, police):
                 continue
             w = WIN_W if i < 3 else ENT_W
             yc = (WIN_Y0 + WIN_Y1) / 2 if i < 3 else ENT_H / 2
-            out.append({'kind': 'quad', 'size': (w, WIN_Y1 - WIN_Y0 if i < 3 else ENT_H), 'color': col,
-                        'm': trans(x, yc, Z1 + 0.4), 'alpha': 0.35 * a, 'blend': 'add', 'unlit': True, 'cast': False})
+            if i < 3:
+                out.append({'kind': 'quad', 'size': (w, WIN_Y1 - WIN_Y0), 'color': col,
+                            'm': trans(x, yc, Z1 + 0.4), 'alpha': 0.3 * a, 'blend': 'add', 'unlit': True,
+                            'cast': False})
             out.append(SC.flat_quad((w + 4.0, 16.0), (x, 0.05, Z1 - 8.0), (0, -90, 0),
                                     _shaft_floor_img(col), ('r_shaftfloor', col), blend='add', unlit=True,
                                     alpha=0.55 * a, decal=True))
@@ -982,7 +989,11 @@ def _police_inside(t, police):
     col = P_RED if r >= b else P_BLUE
     a = max(r, b) * police
     out.append({'kind': 'quad', 'size': (X1 - X0, CEIL), 'color': col, 'm': trans(0, CEIL / 2, Z0 + 0.1),
-                'alpha': 0.16 * a, 'blend': 'add', 'unlit': True, 'cast': False})
+                'alpha': 0.22 * a, 'blend': 'add', 'unlit': True, 'cast': False})
+    for s in (-1, 1):       # side walls catch it too
+        out.append({'kind': 'quad', 'size': (Z1 - Z0, CEIL), 'color': col,
+                    'm': trans(s * (X1 - 0.3), CEIL / 2, (Z0 + Z1) / 2) @ rot_y(-s * 90),
+                    'alpha': 0.14 * a, 'blend': 'add', 'unlit': True, 'cast': False})
     return out
 
 
@@ -1005,7 +1016,7 @@ def _vehicles(t, police, out_k):
     out = []
     Mp = _police_car(k, out, POLICE_CAR, 0.0)
     if out_k:
-        Ma = _ambulance(k, out, AMBULANCE, 0.0)
+        Ma = _ambulance(k, out, AMBULANCE, -90.0)
     items = k.build() + out
     items += _lightbar(Mp, -0.3, 4.05, t, police)
     if out_k:
@@ -1048,7 +1059,7 @@ def restaurant_items(t=0.0, cam=None, police=0.0, tape=None, entrance=0.0, kitch
     fl = 0.85 + 0.15 * math.sin(t * 23.0) * math.sin(t * 7.3 + 1.0)
     if hero:
         cx, cy, cz = REST['candles'][0]
-        out.append(sprite((cx, TOP + 0.95, cz), 1.4 * fl, (255, 190, 100), 0.3))
+        out.append(sprite((cx, TOP + 0.85, cz), 1.2 * fl, (255, 190, 100), 0.25))
     return out
 
 
@@ -1062,10 +1073,10 @@ def restaurant_look(mode='candle', t=0.0, center=None, radius=16, police=1.0):
     if mode == 'police':
         r, b = police_k(t)
         k = cl(police)
-        tint = mix((238, 206, 196), (255, 120, 130), r * k)
-        tint = mix(tint, (130, 150, 255), b * k)
-        key = mix((255, 210, 150), (255, 110, 120), 0.6 * r * k)
-        key = mix(key, (120, 150, 255), 0.6 * b * k)
+        tint = mix((238, 206, 196), (255, 90, 110), 0.82 * r * k)
+        tint = mix(tint, (120, 146, 255), 0.82 * b * k)
+        key = mix((255, 210, 150), (255, 80, 100), 0.75 * r * k)
+        key = mix(key, (100, 140, 255), 0.75 * b * k)
         base['light'].update({'ambient': 0.6, 'key': 0.5, 'color': key, 'ambient_color': tint})
         base['post'] = {'bloom': 0.32, 'vignette': 0.34, 'grade': (255, 246, 246), 'saturation': 1.18}
     return base
@@ -1092,11 +1103,11 @@ def street_out_items(t=0.0, cam=None, police=1.0, tape=None, entrance=1.0):
 def street_out_look(t=0.0, police=1.0, center=None):
     r, b = police_k(t)
     k = cl(police)
-    amb = mix((150, 160, 230), (255, 130, 150), 0.45 * r * k)
+    amb = mix((196, 200, 242), (255, 120, 140), 0.45 * r * k)
     amb = mix(amb, (120, 150, 255), 0.45 * b * k)
     return {'sky': {'top': (10, 14, 40), 'horizon': (50, 56, 116), 'bottom': (30, 30, 60), 'stars': 0.6,
                     'twinkle_t': t},
-            'light': {'dir': (-0.35, -1.0, -0.6), 'ambient': 0.6, 'key': 0.42, 'color': (255, 214, 160),
+            'light': {'dir': (-0.35, -1.0, -0.75), 'ambient': 0.64, 'key': 0.5, 'color': (255, 220, 170),
                       'ambient_color': amb},
             'shadows': {'strength': 0.35, 'radius': 22, 'soft': 1.3,
                         'center': tuple(center) if center is not None else (ENT_X + 3.0, 0.0, 24.0)},
@@ -1152,10 +1163,10 @@ REST = {
     'hero_table': HT, 'hero_r': HT_R, 'table_top': TOP, 'seat_y': SEAT_Y,
     'milo_seat': _ML, 'milo_yaw': MILO_YAW, 'milo_head': _head(_ML, MILO_YAW),
     'date_seat': _DL, 'date_yaw': DATE_YAW, 'date_head': _head(_DL, DATE_YAW),
-    'breadsticks': (HT[0] + 0.5, TOP, HT[2] + 0.05),
-    'candles': [(HT[0] - 0.25, TOP, HT[2] + 0.85), (HT[0] + 0.35, TOP, HT[2] + 1.0)],
+    'breadsticks': (HT[0] + 0.05, TOP, HT[2] + 0.3),
+    'candles': [(HT[0] + 0.05, TOP, HT[2] - 0.75), (HT[0] + 0.35, TOP, HT[2] - 0.55)],
     'milo_plate': None, 'date_plate': None,
-    'flop_head': (HT[0] - 0.75, TOP + 0.55, HT[2] - 0.45),
+    'flop_head': (HT[0] - 0.6, TOP + 0.5, HT[2] - 0.1),
     'date_fall': (_DL[0] + 1.6, 0.0, _DL[2] - 1.2),
     'busboy_start': [(AISLE_X - 0.7, 0.0, -13.6), (AISLE_X + 0.7, 0.0, -13.6)],
     'busboy_path': [(AISLE_X, 0.0, -13.6), (AISLE_X, 0.0, 5.6)],
@@ -1167,12 +1178,12 @@ REST = {
     'hazmat_path': [(ENT_X, 0.0, 24.0), (ENT_X, 0.0, Z1 + 0.5), (ENT_X, 0.0, 13.0), (5.5, 0.0, 10.5)],
     'hazmat_spots': [(ENT_X - 1.8, 0.0, 13.6), (ENT_X + 1.6, 0.0, 12.6), (6.4, 0.0, 11.0), (ENT_X, 0.0, 15.6)],
     'kitchen_doors': (KIT_X, 0.0, Z0), 'kitchen_size': (KIT_W, KIT_H),
-    'chef_path': [(KIT_X, 0.0, Z0 - 1.5), (KIT_X, 0.0, -6.0), (KIT_X + 2.2, 0.0, 6.0), (ENT_X, 0.0, 14.0),
-                  (ENT_X, 0.0, Z1 + 3.0), (ENT_X + 6.0, 0.0, 24.5)],
+    'chef_path': [(KIT_X, 0.0, Z0 - 1.5), (KIT_X, 0.0, 4.0), (7.6, 0.0, 11.0), (ENT_X, 0.0, 15.0),
+                  (ENT_X, 0.0, Z1 + 3.0), (ENT_X - 4.0, 0.0, 24.0)],
     'stretcher_path': [(HT[0] + 0.5, 0.0, HT[2] + 3.0), (ENT_X - 1.0, 0.0, 14.5), (ENT_X, 0.0, Z1 + 0.5),
-                       (ENT_X + 1.0, 0.0, 23.0), (AMBULANCE[0] - 8.0, 0.0, 29.6)],
+                       (ENT_X - 1.2, 0.0, 22.6), (AMBULANCE[0], 0.0, 25.6)],
     'host_stand': (13.0, 0.0, 13.4), 'chandeliers': CHANDELIERS,
-    'police_car': POLICE_CAR, 'ambulance': AMBULANCE, 'ambulance_rear': (AMBULANCE[0] - 6.5, 0.0, AMBULANCE[2]),
+    'police_car': POLICE_CAR, 'ambulance': AMBULANCE, 'ambulance_rear': (AMBULANCE[0], 0.0, AMBULANCE[2] - 6.6),
     'sidewalk_y': SW_Y, 'backdrop': BACK_O,
 }
 
@@ -1196,17 +1207,17 @@ def path_pt(name, s):
 def busboy_cam(s, fov=48):
     """low 3/4 front tracking cam for the busboys flying along the aisle (s 0..1 = kitchen -> waiter)."""
     p = _path_pt(REST['busboy_path'], s)
-    return {'pos': (p[0] - 4.6, 3.4, p[2] + 8.5), 'target': (p[0] + 0.2, 2.3, p[2] + 0.8), 'fov': fov}
+    return {'pos': (p[0] - 2.6, 3.6, p[2] + 9.0), 'target': (p[0] + 0.3, 2.4, p[2] + 0.5), 'fov': fov}
 
 
 def chef_cam(s, fov=50):
-    p = _path_pt(REST['chef_path'][:4], s)
-    return {'pos': (p[0] - 6.5, 5.2, p[2] + 6.5), 'target': (p[0], 3.0, p[2] + 0.5), 'fov': fov}
+    p = _path_pt(REST['chef_path'][:3], s)
+    return {'pos': (p[0] - 3.4, 5.2, min(p[2] + 10.0, 16.8)), 'target': (p[0] + 0.2, 3.4, p[2]), 'fov': fov}
 
 
 def stretcher_cam(s, fov=46):
     p = _path_pt(REST['stretcher_path'][2:], s)
-    return {'pos': (p[0] - 7.0, 4.6, p[2] + 7.5), 'target': (p[0] + 0.5, 2.6, p[2] - 0.5), 'fov': fov}
+    return {'pos': (p[0] + 2.4, 4.8, p[2] + 8.0), 'target': (p[0] - 0.3, 3.1, p[2] - 0.8), 'fov': fov}
 
 
 def ecu_cam(point, dist=5.0, fov=30, yaw=0.0, up=0.0, lift=0.0):
@@ -1219,19 +1230,19 @@ def ecu_cam(point, dist=5.0, fov=30, yaw=0.0, up=0.0, lift=0.0):
 
 _MH, _DH = REST['milo_head'], REST['date_head']
 CAMS = {
-    'two_shot': {'pos': (HT[0] - 0.2, 6.0, HT[2] + 9.0), 'target': (HT[0], 3.6, HT[2] - 1.0), 'fov': 40},
-    'milo_close': ecu_cam(_MH, dist=6.0, fov=30, yaw=MILO_YAW - 12, up=0.2, lift=-0.35),
-    'date_close': ecu_cam(_DH, dist=6.0, fov=30, yaw=DATE_YAW + 12, up=0.2, lift=-0.35),
+    'two_shot': {'pos': (HT[0] + 0.05, 6.8, HT[2] + 9.35), 'target': (HT[0] + 0.05, 3.0, HT[2] - 1.15), 'fov': 40},
+    'milo_close': ecu_cam(_MH, dist=6.0, fov=30, yaw=MILO_YAW - 38, up=0.6, lift=-0.4),
+    'date_close': ecu_cam(_DH, dist=6.0, fov=30, yaw=DATE_YAW + 38, up=0.6, lift=-0.4),
     'wide_room': {'pos': (-12.0, 10.5, 16.0), 'target': (1.5, 2.0, -5.0), 'fov': 56},
     'busboy_track': busboy_cam(0.5),
     'cart_impact': {'pos': (-1.0, 4.4, 15.5), 'target': (CART[0], 2.4, CART[2] - 0.5), 'fov': 42},
-    'flop_close': {'pos': (HT[0] - 0.5, TOP + 1.3, HT[2] + 4.8), 'target': (HT[0] - 0.4, TOP + 0.7, HT[2] - 0.2),
+    'flop_close': {'pos': (HT[0] - 2.4, TOP + 1.3, HT[2] + 3.2), 'target': (HT[0] - 0.2, TOP + 0.45, HT[2] - 0.05),
                    'fov': 40},
-    'windows': {'pos': (-2.0, 5.6, 1.0), 'target': (-4.5, 5.2, 18.0), 'fov': 52},
+    'windows': {'pos': (-4.6, 6.4, -6.0), 'target': (-4.4, 5.4, 18.0), 'fov': 50},
     'entrance': {'pos': (3.5, 5.4, 3.5), 'target': (ENT_X, 3.8, 18.0), 'fov': 46},
-    'chef_track': chef_cam(0.6),
-    'stretcher': stretcher_cam(0.35),
-    'street_wide': {'pos': (-6.0, 7.5, 40.0), 'target': (8.0, 4.0, 20.0), 'fov': 52},
+    'chef_track': chef_cam(0.55),
+    'stretcher': stretcher_cam(0.4),
+    'street_wide': {'pos': (18.0, 9.0, 44.5), 'target': (7.0, 5.0, 21.0), 'fov': 54},
     'backdrop': {'pos': (BACK_O[0], BACK_O[1] + 30.0, BACK_O[2] + 30.0),
                  'target': (BACK_O[0], BACK_O[1] + 30.0, BACK_O[2] - 30.0), 'fov': 60},
 }

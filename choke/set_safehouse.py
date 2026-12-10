@@ -9,6 +9,7 @@ CONTRACT
             Bulb sways gently with t.  chair_tip = None -> Milo's wooden chair upright; 0..1 -> chair tips over
             backward about its back legs (1 = flat on the floor).  drip=True adds faucet_drip(t).
     chair_items(k=0.0) -> [items]   the basement wooden chair alone (already in basement_items).
+    chair_seat_matrix(k=0.0) -> 4x4 world pose of the (tipping) seat point;  bulb_point(t) -> swaying bulb xyz.
     faucet_drip(t) -> [items]       droplets falling from the faucet tip into the basin (period 0.9 s) + tiny splash.
     basement_look(face='milo', center=None, radius=12) -> look (warm bulb, grey concrete; face='handler' when the
             subject faces -Z).
@@ -292,15 +293,15 @@ def interro_look(face='milo', center=None, radius=12):
 BO = (800.0, 0.0, 0.0)
 BX0, BX1, BZ0, BZ1, BCEIL = -6.0, 5.2, -6.5, 15.0, 8.4
 B_SEAT_Y = 1.75
-B_CHAIR = (0.8, 0.0, -2.0)          # local
-B_BOX = (2.95, 0.0, -1.9)
+B_CHAIR = (0.4, 0.0, -1.2)          # local
+B_BOX = (-1.8, 0.0, -1.35)
 BOX_S = (1.55, 1.9, 1.45)
-B_PIVOT = (0.9, BCEIL, -0.9)        # bulb cord anchor
+B_PIVOT = (1.5, BCEIL, -0.4)        # bulb cord anchor
 B_CORD = 2.2
-CAL = (-2.9, 4.8, BZ0 + 0.06)
+CAL = (-0.6, 5.55, BZ0 + 0.06)
 CAL_W, CAL_H = 2.5, 3.4
-SINK = (4.45, 2.85, 1.9)            # basin centre (top rim y)
-TAP = (4.6, 3.62, 1.9)              # faucet tip (water falls from here)
+SINK = (4.45, 2.85, -1.6)            # basin centre (top rim y)
+TAP = (4.6, 3.62, -1.6)              # faucet tip (water falls from here)
 WIN = (2.6, 7.15, BZ0)
 
 
@@ -453,10 +454,10 @@ def _basement_static():
     k.frus(6, 0.05, 0.05, 0.2, (cx, cy + CAL_H / 2 + 0.15, cz + 0.1), (40, 40, 44), rot=(0, 90, 0), M=M)
     # PIPES: copper + grey runs along the ceiling and down to the sink, a vertical drain in the back-left corner
     _pipe_run(k, [(BX0 + 0.3, BCEIL - 0.9, BZ0 + 0.35), (BX1 - 0.35, BCEIL - 0.9, BZ0 + 0.35),
-                  (BX1 - 0.35, BCEIL - 0.9, TAP[2] - 0.35), (BX1 - 0.35, TAP[1] + 0.45, TAP[2] - 0.35)],
+                  (BX1 - 0.35, BCEIL - 0.9, TAP[2] - 0.95), (BX1 - 0.35, TAP[1] + 0.45, TAP[2] - 0.95)],
               0.12, COPPER, M)
     _pipe_run(k, [(BX0 + 0.3, BCEIL - 1.35, BZ0 + 0.5), (BX1 - 0.55, BCEIL - 1.35, BZ0 + 0.5),
-                  (BX1 - 0.55, BCEIL - 1.35, 6.0)], 0.17, PIPE, M)
+                  (BX1 - 0.55, BCEIL - 1.35, -5.4), (BX1 - 0.55, 0.0, -5.4)], 0.17, PIPE, M)
     _pipe_run(k, [(BX0 + 0.45, BCEIL - 1.35, BZ0 + 0.5), (BX0 + 0.45, 0.0, BZ0 + 0.5)], 0.22, PIPE, M)
     k.cbox((0.5, 0.5, 0.25), (BX0 + 0.45, 3.0, BZ0 + 0.85), (200, 40, 40), ch=0.06, M=M)     # red valve wheel box
     k.frus(8, 0.36, 0.36, 0.08, (BX0 + 0.45, 3.0, BZ0 + 1.02), (220, 44, 40), rot=(0, 90, 0), M=M)
@@ -487,15 +488,15 @@ def _basement_static():
     for (x, z, s, yaw) in ((3.6, -5.3, 1.6, 8), (3.7, -5.2, 1.3, -10), (1.8, -5.6, 1.2, 20)):
         y0 = 1.6 if s == 1.3 else 0.0
         k.cbox((s, s * 0.85, s), (x, y0 + s * 0.425, z), CARD if s != 1.3 else CARD_D, rot=(yaw, 0, 0), ch=0.03, M=M)
-    k.frus(10, 0.5, 0.6, 0.9, (-3.9, 0.45, -3.4), (240, 196, 30), M=M)
-    k.strut((-3.9, 0.6, -3.4), (-3.7, 4.0, -3.7), 0.06, WOOD, n=5, M=M)
+    k.frus(10, 0.5, 0.6, 0.9, (-4.4, 0.45, -3.9), (240, 196, 30), M=M)
+    k.strut((-4.4, 0.6, -3.9), (-4.2, 4.0, -4.2), 0.06, WOOD, n=5, M=M)
     k.cbox((2.6, 0.12, 2.0), (-3.9, 0.06, 5.0), (40, 110, 190), rot=(14, 0, 0), ch=0.04, M=M)
     # rusty kitchen SINK on the right wall: basin, rim, pipe trap, brackets, plain metal faucet + two knobs
     x, y, z = SINK
     sw, sd = 1.4, 1.75
     k.cbox((sw, 0.75, sd), (x, y - 0.375, z), PORC, ch=0.08, M=M)
-    k.cbox((sw - 0.3, 0.1, sd - 0.3), (x - 0.02, y - 0.02, z), (98, 84, 70), ch=0.02, M=M, cast=False)
-    k.cbox((sw - 0.35, 0.05, sd - 0.35), (x - 0.02, y + 0.0, z), (120, 96, 72), ch=0.02, M=M, cast=False)
+    k.cbox((sw - 0.3, 0.1, sd - 0.3), (x - 0.02, y - 0.02, z), (120, 78, 48), ch=0.02, M=M, cast=False)
+    k.cbox((sw - 0.35, 0.05, sd - 0.35), (x - 0.02, y + 0.0, z), (150, 92, 56), ch=0.02, M=M, cast=False)
     k.frus(8, 0.16, 0.16, 0.04, (x - 0.02, y + 0.04, z), (60, 50, 44), M=M, cast=False)               # drain
     for dz_ in (-0.55, 0.2, 0.6):                                                          # rust streaks
         k.cbox((0.06, 0.55, 0.18), (x - sw / 2 - 0.005, y - 0.4, z + dz_), RUST, ch=0.01, M=M, cast=False)
@@ -510,19 +511,19 @@ def _basement_static():
     # faucet: wall flange, horizontal arm, down-turned spout, two cross knobs
     tx, ty, tz = TAP
     k.frus(8, 0.18, 0.18, 0.1, (BX1 - 0.12, ty + 0.38, tz), CHROME, rot=(0, 0, 90), M=M)
-    k.strut((BX1 - 0.12, ty + 0.38, tz), (tx, ty + 0.38, tz), 0.085, CHROME, n=8, M=M)
-    k.strut((tx, ty + 0.4, tz), (tx, ty + 0.04, tz), 0.085, CHROME, n=8, M=M)
+    k.strut((BX1 - 0.12, ty + 0.38, tz), (tx, ty + 0.38, tz), 0.1, CHROME, n=8, M=M)
+    k.strut((tx, ty + 0.45, tz), (tx, ty + 0.04, tz), 0.1, CHROME, n=8, M=M)
+    k.frus(8, 0.13, 0.13, 0.14, (tx, ty + 0.4, tz), sh(CHROME, 0.9), M=M)
     k.frus(8, 0.1, 0.08, 0.08, (tx, ty, tz), sh(CHROME, 0.75), M=M)
     for s in (-1, 1):
-        kz = tz + s * 0.62
-        k.strut((BX1 - 0.1, ty + 0.38, kz), (BX1 - 0.4, ty + 0.38, kz), 0.07, CHROME, n=6, M=M)
-        k.cbox((0.12, 0.42, 0.12), (BX1 - 0.43, ty + 0.38, kz), (220, 60, 50) if s < 0 else (60, 120, 220),
-               ch=0.03, M=M)
-        k.cbox((0.12, 0.12, 0.42), (BX1 - 0.43, ty + 0.38, kz), (220, 60, 50) if s < 0 else (60, 120, 220),
-               ch=0.03, M=M)
+        kz = tz + s * 0.42
+        kc = (220, 60, 50) if s < 0 else (60, 120, 220)
+        k.strut((BX1 - 0.1, ty + 0.85, kz), (BX1 - 0.3, ty + 0.85, kz), 0.06, CHROME, n=6, M=M)
+        k.cbox((0.1, 0.3, 0.1), (BX1 - 0.32, ty + 0.85, kz), kc, ch=0.025, M=M)
+        k.cbox((0.1, 0.1, 0.3), (BX1 - 0.32, ty + 0.85, kz), kc, ch=0.025, M=M)
     # a hooded electric outlet + orange extension cord snaking to nowhere (colour accent)
-    k.cbox((0.08, 0.45, 0.3), (BX1 - 0.05, 1.2, -2.6), (230, 226, 210), ch=0.02, M=M)
-    _pipe_run(k, [(BX1 - 0.15, 1.15, -2.6), (BX1 - 0.6, 0.05, -2.3), (3.3, 0.05, -0.6), (2.6, 0.05, 1.4)],
+    k.cbox((0.08, 0.45, 0.3), (BX1 - 0.05, 1.2, 1.6), (230, 226, 210), ch=0.02, M=M)
+    _pipe_run(k, [(BX1 - 0.15, 1.15, 1.6), (BX1 - 0.6, 0.05, 1.9), (3.4, 0.05, 3.0), (2.2, 0.05, 5.6)],
               0.05, (250, 120, 30), M)
     items = k.build() + out
     _C['base'] = items
@@ -674,8 +675,8 @@ BASE = {
     'chair': _ch, 'chair_yaw': 0.0, 'seat_y': B_SEAT_Y, 'milo_head': (_ch[0], B_SEAT_Y + 2.32, _ch[2]),
     'box': _b(B_BOX), 'box_top': _b((B_BOX[0], BOX_S[1], B_BOX[2])),
     'glass_spot': _b((B_BOX[0] + 0.25, BOX_S[1], B_BOX[2] + 0.2)),
-    'handler_spot': _b((3.35, 0.0, -3.5)), 'handler_spot_yaw': -20.0,
-    'handler_crouch': _b((2.3, 0.0, 1.0)),
+    'handler_spot': _b((-2.2, 0.0, -2.9)), 'handler_spot_yaw': 20.0,
+    'handler_crouch': _b((2.2, 0.0, -3.6)),
     'faucet': _b(TAP), 'sink': _b(SINK), 'calendar': _b(CAL), 'calendar_size': (CAL_W, CAL_H),
     'bulb_pivot': _b(B_PIVOT), 'window': _b(WIN),
     'chair_tipped_head': _b((B_CHAIR[0], 0.55, B_CHAIR[2] - 0.68 - 2.9)),
@@ -702,18 +703,18 @@ _IH = INTERRO['milo_head']
 _BH = BASE['milo_head']
 CAMS = {
     # ---- interrogation (S06)
-    'interro_wide': _cam((5.6, 7.4, 6.6), (-0.4, 3.1, -1.2), 50),
+    'interro_wide': _cam((5.6, 7.2, 6.8), (-0.4, 3.5, -1.2), 50),
     'folder_slap': _cam((1.7, 3.25, 2.9), (0.1, 2.75, -0.6), 46),
     'milo_nervous': _cam((0.3, 4.35, 0.9), (0.0, 3.85, -3.0), 40),
     'fed_ots': _cam((2.2, 6.0, 5.6), (-0.1, 3.6, -3.0), 40),
     'scribble_top': _cam((0.55, 8.2, 2.2), (0.2, 2.5, -0.35), 38),
     # ---- basement (S07-S08)
-    'establish': _cam(_b((1.6, 5.4, 9.0)), _b((-0.9, 4.1, -5.0)), 48),
-    'mustache_close': _cam(_b((0.5, 4.25, 1.6)), _b((-0.1, 3.9, -2.5)), 40),
-    'glass_set': _cam(_b((1.0, 3.0, 2.8)), _b((2.0, 3.3, -2.6)), 44),
-    'choke_close': _cam(_b((0.35, 4.15, 1.0)), _b((0.15, 3.95, -2.5)), 40),
-    'action_wide': _cam(_b((3.5, 7.2, 10.2)), _b((1.0, 2.2, -1.6)), 46),
-    'faucet_close': _cam(_b((1.3, 4.8, 5.8)), _b((4.6, 3.3, 3.6)), 40),
+    'establish': _cam(_b((1.6, 5.2, 8.6)), _b((-0.2, 4.3, -5.0)), 48),
+    'mustache_close': _cam(_b((0.8, 4.45, 2.9)), _b((0.3, 4.4, -1.2)), 40),
+    'glass_set': _cam(_b((0.1, 3.0, 3.4)), _b((-1.4, 3.1, -1.9)), 44),
+    'choke_close': _cam(_b((0.55, 4.25, 2.3)), _b((0.4, 4.05, -1.2)), 34),
+    'action_wide': _cam(_b((4.7, 7.4, 3.0)), _b((2.6, 1.0, -4.6)), 50),
+    'faucet_close': _cam(_b((1.2, 5.0, 1.0)), _b((4.6, 3.6, -1.6)), 40),
 }
 
 

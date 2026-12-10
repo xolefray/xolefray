@@ -96,13 +96,13 @@ def main():
     out.append(shot('cart_impact', K['cart_impact'], room(K['cart_impact']) + seated + staff, L))
     out.append(shot('flop_close', K['flop_close'], room(K['flop_close']) + milo('sad', flop=True) + date('shocked'), L))
     for mode in ('candle', 'police'):
-        tt = 1.0 if mode == 'police' else t
+        tt = 1.0833 if mode == 'police' else t
         pol = 1.0 if mode == 'police' else 0.0
         tape = 0.2 if mode == 'police' else None
         Lm = S.restaurant_look(mode, tt)
         out.append(shot('windows_' + mode, K['windows'], S.restaurant_items(tt, cam=K['windows'], police=pol,
                                                                              tape=tape) + milo('sad', flop=True), Lm))
-    tt = 1.17
+    tt = 1.25
     Lp = S.restaurant_look('police', tt)
     hz = []
     for i, p in enumerate(RS['hazmat_spots']):
@@ -110,13 +110,15 @@ def main():
     out.append(shot('entrance_police', K['entrance'], S.restaurant_items(tt, cam=K['entrance'], police=1.0, tape=0.2,
                                                                          entrance=1.0) + hz, Lp))
     out.append(shot('entrance_candle', K['entrance'], S.restaurant_items(t, cam=K['entrance']), L))
-    p = S.path_pt('chef_path', 0.6)
+    p = tuple(S._path_pt(RS['chef_path'][:3], 0.55))
     chef = stand('p8', (p[0], 3.2, p[2]), 0.0, pitch=-90, face='shocked')
     out.append(shot('chef_track', K['chef_track'], S.restaurant_items(tt, cam=K['chef_track'], police=1.0, tape=0.2,
                                                                       kitchen=0.6) + chef, Lp))
     LS = S.street_out_look(tt)
-    p = S.path_pt('stretcher_path', 0.75)
+    p = tuple(S._path_pt(RS['stretcher_path'][2:], 0.4))
     st = stand('milo_black', (p[0], 2.6, p[2]), 90.0, pitch=-80, face='happy')
+    out.append(shot('stretcher_red', K['stretcher'], S.street_out_items(1.0833, cam=K['stretcher'], tape=0.2) + st,
+                    S.street_out_look(1.0833)))
     out.append(shot('stretcher', K['stretcher'], S.street_out_items(tt, cam=K['stretcher'], tape=0.2) + st, LS))
     out.append(shot('street_wide', K['street_wide'], S.street_out_items(tt, cam=K['street_wide'], tape=0.2) + st, LS))
     out.append(shot('backdrop', K['backdrop'], S.backdrop_items(t), S.backdrop_look()))
