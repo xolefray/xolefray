@@ -652,8 +652,8 @@ def _s08_b(g):
 # setup Milo is cheated onto the floor in front of the junk boxes (slid off the toppled chair), upright, so his
 # purple face reads >= 220 px beside the handler.
 KICK_T = 'fx_s08_chair'
-KICK_POS = (801.75, 0.0, -0.45)       # handler beside the chair (stepped over from the box during the choke)
-KICK_YAW = -100.0
+KICK_POS = (801.95, 0.0, -1.55)       # handler beside the chair (stepped over from the box during the choke)
+KICK_YAW = -75.0
 TIP_DUR = 0.35                        # chair tip duration from the kick
 DIVE_T0 = 0.10                        # s after the kick the dive starts
 DIVE_DUR = 0.40                       # lands in the crouch (before fx_s08_cock)

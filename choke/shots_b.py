@@ -190,8 +190,9 @@ MILO_SEAT = {'pos': R['milo_seat'], 'yaw': R['milo_yaw']}
 CHOKE_K = (0.5, 0.3)               # purple fades over S04
 FLOP_DROP = 0.22                   # s: head drops onto the cloth from the cut
 FLOP_LIFT = 18.0                   # deg of bend missing at the cut (he is still falling)
-HEAD_LIFT = -12.0                  # chin lifted off the cloth toward the lens
-HEAD_YAW_FIX = -50.0               # head turned (cheek on the cloth) so the face looks at the lens
+FACE_KEY = 1.45                    # extra key on the flopped face (it sits under his hair)
+HEAD_LIFT = -32.0                  # chin lifted off the cloth toward the lens
+HEAD_YAW_FIX = -20.0               # head turned (cheek on the cloth) so the face looks at the lens
 
 
 def _choke_k(g):
@@ -278,7 +279,7 @@ def _s04_a(g):
     c = shake_px(c, tc - FLOP_DROP + 0.05, 14, 0.25)
     c = shake_px(c, tk, 6, 0.3, seed=1.0)
     items = S.restaurant_items(g, cam=c, hero=False) + hero_dressing(g) + T.avatar_items(MS, q)
-    lk = keyed(S.restaurant_look('candle', g, center=R['hero_table'], radius=10), key=1.15)
+    lk = keyed(S.restaurant_look('candle', g, center=R['hero_table'], radius=10), key=FACE_KEY, amb=1.08)
     fr = {'cam': c, 'items': items, **lk, 'overlay': []}
     fr['_dbg'] = {'milo': face_px(c, MS, q), 'basket': pt_px(c, add(BASKET, (0, 0.6, 0)), 1.2),
                   'fist': pt_px(c, T.hand_world(MS, q, 'r'))}
@@ -313,39 +314,51 @@ def _s04_b(g):
     q = milo_flop(g, mouth=_croak_mouth(g))
     c = zoom(CAM_S04_B, 0.06 * smooth(tb / 1.7) + punch(g - MUCH, 4 * F, ECU_PUNCH))
     items = S.restaurant_items(g, cam=c, hero=False) + hero_dressing(g) + T.avatar_items(MS, q)
-    lk = keyed(S.restaurant_look('candle', g, center=R['hero_table'], radius=10), key=1.15, vignette=0.45)
+    lk = keyed(S.restaurant_look('candle', g, center=R['hero_table'], radius=10), key=FACE_KEY, amb=1.08, vignette=0.45)
     fr = {'cam': c, 'items': items, **lk, 'overlay': []}
     fr['_dbg'] = {'milo': face_px(c, MS, q)}
     return fr
 
 
-# --- S04 C: smash cut, tape + police ------------------------------------------------------------------------
-CAM_S04_C_POS = (-2.0, 7.0, -1.0)
-CAM_S04_C_FOV = 58.0
-CAM_S04_C_HXY = (600, 940)   # Milo's head (flopped) low-centre, windows above
-SIREN_PUNCH = 0.12
-ROOM_TAPE = [((-10.0, 4.7, 13.4), (1.0, 5.7, 13.4)), ((-10.0, 5.9, 13.6), (1.0, 4.5, 13.6))]
+# --- S04 C: smash cut, tape snaps across the lens + police flood on his face ----------------------------------
+SMASH_DIST = 7.2                     # same axis as the croak close, a touch wider
+SMASH_FOV = 38.0
+SMASH_HXY = (470, 660)
+CAM_S04_C = _flop_cam(SMASH_DIST, ECU_YAW, ECU_UP * 1.1, SMASH_FOV, SMASH_HXY)
+SIREN_PUNCH = 0.06
+LENS_TAPE = [  # (screen p0, screen p1, depth from the lens, width, snap delay after the gavel)
+    ((-160, 360), (1240, 200), 3.2, 0.15, 0.0),
+    ((-160, 930), (1240, 1060), 3.4, 0.15, 0.07),
+]
+FLOOD_PTS = [(130, 260, 14.0), (980, 420, 14.0), (90, 1000, 12.0)]   # red/blue glows on the far room, off his face
 
 
-def CAM_S04_C():
-    return aim(CAM_S04_C_POS, T.head_center(MS, milo_flop(CUT['S04'][1] - 0.5)), CAM_S04_C_FOV, CAM_S04_C_HXY)
+def screen_pt(c, xy, d):
+    """world point at screen xy, d units in front of camera c."""
+    r, u, _ = _axes(c)
+    f = np.array(c['target'], float) - np.array(c['pos'], float)
+    f /= np.linalg.norm(f)
+    k = 2 * math.tan(math.radians(c['fov']) / 2) / 1920.0 * d
+    p = np.array(c['pos']) + f * d + r * (xy[0] - 540) * k - u * (xy[1] - 960) * k
+    return tuple(float(v) for v in p)
 
 
 def _s04_c(g):
     tg = g - CUE['fx_s04_gavel_peak']
-    q = milo_flop(g)
-    c = zoom(CAM_S04_C(), -0.06 * math.exp(-tg * 8) + punch(g - CUE['fx_s04_siren'], 4 * F, SIREN_PUNCH)
-             + 0.03 * smooth(tg / 1.0))
+    q = milo_flop(g, mouth=0.25)
+    base = CAM_S04_C
+    c = zoom(base, -0.05 * math.exp(-tg * 8) + punch(g - CUE['fx_s04_siren'], 4 * F, SIREN_PUNCH)
+             + 0.0 * smooth(tg / 1.0))
     c = shake_px(c, tg, 26, 0.45)
     items = S.restaurant_items(g, cam=c, police=1.0, tape=CUE['fx_s04_gavel_peak'] - 0.02, hero=False)
     items += hero_dressing(g) + T.avatar_items(MS, q)
-    items += C.police_flood([w['center'] for w in R['windows']], g, size=7.0, k=1.0)
-    for i, (p0, p1) in enumerate(ROOM_TAPE):            # tape strung across the room too, nearer the lens
-        items += C.crime_scene_tape(p0, p1, g - CUE['fx_s04_gavel_peak'] + 0.04 - 0.08 * i, width=0.5, sag=0.35)
-    lk = keyed(S.restaurant_look('police', g, center=R['hero_table'], radius=14), key=1.1)
-    fr = {'cam': c, 'items': items, **lk, 'overlay': [flash_ov(tg, 'white', 0.9)]}
-    w = R['windows'][1]
-    fr['_dbg'] = {'milo': face_px(c, MS, q), 'win_mid': pt_px(c, w['center'], 2.0)}
+    for p0, p1, d, w, dl in LENS_TAPE:          # strands fixed in the room just in front of the (unshaken) lens
+        items += C.crime_scene_tape(screen_pt(base, p0, d), screen_pt(base, p1, d), tg - dl, width=w, sag=0.12)
+    items += C.police_flood([screen_pt(base, (x, y), d) for x, y, d in FLOOD_PTS], g, size=6.0, k=1.0)
+    lk = keyed(S.restaurant_look('police', g, center=R['hero_table'], radius=10), key=1.4, amb=1.05)
+    fr = {'cam': c, 'items': items, **lk, 'overlay': [flash_ov(tg, 'white', 0.75)]}
+    fr['_dbg'] = {'milo': face_px(c, MS, q), 'tape0': pt_px(c, screen_pt(base, (540, 250), 3.2)),
+                  'tape1': pt_px(c, screen_pt(base, (540, 995), 3.4))}
     return fr
 
 
