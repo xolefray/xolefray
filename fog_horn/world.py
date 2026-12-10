@@ -24,6 +24,20 @@ _LOOKS = {
 
 
 def look(name, center=None, radius=30, strength=None, **override):
+    if name in ('overcast', 'flashback', 'night', 'night_kit'):
+        if name == 'night_kit':
+            return look_kit_night(center, radius, strength, **override)
+        import set_harbor as HB                  # Fog Horn looks (set_harbor.harbor_look)
+        fog = override.pop('fog_k', 1.0)
+        d = HB.harbor_look(name, center=center, radius=radius, fog=fog)
+        if strength is not None and d.get('shadows'):
+            d['shadows'] = dict(d['shadows'], strength=strength)
+        for k, v in override.items():
+            if v is None:
+                d.pop(k, None)
+            else:
+                d[k] = v
+        return d
     if name in ('shop', 'storm', 'twilight'):
         if name == 'shop':
             import set_shop as SH
@@ -172,3 +186,18 @@ GUY_SQUAD = ('stu1', 'stu5', 'stu8')         # his teammates getting jumped
 SQUAD = ('carry1', 'stu6', 'stu10')          # Milo's squad (helmets + pickaxes in S02, S06, S07)
 RICH = 'vince'
 PILE_C = (1.0, 0.0, -5.6)                    # S05: centre of the chest mountain on Milo's front lawn (radius 6)
+
+
+def look_kit_night(center=None, radius=30, strength=None, **override):
+    """The kit's original 'night' look (the name 'night' now means the Fog Horn night)."""
+    sky, light, post, fog, st = _LOOKS['night']
+    d = {'sky': dict(sky), 'light': dict(light), 'post': dict(post)}
+    d['shadows'] = {'strength': st if strength is None else strength, 'radius': radius}
+    if center is not None:
+        d['shadows']['center'] = tuple(center)
+    for k, v in override.items():
+        if v is None:
+            d.pop(k, None)
+        else:
+            d[k] = v
+    return d

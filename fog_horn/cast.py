@@ -3,6 +3,8 @@
 STYLES keys: milo, milo_pack, vince, grandma, tbkid, neighbor, town1..town8.
             social-battery: maya, kevin, teacher, blondie, carry1, carry2, stu1..stu12 (STUDENTS list).
             style keys added: lashes (bool), cheeks (rgb); leg/skirt feature ('pleats', col, spacing).
+            The Fog Horn: eli, marcus, toby, mom, vance_keeper, caleb, tessa, halvorsen, baker1, baker2
+            (FOG_HORN list); style keys freckles, no_arm_l, soak, barefoot, scarf (see avatar.py docstring).
 
 Style keys (all optional except skin/shirt/sleeve/pants/shoes/hair):
     name, skin, shirt (torso colour), sleeve (arm colour; hands are skin), pants (leg colour), shoes,
@@ -584,3 +586,198 @@ STYLES = {
     'stu7': STU7, 'stu8': STU8, 'stu9': STU9, 'stu10': STU10, 'stu11': STU11, 'stu12': STU12,
 }
 STUDENTS = ['stu%d' % i for i in range(1, 13)]
+
+
+# =========================================================================== The Fog Horn (horror short)
+# eli, marcus, toby (scale 0.68), mom, vance_keeper (no left arm), caleb, tessa (mimic), halvorsen (mimic),
+# baker1 / baker2 (identical mimic twins). New style keys (avatar.py): 'freckles' (bool), 'no_arm_l' (bool),
+# 'soak' (0..1 default soaking-wet look), 'barefoot' (bool), 'scarf' {'color', 'stripe'}.
+# Mimics: pale grey-blue skin, darker/desaturated clothes (soak 1), wet hair, bare feet; pair with
+# horror.mimic_pose (head tilt 45, white blink).
+ELI_HAIR = (64, 40, 28)          # Eli + Caleb + Toby: brothers, the same dark brown
+ELI_HAIR_HI = (92, 60, 40)
+MIMIC_SKIN = (204, 212, 218)     # drowned pale grey-blue
+MIMIC_SKIN_OLD = (200, 206, 210)
+
+
+def _mop(c, hi):
+    """Messy layered mop (Eli; same layout as Milo's, other colours)."""
+    return [B((1.38, 0.4, 1.38), (0, 0.6, -0.02)), B((1.32, 0.96, 0.4), (0, 0.16, -0.5)),
+            B((0.3, 0.72, 1.1), (-0.6, 0.22, -0.08), (0, 0, 6)), B((0.3, 0.72, 1.1), (0.6, 0.22, -0.08), (0, 0, -6)),
+            B((0.5, 0.36, 0.34), (-0.4, 0.6, 0.48), (10, -12, 26)), B((0.5, 0.36, 0.34), (-0.02, 0.6, 0.52), (0, -14, 14), hi),
+            B((0.46, 0.34, 0.34), (0.38, 0.6, 0.5), (-10, -12, 4)), B((0.3, 0.4, 0.3), (0.6, 0.42, 0.42), (-20, 0, -14), hi),
+            B((0.5, 0.36, 0.5), (-0.3, 0.86, 0.12), (24, 0, 20), hi), B((0.46, 0.36, 0.46), (0.26, 0.88, -0.12), (-30, 0, -22)),
+            B((0.4, 0.32, 0.44), (-0.12, 0.84, -0.46), (10, -26, 8), hi), B((0.34, 0.3, 0.36), (0.42, 0.78, 0.3), (40, 0, -34))]
+
+
+WIND = (34, 56, 120)             # Eli's dark-blue windbreaker
+WIND_LT = (78, 118, 196)
+WIND_DK = (22, 36, 80)
+ELI = {
+    'name': 'eli', 'skin': SKIN_PEACH, 'freckles': True,
+    'hair': {'color': ELI_HAIR, 'blocks': _mop(ELI_HAIR, ELI_HAIR_HI)},
+    'shirt': WIND, 'sleeve': WIND,
+    'torso_pat': [('band', WIND_LT, 1.18, 0.26), ('cardigan', (210, 214, 222), (210, 214, 222), None),
+                  ('band', WIND_DK, 0.0, 0.14)],
+    'arm_pat': [('band', WIND_LT, 1.18, 0.26), ('cuff', WIND_DK)],
+    'collar': None,
+    'pants': (118, 122, 132), 'leg_pat': [('seam', (150, 154, 166)), ('pocket', (150, 154, 166))],
+    'pants_len': 2.0, 'lower': (118, 122, 132),
+    'shoes': (52, 54, 62), 'sole': (236, 236, 240), 'face': 'neutral',
+}
+
+HOOD_OR = (240, 118, 28)         # Marcus: orange hoodie + backwards navy cap
+HOOD_OR_DK = (204, 90, 16)
+CAP = (30, 40, 72)
+MARCUS = {
+    'name': 'marcus', 'skin': (128, 84, 56),
+    'hair': {'color': (26, 20, 18), 'blocks': [
+        B((1.38, 0.38, 1.38), (0, 0.62, 0), (0, 0, 0), CAP),                       # cap crown
+        B((1.02, 0.1, 0.66), (0, 0.5, -0.88), (0, 0, 0), CAP),                     # brim BACKWARDS
+        B((0.5, 0.2, 0.06), (0, 0.52, 0.66), (0, 0, 0), CAP),                      # strap gap (front band)
+        B((0.24, 0.24, 0.24), (0, 0.86, 0), (0, 0, 0), (240, 240, 244)),            # button
+        B((1.4, 0.08, 1.4), (0, 0.45, 0), (0, 0, 0), (240, 118, 28)),               # orange band on the cap
+        B((0.24, 0.42, 0.86), (-0.61, 0.24, -0.04)), B((0.24, 0.42, 0.86), (0.61, 0.24, -0.04)),
+        B((1.28, 0.44, 0.3), (0, 0.26, -0.54)),
+    ]},
+    'shirt': HOOD_OR, 'sleeve': HOOD_OR,
+    'torso_pat': [('hoodie', (255, 255, 255), HOOD_OR_DK), ('band', HOOD_OR_DK, 0.0, 0.14)],
+    'arm_pat': [('cuff', HOOD_OR_DK)], 'hood': (226, 104, 22),
+    'pants': (40, 44, 58), 'pants_len': 2.0, 'lower': (40, 44, 58), 'leg_pat': [('seam', (70, 76, 96))],
+    'shoes': (244, 244, 246), 'sole': HOOD_OR, 'face': 'neutral',
+}
+
+RAIN = (255, 204, 28)            # Toby: tiny yellow rain jacket, hood down
+RAIN_DK = (222, 160, 10)
+TOBY = {
+    'name': 'toby', 'skin': SKIN_PEACH, 'scale': 0.68, 'head_scale': 1.2,
+    'hair': {'color': ELI_HAIR, 'blocks': [
+        B((1.38, 0.42, 1.38), (0, 0.6, -0.02)), B((1.3, 0.86, 0.42), (0, 0.2, -0.5)),
+        B((0.32, 0.6, 1.1), (-0.6, 0.3, -0.06), (0, 0, 10)), B((0.32, 0.6, 1.1), (0.6, 0.3, -0.06), (0, 0, -10)),
+        B((1.2, 0.3, 0.34), (0, 0.6, 0.5), (0, -12, 0), ELI_HAIR_HI),               # round bowl fringe
+        B((0.3, 0.5, 0.3), (0.16, 0.96, -0.06), (0, 0, -24), ELI_HAIR_HI),           # cowlick
+    ]},
+    'shirt': RAIN, 'sleeve': RAIN,
+    'torso_pat': [('cardigan', RAIN_DK, (60, 62, 72), None), ('band', RAIN_DK, 0.0, 0.16),
+                  ('band', (240, 240, 236), 0.55, 0.08)],                          # reflective strip
+    'arm_pat': [('band', (240, 240, 236), 1.0, 0.08), ('cuff', RAIN_DK)],
+    'hood': (246, 190, 18),
+    'pants': (64, 92, 160), 'pants_len': 2.0, 'lower': (64, 92, 160), 'leg_pat': [('seam', (100, 130, 200))],
+    'shoes': (212, 40, 40), 'shoe_kind': 'plain', 'face': 'neutral',
+}
+
+CARDI = (170, 104, 124)          # Mom: dusty-rose cardigan, hair in a bun
+MOM = {
+    'name': 'mom', 'skin': SKIN_PEACH, 'lashes': True,
+    'hair': {'color': (104, 66, 46), 'blocks': [
+        B((1.38, 0.34, 1.38), (0, 0.6, -0.02)), B((1.32, 0.86, 0.38), (0, 0.18, -0.52)),
+        B((0.24, 0.62, 0.96), (-0.62, 0.24, -0.12)), B((0.24, 0.62, 0.96), (0.62, 0.24, -0.12)),
+        B((1.2, 0.24, 0.32), (-0.08, 0.62, 0.52), (0, -10, 8)),
+        S(0.4, (0, 0.82, -0.5)), B((0.5, 0.12, 0.5), (0, 0.62, -0.5), (0, 0, 0), (140, 96, 70)),
+    ]},
+    'shirt': CARDI, 'sleeve': CARDI,
+    'torso_pat': [('cardigan', (140, 80, 100), (240, 230, 210), (240, 234, 220))],
+    'arm_pat': [('cuff', (140, 80, 100))],
+    'pants': (64, 66, 86), 'pants_len': 2.0, 'lower': (64, 66, 86),
+    'shoes': (96, 64, 50), 'shoe_kind': 'plain', 'face': 'neutral',
+}
+
+OLIVE = (98, 106, 58)            # Keeper Vance: olive coat, grey hair, empty pinned left sleeve
+OLIVE_DK = (68, 74, 38)
+VANCE_KEEPER = {
+    'name': 'vance_keeper', 'skin': (232, 196, 170), 'scale': 1.04, 'no_arm_l': True,
+    'hair': {'color': (168, 168, 172), 'blocks': [
+        B((1.2, 0.16, 0.9), (0, 0.64, -0.22)),                                       # receding thin top
+        B((1.3, 0.74, 0.34), (0, 0.18, -0.52)),
+        B((0.24, 0.52, 0.84), (-0.61, 0.22, -0.14)), B((0.24, 0.52, 0.84), (0.61, 0.22, -0.14)),
+    ]},
+    'moustache': (150, 150, 156),
+    'shirt': OLIVE, 'sleeve': OLIVE,
+    'torso_pat': [('cardigan', OLIVE_DK, (196, 164, 80), OLIVE_DK), ('belt', (50, 40, 30), 0.3, False)],
+    'arm_pat': [('cuff', OLIVE_DK)],
+    'pants': (52, 52, 56), 'pants_len': 2.0, 'lower': (52, 52, 56),
+    'skirt': {'color': OLIVE, 'top': 2.2, 'bottom': 0.8, 'flare': 0.14, 'hem': [('hem', OLIVE_DK, 0.0, 0.12)]},
+    'shoes': (34, 30, 30), 'shoe_kind': 'plain', 'face': 'flat_serious',
+}
+
+PARKA = (198, 36, 36)            # Caleb: red parka, Eli's dark hair (older, taller)
+PARKA_DK = (146, 22, 24)
+CALEB = {
+    'name': 'caleb', 'skin': SKIN_PEACH, 'scale': 1.06,
+    'hair': {'color': ELI_HAIR, 'blocks': [
+        B((1.36, 0.34, 1.36), (0, 0.6, -0.02)), B((1.3, 0.8, 0.36), (0, 0.2, -0.52)),
+        B((0.24, 0.5, 0.92), (-0.61, 0.28, -0.1)), B((0.24, 0.5, 0.92), (0.61, 0.28, -0.1)),
+        B((1.12, 0.36, 0.52), (0.08, 0.8, 0.28), (0, -18, -6), ELI_HAIR_HI),          # swept front
+        B((0.56, 0.3, 0.4), (-0.38, 0.72, 0.4), (0, -14, 12)),
+    ]},
+    'shirt': PARKA, 'sleeve': PARKA,
+    'torso_pat': [('stripes', PARKA_DK, 0.5, 0.05), ('cardigan', PARKA_DK, PARKA_DK, None),
+                  ('band', PARKA_DK, 0.0, 0.16)],
+    'arm_pat': [('stripes', PARKA_DK, 0.5, 0.05), ('cuff', PARKA_DK)],
+    'hood': (178, 30, 30), 'shoulder_pad': None,
+    'pants': (48, 58, 88), 'pants_len': 2.0, 'lower': (48, 58, 88), 'leg_pat': [('seam', (80, 92, 130))],
+    'shoes': (92, 62, 42), 'shoe_kind': 'plain', 'face': 'neutral',
+}
+
+TESS_COAT = (255, 214, 44)       # Tessa: yellow raincoat, dark striped scarf, long dark wet hair (always a mimic)
+TESS_COAT_DK = (214, 164, 20)
+TESS_HAIR = (30, 26, 32)
+TESSA = {
+    'name': 'tessa', 'skin': MIMIC_SKIN, 'scale': 0.96, 'lashes': True, 'soak': 0.6, 'barefoot': True,
+    'hair': {'color': TESS_HAIR, 'blocks': [
+        B((1.4, 0.32, 1.4), (0, 0.62, -0.02)),
+        B((1.44, 2.1, 0.42), (0, -0.4, -0.5)),                                      # long back curtain
+        B((0.3, 1.96, 1.0), (-0.68, -0.34, -0.06), (0, 0, 3)), B((0.3, 1.96, 1.0), (0.68, -0.34, -0.06), (0, 0, -3)),
+        B((0.34, 1.2, 0.3), (-0.62, -0.96, 0.4), (0, 0, 5)), B((0.34, 1.2, 0.3), (0.62, -0.96, 0.4), (0, 0, -5)),
+        B((0.62, 0.22, 0.3), (-0.34, 0.54, 0.52), (0, -10, 12)), B((0.62, 0.22, 0.3), (0.34, 0.54, 0.52), (0, -10, -12)),
+        B((0.12, 0.7, 0.08), (-0.44, 0.22, 0.64), (0, 0, 6)),                         # wet strands on the face
+        B((0.1, 0.86, 0.08), (0.45, 0.16, 0.64), (0, 0, -5)),
+        B((0.1, 0.5, 0.08), (0.05, 0.48, 0.66), (0, 0, 3)),
+    ]},
+    'shirt': TESS_COAT, 'sleeve': TESS_COAT,
+    'torso_pat': [('cardigan', TESS_COAT_DK, (60, 60, 64), None), ('band', TESS_COAT_DK, 0.0, 0.12)],
+    'arm_pat': [('cuff', TESS_COAT_DK)],
+    'scarf': {'color': (40, 38, 54), 'stripe': (132, 40, 48)},
+    'pants': (50, 52, 64), 'pants_len': 2.0, 'lower': (50, 52, 64),
+    'skirt': {'color': TESS_COAT, 'top': 2.2, 'bottom': 0.9, 'flare': 0.16, 'hem': [('hem', TESS_COAT_DK, 0.0, 0.12)]},
+    'shoes': MIMIC_SKIN, 'feet': 'bare', 'face': 'tilt_smile',
+}
+
+HALV_CARDI = (128, 92, 116)      # Mrs Halvorsen: old woman, soaked plum cardigan, grey bun, round glasses
+HALVORSEN = {
+    'name': 'halvorsen', 'skin': MIMIC_SKIN_OLD, 'scale': 0.92, 'soak': 1.0, 'barefoot': True, 'glasses': 'round',
+    'hair': {'color': (176, 178, 184), 'blocks': [
+        S(0.6, (0, 0.34, -0.1)), S(0.34, (-0.5, 0.36, 0.1)), S(0.34, (0.5, 0.36, 0.1)),
+        S(0.42, (-0.3, 0.2, -0.36)), S(0.42, (0.3, 0.2, -0.36)),
+        S(0.36, (0, 0.86, -0.34)),                                                   # small sagging bun
+        B((0.1, 0.8, 0.08), (0.56, -0.12, 0.42), (0, 0, -6)),                         # loose wet strands
+        B((0.1, 0.6, 0.08), (-0.58, -0.04, 0.4), (0, 0, 8)),
+    ]},
+    'shirt': HALV_CARDI, 'sleeve': HALV_CARDI,
+    'torso_pat': [('cardigan', (98, 64, 88), (220, 210, 190), (214, 206, 196))],
+    'arm_pat': [('cuff', (98, 64, 88))],
+    'pants': MIMIC_SKIN_OLD, 'pants_len': 2.0, 'lower': MIMIC_SKIN_OLD,
+    'skirt': {'color': (104, 106, 118), 'top': 2.2, 'bottom': 0.5, 'flare': 0.16},
+    'shoes': MIMIC_SKIN_OLD, 'feet': 'bare', 'face': 'tilt_smile',
+}
+
+BAKER = {                         # the Baker twins: identical, soaked navy work bibs over grey sweaters
+    'name': 'baker1', 'skin': MIMIC_SKIN, 'scale': 1.04, 'soak': 1.0, 'barefoot': True,
+    'hair': {'color': (40, 36, 34), 'blocks': [
+        B((1.36, 0.26, 1.36), (0, 0.62, -0.02)), B((1.28, 0.62, 0.34), (0, 0.24, -0.52)),
+        B((0.22, 0.44, 0.9), (-0.62, 0.32, -0.1)), B((0.22, 0.44, 0.9), (0.62, 0.32, -0.1)),
+        B((1.14, 0.2, 0.26), (0, 0.6, 0.54), (0, -6, 0)),
+    ]},
+    'moustache': (44, 40, 38),
+    'shirt': (132, 138, 148), 'sleeve': (132, 138, 148),
+    'torso_pat': [('overalls', (46, 62, 96), (190, 190, 196))],
+    'arm_pat': [('cuff', (104, 110, 120))],
+    'pants': (46, 62, 96), 'pants_len': 2.0, 'lower': (46, 62, 96),
+    'shoes': MIMIC_SKIN, 'feet': 'bare', 'face': 'blank_stare',
+}
+BAKER1 = BAKER
+BAKER2 = dict(BAKER, name='baker2')
+
+FOG_HORN = ['eli', 'marcus', 'toby', 'mom', 'vance_keeper', 'caleb', 'tessa', 'halvorsen', 'baker1', 'baker2']
+STYLES.update({'eli': ELI, 'marcus': MARCUS, 'toby': TOBY, 'mom': MOM, 'vance_keeper': VANCE_KEEPER,
+               'caleb': CALEB, 'tessa': TESSA, 'halvorsen': HALVORSEN, 'baker1': BAKER1, 'baker2': BAKER2})

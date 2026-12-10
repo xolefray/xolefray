@@ -53,6 +53,26 @@ SOCIAL-BATTERY ADDITIONS
     helpers: freeze, frozen_wave, plank, walk, carry_plank, crawl, crouch, sit, tip_over, hide_face, cup_shout,
              point_at, clap, sneak, skid, hold_phone, back_to_wall  (see each docstring, end of file).
 
+FOG HORN (horror) ADDITIONS - all default to "no change"; helpers live in horror.py
+    pose keys: head_roll deg (head tilts sideways about the neck, + toward the 'r' shoulder; the pivot rises
+                 ROLL_LIFT*|sin| so a 90 deg head rests ON the shoulder with a neck stub; works with head_yaw /
+                 head_pitch; head_center/head_top/head_peak return the rolled position),
+               neck 0..N (extra neck length: a skin-coloured blocky column, ridged when long, lifts the head),
+               jaw 0..1(.5) (unhinged jaw: tall pitch-black void hinged under the eyes, JAW_LEN*jaw long, cheek
+                 strips, chin block at the bottom, 5 pale wet finger-prongs inside; pair with face 'void'),
+               limb_stretch 1.0.. (arms + legs longer along their length; feet stay on pos; hand/foot matrices
+                 follow), barefoot (bool: skin feet, overrides boots), no_arm_l (bool, also a style key: no left
+                 arm, empty sleeve folded + pinned to the torso side), fill 0..1 (flat extra light = emit
+                 FILL_EMIT*fill on every part so faces read at night), blink_white (bool: blink lids drawn white),
+               soak 0..1 (also a style key: SOAKING wet - clothes/hair darker, colder, desaturated, water beads
+                 at fingertips/hem/chin/hair; skin stays pale). The old 'wet' key is unchanged (hair flattened +
+                 darker, two drops); use wet=True + soak=1 for the full drenched look.
+    faces: 'dread', 'gasp', 'panic_furrow', 'flat_serious', 'void', 'uncanny_grin' (never blinks),
+           'deadpan_smile', 'cry_open', 'tilt_smile', 'blank_stare', 'relieved_smile'.
+    style keys: 'freckles' (bool), 'scarf' {'color', 'stripe'} (torso-fixed: stays put when the neck stretches),
+           'no_arm_l', 'soak', 'barefoot'.
+    held props: prop spec key 'module' (e.g. 'props_fog') picks the prop module (default 'props').
+
 Body frame (before root pose): feet at y=0, legs 1x2x1 each, torso 2x2x1, arms 1x2x1,
 head rounded cylinder r=0.62 h=1.2 centred at y=4.6. Hips at y=2, shoulders at y=4.
 """
@@ -71,6 +91,7 @@ HIP_Y = 2.0
 NECK_Y = 4.0
 HEAD_TOP_GAP = 0.12   # head_top() sits this far above the highest hair point
 FIST_Y = -1.8         # fist centre along the arm (shoulder frame)
+ROLL_LIFT = 0.55      # head pivot rise at head_roll 90 (head rests ON the shoulder, a neck stub shows)
 SKIN = (250, 222, 190)
 
 DEFAULT_POSE = {
@@ -82,13 +103,19 @@ DEFAULT_POSE = {
     'look': (0.0, 0.0), 'blink': 0.0, 'mouth': None,
     'squash': 1.0, 'glow': 0.0, 'pack_sag': 0.0, 'ground': False,
     'desat': 0.0, 'flush': 0.0, 'pivot': None,
+    # Fog Horn (horror) additions - every default = no change
+    'head_roll': 0.0, 'neck': 0.0, 'jaw': 0.0, 'limb_stretch': 1.0, 'barefoot': False, 'no_arm_l': False,
+    'fill': 0.0, 'blink_white': False, 'soak': 0.0,
 }
 
 EXPRESSIONS = ('neutral', 'happy', 'smile_big', 'panic', 'shy_xo', 'zen', 'deadpan', 'evil_grin',
                'shocked', 'nervous_smile', 'horrified', 'stunned', 'relieved', 'raised_brow',
                'talk', 'smug', 'stern', 'bored', 'dizzy', 'determined', 'laugh', 'scream', 'strain',
                'yell', 'eyes_shut', 'wave_smile',
-               'off', 'squint', 'hopeful', 'tired_laugh', 'sing', 'pinpoint', 'soft_smile', 'sly_grin')
+               'off', 'squint', 'hopeful', 'tired_laugh', 'sing', 'pinpoint', 'soft_smile', 'sly_grin',
+               # Fog Horn (horror)
+               'dread', 'gasp', 'panic_furrow', 'flat_serious', 'void', 'uncanny_grin', 'deadpan_smile',
+               'cry_open', 'tilt_smile', 'blank_stare', 'relieved_smile')
 
 # expression -> (eye kind, mouth kind, brow kind)
 _EXPR = {
@@ -127,7 +154,23 @@ _EXPR = {
     'pinpoint': ('pin', 'tiny_o', 'up_high'),     # tiny pupils, shock
     'soft_smile': ('oval', 'small_smile', 'soft_up'),
     'sly_grin': ('smug', 'grin', 'smug'),
+    # Fog Horn (horror)
+    'dread': ('wide_dot', 'dread_wave', 'worried'),      # wide eyes, squiggly wavy mouth
+    'gasp': ('wide_white', 'gasp_o', 'up'),              # small round o
+    'panic_furrow': ('wide_dot', 'grimace', 'furrow'),   # furrowed panic, teeth showing
+    'flat_serious': ('level', 'flat', 'stern'),          # dead serious flat line, brows down
+    'void': ('hole', 'hole', None),                      # hollow black eye sockets + black mouth hole
+    'uncanny_grin': ('wide_pin', 'uncanny', None),       # unblinking wide dead grin, pinpoint pupils
+    'deadpan_smile': ('doll', 'thin_wide', None),        # Caleb: flat black doll eyes, too-wide thin smile
+    'cry_open': ('squeeze', 'cry', 'worried'),           # crying, open mouth, tear streaks
+    'tilt_smile': ('calm', 'small_smile', 'soft_up'),    # mimic gentle half-lidded smile
+    'blank_stare': ('dead', 'tiny_flat', None),          # Baker twins: blank, no shine
+    'relieved_smile': ('arc_down', 'soft_open', 'worried_soft'),
 }
+_NO_BLINK = ('uncanny_grin',)                 # never blinks
+_DEAD_RINGS = ('uncanny_grin', 'deadpan_smile', 'blank_stare', 'void')   # faint shadow arcs under the eyes
+LID_WHITE = (236, 238, 242)                   # pose blink_white: mimic eyelids are white
+FRECKLE = (178, 108, 74, 235)
 # back-compat tables (old code read these)
 _EYES = {k: v[0] for k, v in _EXPR.items()}
 _MOUTH = {k: v[1] for k, v in _EXPR.items()}
@@ -195,6 +238,9 @@ def _resolve(style, pose):
     p['shades'] = bool(p['shades'])
     if not p.get('face'):
         p['face'] = st.get('face', 'neutral')
+    for k in ('no_arm_l', 'soak', 'barefoot'):
+        if k not in (pose or {}) and st.get(k) is not None:
+            p[k] = st.get(k)
     p['_s'] = float(st.get('scale', 1.0)) * float(p['scale'])
     p['_hs'] = float(st.get('head_scale', 1.0))
     p['_shift'] = 0.0
@@ -208,6 +254,9 @@ def _root(p):
     s = p.get('_s', float(p['scale']))
     q = float(p.get('squash', 1.0) or 1.0)
     w = 1.0 / math.sqrt(max(q, 0.2))
+    ls = float(p.get('limb_stretch', 1.0) or 1.0)
+    if ls != 1.0:              # stretched legs: raise the body so the soles stay on pos
+        py = py + 2.0 * (ls - 1.0) * s
     M = (mat_trs((px, py + p['lift'] + p.get('_shift', 0.0), pz), (p['yaw'], p['pitch'], p['roll']), (s, s, s))
          @ scale_m(w, q, w))
     pv = p.get('pivot')
@@ -220,17 +269,48 @@ def _upper(p):
     return trans(0, HIP_Y, 0) @ rot_x(p['bend']) @ trans(0, -HIP_Y, 0)
 
 
+def _neck_rise(p):
+    """Extra height of the head pivot above the shoulders: 'neck' + the lift a rolled head needs to rest on
+    the shoulder instead of sinking into it (0 for the default pose)."""
+    nk = max(0.0, float(p.get('neck', 0.0) or 0.0))
+    rl = float(p.get('head_roll', 0.0) or 0.0)
+    if rl:
+        nk += ROLL_LIFT * abs(math.sin(math.radians(rl))) * p.get('_hs', 1.0)
+    return nk
+
+
 def _head_local(p):
-    """Head transform in upper-body space (head centre included; head_scale about the neck)."""
+    """Head transform in upper-body space (head centre included; head_scale about the neck).
+    Fog Horn: 'neck' raises the head pivot, 'head_roll' tilts the head sideways about it (+ toward 'r')."""
     hs = p.get('_hs', 1.0)
-    return (trans(0, NECK_Y, 0) @ rot_y(p['head_yaw']) @ rot_x(p['head_pitch']) @ scale_m(hs)
-            @ trans(0, HEAD_C - NECK_Y, 0))
+    rl = float(p.get('head_roll', 0.0) or 0.0)
+    rise = _neck_rise(p)
+    if not rl and not rise:
+        return (trans(0, NECK_Y, 0) @ rot_y(p['head_yaw']) @ rot_x(p['head_pitch']) @ scale_m(hs)
+                @ trans(0, HEAD_C - NECK_Y, 0))
+    return (trans(0, NECK_Y + rise, 0) @ rot_y(p['head_yaw']) @ rot_x(p['head_pitch']) @ rot_z(-rl)
+            @ scale_m(hs) @ trans(0, HEAD_C - NECK_Y, 0))
 
 
 def _leg_m(p, side):
     sign = -1.0 if side == 'l' else 1.0
     fwd, sd = p['leg_' + side]
     return _root(p) @ trans(0.5 * sign, HIP_Y, 0) @ rot_x(-fwd) @ rot_z(sign * sd)
+
+
+def _ls(p):
+    return float(p.get('limb_stretch', 1.0) or 1.0)
+
+
+def _limb_len(p):
+    """Arm / leg block length (2 unless 'limb_stretch')."""
+    ls = _ls(p)
+    return 2.0 if ls == 1.0 else 2.0 * ls
+
+
+def _fist_y(p):
+    ls = _ls(p)
+    return FIST_Y if ls == 1.0 else FIST_Y - 2.0 * (ls - 1.0)
 
 
 def _arm_base(p, side):
@@ -399,7 +479,13 @@ _SCLERA = {
     'squint': (27, 27, 12, 15, 0.50, 12, 0.36),
     'sparkle': (27, 33, 19, 23, 0.0, 0, 0.0),
     'pin': (31, 37, 3.2, 3.2, 0.0, 0, 0.0),
+    # Fog Horn
+    'level': (25, 29, 14, 17, 0.36, 0, 0.14),      # flat_serious: level heavy lids
+    'calm': (24, 28, 14, 17, 0.40, -6, 0.0),       # tilt_smile: half-lidded gentle
+    'dead': (27, 32, 10, 11, 0.0, 0, 0.0),         # blank_stare: no shine
+    'wide_pin': (27, 35, 3.8, 3.8, 0.0, 0, 0.0),   # uncanny_grin: huge white, tiny dead pupils
 }
+_NO_SHINE = ('dead', 'wide_pin')
 _PUPIL_DROP = {'bored': 4, 'deadpan': 3}
 OFF_DOT = (120, 124, 134, 255)     # 'off' eyes: flat grey power-off dots
 OFF_RIM = (84, 88, 98, 255)
@@ -418,7 +504,9 @@ def _sclera_eye(canvas, kind, cx, cy, side, look, blink, skin):
         px = cx + lx * mx
         py = cy - ly * my + _PUPIL_DROP.get(kind, 0)
         d.ellipse(_bx(px, py, prx, pry), fill=INK)
-        if kind == 'sparkle':      # big glossy pupil, two round highlights and a 4-point star glint
+        if kind in _NO_SHINE:
+            pass
+        elif kind == 'sparkle':      # big glossy pupil, two round highlights and a 4-point star glint
             d.ellipse(_bx(px - prx * 0.36, py - pry * 0.42, prx * 0.40, prx * 0.40), fill=WHITE)
             d.ellipse(_bx(px + prx * 0.42, py + pry * 0.38, prx * 0.20, prx * 0.20), fill=WHITE)
             sx, sy, r = px + prx * 0.42, py - pry * 0.40, prx * 0.42
@@ -501,6 +589,15 @@ def _eye(canvas, kind, cx, cy, side, look=(0, 0), blink=0.0, skin=SKIN):
     elif kind == 'off':          # power-off dot: flat grey disc, no pupil, no highlight
         d.ellipse(_bx(cx, cy + 2, 19, 19), fill=OFF_RIM)
         d.ellipse(_bx(cx, cy + 2, 14.5, 14.5), fill=OFF_DOT)
+    elif kind == 'hole':         # void: recessed black socket
+        d.ellipse(_bx(cx, cy + 2, 27, 35), fill=tuple(int(v * 0.55) for v in skin[:3]) + (255,))
+        d.ellipse(_bx(cx, cy + 4, 21, 29), fill=(6, 5, 8, 255))
+    elif kind == 'doll':         # deadpan_smile: flat black doll eye, heavy level lid, no shine
+        d.ellipse(_bx(cx, cy + 3, 20, 23), fill=(10, 8, 12, 255))
+        _masked(canvas, _ell_pts(cx, cy + 3, 21, 24, 40), lambda dd: dd.rectangle(_bx(cx, cy - 22, 30, 16),
+                                                                                     fill=tuple(skin[:3]) + (255,)))
+        d = ImageDraw.Draw(canvas)
+        _thick(d, [(cx - 23, cy - 5), (cx + 23, cy - 5)], 7)
     elif kind == 'crinkle':      # tired happy: soft closed arc + two crow's-feet ticks at the outer corner
         d.arc(_bx(cx, cy + 12, 22, 18), 200, 340, fill=INK, width=10 * K)
         o = -s
@@ -547,6 +644,9 @@ def _brow(d, kind, cx, cy, side, top):
             pts = [(cx - 19, y + 4), (cx + 19, y + 6)]
         else:
             pts = [(cx + 19, y - 4), (cx, y - 14), (cx - 18, y - 9)]
+    elif kind == 'furrow':       # panic_furrow: steep worried brows pinched together
+        pts = [(cx - 21 * s, y + 4), (cx + 2 * s, y - 2), (cx + 20 * s, y - 15)]
+        w = 11
     elif kind == 'one_up':
         if side == 'l':
             pts = [(cx - 19, y + 4), (cx + 19, y + 4)]
@@ -707,8 +807,86 @@ def _mouth(canvas, kind, amount=0.6):
         _open_mouth(canvas, poly, teeth_top=0.12, tongue=(cx, cy + 30, 18, 11))
     elif kind == 'tiny_o':
         _open_mouth(canvas, _ell_pts(cx, cy + 2, 9, 12, 28)[:-1])
+    # ---- Fog Horn
+    elif kind == 'dread_wave':   # long trembling squiggle
+        _thick(d, [(84 + i * 2.95, cy + 2 + 6 * math.sin(i * 0.78)) for i in range(31)], 8)
+    elif kind == 'gasp_o':
+        _open_mouth(canvas, _ell_pts(cx, cy + 4, 12, 16, 28)[:-1])
+    elif kind == 'grimace':      # panic: wide open, both rows of teeth
+        poly = [(82, cy - 12), (128, cy - 9), (174, cy - 12), (164, cy + 24), (128, cy + 28), (92, cy + 24)]
+        _open_mouth(canvas, poly, teeth_top=0.3, teeth_bot=0.24)
+    elif kind == 'hole':         # void mouth: tall black hole in a shaded rim
+        d.ellipse(_bx(cx, cy + 4, 25, 36), fill=(int(SKIN[0] * 0.5), int(SKIN[1] * 0.5), int(SKIN[2] * 0.5), 140))
+        d.ellipse(_bx(cx, cy + 6, 19, 30), fill=(6, 5, 8, 255))
+    elif kind == 'uncanny':      # too-wide dead grin: crescent full of small even teeth
+        _uncanny_mouth(canvas, cy)
+    elif kind == 'thin_wide':    # too-wide thin closed smile, flat middle, corners hooked up
+        pts = [(x, cy + 2 - 17 * ((x - 128) / 82.0) ** 4) for x in np.linspace(46, 210, 34)]
+        _thick(d, pts, 6)
+        _thick(d, [(46, cy - 15), (40, cy - 22)], 4)
+        _thick(d, [(210, cy - 15), (216, cy - 22)], 4)
+    elif kind == 'cry':          # open wail, downturned
+        poly = [(84, cy + 10), (104, cy - 6), (128, cy - 12), (152, cy - 6), (172, cy + 10),
+                (162, cy + 30), (128, cy + 38), (94, cy + 30)]
+        _open_mouth(canvas, poly, teeth_top=0.12, tongue=(cx, cy + 30, 20, 10))
     else:
         raise ValueError(kind)
+
+
+def _uncanny_mouth(canvas, cy):
+    x0, x1, cx = 24.0, 232.0, 128.0
+    hw = (x1 - x0) / 2
+    xs = np.linspace(x0, x1, 40)
+
+    def top(x):
+        u = (x - cx) / hw
+        return cy - 40 + 30 * (1 - u * u)
+
+    def bot(x):
+        u = min(1.0, abs((x - cx) / hw))
+        return cy - 40 + 66 * (1 - u * u) ** 0.75
+    poly = [(x, top(x)) for x in xs] + [(x, bot(x)) for x in xs[::-1]]
+
+    def paint(dd):
+        dd.rectangle(_bx(cx, cy, 120, 60), fill=(34, 6, 12, 255))
+        up = [(x, top(x) - 4) for x in xs] + [(x, top(x) + 10) for x in xs[::-1]]
+        lo = [(x, bot(x) + 4) for x in xs] + [(x, bot(x) - 8) for x in xs[::-1]]
+        dd.polygon(_pts(up), fill=(244, 240, 226, 255))
+        dd.polygon(_pts(lo), fill=(236, 230, 214, 255))
+        for x in np.arange(x0 + 6, x1, 7.0):
+            dd.line(_pts([(x, top(x) - 2), (x, top(x) + 10)]), fill=(110, 100, 96, 255), width=2 * K)
+            dd.line(_pts([(x + 3.5, bot(x) - 8), (x + 3.5, bot(x) + 2)]), fill=(110, 100, 96, 255), width=2 * K)
+    _masked(canvas, poly, paint)
+    d = ImageDraw.Draw(canvas)
+    d.line(_pts(poly + [poly[0]]), fill=INK, width=OUT_W * K, joint='curve')
+    for sgn in (-1, 1):                     # deep cheek creases hooking up at the corners
+        ex = cx + sgn * hw
+        _thick(d, [(ex - sgn * 2, cy - 38), (ex + sgn * 3, cy - 52), (ex + sgn * 1, cy - 66)], 5)
+        _thick(d, [(ex - sgn * 14, cy - 12), (ex - sgn * 6, cy + 2)], 4)
+
+
+def _face_extras_pre(d, expr, skin, freckles):
+    if expr in _DEAD_RINGS:                # sunken, sleepless rings under the eyes
+        for cx in EYE_X:
+            d.arc(_bx(cx, EYE_Y + 8, 33, 38), 30, 150, fill=(84, 70, 100, 165), width=8 * K)
+    if freckles:
+        for sgn in (-1, 1):
+            for (x, y, r) in ((34, 148, 3.6), (48, 141, 3.2), (44, 156, 3.0), (60, 150, 3.4), (28, 158, 2.8)):
+                xx = 128 + sgn * (128 - x)
+                d.ellipse(_bx(xx, y, r, r), fill=FRECKLE)
+
+
+def _face_extras_post(canvas, expr):
+    d = ImageDraw.Draw(canvas)
+    if expr == 'cry_open':                 # tear streaks running down both cheeks
+        for i, cx in enumerate(EYE_X):
+            sgn = -1 if i == 0 else 1
+            pts = [(cx + sgn * (6 + 3 * math.sin(t * 0.5)), EYE_Y + 22 + t * 5) for t in range(0, 22)]
+            _thick(d, pts, 11, (110, 190, 250, 225))
+            _thick(d, pts, 4, (220, 244, 255, 235))
+    if expr == 'panic_furrow':             # crease between the brows
+        _thick(d, [(122, EYE_Y - 52), (124, EYE_Y - 40)], 4)
+        _thick(d, [(134, EYE_Y - 52), (132, EYE_Y - 40)], 4)
 
 
 def _drop(d, cx, cy, s):
@@ -768,7 +946,8 @@ def _q(v, n):
 
 
 def face_image(expr='neutral', blush=False, sweat=0, skin=SKIN, look=(0, 0), blink=0.0, mouth=None,
-               shades=False, glasses=None, moustache=None, lashes=False, cheeks=None):
+               shades=False, glasses=None, moustache=None, lashes=False, cheeks=None, blink_white=False,
+               freckles=False):
     """256x256 RGBA face decal (transparent background, drawn at 4x and downsampled). Cached.
     lashes: two little lash flicks at each eye's outer corner. cheeks: (r,g,b) soft permanent cheek tint.
     'off' (frozen): mouth None/0 = tiny flat line, mouth > 0 = open frozen mid-word."""
@@ -780,13 +959,18 @@ def face_image(expr='neutral', blush=False, sweat=0, skin=SKIN, look=(0, 0), bli
     skin = tuple(int(c) for c in skin[:3])
     key = (expr, bool(blush), int(sweat), skin, look, blink, mouth, bool(shades), glasses,
            tuple(moustache) if moustache else None, bool(lashes), tuple(cheeks) if cheeks else None)
+    if blink_white or freckles:
+        key = key + ('bw', bool(blink_white), 'frk', bool(freckles))
     if key in _FACE_CACHE:
         return _FACE_CACHE[key]
     eyes, mk, brow = _EXPR[expr]
-    if eyes == 'off':
-        blink = 0.0      # a switched-off face never blinks
+    if eyes == 'off' or expr in _NO_BLINK:
+        blink = 0.0      # a switched-off / uncanny face never blinks
     canvas = _layer()
     d = ImageDraw.Draw(canvas)
+    if expr in _DEAD_RINGS or freckles:
+        _face_extras_pre(d, expr, skin, freckles)
+    lid_col = LID_WHITE if (blink_white and blink > 0.02) else skin
     if cheeks and not (blush or expr in ('strain',)):
         for cx in (52, 204):
             d.ellipse(_bx(cx, 146, 20, 11), fill=tuple(cheeks[:3]) + (96,))
@@ -795,7 +979,7 @@ def face_image(expr='neutral', blush=False, sweat=0, skin=SKIN, look=(0, 0), bli
             d.ellipse(_bx(cx, 148, 22, 12), fill=(255, 100, 120, 150))
     for side, cx in (('l', EYE_X[0]), ('r', EYE_X[1])):
         if not shades:
-            _eye(canvas, eyes, cx, EYE_Y, side, look, blink, skin)
+            _eye(canvas, eyes, cx, EYE_Y, side, look, blink, lid_col)
             if lashes:
                 _lashes(canvas, eyes, cx, EYE_Y, side, blink)
     if glasses == 'round':
@@ -813,6 +997,9 @@ def face_image(expr='neutral', blush=False, sweat=0, skin=SKIN, look=(0, 0), bli
     d = ImageDraw.Draw(canvas)
     if expr == 'strain':
         _vein(d, 196, 62)
+    if expr in ('cry_open', 'panic_furrow'):
+        _face_extras_post(canvas, expr)
+        d = ImageDraw.Draw(canvas)
     for pos in [(218, 72), (40, 80), (228, 120)][:int(sweat)]:
         _drop(d, pos[0], pos[1], 26)
     img = canvas.resize((256, 256), Image.LANCZOS)
@@ -1309,8 +1496,10 @@ def _held_prop(spec, H):
     off = sp.pop('offset', (0, 0, 0))
     sc = sp.pop('scale', 1.0)
     M = H @ trans(*off) @ mat_trs((0, 0, 0), rot)
+    mod = sp.pop('module', 'props')       # Fog Horn: {'module': 'props_fog'} picks another prop module
     try:
-        import props
+        import importlib
+        props = importlib.import_module(mod)
         fn = getattr(props, 'prop')
         out = fn(name, m=M, scale=sc, **sp)
         if out:
@@ -1428,6 +1617,156 @@ def _flush_skin(skin, f):
     return tuple(int(round(s + (c - s) * k)) for s, c in zip(skin[:3], FLUSH_COL))
 
 
+# ================================================================= Fog Horn (horror) body parts
+FILL_EMIT = 0.42            # emit at fill=1 (flat extra light so faces read at night)
+SOAK_DARK = 0.22            # colour darkening at soak=1 ...
+SOAK_DESAT = 0.30           # ... saturation removed ...
+SOAK_COOL = (150, 170, 190)  # ... and blended a little toward this cold grey-blue
+SOAK_COOL_K = 0.12
+NECK_W = 0.72
+JAW_LEN = 2.3               # void mouth length at jaw=1 (head units) - reaches the collarbone with a normal neck
+VOID = (4, 4, 8)
+PRONG = (222, 226, 220)
+_SOAK_CACHE = {}
+
+
+def _soak_c(c, k):
+    r, g, b = (float(v) for v in c[:3])
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    out = []
+    for v, cc in zip((r, g, b), SOAK_COOL):
+        v = v + (lum - v) * SOAK_DESAT * k
+        v = v + (cc - v) * SOAK_COOL_K * k
+        v *= 1 - SOAK_DARK * k
+        out.append(int(round(max(0.0, min(255.0, v)))))
+    return tuple(out)
+
+
+def _soak_img(img, k):
+    a = np.asarray(img.convert('RGBA')).astype(np.float32)
+    rgb = a[..., :3]
+    lum = (rgb @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
+    rgb = rgb + (lum - rgb) * (SOAK_DESAT * k)
+    rgb = rgb + (np.array(SOAK_COOL, np.float32) - rgb) * (SOAK_COOL_K * k)
+    rgb = rgb * (1 - SOAK_DARK * k)
+    a[..., :3] = np.clip(rgb, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def _soak_item(it, k):
+    """Soaking-wet copy of an avatar item: darker, colder, less saturated (box textures too)."""
+    it = dict(it)
+    if it.get('wet_skip'):
+        return it
+    if 'color' in it:
+        it['color'] = _soak_c(it['color'], k)
+    if it.get('tex') is not None and it.get('tex_key') is not None:
+        key = ('soak', k, it['tex_key'])
+        hit = _SOAK_CACHE.get(key)
+        if hit is None:
+            hit = {f: _soak_img(im, k) for f, im in it['tex'].items()}
+            _SOAK_CACHE[key] = hit
+        it['tex'], it['tex_key'] = hit, key
+    return it
+
+
+def _drop_item(m, r, k):
+    return {'kind': 'sphere', 'radius': r, 'color': (176, 206, 228), 'm': m, 'emit': 0.25 * k, 'cast': False,
+            'wet_skip': True}
+
+
+def _soak_drops(st, p, U, hm, k):
+    """Static water beads hanging off a soaked avatar (fingertips, coat hem, chin, hair ends).
+    Falling drips: horror.drips_items."""
+    s = p['_s']
+    out = []
+    for side in ('l', 'r'):
+        if side == 'l' and p.get('no_arm_l'):
+            continue
+        H = _arm_base(p, side)
+        for dx in (-0.22, 0.2):
+            out.append(_drop_item(H @ trans(dx, -_limb_len(p) - 0.06, 0.12), 0.07, k))
+    for x in (-0.7, 0.1, 0.62):
+        out.append(_drop_item(U @ trans(x, 1.9, 0.42), 0.075, k))
+    out.append(_drop_item(hm @ trans(0.05, -0.68, 0.42), 0.07, k))
+    for x in (-0.55, 0.55):
+        out.append(_drop_item(hm @ trans(x, -0.72, 0.1), 0.06, k))
+    return out
+
+
+def _empty_sleeve_items(st, U):
+    """No left arm: the empty sleeve folded up and pinned flat against the torso's left side + a shoulder stub."""
+    sl = _shade(st['sleeve'], 0.9)
+    out = [_box(U @ trans(-1.12, 3.72, 0), (0.36, 0.62, 0.9), st['sleeve']),                 # shoulder stub
+           _box(U @ trans(-1.07, 2.95, 0.04), (0.16, 1.5, 0.62), sl),                      # flat folded sleeve
+           _box(U @ trans(-1.1, 2.3, 0.04), (0.2, 0.22, 0.66), _shade(st['sleeve'], 0.75)),  # folded cuff
+           _box(U @ trans(-1.19, 2.62, 0.2), (0.04, 0.42, 0.06), (196, 198, 204), bevel=False),  # safety pin
+           {'kind': 'sphere', 'radius': 0.05, 'color': (196, 198, 204), 'm': U @ trans(-1.19, 2.84, 0.2)}]
+    return out
+
+
+def _neck_items(p, U, rise, col):
+    """Neck column from the shoulders up to the (raised / rolled) head pivot; ridged when long."""
+    hs = p.get('_hs', 1.0)
+    w = NECK_W * hs
+    top = NECK_Y + rise + 0.18
+    bot = NECK_Y - 0.2
+    N = U @ rot_y(p['head_yaw']) if p['head_yaw'] else U
+    out = [dict(_box(N @ trans(0, (top + bot) / 2, 0), (w, top - bot, w), col), wet_skip=True)]
+    if rise > 1.4:
+        n = int(rise / 0.95)
+        dk = _shade(col, 0.82)
+        for i in range(1, n + 1):
+            y = NECK_Y + rise * i / (n + 1)
+            out.append(dict(_box(N @ trans(0, y, 0), (w * 1.1, 0.12, w * 1.1), dk, bevel=False), wet_skip=True))
+    return out
+
+
+def _scarf_items(sc, U):
+    """Striped scarf wrapped round the base of the neck with one tail hanging down the front (torso-fixed:
+    it stays on the shoulders when the neck stretches). sc = {'color', 'stripe'}."""
+    c, k = sc['color'], sc.get('stripe', (200, 200, 200))
+    out = [_box(U @ trans(0, 4.12, 0.02), (1.36, 0.42, 1.16), c)]
+    for y in (4.02, 4.22):
+        out.append(_box(U @ trans(0, y, 0.02), (1.38, 0.08, 1.18), k, bevel=False))
+    T = U @ trans(-0.46, 3.98, 0.6) @ rot_z(-6) @ rot_x(8)
+    out.append(_box(T @ trans(0, -0.68, 0), (0.48, 1.36, 0.14), c))
+    for y in (-0.3, -0.62, -0.94):
+        out.append(_box(T @ trans(0, y, 0), (0.5, 0.1, 0.16), k, bevel=False))
+    for i, x in enumerate((-0.16, 0.0, 0.16)):
+        out.append(_box(T @ trans(x, -1.44 - 0.03 * (i % 2), 0), (0.08, 0.18, 0.08), c, bevel=False))
+    return out
+
+
+def _jaw_items(hm, jaw, skin):
+    """Unhinged jaw (head frame hm): a tall pitch-black void drops from under the eyes toward the chest,
+    framed by stretched cheek strips, the chin block hinged at the bottom, pale wet finger-prongs inside."""
+    out = []
+    L = JAW_LEN * jaw
+    yt = -0.06
+    yb = yt - L
+    zc = HEAD_R - 0.2
+    out.append({'kind': 'box', 'size': (0.64, L + 0.02, 0.52), 'color': VOID, 'bevel': False, 'unlit': True,
+                'm': hm @ trans(0, (yt + yb) / 2, zc + 0.02), 'wet_skip': True})
+    for x in (-0.39, 0.39):                                                     # stretched cheek flesh
+        out.append(dict(_box(hm @ trans(x, (yt + yb) / 2 - 0.02, zc - 0.02), (0.16, L + 0.06, 0.46), skin), wet_skip=True))
+    out.append(dict(_box(hm @ trans(0, yb - 0.14, zc + 0.04 + 0.1 * jaw) @ rot_x(10 * jaw), (0.96, 0.3, 0.62), skin),
+                    wet_skip=True))
+    dk = _shade(skin, 0.7)
+    out.append(_box(hm @ trans(0, yb + 0.03, zc + 0.3 + 0.1 * jaw), (0.6, 0.05, 0.06), dk, bevel=False))   # lip line
+    if jaw > 0.2:
+        fl = 0.62 * min(1.0, (jaw - 0.2) / 0.6) + 0.06
+        for i, (x, yf, ang, rz) in enumerate(((-0.2, 0.62, 58, 14), (-0.08, 0.42, 74, 5), (0.04, 0.74, 66, -3),
+                                              (0.15, 0.5, 80, -10), (0.22, 0.3, 62, -18))):
+            base = hm @ trans(x, yt - L * yf, zc - 0.05) @ rot_z(rz) @ rot_x(ang)
+            out.append(_box(base @ trans(0, fl / 2, 0), (0.085, fl, 0.085), PRONG))
+            out.append(_box(base @ trans(0, fl * 0.62, 0.0) @ rot_x(-28) @ trans(0, fl * 0.3, 0),
+                            (0.075, fl * 0.55, 0.075), PRONG))
+            out.append({'kind': 'sphere', 'radius': 0.035, 'color': (190, 215, 235), 'emit': 0.3, 'cast': False,
+                        'm': base @ trans(0.04, fl * 0.5, 0.05), 'wet_skip': True})
+    return out
+
+
 def _build(st, p):
     R = _root(p)
     U = R @ _upper(p)
@@ -1442,9 +1781,21 @@ def _build(st, p):
     leg_feats = st.get('leg_pat', [])
     boots = p['boots']
     bare = st.get('feet') == 'bare'
+    if p.get('barefoot'):
+        bare, boots = True, None
+    LL = _limb_len(p)
+    dL = 0.0 if LL == 2.0 else LL - 2.0
     for side in ('l', 'r'):
         lm = _leg_m(p, side)
-        if pants_len >= 2.0:
+        if LL != 2.0:          # limb_stretch: long legs (texture stretched along the leg)
+            if pants_len >= 2.0:
+                tex = _texture(st, 'leg', (1, 2, 1), leg_feats) if leg_feats else None
+                items.append(_box(lm @ trans(0, -LL / 2, 0), (1, LL, 1), st['pants'], tex=tex))
+            else:
+                L = pants_len
+                items.append(_box(lm @ trans(0, -L / 2, 0), (1, L, 1), st['pants']))
+                items.append(_box(lm @ trans(0, -(L + (LL - L) / 2), 0), (1, LL - L, 1), st['lower']))
+        elif pants_len >= 2.0:
             tex = _texture(st, 'leg', (1, 2, 1), leg_feats) if leg_feats else None
             items.append(_box(lm @ trans(0, -1.0, 0), (1, 2, 1), st['pants'], tex=tex))
         else:
@@ -1452,12 +1803,12 @@ def _build(st, p):
             items.append(_box(lm @ trans(0, -L / 2, 0), (1, L, 1), st['pants']))
             items.append(_box(lm @ trans(0, -(L + (2 - L) / 2), 0), (1, 2 - L, 1), st['lower']))
         if boots:
-            items += boot_items(boots, lm @ trans(0, -2.0, 0), side)
+            items += boot_items(boots, lm @ trans(0, -LL, 0), side)
         elif bare:
-            items.append(_box(lm @ trans(0, -1.8, 0.16), (1.02, 0.4, 1.2), st.get('skin', SKIN),
+            items.append(_box(lm @ trans(0, -1.8 - dL, 0.16), (1.02, 0.4, 1.2), st.get('skin', SKIN),
                               tex=_shoe_tex(st, 'bare')))
         else:
-            items.append(_box(lm @ trans(0, -1.74, 0.2), (1.04, 0.48, 1.2), st['shoes'],
+            items.append(_box(lm @ trans(0, -1.74 - dL, 0.2), (1.04, 0.48, 1.2), st['shoes'],
                               tex=_shoe_tex(st, st.get('shoe_kind', 'sneaker'))))
     items += _skirt_items(st, p, R)
 
@@ -1485,8 +1836,14 @@ def _build(st, p):
     arm_feats = st.get('arm_pat', [])
     arm_tex = _texture(st, 'arm', (1, 2, 1), arm_feats, hand=True)
     for side in ('l', 'r'):
+        if side == 'l' and p.get('no_arm_l'):
+            items += _empty_sleeve_items(st, U)
+            continue
         ab = _arm_base(p, side)
-        items.append(_box(ab @ trans(0, -1.0, 0), (1, 2, 1), st['sleeve'], tex=arm_tex))
+        if LL != 2.0:
+            items.append(_box(ab @ trans(0, -LL / 2, 0), (1, LL, 1), st['sleeve'], tex=arm_tex))
+        else:
+            items.append(_box(ab @ trans(0, -1.0, 0), (1, 2, 1), st['sleeve'], tex=arm_tex))
         for i, sc in enumerate(st.get('stripes') or []):
             items.append(_box(ab @ trans(0, -1.24 - 0.2 * i, 0), (1.06, 0.12, 1.06), sc))
         if st.get('shoulder_pad'):
@@ -1517,23 +1874,39 @@ def _build(st, p):
     wet = bool(p['wet'])
     flush = _q(max(0.0, min(1.0, float(p.get('flush', 0.0) or 0.0))), 16)
     head_col = _flush_skin(st.get('skin', SKIN), flush)
+    rise = _neck_rise(p)
+    if rise > 0:
+        items += _neck_items(p, U, rise, head_col)
+    if st.get('scarf'):
+        items += _scarf_items(st['scarf'], U)
+    jaw = max(0.0, min(1.5, float(p.get('jaw', 0.0) or 0.0)))
+    if jaw > 0:
+        items += _jaw_items(hm, jaw, head_col)
     items.append({'kind': 'rcyl', 'radius': HEAD_R, 'height': HEAD_H, 'round': HEAD_ROUND, 'segments': 24,
                   'color': head_col, 'm': hm})
     shades = p['shades']
     blush = bool(p['blush']) or flush >= 0.35
     lashes = bool(st.get('lashes'))
     cheeks = tuple(st['cheeks']) if st.get('cheeks') else None
+    bw = bool(p.get('blink_white'))
+    frk = bool(st.get('freckles'))
     fimg = face_image(p['face'], blush, p['sweat'], head_col, p.get('look', (0, 0)), p.get('blink', 0.0),
-                      p.get('mouth'), shades, st.get('glasses'), st.get('moustache'), lashes=lashes, cheeks=cheeks)
+                      p.get('mouth'), shades, st.get('glasses'), st.get('moustache'), lashes=lashes, cheeks=cheeks,
+                      blink_white=bw, freckles=frk)
     fkey = (p['face'], blush, int(p['sweat']), tuple(head_col),
             (_q(p['look'][0], 4), _q(p['look'][1], 4)), _q(p.get('blink', 0) or 0, 8),
             None if p.get('mouth') is None else _q(p['mouth'], 8), shades, st.get('glasses'),
             tuple(st['moustache']) if st.get('moustache') else None)
     if lashes or cheeks:
         fkey = fkey + (lashes, cheeks)
+    if bw or frk:
+        fkey = fkey + ('bw', bw, 'frk', frk)
     items.extend(_face_items(fimg, fkey, hm, skin=head_col))
     hair = st.get('hair', {})
     hcol = tuple(int(v * 0.6) for v in hair.get('color', (90, 60, 40))) if wet else hair.get('color', (90, 60, 40))
+    soak = _q(max(0.0, min(1.0, float(p.get('soak', 0.0) or 0.0))), 16)
+    if soak > 0 and not wet:
+        hcol = tuple(int(v * (1 - 0.35 * soak)) for v in hcol)
     for b in _hair_blocks(st, wet):
         bc = b.get('c') or hcol
         if b.get('k', 'box') == 'sphere':
@@ -1557,6 +1930,20 @@ def _build(st, p):
     ds = _q(max(0.0, min(1.0, float(p.get('desat', 0.0) or 0.0))), 16)
     if ds > 0:
         items = [it if (id(it) in prop_ids or it.get('blend') == 'add') else _desat_item(it, ds) for it in items]
+    if soak > 0:
+        items = [it if (id(it) in prop_ids or it.get('blend') == 'add' or it.get('kind') in ('quad', 'rcyl'))
+                 else _soak_item(it, soak) for it in items]
+        items += _soak_drops(st, p, U, hm, soak)
+    fill = max(0.0, min(1.0, float(p.get('fill', 0.0) or 0.0)))
+    if fill > 0:
+        fe = FILL_EMIT * fill
+        out = []
+        for it in items:
+            if it.get('blend') != 'add':
+                it = dict(it)
+                it['emit'] = max(float(it.get('emit', 0.0) or 0.0), fe)
+            out.append(it)
+        items = out
     return items
 
 
@@ -1576,13 +1963,13 @@ def hand_matrix(style, pose=None, side='r'):
     """Rigid 4x4 of the fist: origin = fist centre, +Y back up the arm toward the shoulder,
     +Z = character forward when the arm hangs, +X = Y x Z."""
     st, p = (style, pose) if (isinstance(pose, dict) and '_s' in pose) else _resolve(style, pose)
-    return _rigid(_arm_base(p, side) @ trans(0, FIST_Y, 0))
+    return _rigid(_arm_base(p, side) @ trans(0, _fist_y(p), 0))
 
 
 def foot_matrix(style, pose=None, side='r'):
     """Rigid 4x4 of the sole centre: +Y up the leg, +Z toes (forward when standing)."""
     st, p = _resolve(style, pose)
-    return _rigid(_leg_m(p, side) @ trans(0, -2.0, 0))
+    return _rigid(_leg_m(p, side) @ trans(0, -_limb_len(p), 0))
 
 
 def back_matrix(style, pose=None):
@@ -1602,7 +1989,7 @@ def ring_point(style, pose=None, side='r'):
     """World xyz of the rope ring on the outer side of a worn iron boot (or the outer ankle if gold/none)."""
     st, p = _resolve(style, pose)
     s = 1.0 if side != 'l' else -1.0
-    m = _leg_m(p, side) @ trans(0, -2.0, 0)
+    m = _leg_m(p, side) @ trans(0, -_limb_len(p), 0)
     if p['boots'] == 'gold':
         return _pt(m, s * 0.9, 0.5, 0.1)
     return _pt(m, s * 0.74, 0.66, 0.0)
@@ -1618,8 +2005,8 @@ def hug_point(style, pose=None, size=2.2):
 def overhead_point(style, pose=None, size=2.2):
     """World xyz for the centre of an object held overhead between both fists (use with hoist_overhead)."""
     st, p = _resolve(style, pose)
-    a = np.array(_pt(_arm_base(p, 'l'), 0, FIST_Y - 0.2, 0))
-    b = np.array(_pt(_arm_base(p, 'r'), 0, FIST_Y - 0.2, 0))
+    a = np.array(_pt(_arm_base(p, 'l'), 0, _fist_y(p) - 0.2, 0))
+    b = np.array(_pt(_arm_base(p, 'r'), 0, _fist_y(p) - 0.2, 0))
     c = (a + b) / 2
     up = (_root(p) @ _upper(p))[:3, 1]
     up = up / np.linalg.norm(up)

@@ -1,66 +1,96 @@
 {
  "fps": 30,
- "end": 60.533333,
+ "end": 96.666667,
  "shots": [
   {
    "id": "S01",
    "start": 0.0,
-   "end": 12.433333,
-   "line": "In this town, every chest has a one in one hundred thirty seven thousand five hundred chance of dropping the Pirate Token. Whoever finds it gets the entire store for free. See that guy? His squad is getting jumped right behind him. He doesn't care—he's still opening chests in the storm."
+   "end": 9.433333,
+   "line": "In this town, when the fog horn blows three times, the drawbridge lifts in four minutes. After that, the tower guards flood the bridge with fire—because the things in the fog only need one person to cross."
   },
   {
    "id": "S02",
-   "start": 12.433333,
-   "end": 18.5,
-   "line": "My name is Milo, and if one teammate pulls it, the whole squad wins. So nobody fights anymore. We're basically coal miners."
+   "start": 9.433333,
+   "end": 12.2,
+   "line": "It just blew three times. And I'm a mile out on the pier."
   },
   {
    "id": "S03",
-   "start": 18.5,
-   "end": 26.366667,
-   "line": "Rich kids demolish whole skyscrapers just to break chests faster. My neighbor opened fifty thousand, got nothing, and now yells that everyone who owns it is a paid actor."
+   "start": 12.2,
+   "end": 14.766667,
+   "line": "I'm Eli. Marcus has one rule when the mist comes in."
   },
   {
    "id": "S04",
-   "start": 26.366667,
-   "end": 30.766667,
-   "line": "My grandma tried once, pulled a loading screen, and said her knees don't do those odds."
+   "start": 14.766667,
+   "end": 20.333333,
+   "line": "'If you hear someone call your name from behind,' he says, 'don't look back. Once it sees your eyes, it knows who's waiting for you.'"
   },
   {
    "id": "S05",
-   "start": 30.766667,
-   "end": 37.833333,
-   "line": "And me? Four days straight with my squad—forty thousand chests, zero tokens. Meanwhile, my turtle Kevin just chewed on rocks."
+   "start": 20.333333,
+   "end": 23.2,
+   "line": "We watched Caleb stand on the edge until the fog swallowed him."
   },
   {
    "id": "S06",
-   "start": 37.833333,
-   "end": 42.5,
-   "line": "Then came the final Treasure Hour. We ran routes until two minutes left. Nothing."
+   "start": 23.2,
+   "end": 29.966667,
+   "line": "Now it's just me, Mom, and my little brother Toby. Every afternoon, Toby waits at the yellow barrier holding a red flashlight until he sees me cross."
   },
   {
    "id": "S07",
-   "start": 42.5,
-   "end": 46.766667,
-   "line": "Finally, my whole squad snapped, gave up, and left the party."
+   "start": 29.966667,
+   "end": 33.133333,
+   "line": "Marcus dropped his trap and we ran. Then people stepped out of the white."
   },
   {
    "id": "S08",
-   "start": 46.766667,
-   "end": 51.333333,
-   "line": "Three seconds after they left, Kevin tripped into one rusty leftover chest in the storm."
+   "start": 33.133333,
+   "end": 40.366667,
+   "line": "And Marcus's older sister, Tessa, who vanished off the docks a year ago. 'Marcus,' she whispered. 'Help me. I'm so cold.' 'That's not Tessa!' I yelled."
   },
   {
    "id": "S09",
-   "start": 51.333333,
-   "end": 54.166667,
-   "line": "Pop. Out floated the glowing Pirate Token."
+   "start": 40.366667,
+   "end": 45.066667,
+   "line": "Her neck started stretching—longer and longer—until her face hovered above the streetlamps."
   },
   {
    "id": "S10",
-   "start": 54.166667,
-   "end": 60.533333,
-   "line": "Now I own the entire store, Kevin has a golden bandana—and my squad blocked my number."
+   "start": 45.066667,
+   "end": 49.566667,
+   "line": "That's when I heard it. Right behind my ear. My brother Caleb's voice. 'Eli. Wait for me.'"
+  },
+  {
+   "id": "S11",
+   "start": 49.566667,
+   "end": 55.2,
+   "line": "I looked back—for half a second. Caleb was standing ten feet behind me. Smiling. Staring straight into my eyes."
+  },
+  {
+   "id": "S12",
+   "start": 55.2,
+   "end": 64.4,
+   "line": "One minute. The iron chains screamed and the drawbridge began tilting up. Marcus slipped on the wet concrete. I skidded back and grabbed his wrist—something pale shot out of the fog and latched onto his ankle."
+  },
+  {
+   "id": "S13",
+   "start": 64.4,
+   "end": 71.066667,
+   "line": "He shoved my chest as hard as he could. 'Jump!' he yelled. 'Don't let it cross!' I ran and threw myself off the concrete. I was safe."
+  },
+  {
+   "id": "S14",
+   "start": 71.066667,
+   "end": 80.833333,
+   "line": "Footsteps ran up and tiny arms wrapped tight around my waist. It was Toby. Then the red alarm started screaming from the tower. Up on the rail, Vance wasn't looking at the fog. He was pointing his rifle straight at me."
+  },
+  {
+   "id": "S15",
+   "start": 80.833333,
+   "end": 96.666667,
+   "line": "Behind the yellow chain barrier, Mom was holding someone back with both arms. It was Toby. Holding a red flashlight. Slowly, the boy hugging my waist tilted his head ninety degrees until it clicked. He looked up at me with a wide, dead smile—and spoke in Marcus's voice. 'You looked back.'"
   }
  ]
 }
