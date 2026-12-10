@@ -474,7 +474,7 @@ def _s07_a(g):
     return fr
 
 
-MUS_CAM = aim(CAMS['mustache_close']['pos'], B['milo_head'], 52.0, (520, 790))
+MUS_CAM = aim(CAMS['mustache_close']['pos'], B['milo_head'], 60.0, (520, 840))
 MUS_PUSH = 0.03
 MUS_TILT = -9.0
 MUS_SLIP = -9.0                      # extra droop on "Ohio"
