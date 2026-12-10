@@ -270,8 +270,10 @@ def _s06_a(g):
         + C.new_identity_folder(m=M, slap=1.0)
     ov = []
     if tt >= 0:
-        items += C.slap_impact(add(FOLDER_LAND, (0.0, 0.3, 0.6)), tt, size=1.2)
-        ov.append(fx('shock', tt, xy=pt_px(c, add(FOLDER_LAND, (0, 0.3, 0))), size=260, flat=0.45))
+        # small, fast ground ring at the folder's near-right corner (away from Milo's face and the label);
+        # (no white ring / star / paper slips over the label: it reads from the first frame)
+        if tt < 0.2:
+            ov.append(fx('shock', tt * 2.0, xy=pt_px(c, add(FOLDER_LAND, (0.75, 0.05, 0.5))), size=120, flat=0.35))
     fr = {'cam': c, 'items': items, **ilook(I['milo_seat'], 10), 'overlay': ov}
     fr['_dbg'] = {'milo': face_px(c, MS, qm), 'fed': face_px(c, FED, qf),
                   'folder': pt_px(c, add(FOLDER_LAND, (0, 0.3, 0)), 1.0)}
@@ -575,11 +577,12 @@ def handler_idle(**kw):
     return q
 
 
-STARE_CAM_POS = (799.4, 3.8, 6.0)
-STARE_FOV = 56.0
-STARE_HXY = (470, 640)                # midpoint of Milo's head and the glass lands here
-STARE_MID = tuple((np.array(B['milo_head']) + np.array(B['glass_spot']) + np.array((0, 0.3, 0))) / 2)
+STARE_CAM_POS = (796.6, 2.4, 1.4)    # low, just past the box corner: the glass is a big foreground prop
+STARE_FOV = 76.0
+STARE_HXY = (560, 560)                # the 45% point Milo's head -> glass lands here
+STARE_MID = tuple(np.array(B['milo_head']) * 0.55 + (np.array(B['glass_spot']) + np.array((0, 0.3, 0))) * 0.45)
 STARE_LOOK = (0.75, -0.45)            # pupils down-left at the glass
+STARE_YAW = -40.0                     # face turned toward the glass (camera-left)
 
 
 def _s08_a(g):
@@ -587,14 +590,14 @@ def _s08_a(g):
     tc = g - CUT['S08'][0]
     tin = g - (CUE['s08_b2'] - 0.35)
     q = milo_b(face='deadpan', look=STARE_LOOK)
-    q['head_yaw'] = -22.0
+    q['head_yaw'] = STARE_YAW
     q['head_pitch'] = 10.0 - 6.0 * smooth(tin / 0.3)
     q['bend'] = -3.0 * smooth(tin / 0.3)
     c = aim(STARE_CAM_POS, STARE_MID, STARE_FOV, STARE_HXY)
-    c = zoom(c, 0.06 * smooth(tc / 0.9))
+    c = zoom(c, 0.03 * smooth(tc / 0.9))
     items = room_b(g) + T.avatar_items(MH, q) + C.water_glass(m=trans(*B['glass_spot']))
     fr = {'cam': c, 'items': items, **blook(B['chair'], 8), 'overlay': []}
-    fr['_dbg'] = {'milo': face_px(c, MH, q), 'glass': pt_px(c, B['glass_spot'], 0.6)}
+    fr['_dbg'] = {'milo': face_px(c, MH, q), 'glass': pt_px(c, add(B['glass_spot'], (0, 0.3, 0)), 0.6)}
     return fr
 
 
@@ -610,11 +613,11 @@ def milo_choke(g, base=None, amp=1.0):
     return T.apply_vibrate(q, g, amp)
 
 
-def choke_fx(q, g, t0, c, style=MH, floor=TEAR_FLOOR, tears=True, marks=True):
+def choke_fx(q, g, t0, c, style=MH, floor=TEAR_FLOOR, tears=True, marks=True, speed=5.5):
     tt = g - t0
     out = []
     if tears:
-        out += C.tears_spray(tt, T.eye_points(style, q), floor=floor, size=0.16, fwd=T.face_forward(style, q))
+        out += C.tears_spray(tt, T.eye_points(style, q), speed=speed, floor=floor, size=0.16, fwd=T.face_forward(style, q))
     if marks:
         hc = T.head_center(style, q)
         out += C.strain_marks(hc, tt, size=0.95, cam=c['pos'], gap=110)
@@ -652,19 +655,19 @@ def _s08_b(g):
 # setup Milo is cheated onto the floor in front of the junk boxes (slid off the toppled chair), upright, so his
 # purple face reads >= 220 px beside the handler.
 KICK_T = 'fx_s08_chair'
-KICK_POS = (801.95, 0.0, -1.55)       # handler beside the chair (stepped over from the box during the choke)
+KICK_POS = (802.6, 0.0, -1.9)         # handler beside the chair (stepped over from the box during the choke)
 KICK_YAW = -75.0
 TIP_DUR = 0.35                        # chair tip duration from the kick
 DIVE_T0 = 0.10                        # s after the kick the dive starts
 DIVE_DUR = 0.40                       # lands in the crouch (before fx_s08_cock)
 DIVE_LIFT = 0.9
-CROUCH_POS = (803.0, 0.0, -4.2)       # beside the sink, faucet in front-right of him: his face + both guns read from the lens
+CROUCH_POS = (803.6, 0.0, -4.1)       # beside the sink, faucet in front-right of him: his face + both guns read from the lens
 AIM_PITCH = 0.0
 DEEP = 0.6                            # extra crouch depth (knees bend further) so his head sits lower in frame
 CHIN_TUCK = 40.0
 MILO_CURL = 30.0
 TIP_BACK = 0.68                       # the set chair's pivot (back feet)
-MILO_FLOOR = (801.8, 0.0, -4.5)       # final: slid off the toppled chair, sitting on the floor against the junk box (cheat)
+MILO_FLOOR = (802.85, 0.0, -0.9)       # final: slid off the toppled chair, sitting on the floor against the junk box (cheat)
 MILO_FLOOR_YAW = 12.0
 
 
@@ -709,7 +712,7 @@ def handler_action(g, face='cold'):
     e = smooth(u)
     pos = lerp(KICK_POS, CROUCH_POS, e)
     fy = aim_yaw_to(CROUCH_POS, B['faucet'])
-    yaw = lerp(KICK_YAW, fy, e)
+    yaw = lerp(KICK_YAW, fy, smooth(u * 3.0))        # spins toward the sink first: the dive leans away from Milo
     kc = clamp(snap(tk - DIVE_T0 - DIVE_DUR * 0.55, 4 * F, 0.15), 0, 1.15)
     q = {'pos': pos, 'yaw': yaw, 'face': face, 'lift': DIVE_LIFT * math.sin(math.pi * u)}
     if u < 1:
@@ -730,7 +733,7 @@ def pistols(q):
     return C.pistol(Ml, scale=1.3) + C.pistol(Mr, scale=1.3), (Ml, Mr)
 
 
-def action_frame(g, c, face='cold', mouth=None, final=False):
+def action_frame(g, c, face='cold', mouth=None, final=False, tears=True):
     kc = tip_k(g)
     if final:
         qm = milo_floor(g)
@@ -740,7 +743,7 @@ def action_frame(g, c, face='cold', mouth=None, final=False):
     if mouth is not None:
         qh['mouth_open'] = mouth
     items = room_b(g, chair_tip=kc) + T.avatar_items(MH, qm) + T.avatar_items(HD, qh)
-    items += choke_fx(qm, g, CUE['fx_s08_wheeze'], c, marks=False)
+    items += choke_fx(qm, g, CUE['fx_s08_wheeze'], c, marks=False, tears=tears, speed=3.0 if final else 5.5)
     items += C.purple_steam(T.head_top(MH, qm), g - CUE['fx_s08_wheeze'], size=0.7)
     if g - CUE[KICK_T] >= DIVE_T0 + DIVE_DUR * 0.5:
         gi, _ = pistols(qh)
@@ -753,7 +756,7 @@ ACT_CAM_POS = (803.2, 6.4, 8.6)
 ACT_FOV = 54.0
 ACT_AIM_PT = (801.6, 2.4, -1.6)          # on the kick ...
 ACT_AIM_PT2 = (802.9, 2.6, -2.6)         # ... pans with the dive to the crouch + faucet
-ACT_AIM_XY = (500, 800)
+ACT_AIM_XY = (500, 860)
 
 
 def _s08_c(g):
@@ -776,7 +779,7 @@ def _s08_c(g):
     return fr
 
 
-SINK_CUT = CUE['w_gun'] + 0.25
+SINK_CUT = CUE['w_gun'] + 0.10
 SINK_CAM_POS = (802.2, 4.6, 1.4)
 SINK_FOV = 40.0
 SINK_XY = (640, 700)
@@ -787,7 +790,7 @@ def _s08_d(g):
     ts = g - SINK_CUT
     c = aim(SINK_CAM_POS, B['faucet'], SINK_FOV, SINK_XY)
     c = zoom(c, 0.08 * smooth(ts / 0.6) + punch(g - CUE['w_gun'] - 0.4, 3 * F, 0.08))
-    items, qm, qh = action_frame(g, c, final=True)
+    items, qm, qh = action_frame(g, c, final=True, tears=False)   # Milo is off-screen: no stray tear cubes over the drip
     fr = {'cam': c, 'items': items, **blook(B['sink'], 8, face='milo'), 'overlay': []}
     _, (Ml, Mr) = pistols(qh)
     fr['_dbg'] = {'faucet': pt_px(c, B['faucet'], 0.6), 'muzzle': pt_px(c, C.muzzle_point(Mr, 1.3), 0.2),
@@ -795,9 +798,9 @@ def _s08_d(g):
     return fr
 
 
-FIN_CAM_POS = (804.6, 5.4, 6.0)
-FIN_FOV = 38.0
-FIN_AIM_XY = (495, 620)               # the mean of Milo's face, the handler's face and the faucet lands here
+FIN_CAM_POS = (803.8, 3.7, 7.8)
+FIN_FOV = 37.0
+FIN_AIM_XY = (540, 560)               # the mean of Milo's face, the handler's face and the faucet lands here
 _FIN_AIM = []
 WORDS_B4 = ('s08_b4', 'w_found', 'w_us')
 

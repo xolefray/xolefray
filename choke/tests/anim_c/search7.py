@@ -14,7 +14,7 @@ def H(hp):
   body=arm+[np.array(T._body_pt('handler',qh,sx,y,0)) for sx in (-.45,0,.45) for y in (1.0,2.0,3.0,3.8)]
   return qh,hf,body
 HS={hp:H(hp) for hp in ((803.0,0,-4.2),(803.7,0,-4.3),(802.6,0,-3.6),(803.3,0,-3.4))}
-res=[]
+res=[]; from collections import Counter; why=Counter(); best={}
 for hp,mx,mz,my in itertools.product(HS,(800.8,801.4,802.0),(-3.2,-2.2,-1.2,-0.2),(15,30)):
   qh,hf,body=HS[hp]
   X.MILO_FLOOR=(mx,0,mz); X.MILO_FLOOR_YAW=my; qm=X.milo_floor(g); mf=np.array(T.head_center('milo_hoodie',qm))
@@ -25,11 +25,13 @@ for hp,mx,mz,my in itertools.product(HS,(800.8,801.4,802.0),(-3.2,-2.2,-1.2,-0.2
         c=X.aim(cp,tuple(mid),fov,xy)
         P=lambda p: np.array(project(c,tuple(p))[:2])
         m=X.face_px(c,'milo_hoodie',qm); h=X.face_px(c,'handler',qh)
-        if not all(70+v[2]/2<v[0]<940-v[2]/2 and 200+v[2]/2<v[1]<1070-v[2]/2 for v in (m,h)): continue
-        if not all(110<P(p)[0]<930 and 260<P(p)[1]<1080 for p in (fau,spout,drip)): continue
+        if m[2]<270: why['small']+=1; continue
+        if not all(70+v[2]/2<v[0]<940-v[2]/2 and 200+v[2]/2<v[1]<1070-v[2]/2 for v in (m,h)): why['frame']+=1; best.setdefault(('fr',hp,mz),(m,h,cp,fov,xy)); continue
+        if not all(110<P(p)[0]<930 and 260<P(p)[1]<1080 for p in (fau,spout,drip)): why['faucet']+=1; best.setdefault('f',(m,h,[tuple(P(p).astype(int)) for p in (fau,spout,drip)],hp,(mx,mz),cp,fov)); continue
         occ=min(np.linalg.norm(P(mf)-P(b)) for b in body)
-        if occ<m[2]*0.8: continue
+        if occ<m[2]*0.8: why['occ']+=1; best.setdefault('o',(m,h,hp,(mx,mz),cp,fov,int(occ))); continue
         if np.linalg.norm(P(hf)-P(fau))<h[2]*0.8: continue
         res.append((m[2],m,h,hp,(mx,mz,my),cp,fov,xy,int(occ)))
+print(why, best)
 res.sort(key=lambda r:-r[0]); print(len(res))
 for r in res[:12]: print(r)
