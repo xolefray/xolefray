@@ -198,5 +198,100 @@
   "what": "ocean waves and low wind ambience",
   "seconds": 30.04,
   "loop": true
+ },
+ "crossing_bell": {
+  "what": "single railway crossing bell clang",
+  "seconds": 1.5,
+  "loop": false
+ },
+ "elec_buzz": {
+  "what": "quiet electric buzz of a signal switching on",
+  "seconds": 1.5,
+  "loop": false
+ },
+ "ice_scrape": {
+  "what": "shovel scraping ice off rails",
+  "seconds": 1.5,
+  "loop": false
+ },
+ "engine_idle": {
+  "what": "diesel locomotive idle throb",
+  "seconds": 4,
+  "loop": true
+ },
+ "air_hiss": {
+  "what": "pneumatic brake/door air hiss",
+  "seconds": 2,
+  "loop": false
+ },
+ "shovel_drop": {
+  "what": "metal shovel dropped on icy gravel",
+  "seconds": 1,
+  "loop": false
+ },
+ "run_snow": {
+  "what": "two people sprinting in snow, panting",
+  "seconds": 7,
+  "loop": true
+ },
+ "radio_static": {
+  "what": "radio static burst",
+  "seconds": 1.5,
+  "loop": false
+ },
+ "snow_skid": {
+  "what": "boots skid to stop on snow",
+  "seconds": 1,
+  "loop": false
+ },
+ "brake_screech": {
+  "what": "train brakes screeching metal",
+  "seconds": 3,
+  "loop": false
+ },
+ "skitter": {
+  "what": "bony legs skittering, creature chase",
+  "seconds": 3,
+  "loop": true
+ },
+ "train_horn": {
+  "what": "two urgent train horn blasts",
+  "seconds": 3,
+  "loop": false
+ },
+ "train_wheels": {
+  "what": "train wheels rolling clack",
+  "seconds": 6,
+  "loop": true
+ },
+ "body_thud": {
+  "what": "body slam on metal deck",
+  "seconds": 1,
+  "loop": false
+ },
+ "latch_click": {
+  "what": "steel bolt slides shut, lock click",
+  "seconds": 1,
+  "loop": false
+ },
+ "bulkhead": {
+  "what": "metal bulkhead door slides open, scrape",
+  "seconds": 2,
+  "loop": false
+ },
+ "smoke_hiss": {
+  "what": "faint smoke hiss (quiet)",
+  "seconds": 1.5,
+  "loop": false
+ },
+ "switch_clack": {
+  "what": "industrial switch slam clack",
+  "seconds": 1,
+  "loop": false
+ },
+ "wind_bed": {
+  "what": "winter wind in pines, night ambience",
+  "seconds": 30,
+  "loop": true
  }
 }
