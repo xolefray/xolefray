@@ -52,6 +52,10 @@ CHOKE FILM ADDITIONS (backward compatible; see the CHOKE FILM section at the end
     pose keys choke_k (eggplant head), mouth_clamp (puffed cheeks), eyes_huge, sunglasses, mustache_big, earpiece;
     faces cold/dying/smug_shades/scream_big/swear; styles milo_suit, milo_hoodie, date, waiter, busboy1-2, chef,
     fed, fed2, handler, hazmat3-4; helpers vibrate/apply_vibrate/choke_face + choke poses (date_sit ... storm_in).
+
+HEIST FILM ADDITIONS (backward compatible; see the HEIST FILM section at the end + briefs/API_HEIST_cast.md)
+    pose keys bloodshot, bump, ski_mask/mask_tilt/mask_up, sweat/sweat_t, handcuffs; faces grin_smug, serene;
+    styles milo_gamer, milo_robber, milo_jail, cop1-4; frames controller/hammer/wheel/bar + heist poses.
 """
 import math
 
@@ -4375,3 +4379,573 @@ def storm_in(pose=None, t=0.0, speed=1.3):
 def storm_dist(t, speed=1.3):
     """Distance covered by storm_in after t seconds (feet roughly planted)."""
     return 2.0 * 2 * THIGH_L * math.sin(math.radians(36)) * float(speed) * float(t)
+
+
+# =====================================================================================================================
+# HEIST FILM ADDITIONS (backward compatible: every older style/pose builds byte-identical items;
+#   tests/cast/heist_digest.py; see briefs/API_HEIST_cast.md)
+#   pose keys: bloodshot True|0..1 (red-veined white eyes, dark bags, wide stare), bump 0..1 (chunky red forehead
+#       bump, pops with overshoot below 1), ski_mask True|rgb (pose or style) + mask_tilt deg (default -13 = lopsided),
+#       mask_up True (mask rolled up into a beanie), sweat True|0..1 + sweat_t (s) (drops slide down the temples),
+#       handcuffs True (steel cuffs on both wrists + chain).
+#   faces: grin_smug (huge wide toothy smug grin), serene (closed content arcs, soft smile); deadpan exists.
+#   style keys: ski_mask, bloodshot, jumpsuit {'color','tee'}, cop_badge rgb (shield badge, placket, name bar, radio).
+#   styles: milo_gamer, milo_robber, milo_jail, cop1..cop4 (COPS; text-free uniform).
+#   helpers: controller_frame, hammer_frame, hammer_head, wheel_frame, bar_frame; poses controller_hold,
+#       thumbs_mash, door_kick, hammer_swing, hammer_rebound, grab_run, waddle, bush_crouch, drive, dive_out, tased,
+#       tased_chew, backseat_chill, bunk_sit, cop_aim.
+# =====================================================================================================================
+HS_MASK = (30, 30, 36)
+HS_RIM = (74, 74, 84)
+HS_BUMP = (232, 48, 56)
+HS_SCLERA = (255, 244, 240)
+HS_VEIN = (222, 34, 44)
+HS_BAGS = (104, 62, 96)
+HS_SWEAT = (120, 206, 255)
+HS_STEEL = (200, 206, 216)
+HS_ORANGE = (250, 122, 28)
+HS_GOLD = (255, 200, 54)
+HAMMER_L = 1.05                     # grip -> hammer head centre
+WHEEL_R = 0.42
+
+_FACE.update({
+    'grin_smug': (1.0, 0.6, -0.006, (0.04, -12, 0.0, 12), 'grin_smug', 1.0),
+    'serene': (1.0, 0.0, -0.004, (0.03, -8, 0.03, -8), 'soft_smile', 0.9),
+})
+_BROW_H.update({'grin_smug': 0.03})
+_ALIAS.update({'grin_cocky': 'grin_smug', 'cocky_grin': 'grin_smug', 'blissful': 'serene', 'chill': 'serene',
+               'dreamy': 'serene'})
+EXPRESSIONS = tuple(_FACE) + tuple(_ALIAS)
+_HS_OUTFIT = ('jumpsuit', 'cop_badge')
+
+
+def _hs_mask_v(st, p):
+    return p.get('ski_mask', st.get('ski_mask'))
+
+
+def _hs_mask(st, p):
+    v = _hs_mask_v(st, p)
+    if not v or p.get('mask_up'):
+        return None
+    return tuple(v) if isinstance(v, (tuple, list)) else HS_MASK
+
+
+def _hs_mask_up(st, p):
+    return bool(p.get('mask_up') and _hs_mask_v(st, p))
+
+
+def _hs_any(st, p):
+    return bool(any(p.get(k) for k in ('bump', 'sweat', 'ski_mask', 'mask_up')) or st.get('ski_mask'))
+
+
+def _hs_eye_kind(st, p, expr):
+    if expr == 'serene':
+        return 'serene'
+    b = p.get('bloodshot', st.get('bloodshot'))
+    return 'bloodshot' if b else None
+
+
+def _hs_eye(kind, st, p, place, x, y, s, blink, lx, ly, nk, disc):
+    out = []
+    if kind == 'serene' or blink > 0.85:                      # closed content arc: a shallow U
+        for v in (-1, 1):
+            out.append(_flat(place(x + v * 0.021, y - 0.008, 0.006, v * 24), (0.05, 0.016, 0.012), INK, **nk))
+        return out
+    b = p.get('bloodshot', st.get('bloodshot'))
+    k = 1.0 if b is True else max(0.0, min(1.0, float(b or 0.0)))
+    sy = max(0.1, 1.0 - float(blink))
+    rx, ry = 0.046, 0.05 * sy
+    P = place(x, y + 0.006)
+    out.append(_mesh(disc, P @ trans(0, 0, 0.0) @ scale_m(rx + 0.01, ry + 0.01, 0.006), _lerp3(INK, (150, 40, 48), 0.5 * k), **nk))
+    out.append(_mesh(disc, P @ trans(0, 0, 0.005) @ scale_m(rx, ry, 0.006), _lerp3(HS_SCLERA, (255, 196, 196), 0.35 * k),
+                     unlit=True, **nk))
+    for i, a in enumerate((18, 160, 200, 335, 120)):         # red veins creeping in from the rim
+        r = math.radians(a)
+        L = 0.026 + 0.006 * (i % 2)
+        cx, cy = math.cos(r) * (rx - L * 0.45), math.sin(r) * (ry - L * 0.45) * 0.9
+        out.append(_flat(P @ trans(cx, cy, 0.009) @ rot_z(a + (14 if i % 2 else -14)), (L, 0.006, 0.004),
+                         _lerp3((240, 150, 150), HS_VEIN, k), unlit=True, **nk))
+    pr = 0.014
+    px, py = 0.4 * rx * float(lx), 0.4 * ry * float(ly)
+    out.append(_mesh(disc, P @ trans(px, py, 0.013) @ scale_m(pr, pr * sy, 0.006), INK, **nk))
+    out.append(_mesh(disc, P @ trans(px - 0.006, py + 0.006, 0.016) @ scale_m(0.005), (255, 255, 255), unlit=True, **nk))
+    out.append(_flat(place(x, y - 0.066, 0.002, -s * 6), (0.1, 0.022, 0.008), _lerp3(_shade(HS_BAGS, 1.2), HS_BAGS, k), **nk))
+    out.append(_flat(place(x + s * 0.008, y - 0.088, 0.0, -s * 10), (0.07, 0.014, 0.008), _shade(HS_BAGS, 1.35), **nk))
+    return out
+
+
+def _hs_mouth(mk, p, place, ink, nk, w):
+    out = []
+    y = MOUTH_Y
+    if mk == 'soft_smile':                                     # shallow closed U
+        out.append(_flat(place(0, y - 0.006, 0.004), (0.05, 0.014, 0.012), ink, **nk))
+        for s in (-1, 1):
+            out.append(_flat(place(s * 0.042, y + 0.002, 0.004, s * 26), (0.042, 0.014, 0.012), ink, **nk))
+        return out
+    gw, gh = 0.27, 0.095                                      # grin_smug: huge, toothy, lopsided (right corner up)
+    rl = 5
+    out.append(_flat(place(0.01, y + 0.004, 0.003, rl), (gw, gh, 0.01), ink, **nk))
+    out.append(_flat(place(0.01, y + 0.006, 0.008, rl), (gw - 0.028, gh - 0.03, 0.01), TEETH, unlit=True, **nk))
+    out.append(_flat(place(0.01, y + 0.004, 0.012, rl), (gw - 0.028, 0.008, 0.006), ink, **nk))
+    for i in range(-3, 5):
+        out.append(_flat(place(0.01 + i * 0.03 - 0.015, y + 0.004 + (i * 0.03 - 0.015) * 0.087, 0.012, rl),
+                         (0.006, gh - 0.03, 0.006), ink, **nk))
+    out.append(_flat(place(-gw / 2 - 0.004, y + 0.014, 0.004, -50), (0.05, 0.017, 0.012), ink, **nk))
+    out.append(_flat(place(gw / 2 + 0.026, y + 0.048, 0.004, 62), (0.07, 0.018, 0.012), ink, **nk))
+    return out
+
+
+def _hs_plane(hm, x, y, dz=0.0, roll=0.0, yaw=0.0):
+    """Frame on the face front at (x, y), tilted to follow the head's front slope at y."""
+    sl = (_front_z(y + 0.02) - _front_z(y - 0.02)) / 0.04
+    return hm @ trans(x, y, _front_z(y) + 0.004 + dz) @ rot_y(yaw) @ rot_x(math.degrees(math.atan(sl))) @ rot_z(roll)
+
+
+def _hs_rot(x, y, a, c=(0.0, -0.06)):
+    r = math.radians(a)
+    dx, dy = x - c[0], y - c[1]
+    return c[0] + dx * math.cos(r) - dy * math.sin(r), c[1] + dx * math.sin(r) + dy * math.cos(r)
+
+
+def _hs_mask_items(st, p, hm, skin, col, expr, mk):
+    """Ski mask over the (mask-coloured) head: askew skin holes (eyes + mouth) with knit rims, lopsided crown."""
+    out = []
+    nk = dict(cast=False)
+    disc = _disc_geo()
+    T = float(p.get('mask_tilt', -13.0))
+    rim = _shade(col, 2.2) if sum(col) < 200 else _shade(col, 0.7)
+    big = mk in ('grin_smug', 'grin_wide', 'scream', 'shriek', 'yell', 'gulp', 'maw', 'o') or \
+        (p.get('mouth') is not None and float(p.get('mouth') or 0) > 0.3)
+    for s, (rx, ry) in ((-1, (0.09, 0.086)), (1, (0.1, 0.094))):
+        cx, cy = s * (EYE_X + 0.002) + 0.008, 0.082 + s * T * 0.0011
+        P = _hs_plane(hm, cx, cy, -0.003, T)
+        out.append(_mesh(disc, P @ scale_m(rx + 0.018, ry + 0.018, 0.002), rim, **nk))
+        out.append(_mesh(disc, P @ trans(0, 0, 0.0015) @ scale_m(rx, ry, 0.002), skin, **nk))
+    mw, mh = (0.17, 0.085) if big else (0.12, 0.062)
+    P = _hs_plane(hm, -T * 0.0012, MOUTH_Y - 0.004, -0.003, T * 0.8)
+    out.append(_mesh(disc, P @ scale_m(mw + 0.018, mh + 0.016, 0.002), rim, **nk))
+    out.append(_mesh(disc, P @ trans(0, 0, 0.0015) @ scale_m(mw, mh, 0.002), skin, **nk))
+    hi = _shade(col, 1.35)
+    out.append(_mesh(_ico(), hm @ trans(0.07, 0.4, -0.05) @ rot_z(T * 1.4 - 12) @ scale_m(0.21, 0.07, 0.19), hi))
+    for i in range(3):                                         # knit ribs round the neck
+        out.append(_mesh(_loft(('hsrib',), [(-0.015, 0.15, 0.16), (0.015, 0.15, 0.16)], shape=('rib', 14, 0.9)),
+                         hm @ trans(0, -0.44 - 0.05 * i, -0.01) @ scale_m(1.0 + 0.04 * i), hi if i % 2 == 0 else col))
+    return out
+
+
+def _hs_head_extras(st, p, hm, skin, U, mask):
+    out = []
+    nk = dict(cast=False)
+    expr = _ALIAS.get(p['face'], p['face'])
+    mk = _FACE.get(expr, _FACE['neutral'])[4]
+    if mask:
+        out += _hs_mask_items(st, p, hm, skin, mask, expr, mk)
+    elif _hs_mask_up(st, p):                                   # rolled up into a lopsided beanie
+        v = _hs_mask_v(st, p)
+        col = tuple(v) if isinstance(v, (tuple, list)) else HS_MASK
+        if st.get('hair'):
+            out.append(_mesh(_hair_cap_geo(1.04, 0.2, -0.14, 'under'), hm, st['hair'][1]))
+        T = float(p.get('mask_tilt', -13.0))
+        out.append(_mesh(_loft(('hsbeanie',), [(0.28, 0.33, 0.35, 0, -0.03), (0.42, 0.3, 0.32, 0, -0.03),
+                                               (0.56, 0.2, 0.22, 0, -0.04), (0.64, 0.07, 0.08, 0, -0.04)],
+                               shape=('rib', 16, 0.94)), hm @ rot_z(T * 0.6), col))
+        out.append(_mesh(_loft(('hsroll',), [(-0.05, 0.35, 0.37, 0, -0.03), (0.05, 0.35, 0.37, 0, -0.03)],
+                               shape=('rib', 18, 0.92)), hm @ trans(0, 0.32, 0) @ rot_z(T * 0.6), _shade(col, 1.4)))
+    bv = p.get('bump')
+    if bv:                                                     # chunky red faceted forehead bump (pops w/ overshoot)
+        k = 1.0 if bv is True else max(0.0, min(1.0, float(bv)))
+        g = _ease_back(k, 2.6) if k < 1.0 else 1.0
+        if g > 0.01:
+            y = 0.245
+            B = hm @ trans(0.04, y, _front_z(y) - 0.012) @ rot_x(-12)
+            out.append(_mesh(_ico(), B @ rot_y(20) @ scale_m(0.095 * g, 0.08 * g, 0.085 * g), HS_BUMP))
+            out.append(_mesh(_ico(), B @ trans(0.008 * g, 0.025 * g, 0.06 * g) @ rot_y(47) @ scale_m(0.055 * g), _shade(HS_BUMP, 1.12)))
+            out.append(_flat(B @ trans(-0.025 * g, 0.035 * g, 0.105 * g) @ rot_z(35), (0.04 * g, 0.013 * g, 0.006),
+                             (255, 236, 236), unlit=True, **nk))
+    sw = p.get('sweat')
+    if sw:                                                     # sweat drops sliding down both temples
+        k = 1.0 if sw is True else max(0.0, min(1.0, float(sw)))
+        t = float(p.get('sweat_t', 0.0) or 0.0)
+        for i, (s, sz, ph) in enumerate(((1, 1.0, 0.0), (-1, 0.7, 0.45), (1, 0.55, 0.7))):
+            u = (t * 0.7 + ph) % 1.0
+            y = 0.22 - 0.3 * u - 0.12 * i
+            x = s * (0.3 - 0.02 * i)
+            r = 0.045 * sz * k
+            if r < 0.004:
+                continue
+            M = hm @ trans(x, y, 0.06 + 0.06 * i) @ rot_y(s * 70)
+            out.append(_mesh(_ico(), M @ scale_m(r, r * 1.15, r * 0.8), HS_SWEAT, emit=0.25, **nk))
+            out.append({'kind': 'cone', 'radius': r * 0.8, 'height': r * 1.6, 'segments': 5, 'color': HS_SWEAT,
+                        'emit': 0.25, 'cast': False, 'm': M @ trans(0, r * 0.7, 0)})
+            out.append(_flat(M @ trans(-r * 0.35, r * 0.3, r * 0.75), (r * 0.35, r * 0.5, 0.004), (255, 255, 255),
+                             unlit=True, **nk))
+    return out
+
+
+def _hs_cuffs(p):
+    """Steel handcuff rings on both wrists + a short chain between them (follows the forearms)."""
+    out = []
+    ring = _loft(('hscuff',), [(-0.04, 0.125, 0.13), (0.04, 0.125, 0.13)], shape=('ngon', 8))
+    W = []
+    for sd in ('l', 'r'):
+        F = _fore_m(p, sd) @ trans(0, -FORE_L + 0.07, 0)
+        out.append(_mesh(ring, F, HS_STEEL, emit=0.1))
+        W.append(np.array(_pt(F, 0, 0, 0)))
+    a, b = W
+    d = b - a
+    n = 4
+    for i in range(1, n + 1):
+        c = a + d * i / (n + 1)
+        out.append(_mesh(_ico(), trans(*c) @ rot_z(40 * i) @ scale_m(0.045 * p['_s'], 0.03 * p['_s'], 0.03 * p['_s']),
+                         HS_STEEL, emit=0.1))
+    return out
+
+
+def _hs_outfit_items(st, U, R):
+    out = []
+    zf = lambda y: float(np.interp(y, *_TORSO_FZ))
+    js = st.get('jumpsuit')
+    if js:                                                     # orange jumpsuit: tee V, collar, placket, pocket, patch
+        col, tee = js['color'], js.get('tee', (246, 246, 240))
+        dk = _shade(col, 0.8)
+        out.append(_mesh(_panel_geo('hsjv', [(-0.17, 3.985), (0.17, 3.985), (0.0, 3.62)], dz=0.014), U, tee))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('hsjcol', sx), [(sx * 0.17, 3.99), (sx * 0.3, 3.97), (sx * 0.05, 3.66),
+                                                         (sx * 0.0, 3.62)][::sx], dz=0.022), U, dk))
+        out.append(_mesh(_panel_geo('hsjplk', [(-0.018, 3.62), (0.018, 3.62), (0.018, 2.5), (-0.018, 2.5)], dz=0.02), U, dk))
+        out.append(_mesh(_panel_geo('hsjpk', [(-0.36, 3.6), (-0.12, 3.6), (-0.12, 3.34), (-0.36, 3.34)], dz=0.02), U, dk))
+        out.append(_mesh(_panel_geo('hsjpatch', [(0.12, 3.6), (0.36, 3.6), (0.36, 3.44), (0.12, 3.44)], dz=0.024), U, tee))
+        for i, x in enumerate((0.16, 0.21, 0.26, 0.31)):
+            out.append(_mesh(_panel_geo(('hsjbar', i), [(x - 0.012, 3.57), (x + 0.012, 3.57), (x + 0.012, 3.47),
+                                                        (x - 0.012, 3.47)], dz=0.03), U, (40, 40, 44)))
+        for y in (3.4, 3.1, 2.8):
+            out.append(_mesh(_disc_geo(), U @ trans(0, y, zf(y) + 0.028) @ scale_m(0.022, 0.022, 0.01), _shade(col, 0.6)))
+    cb = st.get('cop_badge')
+    if cb:                                                     # text-free uniform: shield badge, placket, name bar, radio
+        bc = cb if isinstance(cb, tuple) else HS_GOLD
+        dk = _shade(st.get('shirt', (40, 58, 128)), 0.6)
+        out.append(_mesh(_panel_geo('hscplk', [(-0.02, 3.93), (0.02, 3.93), (0.02, 2.52), (-0.02, 2.52)], dz=0.016), U, dk))
+        for y in (3.7, 3.4, 3.1, 2.8):
+            out.append(_mesh(_disc_geo(), U @ trans(0, y, zf(y) + 0.024) @ scale_m(0.024, 0.024, 0.01), (210, 214, 226)))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('hscflap', sx), [(sx * 0.1, 3.62), (sx * 0.36, 3.62), (sx * 0.34, 3.5),
+                                                          (sx * 0.12, 3.5)][::sx], dz=0.018), U, dk))
+        bx, by = -0.23, 3.76
+        out.append(_mesh(_panel_geo('hscbadge', [(bx - 0.09, by + 0.07), (bx, by + 0.11), (bx + 0.09, by + 0.07),
+                                                 (bx + 0.075, by - 0.05), (bx, by - 0.12), (bx - 0.075, by - 0.05)],
+                                    dz=0.03), U, bc, emit=0.15))
+        out.append(_mesh(_panel_geo('hscbadge2', [(bx - 0.04, by + 0.03), (bx + 0.04, by + 0.03), (bx + 0.03, by - 0.04),
+                                                  (bx, by - 0.07), (bx - 0.03, by - 0.04)], dz=0.036), U,
+                         _shade(bc, 1.18), emit=0.2))
+        out.append(_mesh(_panel_geo('hscname', [(0.14, 3.47), (0.32, 3.47), (0.32, 3.41), (0.14, 3.41)], dz=0.024), U,
+                         (226, 230, 238)))
+        out.append(_flat(U @ trans(0.3, 3.84, zf(3.84) + 0.05) @ rot_x(-8), (0.11, 0.16, 0.07), (24, 24, 28)))
+        out.append(_flat(U @ trans(0.33, 3.97, zf(3.84) + 0.05), (0.02, 0.12, 0.02), (24, 24, 28)))
+    return out
+
+
+# ---------------------------------------------------------------- styles
+HEIST = {}
+HEIST['milo_gamer'] = dict(MILO, name='milo_gamer', hair=('spiky', (110, 72, 44)), shirt=(46, 54, 96), sleeve_len=2.0,
+                           pants=(84, 86, 98), wristband=None, hoodie={'color': (46, 54, 96), 'string': (200, 210, 236)},
+                           bloodshot=True, face='deadpan')
+HEIST['milo_robber'] = dict(MILO, name='milo_robber', shirt=(34, 34, 40), sleeve_len=2.0, pants=(52, 92, 172),
+                            shoes=(40, 40, 46), wristband=None, hoodie={'color': (34, 34, 40), 'string': (150, 150, 160)},
+                            ski_mask=HS_MASK, face='smug')
+HEIST['milo_jail'] = dict(MILO, name='milo_jail', shirt=HS_ORANGE, sleeve_len=0.6, pants=HS_ORANGE,
+                          shoes=(236, 236, 232), wristband=None, jumpsuit={'color': HS_ORANGE, 'tee': (246, 246, 240)},
+                          face='deadpan')
+_COPX = dict(COP, print=None, cop_badge=HS_GOLD, face='deadpan')
+HEIST['cop1'] = dict(_COPX, name='cop1')
+HEIST['cop2'] = dict(_COPX, name='cop2', skin=(150, 104, 76), hair=('buzz', (28, 24, 22)), moustache=None, scale=1.05)
+HEIST['cop3'] = dict(_COPX, name='cop3', skin=(236, 196, 170), hair=('short', (150, 150, 150)), moustache=(170, 170, 170),
+                     scale=1.12, puff=1.1)
+HEIST['cop4'] = dict(_COPX, name='cop4', skin=(206, 150, 110), hair=('short', (40, 28, 24)), moustache=None, lashes=True,
+                     scale=0.97)
+COPS = ['cop1', 'cop2', 'cop3', 'cop4']
+TOON_STYLES.update(HEIST)
+
+
+# ---------------------------------------------------------------- frames for props
+def _hs_frame(origin, y, zhint):
+    y = np.asarray(y, float)
+    y /= (np.linalg.norm(y) + 1e-12)
+    z = np.asarray(zhint, float) - y * np.dot(zhint, y)
+    z /= (np.linalg.norm(z) + 1e-12)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = np.cross(y, z), y, z, origin
+    return M
+
+
+def controller_frame(style, pose=None):
+    """4x4 of the game pad between the mitts: origin = midpoint of the mitt centres pushed 0.05 forward, +X toward
+    the right hand, +Y body up (pad face toward the eyes is +Y/-Z), +Z body forward. Scale the pad by pose scale."""
+    st, p, B = _ck_body(style, pose)
+    a, b = np.array(hand_world(st, p, 'l')), np.array(hand_world(st, p, 'r'))
+    Br = _rigid(B)
+    M = np.eye(4)
+    M[:3, :3] = Br[:3, :3]
+    M[:3, 3] = (a + b) / 2 + Br[:3, 2] * 0.05 * p['_s'] - Br[:3, 1] * 0.06 * p['_s']
+    return M
+
+
+def hammer_frame(style, pose=None):
+    """4x4 of the claw hammer: origin = right mitt (grip), +Y = up the handle toward the head (head centre at local
+    y = HAMMER_L * scale), +Z = the striking face direction (claw at -Z)."""
+    st, p, B = _ck_body(style, pose)
+    Br = _rigid(B)
+    d = np.array(p.get('hammer_dir', (0.0, 1.0, 0.0)), float)
+    k = np.array(p.get('hammer_strike', (0.0, 0.0, 1.0)), float)
+    return _hs_frame(np.array(hand_world(st, p, 'r')), Br[:3, :3] @ d, Br[:3, :3] @ k)
+
+
+def hammer_head(style, pose=None):
+    """World xyz of the hammer head centre (hammer_frame origin + HAMMER_L along +Y)."""
+    st, p = _resolve(style, pose)
+    M = hammer_frame(st, p)
+    return tuple(float(v) for v in M[:3, 3] + M[:3, 1] * HAMMER_L * p['_s'])
+
+
+def wheel_frame(style, pose=None):
+    """4x4 of the steering wheel for drive(): origin = wheel centre, +Y = 12 o'clock, +Z = forward (away from the
+    driver, the wheel face is tilted 30 deg back), radius WHEEL_R * scale. Steering column runs along +Z."""
+    st, p, B = _ck_body(style, pose)
+    return _rigid(B @ trans(0, 3.3, 1.18) @ rot_x(-30))
+
+
+def bar_frame(style, pose=None, side='r'):
+    """4x4 of the candy bar in tased_chew: origin = mitt centre, +Y = toward the mouth (bar tip ~0.3 along +Y),
+    +Z ~ the face's forward. Bar ~0.55 long: centre it at local y 0.1."""
+    st, p = _resolve(style, pose)
+    h = np.array(hand_world(st, p, side))
+    m = np.array(mouth_point(st, p))
+    return _hs_frame(h, m - h, np.array(face_forward(st, p)))
+
+
+# ---------------------------------------------------------------- poses
+def _hs_hands(q, style, tl, tr, hand=None):
+    q = reach(q, 'l', _body_pt(style, q, *tl), style)
+    q = reach(q, 'r', _body_pt(style, q, *tr), style)
+    q['hand_l'] = q['hand_r'] = hand
+    return q
+
+
+def controller_hold(pose=None, style='milo_gamer', cuffed=False):
+    """Both mitts at mid-chest holding a game pad (controller_frame), elbows in, head tipped a touch down.
+    cuffed=True: wrists together (handcuffs drawn)."""
+    q = _with(pose, head_pitch=float((pose or {}).get('head_pitch', 6.0) or 0.0))
+    x = 0.09 if cuffed else 0.2
+    q = _hs_hands(q, style, (-x, 3.4, 0.7), (x, 3.4, 0.7), None)
+    if cuffed:
+        q['handcuffs'] = True
+    return q
+
+
+def thumbs_mash(pose=None, t=0.0, style='milo_jail', cuffed=True, rate=7.0):
+    """FAST alternating thumb jabs on an (invisible) pad at the chest: each hand pops up with the thumb out, then
+    jabs down as a fist, alternating rate times/s. cuffed=True (default): wrists together + handcuffs."""
+    a = 2 * math.pi * float(rate) * float(t) / 2
+    ul, ur = max(0.0, math.sin(a)), max(0.0, -math.sin(a))
+    x = 0.1 if cuffed else 0.2
+    q = dict(pose or {})
+    q.setdefault('head_pitch', 4.0)
+    q = reach(q, 'l', _body_pt(style, q, -x, 3.36 + 0.09 * ul, 0.72 - 0.03 * ul), style)
+    q = reach(q, 'r', _body_pt(style, q, x, 3.36 + 0.09 * ur, 0.72 - 0.03 * ur), style)
+    q['hand_l'] = 'thumb' if ul > 0.25 else 'fist'
+    q['hand_r'] = 'thumb' if ur > 0.25 else 'fist'
+    if cuffed:
+        q['handcuffs'] = True
+    return q
+
+
+def _sm(k):
+    k = max(0.0, min(1.0, float(k)))
+    return k * k * (3 - 2 * k)
+
+
+def door_kick(pose=None, k=1.0, style='milo_robber'):
+    """Cocky DOOR KICK, right leg: k 0..0.3 chamber (knee up high), 0.3..0.45 kick (leg snaps straight forward, body
+    leans back), 0.45..1 hold. Right fist raised holding the hammer (hammer_frame), left arm out for balance."""
+    k = max(0.0, min(1.0, float(k)))
+    c, x = _sm(k / 0.3), _sm((k - 0.3) / 0.15)
+    q = _with(pose, leg_r=(78 * c + 14 * x, 4), knee_r=112 * c - 112 * x, leg_l=(-4 * x, 3), knee_l=12 * c,
+              ankle_r=-30 * x, bend=-4 * c - 12 * x, head_pitch=6 * x, arm_r=(150 - 10 * x, 14), elbow_r=40 + 10 * x,
+              hand_r='fist', arm_l=(-24 - 16 * x, 34), elbow_l=24, hand_l=None,
+              hammer_dir=(0.0, 0.8, -0.6), hammer_strike=(0.0, 0.6, 0.8))
+    q.setdefault('face', 'smug')
+    return q
+
+
+def hammer_swing(pose=None, k=1.0, style='milo_robber'):
+    """Stiff two-hand OVERHEAD swing: k 0 hammer raised up and back over the head -> 1 slammed down in front at
+    waist height (bent over a little). Accelerating (k^2 inside). The hammer HEAD lands at hammer_head(style, pose):
+    put the glass case top there at k=1."""
+    k = max(0.0, min(1.0, float(k)))
+    e = k * k
+    a = math.radians(-35 + 160 * e)
+    g = np.array([0.0, 3.95 + 1.45 * math.cos(a), 1.45 * math.sin(a)])
+    q = _with(pose, bend=22 * e, head_pitch=-6 + 18 * e, leg_l=(14, 4), leg_r=(-8, 4), knee_l=10 + 10 * e, knee_r=6,
+              hammer_dir=(0.0, math.cos(a), math.sin(a)), hammer_strike=(0.0, -math.sin(a), math.cos(a)))
+    q = _hs_hands(q, style, tuple(g + [-0.07, -0.08, 0]), tuple(g + [0.05, 0, 0]), 'fist')
+    q.setdefault('face', 'confident')
+    return q
+
+
+def hammer_rebound(pose=None, k=1.0, style='milo_robber'):
+    """The BOING: k 0 = end of hammer_swing -> 1 hammer flipped back up, head of the hammer smacked into the
+    forehead, head snapped back, body recoiling, knees buckling (k ~3 frames). Bump: pose['bump']."""
+    k = max(0.0, min(1.0, float(k)))
+    e = 1 - (1 - k) ** 3
+    a = math.radians(125)
+    g0 = np.array([0.0, 3.95 + 1.45 * math.cos(a), 1.45 * math.sin(a)])
+    g1 = np.array([0.04, 4.0, 0.9])
+    d0, d1 = np.array([0.0, math.cos(a), math.sin(a)]), np.array([0.0, 0.94, -0.34])
+    d = d0 + (d1 - d0) * e
+    d /= np.linalg.norm(d)
+    st_ = np.array([0.0, -d[2], d[1]])
+    g = g0 + (g1 - g0) * e
+    q = _with(pose, bend=22 - 32 * e, head_pitch=12 - 40 * e, leg_l=(14 + 6 * e, 6), leg_r=(-8 - 6 * e, 6),
+              knee_l=20 + 18 * e, knee_r=6 + 22 * e, hammer_dir=tuple(d), hammer_strike=tuple(st_))
+    q = _hs_hands(q, style, tuple(g + [-0.07, -0.08, 0]), tuple(g + [0.05, 0, 0]), 'fist')
+    q.setdefault('face', 'shocked')
+    return q
+
+
+def grab_run(pose=None, t=0.0, style='milo_robber', speed=2.6):
+    """Cartoony-STIFF getaway sprint holding a tiny thing (the watch) straight up in the right fist
+    (hand_world(style, pose, 'r')), left arm pumping stiff, big strides, upright-ish lean."""
+    a = 2 * math.pi * float(speed) * float(t)
+    s, c = math.sin(a), math.cos(a)
+    base = dict(pose or {})
+    q = _with(base, leg_l=(52 * s, 2), leg_r=(-52 * s, 2), knee_l=20 + 80 * max(0.0, -c), knee_r=20 + 80 * max(0.0, c),
+              arm_r=(168 + 4 * s, 8), elbow_r=4.0, hand_r='fist', arm_l=(-55 * s, 12), elbow_l=18.0, hand_l='fist',
+              bend=8, roll=3 * s, head_pitch=-10, lift=float(base.get('lift', 0.0) or 0.0) + 0.2 * abs(s))
+    return q
+
+
+def waddle(pose=None, t=0.0, speed=2.2):
+    """Crouched sneaky WADDLE: knees deep, little shuffling steps, side-to-side roll + yaw wobble, fists tucked at
+    the chest. ground=True. Advance pos ~0.9 * speed units/s."""
+    a = 2 * math.pi * float(speed) * float(t)
+    s, c = math.sin(a), math.cos(a)
+    base = dict(pose or {})
+    return _with(base, leg_l=(58 + 14 * s, 12), leg_r=(58 - 14 * s, 12), knee_l=96 + 14 * s, knee_r=96 - 14 * s,
+                 roll=8 * s, yaw=float(base.get('yaw', 0.0) or 0.0) + 5 * c, bend=30, head_pitch=-26,
+                 arm_l=(34, 14), arm_r=(34, 14), elbow_l=104, elbow_r=104, hand_l='fist', hand_r='fist',
+                 lift=0.05 * abs(c), ground=True)
+
+
+def bush_crouch(pose=None, k=1.0, t=0.0):
+    """Squatting LOW in a tiny bush, BUTT HIGH and sticking back/up, torso folded forward, head craned up to look
+    ahead, arms hugging the shins. Dead still (t adds a tiny breathing bob). ground=True. The bush goes round the
+    knees at the feet; the backside sticks out behind (-Z)."""
+    k = max(0.0, min(1.0, float(k)))
+    q = _with(pose, leg_l=(52 * k, 12 * k), leg_r=(52 * k, 12 * k), knee_l=70 * k, knee_r=70 * k,
+              ankle_l=-6 * k, ankle_r=-6 * k, bend=60 * k + 1.2 * math.sin(2 * math.pi * 0.6 * float(t)),
+              head_pitch=-58 * k, arm_l=(62 * k, 10 * k), arm_r=(62 * k, 10 * k), elbow_l=30 * k, elbow_r=30 * k,
+              hand_l='fist', hand_r='fist', pitch=14 * k, ground=True)
+    return q
+
+
+def drive(pose=None, seat_y=1.45, style='milo_robber', steer=0.0):
+    """Seated driving: leaning back a touch, both mitts on the wheel at 10 and 2 (steer deg turns them around the
+    wheel), legs forward to the pedals. Wheel: wheel_frame(style, pose) (centre, radius WHEEL_R)."""
+    q = sit(pose, seat_y)
+    q.update(bend=-6.0, leg_l=(76, 6), leg_r=(76, 4), knee_l=58, knee_r=58, head_pitch=4.0)
+    W = wheel_frame(style, q)
+    st, p = _resolve(style, q)
+    for sd, ang in (('l', 60.0), ('r', -60.0)):
+        r = math.radians(ang + float(steer))
+        tgt = W @ np.array([-math.sin(r) * WHEEL_R * p['_s'], math.cos(r) * WHEEL_R * p['_s'], -0.06, 1.0])
+        q = reach(q, sd, tuple(tgt[:3]), style)
+        q['hand_' + sd] = 'fist'
+    return q
+
+
+def dive_out(pose=None, k=1.0, center=None):
+    """Stiff DIVE out of a car door: k 0 = crouched leaning out -> 1 = fully horizontal face-down, arms straight
+    out ahead, legs straight together, head up. Flies along +Z of yaw; center = world body middle (as missile)."""
+    k = max(0.0, min(1.0, float(k)))
+    e = _sm(k)
+    kw = dict(pitch=35 + 55 * e, roll=0.0, bend=20 * (1 - e), head_pitch=-20 - 40 * e, arm_l=(110 + 62 * e, -2),
+              arm_r=(110 + 62 * e, -2), elbow_l=30 * (1 - e), elbow_r=30 * (1 - e), hand_l=None, hand_r=None,
+              leg_l=(50 * (1 - e) - 4 * e, 3), leg_r=(40 * (1 - e) - 4 * e, 3), knee_l=70 * (1 - e),
+              knee_r=60 * (1 - e), ankle_l=40 * e, ankle_r=40 * e)
+    q = _with(pose, **kw)
+    q.setdefault('face', 'shocked')
+    if center is not None:
+        q.update(pivot=(0.0, PLANK_C, 0.0), pos=tuple(float(v) for v in center), ground=False)
+    return q
+
+
+def tased(pose=None):
+    """TASED: rigid plank lying face up on the ground, arms locked at the sides, fists, legs together, toes up.
+    ground=True: pos = floor point at the FEET, the head lies toward local -Z (yaw turns it). Call
+    apply_vibrate(q, g) LAST for the buzz. Default face 'grit'."""
+    q = _with(pose, pitch=-90.0, roll=0.0, bend=0.0, head_pitch=-6.0, arm_l=(0.0, 3.0), arm_r=(0.0, 3.0),
+              elbow_l=0.0, elbow_r=0.0, hand_l='fist', hand_r='fist', leg_l=(0.0, 1.0), leg_r=(0.0, 1.0),
+              knee_l=0.0, knee_r=0.0, ankle_l=-20.0, ankle_r=-20.0, ground=True)
+    q.setdefault('face', 'grit')
+    return q
+
+
+def tased_chew(pose=None, k=1.0, t=0.0, style='milo_robber', rate=3.0):
+    """tased + the RIGHT hand shoving a candy bar into the mouth (k 0 hand at the side -> 1 at the mouth), jaw
+    chomping with t (mouth_open flaps). Bar: bar_frame(style, pose). apply_vibrate LAST."""
+    q = tased(dict(pose or {}, face=(pose or {}).get('face', 'eyes_wide')))
+    st, p = _resolve(style, q)
+    m = np.array(mouth_point(st, p, out=0.0))
+    U = _rigid(_root(p) @ _upper(p))
+    tgt = m + np.array(face_forward(st, p)) * 0.28 * p['_s'] - U[:3, 1] * 0.22 * p['_s'] + U[:3, 0] * 0.1 * p['_s']
+    q = _reach_k(q, 'r', tuple(tgt), style, k, 'fist')
+    if 'mouth_open' not in (pose or {}):
+        q['mouth_open'] = 0.25 + 0.45 * abs(math.sin(math.pi * float(rate) * float(t))) * float(k)
+    return q
+
+
+def backseat_chill(pose=None, seat_y=1.45, style='milo_robber'):
+    """Backseat of the cruiser: slouched back, knees apart, hands CUFFED BEHIND the back (handcuffs drawn), head
+    tipped back a little, default face 'serene'."""
+    q = sit(pose, seat_y)
+    q.update(bend=-16.0, leg_l=(80, 12), leg_r=(80, 12), knee_l=74, knee_r=74, head_pitch=-8.0)
+    st, p = _resolve(style, q)
+    R = _root(p) @ _upper(p)
+    for sd, sx in (('l', -1), ('r', 1)):
+        q = reach(q, sd, _pt(R, sx * 0.08, 2.7, -0.45), style)
+    q['hand_l'] = q['hand_r'] = 'fist'
+    q['handcuffs'] = True
+    q.setdefault('face', 'serene')
+    return q
+
+
+def bunk_sit(pose=None, seat_y=1.0, t=None, style='milo_jail', cuffed=True, rate=7.0):
+    """Sitting on a LOW metal bunk (seat_y), knees high, feet flat on the floor (pos.y = floor... pos x/z = seat
+    point), elbows in, thumbs mashing (t given) or holding still (t None). Default face deadpan."""
+    q = sit(pose, seat_y)
+    q.update(bend=8.0, head_pitch=-4.0)
+    st, p = _resolve(style, q)
+    R = _root(p)
+    fy = float((pose or {}).get('floor_y', 0.0))
+    for sd, sx in (('l', -0.3), ('r', 0.3)):
+        so = np.array(_pt(R, sx, 0.0, 1.15))
+        so[1] = fy
+        q = leg_ik(q, sd, tuple(so), style)
+    if t is None:
+        return controller_hold(q, style, cuffed)
+    return thumbs_mash(q, t, style, cuffed, rate)
+
+
+def cop_aim(pose=None, style='cop1', aim_yaw=0.0, aim_pitch=0.0):
+    """Standing two-hand AIM (taser or pistol): staggered stance, both arms locked out at shoulder height, fists
+    together. Weapon at pistol_frames(style, pose) (+Z barrel)."""
+    q = _with(pose, leg_l=(14, 6), leg_r=(-10, 6), knee_l=10, knee_r=6, bend=4, head_pitch=-2,
+              head_yaw=0.6 * float(aim_yaw))
+    st, p, B = _ck_body(style, q)
+    ya, pa = math.radians(float(aim_yaw)), math.radians(float(aim_pitch))
+    d = np.array([math.sin(ya) * math.cos(pa), math.sin(pa), math.cos(ya) * math.cos(pa)])
+    for sd, sx in (('l', -0.07), ('r', 0.07)):
+        sv = np.array([math.cos(ya), 0.0, -math.sin(ya)]) * sx
+        q = reach(q, sd, _pt(B, *(np.array([0.0, SHOULDER_Y - 0.05, 0.0]) + d * 1.6 + sv)), style)
+        q['hand_' + sd] = 'fist'
+    q.setdefault('face', 'cold')
+    return q
