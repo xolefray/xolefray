@@ -1,0 +1,202 @@
+{
+ "horn_long": {
+  "what": "deep lighthouse fog horn, long blast",
+  "seconds": 4.05,
+  "loop": false
+ },
+ "countdown": {
+  "what": "distant fog horn with echo",
+  "seconds": 3.03,
+  "loop": false
+ },
+ "chains_tease": {
+  "what": "short iron chain rattle",
+  "seconds": 1.52,
+  "loop": false
+ },
+ "chains": {
+  "what": "huge chains and gears grinding",
+  "seconds": 4.05,
+  "loop": false
+ },
+ "fire1": {
+  "what": "flamethrower burst, short",
+  "seconds": 2.04,
+  "loop": false
+ },
+ "fire2": {
+  "what": "flamethrower blast, long",
+  "seconds": 3.03,
+  "loop": false
+ },
+ "snap": {
+  "what": "cinematic horror hit, short tail",
+  "seconds": 1.52,
+  "loop": false
+ },
+ "gust": {
+  "what": "single wind gust",
+  "seconds": 2.51,
+  "loop": false
+ },
+ "rope": {
+  "what": "heavy wet rope thud on wood",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "creak": {
+  "what": "wooden plank creak",
+  "seconds": 2.04,
+  "loop": false
+ },
+ "piano": {
+  "what": "single low dissonant piano note",
+  "seconds": 3.03,
+  "loop": false
+ },
+ "lever": {
+  "what": "rusty lever ratchet and clunk",
+  "seconds": 1.52,
+  "loop": false
+ },
+ "swallow": {
+  "what": "low rumbling whoosh swell",
+  "seconds": 3.03,
+  "loop": false
+ },
+ "heart": {
+  "what": "slow heavy heartbeat",
+  "seconds": 4.05,
+  "loop": false
+ },
+ "flash": {
+  "what": "plastic button click",
+  "seconds": 0.52,
+  "loop": false
+ },
+ "cage": {
+  "what": "metal wire cage dropped on wood",
+  "seconds": 1.52,
+  "loop": false
+ },
+ "lamp": {
+  "what": "electrical relay thunk with fizz",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "run": {
+  "what": "fast running footsteps on wet wood",
+  "seconds": 7.03,
+  "loop": true
+ },
+ "mimic_steps": {
+  "what": "many slow barefoot wet footsteps",
+  "seconds": 4.05,
+  "loop": false
+ },
+ "portrait": {
+  "what": "fast whoosh into low thump",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "skid": {
+  "what": "sneaker skid on wet wood",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "yank": {
+  "what": "cloth yank",
+  "seconds": 0.84,
+  "loop": false
+ },
+ "crack": {
+  "what": "bone crack",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "squelch": {
+  "what": "wet fleshy stretch",
+  "seconds": 2.04,
+  "loop": false
+ },
+ "shriek": {
+  "what": "inhuman monster shriek",
+  "seconds": 1.52,
+  "loop": false
+ },
+ "suck": {
+  "what": "reverse whoosh into silence",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "sting": {
+  "what": "jump-scare stinger, strings and hit",
+  "seconds": 3.03,
+  "loop": false
+ },
+ "stare": {
+  "what": "high ear-ringing tone",
+  "seconds": 2.04,
+  "loop": false
+ },
+ "slip": {
+  "what": "body slips and falls on wet wood",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "grab": {
+  "what": "wet hand grab (quiet take)",
+  "seconds": 1.04,
+  "loop": false
+ },
+ "shove": {
+  "what": "shove, cloth and body thump",
+  "seconds": 0.63,
+  "loop": false
+ },
+ "drag": {
+  "what": "body dragged over wet planks (quiet take)",
+  "seconds": 2.04,
+  "loop": false
+ },
+ "slam": {
+  "what": "steel gate slam with echo",
+  "seconds": 2.04,
+  "loop": false
+ },
+ "klaxon": {
+  "what": "two-tone alarm siren",
+  "seconds": 6.03,
+  "loop": true
+ },
+ "rifle": {
+  "what": "rifle bolt action",
+  "seconds": 1.23,
+  "loop": false
+ },
+ "realization": {
+  "what": "reverse riser into deep hit",
+  "seconds": 2.51,
+  "loop": false
+ },
+ "screech": {
+  "what": "rising dissonant violin screech",
+  "seconds": 3.53,
+  "loop": false
+ },
+ "click": {
+  "what": "single dry bone click",
+  "seconds": 0.63,
+  "loop": false
+ },
+ "boom": {
+  "what": "deep cinematic bass boom",
+  "seconds": 3.03,
+  "loop": false
+ },
+ "bed": {
+  "what": "ocean waves and low wind ambience",
+  "seconds": 30.04,
+  "loop": true
+ }
+}
