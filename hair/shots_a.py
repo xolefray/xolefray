@@ -216,7 +216,7 @@ def grow(t, dur=4 * F):
 # ================================================================== S01 A: bedroom sit-up + gleam
 BED_POS = A['bed_sit']
 BED_Y = A['bed_seat_y']
-SIT_K0 = 0.08                      # frame 0: already part-way up (interesting frame 0)
+SIT_K0 = 0.16                      # frame 0: already part-way up (interesting frame 0)
 SIT_DUR = 4 * F                    # pop upright
 GROW_AT = 3 * F                    # spike starts shooting up (s since cut)
 GROW_DUR = 4 * F
@@ -364,7 +364,7 @@ def _s01_c(g):
                                floor=A['counter_y'])
     ov = []
     if tp >= 0:
-        ov.append(fx('flash', tp, color='white', alpha=0.45))
+        ov.append(fx("flash", tp, color="white", alpha=0.3))
         ov.append(fx('pop', tp, xy=pt_px(c, hit), size=200))
     dbg = {'milo': face_px(c, MP, q), 'tip': pt_px(c, cow_tip(MP, q)), 'hammer': pt_px(c, T.hammer_head(MP, q), 0.3),
            'fwd': facing(c, MP, q)}
