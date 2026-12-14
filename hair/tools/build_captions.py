@@ -3,28 +3,28 @@ import json, os
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = json.load(open(f'{D}/audio/words.json')); cuts = json.load(open(f'{D}/audio/cuts.json'))
 C = [
- (0, "NINETY *HOURS* OF"), (3, "*GTA 6* LATER,"), (6, "YOU'RE *CONVINCED*"), (8, "*ROBBING* A"), (10, "*JEWELRY* STORE"),
- (12, "IS *BRAIN-DEAD*"), (15, "*EASY.*"),
- (16, "ONE *TAP* SHATTERS"), (19, "THE *CASE,* RIGHT?"), (22, "*WRONG —*"), (23, "*REINFORCED GLASS.*"),
- (25, "YOUR *HAMMER*"), (27, "*REBOUNDS* STRAIGHT"), (29, "INTO YOUR *SKULL,*"), (32, "SO YOU *PANIC*"),
- (35, "*GRAB* ONE"), (37, "*CLEARANCE* WATCH"), (39, "AND *SPRINT.*"),
- (41, "*TWO STARS?*"), (43, "*LIGHT WORK.*"), (45, "YOU *DUCK* BEHIND"), (48, "A *WENDY'S*"), (50, "AND *CROUCH* INSIDE"),
- (53, "ONE *TINY BUSH,*"), (56, "*WAITING* FOR THE"), (59, "*COPS* TO"), (61, "*FORGET* YOU"), (63, "*EXIST.*"),
- (64, "A *CHOPPER*"), (66, "*SPOTLIGHT* LOCKS"), (68, "STRAIGHT ONTO"), (70, "YOUR *ASS*"), (72, "STICKING OUT"),
- (74, "THE *LEAVES.*"), (76, "*FINE —*"), (77, "CLASSIC *RESPRAY.*"), (79, "YOU *FLOOR*"), (81, "YOUR *CIVIC*"),
- (83, "STRAIGHT THROUGH"), (85, "AN *EIGHT-DOLLAR*"), (88, "*CAR WASH.*"),
- (90, "YOU ROLL OUT"), (93, "*SPOTLESS,*"), (94, "*GRINNING —*"), (95, "STRAIGHT INTO"), (97, "*EIGHT SQUAD*"),
- (99, "*CARS.*"), (100, "*TURNS* OUT"), (102, "*HOT WAX*"), (104, "DOESN'T *CLEAR*"), (106, "A *FELONY.*"),
- (108, "YOU *BAIL* ON"), (111, "*FOOT,*"), (112, "EAT A *TASER,*"), (115, "AND *DESPERATELY*"), (117, "*CHEW* A"),
- (119, "*MELTED* POCKET"), (121, "*SNICKERS,*"), (122, "TRYING TO"), (124, "*REGEN* YOUR"), (126, "*HEALTH BAR*"),
- (128, "ON THE *PAVEMENT.*"),
- (131, "*CUFFED* IN"), (133, "THE *CRUISER,*"), (135, "YOU *CHILL —*"), (137, "*WORST CASE,*"), (139, "YOU *RESPAWN*"),
- (141, "OUTSIDE THE"), (143, "*STATION*"), (144, "MINUS *FIFTY*"), (146, "*BUCKS.*"), (147, "*SMASH CUT:*"),
- (149, "*TEN YEARS,*"), (151, "NO *PAROLE.*"), (153, "YOU'RE STILL"), (155, "*MASHING* START"), (157, "TO *RELOAD*"),
- (159, "YOUR LAST *SAVE.*"),
+ (0, "YOU FELL ASLEEP"), (3, "WITH *WET HAIR*"), (6, "AND WOKE UP"), (9, "WITH A *COWLICK*"), (12, "*HARDER* THAN"),
+ (14, "*REBAR.*"), (15, "YOU *TRY* TO"), (18, "*COMB* IT —"), (20, "THE COMB *SNAPS.*"), (23, "YOU *SMACK* IT"),
+ (26, "WITH A *HAMMER —*"), (29, "THE HAMMER"), (31, "*SHATTERS.*"),
+ (32, "SO YOU,"), (34, "BEING A"), (36, "*SEMI-GENIUS,*"), (38, "OPEN A *BUSINESS.*"), (41, "YOU *JACK UP*"),
+ (44, "A *HONDA CIVIC*"), (47, "WITH YOUR *BANGS.*"), (50, "YOU *PRY OPEN*"), (53, "AN *ATM*"),
+ (55, "WITH YOUR *FOREHEAD.*"), (58, "YOU *HAUL* A"), (61, "*FRIDGE* UP"), (63, "FOUR *FLIGHTS*"),
+ (65, "*BALANCED* ON"), (67, "ONE *STRAND.*"), (69, "*GENIUS.*"),
+ (70, "*WAIT —*"), (71, "*F###.*"), (72, "YOUR *LANDLORD*"), (74, "SEES YOUR"), (76, "CEILING *SAGGING.*"),
+ (78, "HE OFFERS YOU"), (81, "*TWENTY BUCKS*"), (83, "TO PROP IT UP"), (87, "FOR A *SECOND,*"), (90, "THEN *POURS*"),
+ (92, "WET *CONCRETE*"), (94, "OVER YOUR *SHOES*"), (97, "AND *BOLTS*"), (99, "YOUR *COWLICK*"),
+ (101, "STRAIGHT INTO"), (103, "THE *BEAM.*"),
+ (105, "I KNOW —"), (107, "JUST *YANK*"), (109, "YOURSELF *FREE.*"), (111, "YOU *PULL.*"), (113, "*BOOM.*"),
+ (114, "THE WHOLE *BUILDING*"), (117, "*SHIFTS* TWO"), (119, "*INCHES*"), (120, "AND YOUR"), (122, "*UPSTAIRS*"),
+ (123, "*NEIGHBOR* DROPS"), (125, "THROUGH THE *CEILING,*"), (128, "STILL SITTING"), (130, "ON THE *TOILET.*"),
+ (133, "A CITY"), (135, "*INSPECTOR* TAPS"), (137, "YOUR *HAIRLINE*"), (139, "*SLAPS* A"), (141, "*GREEN PERMIT*"),
+ (143, "ON YOUR *NOSE*"), (146, "AND *DECLARES*"), (148, "YOU *LEGALLY*"), (150, "*LOAD-BEARING.*"),
+ (152, "YOU *CAN'T* LEAVE"), (155, "THE *LIVING ROOM*"), (158, "FOR *THIRTY* YEARS"),
+ (161, "*GOOD NEWS:*"), (163, "YOU *CAN'T*"), (165, "GET *EVICTED.*"), (167, "*BAD NEWS:*"), (169, "*RENT'S*"),
+ (170, "STILL GOING UP."), (173, "*F###ING*"), (174, "*GENIUS.*"),
 ]
-NUM = {'6': 'six'}
-assert len(W) == 162, len(W)
+NUM = {'f###': 'fuck', 'f###ing': 'fucking'}   # '#' = literal asterisk in overlay.py (censored)
+assert len(W) == 175, len(W)
 shots = [(s['start'], s['end']) for s in cuts['shots']]
 out = []
 for k, (i, txt) in enumerate(C):
