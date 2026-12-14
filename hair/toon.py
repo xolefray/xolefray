@@ -789,6 +789,8 @@ def _disc_geo():
 def _face_items(st, p, hm, plane_z=None):
     """Painted features on the front of the head (plane_z = fixed z for a hood window, else the head facet)."""
     expr = p['face']
+    if st.get('hair_film') and expr in _HR_REMAP:    # hair film styles: squint / panic -> new faces
+        expr = _HR_REMAP[expr]
     expr = _ALIAS.get(expr, expr)
     ew, eh, edy, (bl, al, br, ar), mk, mw = _FACE.get(expr, _FACE['neutral'])
     mouth = p.get('mouth')
@@ -813,11 +815,15 @@ def _face_items(st, p, hm, plane_z=None):
     tw = _tw_any(p)
     ehg = _ck_huge(p)                           # choke film: eyes popped huge (0 = off)
     hse = _hs_eye_kind(st, p, expr)             # heist film: bloodshot / serene closed arcs (None = off)
+    hre = _HR_EYES.get(expr)                    # hair film: lid / slit / huge / ^ eyes (None = off)
     for s in (-1, 1):
         x = s * EYE_X + 0.016 * float(lx)
         y = EYE_Y + edy + 0.012 * float(ly)
         if ehg > 0.0:
             out += _ck_eye(place, x, y, s, ehg, blink, lx, ly, nk, disc)
+            continue
+        if hre:
+            out += _hr_eye(hre, place, x, y, s, blink, lx, ly, nk, disc)
             continue
         if hse:
             out += _hs_eye(hse, st, p, place, x, y, s, blink, lx, ly, nk, disc)
@@ -882,6 +888,8 @@ def _face_items(st, p, hm, plane_z=None):
         out += _ck_mouth(mk, p, place, ink, nk, w)
     elif mk in ('grin_smug', 'soft_smile'):
         out += _hs_mouth(mk, p, place, ink, nk, w)
+    elif mk in _HR_MOUTHS:
+        out += _hr_mouth(mk, p, place, ink, nk, w)
     elif mk == 'frown':
         for s in (-1, 1):
             out.append(_flat(place(s * w * 0.25, y - 0.004, 0.004, -s * 14), (w * 0.55, 0.014, 0.012), ink, **nk))
@@ -971,6 +979,8 @@ def _hair_items(st, hm, hs):
         hi = _shade(col, 1.18)
         if kind == 'bald':              # horseshoe fringe hugging the back and sides of the skull
             out.append(_mesh(_fringe_geo(), hm, col))
+        elif kind == 'combover':        # hair film: fringe + thin strands combed across the bald top
+            out += _hr_combover(hm, col)
         elif kind == 'buzz':
             out.append(_mesh(_hair_cap_geo(1.025, 0.27, -0.12, 'buzz'), hm, col))
         else:
@@ -1211,7 +1221,10 @@ def _build(st, p):
             items.append(_mesh(_loft(('parkatail',), [(0.04, 0.27 * pf, 0.27 * pf, 0, -0.01), (-0.42, 0.29 * pf, 0.29 * pf, 0, -0.02)],
                                      shape=('ngon', 7)), t, st['shirt']))
         kind = st.get('shoe_kind', 'sneaker')
-        items.append(_mesh(_shoe_geo(kind, 1.0), so, st.get('shoes', (246, 246, 248))))
+        if st.get('barefoot'):          # hair film: bare feet (leg-film foot + toes)
+            items += _lg_foot(so, skin, {}, sd)
+        else:
+            items.append(_mesh(_shoe_geo(kind, 1.0), so, st.get('shoes', (246, 246, 248))))
         if kind == 'sock':
             cuff = st.get('sock_cuff', (236, 230, 214))
             items.append(_mesh(_loft(('sockcuff',), [(0.0, 0.155, 0.16), (0.46, 0.15, 0.155)], shape=('rib', 18, 0.8)),
@@ -1308,6 +1321,8 @@ def _build(st, p):
         items += _ck_head_extras(st, p, hm, hskin, U)
     if _hs_any(st, p):
         items += _hs_head_extras(st, p, hm, hskin, U, mask)
+    if _hr_any(st, p):
+        items += _hr_extras(st, p, hm, hskin, U, R)
     if float(p.get('head_flash') or 0.0) > 0:
         items = items[:head_i0] + _fz_flash(items[head_i0:], st, p, hm)
     glow = float(p.get('glow', 0.0) or 0.0)
@@ -1462,6 +1477,8 @@ def _outfit_items(st, U, R):
         out += _ck_outfit_items(st, U, R)
     if any(st.get(k) for k in _HS_OUTFIT):
         out += _hs_outfit_items(st, U, R)
+    if any(st.get(k) for k in _HR_OUTFIT):
+        out += _hr_outfit_items(st, U, R)
     if st.get('necklace'):
         for i in range(9):
             a = math.radians(-60 + i * 15)
@@ -4948,4 +4965,808 @@ def cop_aim(pose=None, style='cop1', aim_yaw=0.0, aim_pitch=0.0):
         q = reach(q, sd, _pt(B, *(np.array([0.0, SHOULDER_Y - 0.05, 0.0]) + d * 1.6 + sv)), style)
         q['hand_' + sd] = 'fist'
     q.setdefault('face', 'cold')
+    return q
+
+
+# =====================================================================================================================
+# HAIR FILM ADDITIONS (backward compatible: every older style/pose builds byte-identical items;
+#   tests/cast/hair_digest.py; see briefs/API_HAIR_cast.md)
+#   THE COWLICK: pose/style key cowlick 0..1 (grows with overshoot below 1) = one massive jagged faceted steel-sheened
+#       spike off the front hairline (~1 head tall); cowlick_bend deg (+ tips it forward), cowlick_stretch (length
+#       x), gleam_t 0..1 (bright band + sparkle travelling base -> tip; None = off). cowlick_frame / cowlick_tip /
+#       cowlick_width landmarks.
+#   faces: blank, smug_u, shock_o, squint_grit, panic_big, proud (on hair-film styles 'squint' -> squint_grit and
+#       'panic' -> panic_big; older styles keep the old aliases). sticker True|rgb: green APPROVED permit sticker.
+#   styles: milo_pj, milo_biz, landlord, mechanic, neighbor, inspector. style keys: barefoot, pj_bands rgb,
+#       overshirt {'tee'}, gut, overalls {'color','strap'}, clipboard, hair ('combover', rgb), hair_film.
+#   pose keys: concrete_feet True|0..1. frames: pocket_world/pocket_frame, comb_frame, mallet_frame, bill_frame,
+#       drill_frame, notice_frame, wrench_frame, clipboard_frame, phone2_frame, concrete_box.
+#   poses: sit_up_bed, comb_up, self_hammer, lift_crouch, pry_lever, march_stairs, brace_up, yank_down,
+#       toilet_sit, mallet_tap, slap_sticker, wave_bill, drill_up, pocket_slide, walk_out, mechanic_crouch.
+# =====================================================================================================================
+HR_STEEL = (196, 210, 232)
+HR_GLEAM = (255, 255, 236)
+HR_GREEN = (40, 206, 80)
+HR_CONCRETE = (150, 150, 146)
+HR_BROWN_SUIT = (128, 88, 54)
+COWLICK_L = 0.86                    # spike length (head-local units, head is 0.82 tall) at cowlick = 1
+COWLICK_W = (0.23, 0.17)             # base half-width x / half-depth z (head-local)
+COWLICK_BASE = (0.0, 0.3, 0.17)    # base centre in head-local coords (front hairline, half sunk in the skull)
+COWLICK_TILT = -7.0                 # axis tilted back a touch (shark fin)
+MALLET_L = 0.5
+DRILL_L = 0.95
+_HR_OUTFIT = ('overshirt', 'gut', 'overalls')
+_HR_REMAP = {'squint': 'squint_grit', 'panic': 'panic_big'}
+_FACE.update({
+    'blank': (1.0, 1.0, -0.004, (-0.002, 0, -0.002, 0), 'line', 1.05),
+    'smug_u': (1.0, 1.0, -0.006, (0.04, -10, -0.002, 6), 'u_smug', 1.0),
+    'shock_o': (1.0, 1.0, 0.012, (0.07, -6, 0.07, -6), 'big_o', 1.0),
+    'squint_grit': (1.0, 1.0, -0.006, (-0.024, 24, -0.024, 24), 'grit', 1.0),
+    'panic_big': (1.0, 1.0, 0.01, (0.06, -26, 0.06, -26), 'panic_o', 1.0),
+    'proud': (1.0, 1.0, 0.0, (0.04, -8, 0.04, -8), 'proud', 1.0),
+})
+_BROW_H.update({'squint_grit': 0.04, 'blank': 0.026, 'smug_u': 0.028})
+_ALIAS.update({'deadpan_flat': 'blank', 'smug_genius': 'smug_u', 'shocked_o': 'shock_o', 'grit_squint': 'squint_grit',
+               'proud_smile': 'proud'})
+EXPRESSIONS = tuple(_FACE) + tuple(_ALIAS)
+_HR_EYES = {'blank': ('lid', 0.5, 0), 'smug_u': ('lid', 0.62, -12), 'shock_o': ('huge', 1.0, 0),
+            'squint_grit': ('slit', 0, 0), 'panic_big': ('huge', 0.85, 0), 'proud': ('arc', 0, 0)}
+_HR_MOUTHS = ('u_smug', 'big_o', 'panic_o', 'proud')
+
+
+# ---------------------------------------------------------------- face pieces
+def _hr_eye(kind, place, x, y, s, blink, lx, ly, nk, disc):
+    k, a, ang = kind
+    out = []
+    if k == 'huge':
+        return _ck_eye(place, x, y, s, a, blink, lx, ly, nk, disc)
+    if blink > 0.85 or k == 'slit':                            # closed / determined squint: a heavy slanted bar
+        out.append(_flat(place(x, y - 0.006, 0.006, s * 12 if k == 'slit' else 0), (0.07, 0.024, 0.012), INK, **nk))
+        return out
+    if k == 'arc':                                             # proud: happy closed ^ ^ arcs
+        for v in (-1, 1):
+            out.append(_flat(place(x + v * 0.02, y - 0.002, 0.006, -v * 32), (0.05, 0.02, 0.012), INK, **nk))
+        return out
+    lid = float(a)                                             # half-lidded: dark eye under a flat lid bar
+    h = 0.07 * (1.0 - lid) + 0.012
+    px = 0.012 * float(lx)
+    out.append(_mesh(disc, place(x + px, y - 0.006 - 0.018 * lid) @ scale_m(0.028, h, 0.012), INK, **nk))
+    out.append(_flat(place(x, y + 0.03 - 0.05 * lid, 0.009, s * ang), (0.078, 0.02, 0.012), INK, **nk))
+    out.append(_mesh(disc, place(x + px - 0.009, y - 0.012 - 0.012 * lid, 0.011) @ scale_m(0.006, 0.006, 0.006),
+                     (255, 255, 255), unlit=True, **nk))
+    return out
+
+
+def _hr_mouth(mk, p, place, ink, nk, w):
+    out = []
+    y = MOUTH_Y
+    if mk == 'u_smug':                                         # smug closed U, thick, a touch lopsided + dimple
+        out.append(_flat(place(0.01, y - 0.022, 0.004), (0.11, 0.024, 0.012), ink, **nk))
+        for s in (-1, 1):
+            out.append(_flat(place(0.01 + s * 0.068, y + 0.008 + (0.008 if s > 0 else 0), 0.004, s * 60),
+                             (0.08, 0.024, 0.012), ink, **nk))
+        out.append(_flat(place(0.125, y + 0.05, 0.004, -24), (0.03, 0.014, 0.012), ink, **nk))
+    elif mk == 'proud':                                        # small upturned closed smile
+        out.append(_flat(place(0, y - 0.008, 0.004), (0.06, 0.017, 0.012), ink, **nk))
+        for s in (-1, 1):
+            out.append(_flat(place(s * 0.04, y + 0.002, 0.004, s * 34), (0.04, 0.017, 0.012), ink, **nk))
+    else:                                                      # big_o (shock) / panic_o (wobbly open + teeth)
+        m = p.get('mouth')
+        m = 1.0 if m is None else max(0.3, float(m))
+        if mk == 'big_o':
+            rx, ry = 0.058 * m, 0.085 * m
+            yc = y - 0.03
+        else:
+            rx, ry = 0.085 * m, 0.055 * m
+            yc = y - 0.016
+        out.append(_mesh(_disc_geo(), place(0, yc, 0.0) @ scale_m(rx + 0.012, ry + 0.012, 0.01), ink, **nk))
+        out.append(_mesh(_disc_geo(), place(0, yc, 0.004) @ scale_m(rx, ry, 0.01), CK_MOUTH, **nk))
+        out.append(_mesh(_disc_geo(), place(0, yc - ry * 0.5, 0.008) @ scale_m(rx * 0.6, ry * 0.32, 0.01),
+                         CK_TONGUE, **nk))
+        if mk == 'panic_o':
+            out.append(_flat(place(0, yc + ry * 0.62, 0.01), (rx * 1.3, 0.018, 0.008), TEETH, unlit=True, **nk))
+    return out
+
+
+def _hr_combover(hm, col):
+    out = [_mesh(_fringe_geo(), hm, col)]
+    for i, z in enumerate((0.16, 0.08, 0.0, -0.08, -0.16)):
+        xs = np.linspace(-0.27, 0.2 - 0.02 * i, 6)
+        pts = []
+        for x in xs:
+            q = 1 - (x / 0.31) ** 2 - (z / 0.33) ** 2
+            pts.append((x, 0.1 + 0.345 * math.sqrt(max(0.02, q)) + 0.012, z))
+        for a, b in zip(pts[:-1], pts[1:]):
+            c = [(a[j] + b[j]) / 2 for j in range(3)]
+            ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            L = math.hypot(b[0] - a[0], b[1] - a[1]) + 0.012
+            out.append(_flat(hm @ trans(*c) @ rot_z(ang), (L, 0.03, 0.05), _shade(col, 0.75) if i % 2 else col))
+    return out
+
+
+# ---------------------------------------------------------------- the cowlick
+def _hr_cowlick_geo():
+    """Unit spike (base at origin, apex at y=1, half-width ~1 at the base): jagged stacked hexagonal rings with
+    sawtooth ledges, convex leading edge (+z bulge). Returns (dark-facet geo, light steel-facet geo)."""
+    g = _GEO.get('hrcowlick')
+    if g is not None:
+        return g
+    rng = np.random.RandomState(7)
+    hs = [(-0.1, 0.9), (0.0, 1.0), (0.2, 0.84), (0.21, 0.94), (0.42, 0.68), (0.62, 0.47), (0.63, 0.56), (0.82, 0.28)]
+    n = 5
+    rings, ctr = [], []
+    for j, (h, r) in enumerate(hs):
+        tw = math.radians(20 if j % 2 else -16)
+        cz = 0.55 * max(0.0, h) * (1 - max(0.0, h))
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * i / n + tw
+            rr = r * (0.78 + 0.4 * rng.rand())
+            ring.append((math.sin(a) * rr, h, cz + math.cos(a) * rr * 1.0))
+        rings.append(ring)
+        ctr.append(np.array([0.0, h, cz]))
+    V = [v for ring in rings for v in ring] + [(0.0, 1.0, -0.04)]
+    apex = len(V) - 1
+    Vn = np.asarray(V, float)
+    dark, light = [], []
+
+    def wind(f, c):
+        P = Vn[f]
+        nr = np.zeros(3)
+        for k in range(1, len(f) - 1):
+            nr += np.cross(P[k] - P[0], P[k + 1] - P[0])
+        return list(f) if np.dot(nr, P.mean(axis=0) - c) >= 0 else list(f[::-1])
+    for j in range(len(rings) - 1):
+        c = (ctr[j] + ctr[j + 1]) / 2
+        for i in range(n):
+            f = [j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i]
+            (light if (i + j) % 3 == 0 else dark).append(wind(f, c))
+    j = len(rings) - 1
+    for i in range(n):
+        f = [j * n + i, j * n + (i + 1) % n, apex]
+        (light if (i + (j // 2)) % 3 == 0 else dark).append(wind(f, ctr[j] + np.array([0, 0.05, 0])))
+    dark.append(wind(list(range(n)), ctr[0] + np.array([0, 1.0, 0])))
+    g = (('hrcowlick_d', Vn, dark), ('hrcowlick_l', Vn, light))
+    _GEO['hrcowlick'] = g
+    return g
+
+
+def _hr_cow_k(st, p):
+    v = p.get('cowlick', st.get('cowlick'))
+    if not v:
+        return 0.0
+    k = 1.0 if v is True else max(0.0, min(1.0, float(v)))
+    return _ease_back(k, 2.4) if k < 1.0 else 1.0
+
+
+def _hr_cow_m(st, p, hm=None):
+    """(A, L, wx, wz): A = head-local->world 4x4 at the cowlick base, +Y along the axis (unscaled spike frame),
+    L/wx/wz = length and base half-widths in head-local units (scaled by growth)."""
+    if hm is None:
+        hm = _root(p) @ _upper(p) @ _head_local(p)
+    g = _hr_cow_k(st, p)
+    A = hm @ trans(*COWLICK_BASE) @ rot_x(COWLICK_TILT + float(p.get('cowlick_bend', 0.0) or 0.0))
+    L = COWLICK_L * g * float(p.get('cowlick_stretch', 1.0) or 1.0)
+    wk = min(1.0, 0.35 + 0.65 * g) if g < 1 else 1.0
+    return A, L, COWLICK_W[0] * wk, COWLICK_W[1] * wk
+
+
+def _hr_cowlick_items(st, p, hm):
+    g = _hr_cow_k(st, p)
+    if g < 0.01:
+        return []
+    col = st['hair'][1] if st.get('hair') else (110, 72, 44)
+    A, L, wx, wz = _hr_cow_m(st, p, hm)
+    gd, gl = _hr_cowlick_geo()
+    S = A @ scale_m(wx, L, wz)
+    base = _lerp3(_shade(col, 0.95), (90, 110, 150), 0.18)
+    nc = dict(cast=False)
+    out = [_mesh(gd, S, base, **nc), _mesh(gl, S, _lerp3(col, HR_STEEL, 0.8), emit=0.25, **nc)]
+    # jagged side shards at the base (bangs fanning out of the spike root)
+    for sx, a, ln in ((-1, 30, 0.36), (1, 26, 0.3), (-1, 52, 0.2), (1, 54, 0.22)):
+        M = A @ trans(sx * wx * 0.55, L * 0.07, wz * 0.1) @ rot_z(-sx * a) @ rot_y(sx * 25)
+        out.append(_mesh(gd, M @ scale_m(wx * 0.5, L * ln, wz * 0.55), base, **nc))
+        out.append(_mesh(gl, M @ scale_m(wx * 0.5, L * ln, wz * 0.55), _lerp3(col, HR_STEEL, 0.8), emit=0.25, **nc))
+    gt = p.get('gleam_t')
+    if gt is not None and 0.0 <= float(gt) <= 1.0:            # glint band travelling base -> tip + sparkle
+        u = 0.06 + 0.86 * float(gt)
+        r = max(0.12, (1 - u) ** 0.85)
+        cz = 0.55 * u * (1 - u) * wz
+        nk = dict(cast=False)
+        B = A @ trans(0, L * u, cz) @ rot_z(18)
+        out.append(_mesh(_loft(('hrgleam',), [(-0.5, 1.0, 1.0), (0.5, 1.0, 1.0)], shape=('ngon', 6)),
+                         B @ scale_m(wx * r * 1.3, 0.09, wz * r * 1.3), HR_GLEAM, unlit=True, emit=1.0, **nk))
+        F = A @ trans(wx * r * 0.3, L * u, cz + wz * r * 1.35)
+        for a, sz in ((0, 0.34), (90, 0.34), (45, 0.16), (135, 0.16)):
+            out.append(_flat(F @ rot_z(a), (sz, 0.026, 0.006), (255, 255, 255), unlit=True, emit=1.0, **nk))
+    return out
+
+
+def cowlick_frame(style, pose=None, u=0.0):
+    """Rigid world 4x4 on the cowlick axis at fraction u (0 = base at the hairline, 1 = tip): +Y = toward the tip,
+    +Z = the face's forward (perpendicular to the axis), +X = the head's right. Follows head pitch/yaw, bend,
+    growth. Bolts go along +X / +Z through it; see cowlick_width for its half-thickness at u."""
+    st, p = _resolve(style, pose)
+    A, L, wx, wz = _hr_cow_m(st, p)
+    uu = float(u)
+    o = np.array(_pt(A, 0, L * uu, 0.55 * uu * (1 - uu) * wz))
+    tip = np.array(_pt(A, 0, L, 0))
+    base = np.array(_pt(A, 0, 0, 0))
+    y = tip - base if np.linalg.norm(tip - base) > 1e-6 else np.array(A[:3, 1])
+    return _hs_frame(o, y, np.array(A[:3, 2]))
+
+
+def cowlick_tip(style, pose=None):
+    """World xyz of the cowlick tip (fridge / bumper / ceiling contact point)."""
+    st, p = _resolve(style, pose)
+    A, L, wx, wz = _hr_cow_m(st, p)
+    return _pt(A, 0, L, 0)
+
+
+def cowlick_len(style, pose=None):
+    """World length base -> tip."""
+    st, p = _resolve(style, pose)
+    return float(np.linalg.norm(np.array(cowlick_tip(st, p)) - np.array(_pt(_hr_cow_m(st, p)[0], 0, 0, 0))))
+
+
+def cowlick_width(style, pose=None, u=0.0):
+    """(half-width along frame X, half-depth along frame Z) in world units at fraction u (average, the facets are
+    jagged +-15%)."""
+    st, p = _resolve(style, pose)
+    A, L, wx, wz = _hr_cow_m(st, p)
+    k = p['_s'] * p['_hs'] * HEAD_K * max(0.0, 1 - float(u)) ** 0.85
+    return wx * k, wz * k
+
+
+# ---------------------------------------------------------------- sticker, concrete, clipboard, pj bands
+_HR_IMG = {}
+
+
+def _hr_sticker_img():
+    im = _HR_IMG.get('sticker')
+    if im is None:
+        from PIL import ImageFont
+        W, H = 300, 260
+        im = Image.new('RGBA', (W, H), HR_GREEN + (255,))
+        d = ImageDraw.Draw(im)
+        d.rectangle((8, 8, W - 9, H - 9), outline=(255, 255, 255), width=8)
+        d.rectangle((22, 22, W - 23, H - 23), outline=(20, 120, 50), width=4)
+        d.line([(110, 70), (140, 104), (196, 42)], fill=(255, 255, 255), width=18)
+        try:
+            f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 44)
+        except Exception:
+            f = ImageFont.load_default()
+        d.text((W // 2, 170), 'APPROVED', font=f, fill=(255, 255, 255), anchor='mm')
+        d.rectangle((40, 206, W - 40, 216), fill=(20, 120, 50))
+        _HR_IMG['sticker'] = im
+    return im
+
+
+def _hr_sticker(p, hm):
+    v = p.get('sticker')
+    col = tuple(v) if isinstance(v, (tuple, list)) else HR_GREEN
+    y = -0.15
+    P = _hs_plane(hm, 0.0, y, 0.03)
+    out = [_flat(P @ trans(0, 0, -0.006), (0.32, 0.27, 0.012), col, cast=False),
+           {'kind': 'quad', 'size': (0.32, 0.27), 'img': _hr_sticker_img(), 'tex_key': ('hrsticker',),
+            'm': P @ trans(0, 0, 0.002), 'unlit': True, 'cast': False}]
+    for sx in (-1, 1):                                         # wings wrapping round the cheeks
+        W = P @ trans(sx * 0.16, 0, -0.006) @ rot_y(sx * 42) @ trans(sx * 0.045, 0, 0)
+        out.append(_flat(W, (0.095, 0.27, 0.012), _shade(col, 0.92), cast=False))
+    return out
+
+
+def concrete_box(style, pose=None):
+    """(centre xyz, size (sx, sy, sz), yaw deg) of the concrete block round both feet (bottom on the lowest sole)."""
+    st, p = _resolve(style, pose)
+    a = np.array(_pt(_sole_m(p, 'l'), 0, 0, 0.08))
+    b = np.array(_pt(_sole_m(p, 'r'), 0, 0, 0.08))
+    s = p['_s']
+    yaw = float(p.get('yaw', 0.0) or 0.0)
+    v = concrete_k(p)
+    w = abs((b - a) @ np.array([math.cos(math.radians(yaw)), 0, -math.sin(math.radians(yaw))])) + 0.75 * s
+    h = (ANKLE_Y + 0.42) * s * v
+    c = (a + b) / 2
+    y0 = min(a[1], b[1])
+    return (float(c[0]), float(y0 + h / 2), float(c[2])), (float(w), float(h), float(1.0 * s)), yaw
+
+
+def concrete_k(p):
+    v = p.get('concrete_feet')
+    if not v:
+        return 0.0
+    return 1.0 if v is True else max(0.0, min(1.0, float(v)))
+
+
+def _hr_concrete(st, p):
+    c, (w, h, d), yaw = concrete_box(st, p)
+    if h < 0.01:
+        return []
+    M = trans(*c) @ rot_y(yaw)
+    geo = _loft(('hrconc',), [(-0.5, 0.5, 0.5), (0.36, 0.5, 0.5), (0.5, 0.44, 0.43)], shape=('oct', 0.8, 0.78))
+    out = [_mesh(geo, M @ scale_m(w, h, d), HR_CONCRETE)]
+    rng = np.random.RandomState(3)
+    for i in range(5):                                         # lumpy faceted drips/chunks on top + sides
+        x, z = (rng.rand() - 0.5) * w * 0.8, (rng.rand() - 0.5) * d * 0.7
+        r = 0.09 + 0.06 * rng.rand()
+        out.append(_mesh(_ico(), M @ trans(x, h * 0.48, z) @ rot_y(40 * i) @ scale_m(r * 1.4, r * 0.6, r),
+                         _shade(HR_CONCRETE, 1.08 if i % 2 else 0.92)))
+    return out
+
+
+def clipboard_frame(style, pose=None):
+    """4x4 of the inspector's clipboard (0.5 x 0.66 board): origin = board centre, +Y = board up (clip end), +Z =
+    the writing face. Held at the left mitt: in front of the belly when the hand is at chest/belly height, at the
+    hip (face outward) when the arm hangs."""
+    st, p = _resolve(style, pose)
+    B = _rigid(_root(p) @ _upper(p))
+    h = np.array(hand_world(st, p, 'l'))
+    s = p['_s']
+    loc = (np.linalg.inv(B) @ np.append(h, 1.0))[:3]
+    if loc[1] / s < 2.9 - (p['pos'][1] * 0) and loc[2] < 0.3 * s:   # hanging arm: board at the hip, face out
+        return _hs_frame(h + B[:3, 1] * 0.05 * s - B[:3, 0] * 0.06 * s, B[:3, 1], -B[:3, 0]) @ trans(0, 0, 0)
+    z = B[:3, 2] * 0.85 + B[:3, 1] * 0.5
+    return _hs_frame(h + B[:3, 2] * 0.07 * s + B[:3, 0] * 0.12 * s, B[:3, 1] - z * np.dot(B[:3, 1], z), z)
+
+
+def _hr_clipboard(st, p):
+    M = clipboard_frame(st, p) @ scale_m(p['_s'])
+    return [_flat(M, (0.5, 0.66, 0.03), (150, 104, 60)),
+            _flat(M @ trans(0, -0.04, 0.018), (0.42, 0.52, 0.01), (250, 250, 246)),
+            _flat(M @ trans(0, 0.3, 0.03), (0.2, 0.08, 0.04), (190, 196, 206), emit=0.15)] + \
+        [_flat(M @ trans(-0.03 + 0.03 * (i % 2), 0.12 - 0.1 * i, 0.026), (0.3, 0.02, 0.006), (120, 130, 150))
+         for i in range(4)]
+
+
+def _hr_any(st, p):
+    return bool(st.get('cowlick') or p.get('cowlick') or p.get('sticker') or p.get('concrete_feet')
+                or st.get('clipboard') or st.get('pj_bands') or p.get('gleam_t') is not None)
+
+
+def _hr_extras(st, p, hm, skin, U, R):
+    out = []
+    if p.get('sticker'):
+        out += _hr_sticker(p, hm)
+    out += _hr_cowlick_items(st, p, hm)
+    if p.get('concrete_feet'):
+        out += _hr_concrete(st, p)
+    if st.get('clipboard'):
+        out += _hr_clipboard(st, p)
+    bc = st.get('pj_bands')
+    if bc:                                                     # pyjama pants: contrasting bands + ankle cuffs
+        for sd in ('l', 'r'):
+            t, s = _thigh_m(p, sd), _shin_m(p, sd)
+            for y in (-0.3, -0.75):
+                out.append(_mesh(_limb_geo('hrbandT', 0.09, 0.196 - 0.04 * (-y / 1.2), 0.19 - 0.04 * (-y / 1.2)),
+                                 t @ trans(0, y + 0.045, 0), bc))
+            for y in (-0.35,):
+                out.append(_mesh(_limb_geo('hrbandS', 0.09, 0.15, 0.145), s @ trans(0, y + 0.045, 0), bc))
+            out.append(_mesh(_limb_geo('hrcuff', 0.12, 0.13, 0.135), s @ trans(0, -SHIN_L + 0.08, 0), bc))
+    return out
+
+
+# ---------------------------------------------------------------- outfits: open shirt + pocket, gut, overalls
+def _hr_outfit_items(st, U, R):
+    out = []
+    zf = lambda y: float(np.interp(y, *_TORSO_FZ))
+    os_ = st.get('overshirt')
+    if os_:
+        sh, tee = st.get('shirt', (60, 150, 140)), os_.get('tee', (246, 246, 240))
+        dk, lt = _shade(sh, 0.78), _shade(sh, 1.14)
+        out.append(_mesh(_panel_geo('hrtee', [(-0.14, 4.0), (0.14, 4.0), (0.13, 2.46), (-0.13, 2.46)], dz=0.014), U, tee))
+        out.append(_mesh(_panel_geo('hrteec', [(-0.13, 4.02), (0.13, 4.02), (0.08, 3.94), (-0.08, 3.94)], dz=0.022), U,
+                         _shade(tee, 0.86)))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('hredge', sx), [(sx * 0.13, 3.86), (sx * 0.17, 3.86), (sx * 0.16, 2.46),
+                                                        (sx * 0.12, 2.46)][::sx], dz=0.022), U, dk))
+            out.append(_mesh(_panel_geo(('hrcol', sx), [(sx * 0.12, 4.0), (sx * 0.34, 3.98), (sx * 0.2, 3.8),
+                                                       (sx * 0.14, 3.68)][::sx], dz=0.03), U, lt))
+        for y in (3.5, 3.15, 2.8):
+            out.append(_mesh(_disc_geo(), U @ trans(0.19, y, zf(y) + 0.026) @ scale_m(0.02, 0.02, 0.01), (240, 240, 236)))
+        out.append(_mesh(_panel_geo('hrpk', [(-0.38, 3.66), (-0.2, 3.66), (-0.2, 3.4), (-0.38, 3.4)], dz=0.028), U, dk))
+        out.append(_mesh(_panel_geo('hrpkh', [(-0.385, 3.67), (-0.195, 3.67), (-0.195, 3.62), (-0.385, 3.62)],
+                                    dz=0.034), U, _shade(sh, 0.6)))
+    if st.get('gut'):                                          # pot belly: jacket-brown dome + shirt strip + tie
+        su = st.get('suit') or {}
+        sh, jc = su.get('shirt', (236, 230, 206)), st.get('shirt', HR_BROWN_SUIT)
+        out.append(_mesh(_ico(), U @ trans(0, 2.86, 0.1) @ rot_y(18) @ scale_m(0.4, 0.52, 0.36), jc))
+        out.append(_mesh(_ico(), U @ trans(0, 2.9, 0.12) @ scale_m(0.15, 0.48, 0.36), sh))
+        out.append(_flat(U @ trans(0.0, 3.28, 0.39) @ rot_x(-38), (0.075, 0.34, 0.014), su.get('tie', (180, 150, 40))))
+        for y, z in ((3.02, 0.48), (2.78, 0.47), (2.56, 0.4)):
+            out.append(_mesh(_disc_geo(), U @ trans(0.0, y, z) @ scale_m(0.022, 0.022, 0.01), (90, 80, 70)))
+        out.append(_mesh(_loft(('hrbelt',), [(2.4, 0.39, 0.3, 0, 0.06), (2.5, 0.39, 0.3, 0, 0.06)],
+                               shape=('oct', 0.62, 0.6)), R, (40, 28, 20)))
+    ov = st.get('overalls')
+    if ov:
+        c, sc = ov['color'], ov.get('strap', ov['color'])
+        out.append(_mesh(_panel_geo('hrbib', [(-0.27, 3.5), (0.27, 3.5), (0.33, 2.46), (-0.33, 2.46)], dz=0.018), U, c))
+        out.append(_mesh(_panel_geo('hrbibp', [(-0.14, 3.36), (0.14, 3.36), (0.14, 3.1), (-0.14, 3.1)], dz=0.026), U,
+                         _shade(c, 0.8)))
+        for sx in (-1, 1):
+            out.append(_mesh(_panel_geo(('hrstrap', sx), [(sx * 0.17, 3.5), (sx * 0.27, 3.5), (sx * 0.32, 3.99),
+                                                         (sx * 0.22, 3.99)][::sx], dz=0.02), U, sc))
+            out.append(_mesh(_disc_geo(), U @ trans(sx * 0.22, 3.46, zf(3.46) + 0.03) @ scale_m(0.035, 0.035, 0.012),
+                             (220, 190, 80), emit=0.15))
+            out.append(_flat(U @ trans(sx * 0.2, 3.3, -0.28) @ rot_z(sx * 14), (0.1, 1.3, 0.02), sc))
+        out.append(_mesh(_loft(('hrbibback',), [(2.46, 0.4, 0.24), (3.1, 0.415, 0.25)], shape=('oct', 0.62, 0.6)), U, c))
+    return out
+
+
+# ---------------------------------------------------------------- styles
+HAIR = {}
+_HRM = dict(MILO, hair_film=True, cowlick=1, wristband=None, face='blank')
+HAIR['milo_pj'] = dict(_HRM, name='milo_pj', shirt=(150, 196, 232), sleeve_len=0.45, pants=(70, 92, 168),
+                       pj_bands=(236, 226, 150), barefoot=True)
+HAIR['milo_biz'] = dict(_HRM, name='milo_biz', shirt=(46, 156, 140), sleeve_len=0.55, pants=(52, 92, 172),
+                        shoes=(246, 246, 248), overshirt={'tee': (248, 248, 244)})
+HAIR['landlord'] = dict(name='landlord', hair_film=True, skin=(234, 192, 160), hair=('combover', (96, 74, 52)),
+                        shirt=HR_BROWN_SUIT, sleeve_len=2.0, pants=_shade(HR_BROWN_SUIT, 0.9), shoes=(58, 38, 26),
+                        suit={'shirt': (236, 228, 196), 'tie': (196, 156, 40), 'lapel': _shade(HR_BROWN_SUIT, 0.8)},
+                        cuffs=(236, 228, 196), gut=True, moustache=(96, 74, 52), face='smug', scale=1.02)
+HAIR['mechanic'] = dict(name='mechanic', hair_film=True, skin=(182, 126, 92), hair=('short', (36, 28, 24)),
+                        hat=('cap', (210, 52, 40)), shirt=(120, 122, 130), sleeve_len=0.45, pants=(56, 88, 150),
+                        shoes=(60, 44, 34), shoe_kind='boot', overalls={'color': (56, 88, 150)}, face='neutral')
+HAIR['neighbor'] = dict(name='neighbor', hair_film=True, skin=(242, 208, 182), hair=('curly', (196, 100, 50)),
+                        shirt=(246, 206, 70), sleeve_len=0.45, pants=(80, 140, 210), shorts=True, barefoot=True,
+                        face='panic_big', scale=0.98)
+HAIR['inspector'] = dict(name='inspector', hair_film=True, skin=(198, 142, 102), hair=('short', (40, 30, 26)),
+                         hat=('hardhat', (252, 210, 24)), shirt=(236, 236, 230), sleeve_len=2.0, pants=(72, 76, 88),
+                         shoes=(96, 66, 40), shoe_kind='boot', vest={'color': (255, 116, 22), 'stripe': (232, 236, 244)},
+                         clipboard=True, glasses=True, face='deadpan')
+TOON_STYLES.update(HAIR)
+
+
+# ---------------------------------------------------------------- frames for props
+def pocket_frame(style, pose=None):
+    """milo_biz chest pocket (wearer's left): 4x4 at the pocket mouth centre, +Y up out of the pocket, +Z out of
+    the chest. A notice slid in: put its bottom edge at the origin, sliding along -Y."""
+    st, p, B = _ck_body(style, pose)
+    zf = float(np.interp(3.66, *_TORSO_FZ))
+    return _rigid(B @ trans(-0.29, 3.66, zf + 0.04))
+
+
+def pocket_world(style, pose=None):
+    return tuple(float(v) for v in pocket_frame(style, pose)[:3, 3])
+
+
+def comb_frame(style, pose=None):
+    """comb_up: 4x4 at the right mitt: +Y = the cowlick axis (comb travel), +Z = toward the spike (teeth),
+    +X = along the comb. Comb ~0.5 long, 0.12 wide, centred at local z 0.08."""
+    st, p = _resolve(style, pose)
+    C = cowlick_frame(st, p, 0.4)
+    return _hs_frame(np.array(hand_world(st, p, 'r')), C[:3, 1], -C[:3, 2])
+
+
+def _hr_tool_frame(st, p, side='r', key='tool'):
+    _st, _p, B = _ck_body(st, p)
+    Br = _rigid(B)
+    d = np.array(p.get(key + '_dir', (0.0, 1.0, 0.0)), float)
+    k = np.array(p.get(key + '_strike', (0.0, 0.0, 1.0)), float)
+    return _hs_frame(np.array(hand_world(st, p, side)), Br[:3, :3] @ d, Br[:3, :3] @ k)
+
+
+def mallet_frame(style, pose=None):
+    """Tiny mallet (mallet_tap): origin = right mitt, +Y up the handle (head centre at MALLET_L * scale), +Z = the
+    striking face."""
+    st, p = _resolve(style, pose)
+    return _hr_tool_frame(st, p, 'r', 'mallet')
+
+
+def drill_frame(style, pose=None):
+    """Drill (drill_up): origin = right mitt (grip), +Y = the bit direction (bit tip at DRILL_L * scale), +Z = the
+    drill body's top/back. Put the bolt at the bit tip."""
+    st, p = _resolve(style, pose)
+    return _hr_tool_frame(st, p, 'r', 'drill')
+
+
+def bill_frame(style, pose=None):
+    """$20 bill (wave_bill) / notice (pocket_slide): origin = right mitt, +Y = body up, +Z = body forward; the bill
+    (~0.62 x 0.28) sits at local y 0.18."""
+    st, p, B = _ck_body(style, pose)
+    Br = _rigid(B)
+    return _hs_frame(np.array(hand_world(st, p, 'r')), Br[:3, 1], Br[:3, 2])
+
+
+notice_frame = bill_frame
+
+
+def wrench_frame(style, pose=None):
+    """Wrench (mechanic_crouch): origin = right mitt, +Y = along the handle toward the jaw (jaw at ~0.55), +Z =
+    body forward. The jaw sits on the hub; the handle rotates with t."""
+    st, p = _resolve(style, pose)
+    return _hr_tool_frame(st, p, 'r', 'wrench')
+
+
+def phone2_frame(style, pose=None):
+    """toilet_sit: phone held in BOTH hands, 4x4 at the midpoint of the mitts, +Z = screen toward the eyes."""
+    st, p = _resolve(style, pose)
+    c = (np.array(hand_world(st, p, 'l')) + np.array(hand_world(st, p, 'r'))) / 2
+    B = _rigid(_root(p) @ _upper(p))
+    z = np.array(head_center(st, p)) - c
+    return _hs_frame(c + 0.06 * p['_s'] * z / (np.linalg.norm(z) + 1e-9), B[:3, 1], z)
+
+
+# ---------------------------------------------------------------- poses
+def _hr_local(style, q, world):
+    st, p, B = _ck_body(style, q)
+    return (np.linalg.inv(B) @ np.append(np.asarray(world, float), 1.0))[:3]
+
+
+def sit_up_bed(pose=None, k=1.0, bed_y=1.5):
+    """Rigid SIT-UP in bed: k 0 lying flat on the back (legs straight on the mattress, head toward -Z) -> 1 sitting
+    bolt upright (pops with a small overshoot past vertical). bed_y = mattress top; pos x/z = the hips."""
+    k = max(0.0, min(1.0, float(k)))
+    e = _ease_back(k, 1.4) if k < 1.0 else 1.0
+    q = sit(pose, bed_y)
+    q.update(leg_l=(90, 3), leg_r=(90, 3), knee_l=0.0, knee_r=0.0, ankle_l=-10.0, ankle_r=-10.0, bend=-90 * (1 - e),
+             arm_l=(0.0, 4.0), arm_r=(0.0, 4.0), elbow_l=0.0, elbow_r=0.0, head_pitch=0.0, hand_l=None, hand_r=None)
+    q.setdefault('face', 'blank')
+    return q
+
+
+def comb_up(pose=None, k=1.0, style='milo_pj'):
+    """Right hand drags a comb UP the cowlick front: k 0 at the base -> 1 as high as the arm reaches (~60%).
+    Comb at comb_frame(style, pose). Left arm hangs."""
+    k = max(0.0, min(1.0, float(k)))
+    q = _with(pose, head_pitch=float((pose or {}).get('head_pitch', -4.0)))
+    q.setdefault('face', 'blank')
+    st, p = _resolve(style, q)
+    u = 0.05 + 0.5 * k
+    C = cowlick_frame(st, p, u)
+    wx, wz = cowlick_width(st, p, u)
+    tgt = C[:3, 3] + C[:3, 2] * (wz + 0.14 * p['_s']) + C[:3, 0] * 0.05 * p['_s']
+    q = reach(q, 'r', tuple(tgt), style)
+    q['hand_r'] = 'fist'
+    return q
+
+
+def self_hammer(pose=None, k=1.0, style='milo_pj', u=0.55):
+    """Swings a hammer onto his OWN cowlick: k 0 hammer raised high in front -> 1 the head strikes the spike's front
+    at fraction u (accelerating). hammer_frame / hammer_head work (hammer_dir / hammer_strike stored). Face blank."""
+    k = max(0.0, min(1.0, float(k)))
+    e = k * k
+    q = _with(pose, bend=4 * e, leg_l=(8, 4), leg_r=(-6, 4))
+    q.setdefault('face', 'blank')
+    st, p = _resolve(style, q)
+    C = cowlick_frame(st, p, u)
+    wx, wz = cowlick_width(st, p, u)
+    P = _hr_local(style, q, C[:3, 3] + C[:3, 2] * wz)
+    s = p['_s']
+    d1 = np.array([0.0, 0.5, -0.95])
+    d1 /= np.linalg.norm(d1)
+    a1, a0 = math.atan2(d1[2], d1[1]), math.radians(28)
+    a = a0 + (a1 - a0) * e
+    d = np.array([0.0, math.cos(a), math.sin(a)])
+    h1 = P - d1 * HAMMER_L * s + np.array([0.12, 0, 0])
+    h0 = np.array([0.3, 5.0, 0.75]) * np.array([1, s, s])
+    h = h0 + (h1 - h0) * e
+    q.update(hammer_dir=tuple(d), hammer_strike=(0.0, math.sin(a), -math.cos(a)))
+    B = _root(p) @ _upper(p)
+    q = reach(q, 'r', _pt(B, *h), style)
+    q['hand_r'] = 'fist'
+    q.update(arm_l=(10, 8), elbow_l=10.0)
+    return q
+
+
+def lift_crouch(pose=None, k=1.0):
+    """Car jack with the bangs: k 0 crouched, back bent, head bowed so the spike points forward under a bumper ->
+    1 standing dead straight, head level (the spike vertical carries the load at cowlick_tip). Stiff smoothstep;
+    hands on the knees -> rigid at the sides. ground=True."""
+    k = max(0.0, min(1.0, float(k)))
+    e = 1 - _sm(k)
+    q = _with(pose, leg_l=(62 * e, 6), leg_r=(62 * e, 6), knee_l=104 * e, knee_r=104 * e, bend=34 * e,
+              head_pitch=58 * e, arm_l=(46 * e, 6), arm_r=(46 * e, 6), elbow_l=20 * e, elbow_r=20 * e,
+              ankle_l=-8 * e, ankle_r=-8 * e, hand_l='fist', hand_r='fist', ground=True)
+    q.setdefault('face', 'blank')
+    return q
+
+
+def pry_lever(pose=None, k=1.0):
+    """ATM pry: k 0 head jammed forward (bent, head down, spike horizontal into a seam, braced stance, hands on
+    thighs) -> 1 jerked back (leaning back, chin up, the spike levered up; arms flung back). Ease-out jerk."""
+    k = max(0.0, min(1.0, float(k)))
+    e = 1 - (1 - k) ** 3
+    q = _with(pose, leg_l=(26, 5), leg_r=(-18, 5), knee_l=36 - 20 * e, knee_r=14, bend=30 - 44 * e,
+              head_pitch=56 - 76 * e, arm_l=(40 - 70 * e, 10 + 6 * e), arm_r=(40 - 70 * e, 10 + 6 * e),
+              elbow_l=24 - 14 * e, elbow_r=24 - 14 * e, hand_l='fist', hand_r='fist', ground=True)
+    q.setdefault('face', 'blank')
+    return q
+
+
+def march_stairs(pose=None, t=0.0, speed=0.9, rise=0.62, run=1.0, style='milo_biz'):
+    """Stiff stair-climb: pos = the foot of the flight (floor at the first riser), yaw = climbing direction.
+    One step per 1/(2*speed) s, foot i lands on tread i (y = i*rise, z = i*run + run/2). Head kept PERFECTLY
+    level (fridge on the tip), arms swinging straight. Returns the pose with pos set."""
+    base = dict(pose or {})
+    px, py, pz = base.get('pos', (0.0, 0.0, 0.0))
+    yaw = float(base.get('yaw', 0.0) or 0.0)
+    sv = 2 * float(speed) * max(0.0, float(t))
+    n, f = int(sv), sv - int(sv)
+    fw = np.array([math.sin(math.radians(yaw)), 0.0, math.cos(math.radians(yaw))])
+    rise_k = _sm(min(1.0, f / 0.7))
+    by = n * rise + rise * rise_k - 0.1
+    bz = n * run + run * (0.2 + f) + run * 0.5 - 0.5 * run
+    q = _with(base, pos=(px + fw[0] * bz, py + by, pz + fw[2] * bz), bend=5.0, head_pitch=-5.0, pitch=0.0,
+              ground=False)
+    a = math.sin(math.pi * sv)
+    q.update(arm_l=(34 * a, 5), arm_r=(-34 * a, 5), elbow_l=4.0, elbow_r=4.0, hand_l='fist', hand_r='fist')
+    q.setdefault('face', 'blank')
+
+    def foot(i):
+        z = i * run + run * 0.5
+        return np.array([px, py + i * rise, pz]) + fw * z
+    lead, trail = ('l', 'r') if (n + 1) % 2 == 0 else ('r', 'l')
+    sw = _sm(max(0.0, (f - 0.3) / 0.7))
+    a0, a1 = foot(n), foot(n + 2)
+    tp = a0 + (a1 - a0) * sw + np.array([0, 1.0, 0]) * 0.9 * math.sin(math.pi * sw) * 1.0
+    side = np.array([math.cos(math.radians(yaw)), 0.0, -math.sin(math.radians(yaw))])
+    sx = {'l': -0.22, 'r': 0.22}
+    q = leg_ik(q, lead, tuple(foot(n + 1) + side * sx[lead]), style)
+    q = leg_ik(q, trail, tuple(tp + side * sx[trail]), style)
+    return q
+
+
+def march_pos(t, speed=0.9, rise=0.62, run=1.0):
+    """(forward, up) body travel of march_stairs at t (for camera/fridge follow)."""
+    sv = 2 * float(speed) * max(0.0, float(t))
+    n, f = int(sv), sv - int(sv)
+    return n * run + run * (0.2 + f), n * rise + rise * _sm(min(1.0, f / 0.7)) - 0.1
+
+
+def brace_up(pose=None, k=1.0):
+    """Standing rigid: chin up a touch, arms locked at the sides, fists, heels together; the spike points straight
+    up (touching the ceiling at cowlick_tip). k blends from relaxed."""
+    k = max(0.0, min(1.0, float(k)))
+    q = _with(pose, head_pitch=-8 * k, bend=-2 * k, arm_l=(0.0, 3.0), arm_r=(0.0, 3.0), elbow_l=0.0, elbow_r=0.0,
+              leg_l=(0.0, 1.5), leg_r=(0.0, 1.5), knee_l=0.0, knee_r=0.0, hand_l='fist', hand_r='fist')
+    q.setdefault('face', 'blank')
+    return q
+
+
+def yank_down(pose=None, k=1.0, style='milo_biz', tip_y=None):
+    """The YANK: k 0 braced standing -> 1 knees bent, hips dropped, fists clenched pulling down hard at the sides,
+    hunched. tip_y (world) given: cowlick_stretch is set so the tip stays pinned at that height (bolted)."""
+    k = max(0.0, min(1.0, float(k)))
+    e = _sm(k)
+    q = _with(pose, leg_l=(32 * e, 8), leg_r=(32 * e, 8), knee_l=62 * e, knee_r=62 * e, ankle_l=-28 * e,
+              ankle_r=-28 * e, bend=8 * e, head_pitch=-6 + 4 * e, arm_l=(-14 * e, 10), arm_r=(-14 * e, 10),
+              elbow_l=26 * e, elbow_r=26 * e, hand_l='fist', hand_r='fist', ground=True)
+    q.setdefault('face', 'squint_grit')
+    if tip_y is not None:
+        st, p = _resolve(style, dict(q, cowlick_stretch=1.0))
+        b = cowlick_frame(st, p, 0.0)[:3, 3]
+        t = np.array(cowlick_tip(st, p))
+        dy = t[1] - b[1]
+        if dy > 1e-3:
+            q['cowlick_stretch'] = max(0.5, (float(tip_y) - b[1]) / dy)
+    return q
+
+
+def toilet_sit(pose=None, seat_y=1.3, t=0.0, style='neighbor'):
+    """On the toilet: knees together, both hands holding the phone up in front of the chest (phone2_frame),
+    jittering with t (panic). Default face panic_big."""
+    q = sit(pose, seat_y)
+    q.update(leg_l=(84, 3), leg_r=(84, 3), knee_l=86, knee_r=86, bend=6.0, head_pitch=6.0)
+    q.setdefault('face', 'panic_big')
+    j = 0.02 * math.sin(2 * math.pi * 7 * float(t))
+    for sd, sx in (('l', -0.1), ('r', 0.1)):
+        q = reach(q, sd, _body_pt(style, q, sx, 3.75 + j, 0.95), style)
+        q['hand_' + sd] = 'fist'
+    return q
+
+
+def _hr_clip_arm(q, style):
+    q = reach(q, 'l', _body_pt(style, q, -0.12, 3.05, 0.5), style)
+    q['hand_l'] = 'fist'
+    return q
+
+
+def mallet_tap(pose=None, k=1.0, target=None, style='inspector'):
+    """Tiny mallet TAP: k 0 cocked (mallet tilted back above) -> 1 head on world target (the cowlick); small
+    wrist-y move. mallet_frame(style, pose). Left arm holds the clipboard at the belly."""
+    k = max(0.0, min(1.0, float(k)))
+    e = k * k
+    q = _hr_clip_arm(dict(pose or {}), style)
+    st, p = _resolve(style, q)
+    s = p['_s']
+    T = _hr_local(style, q, target) if target is not None else np.array([0.15, 5.0, 1.4])
+    a1, a0 = math.radians(80), math.radians(15)
+    a = a0 + (a1 - a0) * e
+    d1 = np.array([0.0, math.cos(a1), math.sin(a1)])
+    h1 = T - d1 * MALLET_L * s
+    d = np.array([0.0, math.cos(a), math.sin(a)])
+    h = h1 + np.array([0.0, 0.18, -0.12]) * s * (1 - e)
+    q.update(mallet_dir=tuple(d), mallet_strike=(0.0, -math.sin(a), math.cos(a)))
+    q = reach(q, 'r', _body_pt(style, q, *h), style)
+    q['hand_r'] = 'fist'
+    q.setdefault('face', 'deadpan')
+    return q
+
+
+def slap_sticker(pose=None, k=1.0, target=None, style='inspector'):
+    """Open palm SLAP forward: k 0 hand cocked back by the shoulder -> 1 palm flat on world target (Milo's nose).
+    Left arm holds the clipboard."""
+    k = max(0.0, min(1.0, float(k)))
+    e = _sm(k)
+    q = _hr_clip_arm(dict(pose or {}), style)
+    T = _hr_local(style, q, target) if target is not None else np.array([0.15, 4.5, 1.6])
+    h0 = np.array([0.5, 4.3, 0.2])
+    q = reach(q, 'r', _body_pt(style, q, *(h0 + (T - h0) * e)), style)
+    q['hand_r'] = None
+    q['bend'] = 6 * e
+    q.setdefault('face', 'deadpan')
+    return q
+
+
+def wave_bill(pose=None, t=0.0, style='landlord'):
+    """Holding a $20 bill up at head height in the right hand, little waggles with t (bill_frame)."""
+    w = math.sin(2 * math.pi * 3.0 * float(t))
+    q = dict(pose or {})
+    q = reach(q, 'r', _body_pt(style, q, 0.5 + 0.08 * w, 4.6, 0.75), style)
+    q['hand_r'] = 'fist'
+    q.update(arm_l=(8, 6), elbow_l=12.0)
+    q.setdefault('face', 'smug')
+    return q
+
+
+def drill_up(pose=None, k=1.0, target=None, style='landlord'):
+    """Drill held OVERHEAD pointing straight up (two hands): k 0 at the chest -> 1 bit tip on world target (bolt
+    spot in the cowlick / beam); default target above the head. drill_frame(style, pose)."""
+    k = max(0.0, min(1.0, float(k)))
+    e = _sm(k)
+    q = _with(pose, head_pitch=-22 * e)
+    st, p = _resolve(style, q)
+    s = p['_s']
+    T = _hr_local(style, q, target) if target is not None else np.array([0.15, 7.0, 0.7])
+    h1 = T - np.array([0, DRILL_L * s, 0])
+    h0 = np.array([0.2, 3.4, 0.7])
+    h = h0 + (h1 - h0) * e
+    q.update(drill_dir=(0.0, 1.0, 0.0), drill_strike=(0.0, 0.0, -1.0))
+    q = reach(q, 'r', _body_pt(style, q, *h), style)
+    q = reach(q, 'l', _body_pt(style, q, *(h + np.array([-0.14, 0.32 * s, -0.12]))), style)
+    q['hand_r'] = q['hand_l'] = 'fist'
+    q.setdefault('face', 'smug')
+    return q
+
+
+def pocket_slide(pose=None, k=1.0, target=None, style='landlord'):
+    """Slides a notice into a chest pocket: right mitt at world target (pocket_world of Milo) + 0.3 up at k 0 ->
+    down at the pocket mouth at k 1. notice_frame(style, pose)."""
+    k = max(0.0, min(1.0, float(k)))
+    q = dict(pose or {})
+    st, p = _resolve(style, q)
+    T = _hr_local(style, q, target) if target is not None else np.array([-0.1, 3.66, 1.2])
+    q = reach(q, 'r', _body_pt(style, q, *(T + np.array([0, 0.36 * (1 - _sm(k)) + 0.06, 0.06]))), style)
+    q['hand_r'] = 'fist'
+    q.update(arm_l=(6, 6), elbow_l=10.0)
+    q.setdefault('face', 'smug')
+    return q
+
+
+def walk_out(pose=None, t=0.0, speed=1.0):
+    """Smug strut out: walk legs (amp .8), chin up, arms swinging stiff. Advance pos by walk_out_dist(t, speed)."""
+    q = walk(pose, t, speed, 0.8)
+    q.update(head_pitch=-8.0, elbow_l=6.0, elbow_r=6.0)
+    q.setdefault('face', 'smug')
+    return q
+
+
+def walk_out_dist(t, speed=1.0):
+    return 2 * 2 * (HIP_Y - 0.1) * math.sin(math.radians(26 * 0.8)) * float(speed) * float(t)
+
+
+def mechanic_crouch(pose=None, t=0.0, hub=None, style='mechanic'):
+    """Kneeling on the right knee at a wheel, left foot planted, both hands forward at the hub (world hub, default
+    ~1.3 high, 1.3 ahead) turning a wrench with t (wrench_frame). ground=True."""
+    q = _with(pose, leg_l=(86, 6), leg_r=(-6, 6), knee_l=92, knee_r=96, ankle_r=-50, ankle_l=6, bend=10,
+              head_pitch=4.0, ground=True)
+    q.setdefault('face', 'neutral')
+    st, p = _resolve(style, q)
+    T = _hr_local(style, q, hub) if hub is not None else np.array([0.1, 2.45, 1.3])
+    r = math.radians(-60 + 45 * math.sin(2 * math.pi * 1.2 * float(t)))
+    d = np.array([math.sin(r), math.cos(r), 0.0])
+    q.update(wrench_dir=tuple(-d), wrench_strike=(0.0, 0.0, 1.0))
+    q = reach(q, 'r', _body_pt(style, q, *(T + d * 0.55 + np.array([0, 0, -0.08]))), style)
+    q = reach(q, 'l', _body_pt(style, q, *(T + np.array([-0.45, 0.1, -0.05]))), style)
+    q['hand_r'], q['hand_l'] = 'fist', None
     return q
