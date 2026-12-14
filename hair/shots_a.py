@@ -432,22 +432,24 @@ def _s02_a(g):
 
 # ================================================================== S02 B/C: the curb lift
 LIFT_C0 = dict(head_pitch=83.0, bend=55.0, knee=135.0, leg=85.0)   # spike horizontal under the bumper lip
-LIFT_C1 = dict(head_pitch=28.0, bend=15.0, knee=145.0, leg=88.0)   # back + neck straightened: nose up ~3 ft
+LIFT_C1 = dict(head_pitch=10.0, bend=8.0, knee=140.0, leg=85.0)    # back + neck straightened: nose up ~4 ft
 LIFT_DUR = 0.85                    # crank: s from fx_s02_crank to full lift
 LIFT_YAW = 90.0
-LIFT_HEAD_YAW = -22.0              # face turns toward the lens as the neck straightens
+LIFT_HEAD_YAW = -38.0              # face turns toward the lens as the neck straightens
 LIFT_Z = SEDAN_POS[2]
 WRENCH_CUT = CUE['fx_s02_wrench'] - 5 * F
-CAM_2B_POS = (8.0, 7.0, 19.0)
-CAM_2B_FOV = 42.0
-CAM_2B_PT = (1.6, 2.4, 3.6)         # between Milo's head and the bumper
-CAM_2B_XY = (340, 820)
-CAM_2C_OFF = (-3.5, 2.2, 9.5)      # insert: from the hub, front-left (Milo off frame left)
-CAM_2C_FOV = 40.0
-CAM_2C_XY = (360, 820)
+CAM_2B_POS = (0.4, 3.0, 12.2)      # road side, level with the nose: Milo left, car nose rising right
+CAM_2B_FOV = 50.0
+CAM_2B_PT = (0.9, 4.2, 2.9)         # spike tip at full lift
+CAM_2B_XY = (440, 410)
+CAM_2C_OFF = (-8.0, 1.4, 3.2)      # insert: low, from the front-left of the wheel, facing the mechanic
+CAM_2C_FOV = 46.0
+CAM_2C_XY = (520, 600)
 WHEEL_OFF_AT = 0.3                 # s after fx_s02_wrench: the wheel pops off
 MECH_DZ = 1.75                     # mechanic kneels this far in front (+Z) of the hub
 MECH_DX = 1.0
+MECH_YAW = 210.0                   # kneels at the wheel's rear corner, turned toward the hub
+MECH_HEAD_YAW = 55.0               # glances round at the lens: eyes under the cap brim
 
 
 def lift_k(g):
@@ -476,31 +478,45 @@ def _lift_for_y(y):
     return 0.5 * (lo + hi)
 
 
+def _lift_x0():
+    q = _lift_pose(0.0)
+    tip = np.array(T.cowlick_tip(MB, q))
+    lp = HR.sedan_lift_point(SEDAN_POS, SEDAN_YAW, 1.0, _lift_for_y(float(tip[1])))
+    return float(lp[0] - tip[0])
+
+
+LIFT_X = _lift_x0()                # Milo's feet stay planted here
+
+
 def lift_state(g):
-    """-> (milo pose, sedan lift). Tip pinned under the bumper: the car follows the tip height, Milo shuffles in."""
+    """-> (milo pose, sedan lift, sedan pos). Tip pinned under the bumper: the nose follows the tip height and the
+    car rolls back toward him a little so the bumper stays on the tip (feet planted)."""
     kk = lift_k(g)
     q = _lift_pose(kk)
+    q['pos'] = (LIFT_X, 0.0, LIFT_Z)
     tip = np.array(T.cowlick_tip(MB, q))
     lift = _lift_for_y(float(tip[1]))
     lp = HR.sedan_lift_point(SEDAN_POS, SEDAN_YAW, 1.0, lift)
-    q['pos'] = (float(lp[0] - tip[0]), 0.0, LIFT_Z)
+    cpos = (SEDAN_POS[0] + float(tip[0] - lp[0]), SEDAN_POS[1], SEDAN_POS[2])
     q['blink'] = blink_at(g, 2.4, 0.2)
     q['head_yaw'] = LIFT_HEAD_YAW * kk
+    q['face'] = 'squint_grit' if g >= CUE['fx_s02_crank'] - 2 * F else 'blank'
     if 0.0 < g - CUE['fx_s02_crank'] < LIFT_DUR:
         q['blink'] = 0.0
-    return q, lift
+    return q, lift, cpos
 
 
-def _hub(lift):
-    Bm = HR._sedan_frame(SEDAN_POS, SEDAN_YAW, 1.0, lift, 'front')
+def _hub(lift, cpos=SEDAN_POS):
+    Bm = HR._sedan_frame(cpos, SEDAN_YAW, 1.0, lift, 'front')
     return tuple(float(v) for v in (Bm @ np.array([3.7, 1.0, -HR.SEDAN_W / 2 + 0.25, 1.0]))[:3])
 
 
-def mech_items(g, lift):
-    hub = _hub(lift)
+def mech_items(g, lift, cpos):
+    hub = _hub(lift, cpos)
     tw = g - CUE['fx_s02_wrench']
     pos = (hub[0] + MECH_DX, 0.0, hub[2] + MECH_DZ)
-    q = T.mechanic_crouch({'pos': pos, 'yaw': 180.0, 'blink': blink_at(g, 2.2, 0.6), 'head_yaw': 25.0}, t=g, hub=hub,
+    q = T.mechanic_crouch({'pos': pos, 'yaw': MECH_YAW, 'blink': blink_at(g, 2.2, 0.6), 'head_yaw': MECH_HEAD_YAW,
+                           'head_pitch': -6.0}, t=g, hub=hub,
                           style=MC)
     hold = (hub[0] + 0.1, hub[1] - 0.15, hub[2] + 1.0)
     q = T.reach(q, 'r', hold, MC)
@@ -520,7 +536,7 @@ def mech_items(g, lift):
 
 def _s02_b(g):
     tb = g - CUE['s02_b2']
-    q, lift = lift_state(g)
+    q, lift, cpos = lift_state(g)
     tk = g - CUE['fx_s02_crank']
     c = aim(CAM_2B_POS, CAM_2B_PT, CAM_2B_FOV, CAM_2B_XY)
     c = zoom(c, 0.05 * smooth(tb / 1.2))
@@ -532,16 +548,17 @@ def _s02_b(g):
         ov.append(fx('dust', tk, xy=pt_px(c, (q['pos'][0], 0.0, LIFT_Z)), size=120))
     dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, cow_tip(MB, q)), 'lift': (round(lift, 2), 0),
            'fwd': facing(c, MB, q)}
-    return block_frame(g, c, actors, dbg, ov, center=q['pos'], sedan_kw=dict(lift=lift, wheel_off=off))
+    return block_frame(g, c, actors, dbg, ov, center=q['pos'], sedan_kw=dict(lift=lift, wheel_off=off, pos=cpos))
 
 
 def _s02_c(g):
     tw = g - CUE['fx_s02_wrench']
-    q, lift = lift_state(g)
-    hub = _hub(lift)
-    c = aim(add(hub, CAM_2C_OFF), hub, CAM_2C_FOV, CAM_2C_XY)
+    q, lift, cpos = lift_state(g)
+    hub = _hub(lift, cpos)
+    mid = add(hub, (MECH_DX * 0.5, 0.6, MECH_DZ * 0.5))           # between the hub and the mechanic's head
+    c = aim(add(hub, CAM_2C_OFF), mid, CAM_2C_FOV, CAM_2C_XY)
     c = zoom(c, 0.04 * smooth((g - WRENCH_CUT) / 0.8) + punch(tw, 3 * F, 0.08))
-    mi, qm, off = mech_items(g, lift)
+    mi, qm, off = mech_items(g, lift, cpos)
     actors = T.avatar_items(MB, q) + mi
     ov = []
     if tw >= 0:
@@ -550,17 +567,17 @@ def _s02_c(g):
         ov.append(fx('pop', tw - WHEEL_OFF_AT, xy=pt_px(c, hub), size=110))
     dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, cow_tip(MB, q)), 'mech': face_px(c, MC, qm),
            'hub': pt_px(c, hub, 1.0), 'fwd': facing(c, MB, q)}
-    return block_frame(g, c, actors, dbg, ov, center=q['pos'], sedan_kw=dict(lift=lift, wheel_off=off))
+    return block_frame(g, c, actors, dbg, ov, center=q['pos'], sedan_kw=dict(lift=lift, wheel_off=off, pos=cpos))
 
 
 # ================================================================== S02 D: ATM pry + cash
 PRY_YAW = 180.0
-PRY_HEAD_YAW = -30.0               # after the jerk he looks round at the lens
+PRY_HEAD_YAW = -45.0               # after the jerk he looks round at the lens
 JERK_DUR = 4 * F
-CAM_2D_POS = (18.5, 6.2, 3.0)
-CAM_2D_FOV = 46.0
-CAM_2D_XY = (370, 660)
-CASH_PUNCH = 0.08
+CAM_2D_POS = (20.5, 6.2, -1.0)
+CAM_2D_FOV = 58.0
+CAM_2D_XY = (520, 660)
+CASH_PUNCH = 0.06
 
 
 def pry_k(g):
@@ -599,8 +616,8 @@ def _s02_d(g):
     q['head_pitch'] = q.get('head_pitch', 0.0) + strain
     hc = T.head_center(MB, T.pry_lever({'pos': PRY_POS, 'yaw': PRY_YAW, 'cowlick': 1}, 1.0))
     seam0 = HR.atm_seam_point(ATM_POS, ATM_YAW, ATM_SCALE)
-    c = aim(CAM_2D_POS, hc, CAM_2D_FOV, CAM_2D_XY)
-    c = zoom(c, 0.04 * smooth(tb / 2.0) + punch(tp, 3 * F, 0.1) + punch(tc, 3 * F, CASH_PUNCH))
+    c = aim(CAM_2D_POS, lerp(hc, seam0, 0.35), CAM_2D_FOV, CAM_2D_XY)
+    c = zoom(c, punch(tp, 3 * F, 0.06) + punch(tc, 3 * F, CASH_PUNCH))
     c = shake_px(c, tp, 22, 0.35)
     c = shake_px(c, tc, 10, 0.25, seed=1.3)
     actors = T.avatar_items(MB, q)
@@ -623,12 +640,12 @@ def _s02_d(g):
 FLIGHT_FOOT, FLIGHT_YAW = B['stair_flights'][0]
 MARCH_T0 = 0.9                     # s of march already done at the cut (a few treads up)
 MARCH_SPEED = 0.85
-FRIDGE_SCALE = 0.75
+FRIDGE_SCALE = 0.58
 FRIDGE_SPIN = 40.0                 # deg / s
-CAM_2E_OFF = (8.0, 6.0, 13.0)      # from the feet
-CAM_2E_FOV = 50.0
-CAM_2E_XY = (470, 900)
-MARCH_HEAD_YAW = -30.0
+CAM_2E_OFF = (4.5, 4.6, 1.2)       # from the feet: up the flight ahead of him, looking back down (rail at the side)
+CAM_2E_FOV = 87.0
+CAM_2E_XY = (500, 990)
+MARCH_HEAD_YAW = -8.0
 CAM_2F_OFF = (3.5, 1.0, 8.5)        # from the head
 CAM_2F_FOV = 34.0
 CAM_2F_XY = (520, 860)
@@ -657,11 +674,11 @@ def _s02_e(g):
     q = march_q(g)
     base = q['pos']
     pos0 = march_q(CUE['s02_b4'])['pos']
-    follow = lerp(pos0, base, 0.85)
+    follow = lerp(pos0, base, 1.0)
     hc = T.head_center(MB, q)
     pt = (hc[0], hc[1] + (follow[1] - base[1]), hc[2])
     c = aim(add(follow, CAM_2E_OFF), pt, CAM_2E_FOV, CAM_2E_XY)
-    c = zoom(c, 0.04 * smooth(tb / 2.7))
+    c = zoom(c, 0.02 * smooth(tb / 2.7))
     actors = T.avatar_items(MB, q) + fridge_items(g, q)
     tip = cow_tip(MB, q)
     dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, tip), 'fridge_top': pt_px(c, add(tip, (0, 5.1 * FRIDGE_SCALE, 0))),
