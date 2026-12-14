@@ -37,6 +37,7 @@ NB = 'neighbor'
 A = S.APT
 
 TILT = 2.5                       # building shift held from S04
+TIP_Y = S.APT['beam_underside_y'] + 0.15   # the rig's spike is shorter than the set's stand-in: stretch it up into the beam
 HOLE = 1
 
 
@@ -192,17 +193,19 @@ def llook(g, c, center=None, radius=16, amb=1.0, key=1.0, bloom=0.1, vig=0.3):
 # ================================================================== the cast in the room
 MILO_POS = A['beam_spot']
 BOLT_K = (5.0, 5.0, 5.0, 5.0)        # all seated long ago (no pops)
+BOLT_YS = (0.34, 0.52, 0.7, 0.88)       # spread along the (stretched) spike
+BOLT_SCALE = 0.6                     # heads smaller so the spike reads between them
 NB_TOILET = A['toilet_spot']
 NB_YAW = 15.0
 INSP_POS = (1.55, 0.0, 0.95)          # beside Milo, front-right, so both faces read from the front-right
-INSP_YAW = -55.0
+INSP_YAW = -35.0
 INSP_POS_S06 = (4.3, 0.0, -1.6)       # S06: back-right by the TV, ticking his clipboard
 INSP_YAW_S06 = -30.0
 LL_DOOR = (4.6, 0.0, -3.2)            # S05: hovering by the door
 LL_DOOR_YAW = -140.0
-LL_SLIDE = (-1.2, 0.0, 0.95)          # S06 b2: at Milo's pocket side (screen left), turned to Milo + lens
-LL_SLIDE_YAW = 62.0
-LL_PATH = [(-1.2, 0.0, 0.95), (-1.0, 0.0, -1.6), (2.85, 0.0, -3.6), (2.85, 0.0, -8.0)]
+LL_SLIDE = (-1.25, 0.0, 0.6)          # S06 b2: at Milo's pocket side (screen left), turned to Milo + lens
+LL_SLIDE_YAW = 40.0
+LL_PATH = [(-1.25, 0.0, 0.6), (-1.0, 0.0, -1.6), (2.85, 0.0, -3.6), (2.85, 0.0, -8.0)]
 LL_SPEED = 2.6                        # world units / s along the path (smug brisk strut)
 
 
@@ -212,6 +215,10 @@ def milo_pose(g, face='blank', sticker=True, **kw):
     if sticker:
         q['sticker'] = True
     q.update(kw)
+    st0 = dict(q, cowlick_stretch=1.0)
+    b = T.cowlick_frame(MB, st0, 0.0)[:3, 3]
+    tip = T.cowlick_tip(MB, st0)
+    q['cowlick_stretch'] = (TIP_Y - b[1]) / max(1e-3, tip[1] - b[1])   # tip embedded in the beam (bolted)
     return q
 
 
@@ -219,7 +226,7 @@ def milo_items(q, bolt_q=None):
     """Milo + the 4 bolts (bolt frame from bolt_q so a vibrating spike leaves the bolts in the beam)."""
     bq = bolt_q if bolt_q is not None else q
     L = T.cowlick_len(MB, bq)
-    return T.avatar_items(MB, q) + HR.bolts(BOLT_K, T.cowlick_frame(MB, bq, 0.0), h=L)
+    return T.avatar_items(MB, q) + HR.bolts(BOLT_K, T.cowlick_frame(MB, bq, 0.0), h=L, scale=BOLT_SCALE, ys=BOLT_YS)
 
 
 def neighbor_items(g):
@@ -263,10 +270,10 @@ def frame_out(c, g, actors, dbg, ov=(), center=None, **lk):
 # ================================================================== S05
 # ---- A: mallet tap (two-shot, 3/4 from the front-right)
 TAP_U = 0.32                           # where on the spike the mallet lands
-CAM_5A_POS = (3.2, 4.9, 9.6)
-CAM_5A_FOV = 33.0
-CAM_5A_PT = (0.75, 5.0, 0.4)           # between the faces, a bit up (spike)
-CAM_5A_XY = (520, 560)
+CAM_5A_POS = (2.8, 4.7, 10.6)
+CAM_5A_FOV = 34.0
+CAM_5A_PT = (0.0, 4.7, -0.15)          # Milo's head
+CAM_5A_XY = (330, 760)
 CAM_5A_PUSH = 0.06
 TAP_COCK = 0.30                         # s before the ping the cocked hand pulls back further (anticipation)
 
@@ -311,9 +318,9 @@ def _s05_a(g):
 
 # ---- B: the slap (frontal close on Milo; palm from screen right)
 SLAP_LEAD = 0.30                        # the close starts this long before the slap peak (wind-up on screen)
-CAM_5B_POS = (0.9, 5.0, 8.2)
-CAM_5B_FOV = 30.0
-CAM_5B_XY = (470, 640)                  # Milo's head centre on screen
+CAM_5B_POS = (-2.6, 5.0, 7.9)
+CAM_5B_FOV = 33.0
+CAM_5B_XY = (400, 720)                  # Milo's head centre on screen
 CAM_5B_PUSH = 0.05
 SLAP_DUR = 4 * F
 
@@ -351,10 +358,10 @@ def _s05_b(g):
 
 # ---- C: clipboard click + nod (two-shot)
 CLICK_AT = 0.95                         # s after s05_b3: on "legally"/"load" stress
-CAM_5C_POS = (3.0, 4.7, 10.4)
+CAM_5C_POS = (2.6, 4.6, 11.2)
 CAM_5C_FOV = 33.0
-CAM_5C_PT = (0.75, 4.75, 0.4)
-CAM_5C_XY = (520, 600)
+CAM_5C_PT = (0.0, 4.7, -0.15)
+CAM_5C_XY = (330, 770)
 CAM_5C_PUSH = 0.05
 
 
@@ -365,11 +372,11 @@ def _s05_c(g):
     nod = 0.0
     if tk > 0:
         nod = 12.0 * math.sin(clamp(tk / 0.45) * math.pi) * (1.0 if tk < 0.45 else 0.0)
-    lift = smooth(tb / 0.25)
+    lift = 1.0
     qi = inspector_pose(g, head_pitch=4.0 + nod, look=(0.3, 0.0))
     # clipboard up at the chest, pen hand (right) clicking the clip
     qi = T._hr_clip_arm(qi, IN)
-    qi = T.reach(qi, 'l', T._body_pt(IN, qi, -0.1, 3.05 + 0.5 * lift, 0.55), IN)
+    qi = T.reach(qi, 'l', T._body_pt(IN, qi, -0.1, 3.05 + 0.95 * lift, 0.6), IN)
     qi['hand_l'] = 'fist'
     CB = T.clipboard_frame(IN, qi)
     clip_pt = CB[:3, 3] + CB[:3, 1] * 0.31 + CB[:3, 2] * 0.05
@@ -382,18 +389,18 @@ def _s05_c(g):
     actors = milo_items(qm) + T.avatar_items(IN, qi) + board
     ov = []
     if tk >= 0:
-        ov.append(fx('pop', tk, xy=pt_px(c, tuple(clip_pt)), size=60))
+        ov.append(fx('pop', tk, xy=pt_px(c, add(clip_pt, (0.4, -0.15, 0.0))), size=60))
     dbg = {'milo': face_px(c, MB, qm), 'insp': face_px(c, IN, qi), 'tip': pt_px(c, T.cowlick_tip(MB, qm)),
            'board': pt_px(c, tuple(CB[:3, 3]), 0.66), 'fwdM': facing(c, MB, qm), 'fwdI': facing(c, IN, qi)}
     return frame_out(c, g, actors, dbg, ov)
 
 
 # ---- D: wide, stuck (concrete feet + bolted hair), slow push
-CAM_5D_POS = (1.6, 4.0, 15.5)
-CAM_5D_FOV = 40.0
-CAM_5D_PT = (0.0, 3.4, 0.0)
-CAM_5D_XY = (500, 880)
-CAM_5D_PUSH = 0.12
+CAM_5D_POS = (-0.6, 4.0, 16.5)
+CAM_5D_FOV = 45.0
+CAM_5D_PT = (-0.4, 3.4, 0.0)
+CAM_5D_XY = (570, 860)
+CAM_5D_PUSH = 0.07
 
 
 def _s05_d(g):
@@ -424,8 +431,8 @@ def s05(t, g):
 # ================================================================== S06
 # ---- A: proud eyes on the brass toot
 CAM_6A_POS = (-0.7, 4.6, 8.6)
-CAM_6A_FOV = 30.0
-CAM_6A_XY = (560, 700)
+CAM_6A_FOV = 33.0
+CAM_6A_XY = (540, 800)
 CAM_6A_PUSH = 0.05
 PROUD_HOLD = 0.95                        # s after the toot the eyes go back to blank
 
@@ -453,18 +460,24 @@ def _s06_a(g):
 
 # ---- B: landlord slides the RENT INCREASE notice into the pocket
 CAM_6B_POS = (-0.6, 4.3, 10.6)
-CAM_6B_FOV = 36.0
-CAM_6B_PT = (-0.55, 4.2, 0.4)
-CAM_6B_XY = (520, 640)
+CAM_6B_FOV = 41.0
+CAM_6B_PT = (0.0, 4.7, -0.15)
+CAM_6B_XY = (700, 730)
 CAM_6B_PUSH = 0.07
 LL_IN = 0.35                             # s: landlord sidles in from screen left at the cut
-SLIDE_DUR = 0.40
-LEAVE_AT = 0.32                          # s after the slide is done he turns to go
+SLIDE_DUR = 0.25
+NOTICE_K0 = 0.5                          # held notice starts this far into the slide (clear of the face)
+SHIRT = T.HAIR[MB]['shirt']
+LEAVE_AT = 0.2                          # s after the slide is done he turns to go
 NOTICE_SIDE = 0.27                       # he pinches the notice by its outer edge (text stays clear)
 
 
 def notice_k(g):
-    return ease_out((g - CUE['fx_s06_slide']) / SLIDE_DUR)
+    return NOTICE_K0 + (1 - NOTICE_K0) * clamp((g - CUE['fx_s06_slide']) / SLIDE_DUR) ** 2
+
+
+def notice_items(k, PF):
+    return HR.rent_notice(k, pocket_world=PF, tilt=8.0, pocket_color=SHIRT)
 
 
 def notice_center_off(k):
@@ -486,7 +499,7 @@ def _s06_b(g):
             ql = T.walk_out(ql, tb, 1.0)
         hold = k < 1.0 or ts < SLIDE_DUR + 0.12
         if hold:
-            tgt = pw + PF[:3, 0] * NOTICE_SIDE + PF[:3, 1] * (notice_center_off(k) - 0.36 * (1 - 0) - 0.06 + 0.0)
+            tgt = pw - PF[:3, 0] * NOTICE_SIDE + PF[:3, 1] * (notice_center_off(k) - 0.06) + PF[:3, 2] * 0.04
             ql = T.pocket_slide(ql, 1.0, target=tuple(tgt))
     else:
         d = LL_SPEED * tl
@@ -494,7 +507,7 @@ def _s06_b(g):
         ql = T.walk_out({'pos': p, 'yaw': hd, 'face': 'smug', 'blink': 0.0}, tl, 1.3)
     c = aim(CAM_6B_POS, CAM_6B_PT, CAM_6B_FOV, CAM_6B_XY)
     c = zoom(c, CAM_6B_PUSH * smooth(tb / 1.0) + punch(ts - SLIDE_DUR * 0.8, 3 * F, 0.05))
-    note = HR.rent_notice(k, pocket_world=PF, tilt=8.0)
+    note = notice_items(k, PF)
     actors = milo_items(qm) + T.avatar_items(LL, ql) + note
     ov = []
     if ts >= SLIDE_DUR * 0.8:
@@ -505,12 +518,12 @@ def _s06_b(g):
 
 
 # ---- C: final_pull wide (landlord struts out the door)
-PULL_CUT_AFTER = 0.42                    # s after fx_s06_slide (+SLIDE_DUR) -> cut to the wide
-LL_CHEAT = 2.6                           # world units the landlord gains across the cut (he's already at the door)
+PULL_CUT_AFTER = 0.12                    # s after fx_s06_slide (+SLIDE_DUR) -> cut to the wide
+LL_CHEAT = 4.8                           # world units the landlord gains across the cut (he's already at the door)
 CAM_6C_POS = (1.0, 4.3, 22.5)
-CAM_6C_FOV = 40.0
+CAM_6C_FOV = 36.0
 CAM_6C_PT = (-0.4, 3.0, 0.0)
-CAM_6C_XY = (520, 820)
+CAM_6C_XY = (520, 690)
 CAM_6C_PULL = 0.06
 
 
@@ -527,23 +540,21 @@ def _s06_c(g):
     p, hd = landlord_path(LL_SPEED * tl + LL_CHEAT)
     ql = T.walk_out({'pos': p, 'yaw': hd, 'face': 'smug', 'blink': 0.0}, tl, 1.3)
     nb, qn = neighbor_items(g)
-    qi = T._hr_clip_arm(inspector_pose(g, pos=INSP_POS_S06, yaw=INSP_YAW_S06, look=(-0.3, 0.0)), IN)
     c = aim(CAM_6C_POS, CAM_6C_PT, CAM_6C_FOV, CAM_6C_XY)
     c = zoom(c, -CAM_6C_PULL * smooth(tc / 0.8))
-    actors = (milo_items(qm) + HR.rent_notice(1.0, pocket_world=PF) + nb + T.avatar_items(IN, qi)
-              + T.avatar_items(LL, ql))
+    actors = milo_items(qm) + notice_items(1.0, PF) + nb + T.avatar_items(LL, ql)   # inspector has left (was half-cut at the edge)
     dbg = {'milo': face_px(c, MB, qm), 'nb': face_px(c, NB, qn), 'll': face_px(c, LL, ql),
            'tip': pt_px(c, T.cowlick_tip(MB, qm)), 'feet': pt_px(c, MILO_POS)}
     return frame_out(c, g, actors, dbg, center=(0.0, 0.0, 0.5), radius=22, door=1.0)
 
 
 # ---- D: slow zoom to END onto the eyes above the sticker
-CAM_6D_POS0 = (0.0, 4.3, 10.0)           # start: whole spike + bolts + beam, face ~300 px
+CAM_6D_POS0 = (0.0, 3.6, 10.0)           # start: whole spike + bolts + beam, face ~300 px
 CAM_6D_FOV0 = 30.0
-CAM_6D_XY0 = (530, 760)
-CAM_6D_POS1 = (0.0, 4.25, 7.4)           # end: eyes high, face >= 500 px, spike + bolts up to the top edge
-CAM_6D_FOV1 = 21.0
-CAM_6D_XY1 = (535, 640)
+CAM_6D_XY0 = (530, 700)
+CAM_6D_POS1 = (0.0, 2.2, 7.0)           # end: eyes high, face >= 500 px, spike + bolts up to the top edge
+CAM_6D_FOV1 = 22.0
+CAM_6D_XY1 = (535, 610)
 BLINK_6D = 0.95                          # one slow deadpan blink (s after s06_b3), before the hold
 
 
@@ -559,9 +570,9 @@ def _s06_d(g):
     c = aim(lerp(CAM_6D_POS0, CAM_6D_POS1, e), tw(hc), lerp(CAM_6D_FOV0, CAM_6D_FOV1, e),
             lerp(CAM_6D_XY0, CAM_6D_XY1, e))
     PF = T.pocket_frame(MB, qm)
-    actors = milo_items(qm) + HR.rent_notice(1.0, pocket_world=PF)
+    actors = milo_items(qm) + notice_items(1.0, PF)
     dbg = {'milo': face_px(c, MB, qm), 'tip': pt_px(c, T.cowlick_tip(MB, qm)),
-           'bolt0': pt_px(c, tuple(T.cowlick_frame(MB, qm, HR.BOLT_YS[0])[:3, 3])), 'fwdM': facing(c, MB, qm)}
+           'bolt0': pt_px(c, tuple(T.cowlick_frame(MB, qm, BOLT_YS[0] * T.cowlick_len(MB, qm)/ max(1e-6, T.cowlick_len(MB, qm)))[:3, 3])), 'fwdM': facing(c, MB, qm)}
     return frame_out(c, g, actors, dbg, key=1.05)
 
 
