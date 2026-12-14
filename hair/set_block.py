@@ -10,12 +10,12 @@ by the frame cam.  No brands / bank names: the only words on screen are the hand
 API digest: briefs/API_HAIR_block.md.  Sheet: tests/block/views.png (python3 tests/block/lookdev.py).
 
 CONTRACT
-    block_items(t=0, cam=None, shift=0, sign=True, sedan=True, atm=True) / block_look(t=0, center=None)
-        sign/sedan/atm = MY stand-ins (False when props supply them).  shift: see jerk_k.
-    building_items(shift=0) -> the apartment building alone (already inside block_items).
-    jerk_k(t, t_boom) -> shift 0..~1.1 (6-frame snap, overshoot, damped wobble, settles 1.0)
-    building_tilt(shift_now, shift_prev) is folded in: block_items(..., wobble=deg) rocks the building (roll).
-    dust_burst(tau, scale=1) -> faceted dust along the building base (tau = s since the boom).
+    block_items(t=0, cam=None, shift=0, wobble=0, sign=True, sedan=True, atm=True) / block_look(t=0, center=None)
+        sign/sedan/atm = MY stand-ins (False when props supply them).  shift 0..1 slides the whole apartment
+        building (+ stoop, sign) by SHIFT_D (-3.2 x); wobble = roll deg about its base edge.  Cracks appear > 0.04.
+    building_items(shift=0, wobble=0, cam=None) -> the apartment building alone (already inside block_items).
+    jerk_k(t, t_boom) -> shift (0 before; 0.2 s snap to 1.12, damped wobble, settles 1.0); jerk_wobble(t, t_boom) deg.
+    dust_burst(tau, scale=1, shift=1) -> faceted dust along the building base (tau = s since the boom).
     stair_items(t=0, cam=None) / stair_look(t=0);  stair_path(s) -> ((x, y, z), yaw) for s 0..1
     BLOCK landmarks, CAMS.
 """
@@ -614,7 +614,7 @@ def _g_furniture(k, out):
     k.cbox((1.1, 0.3, 0.3), (hx, SW + 0.9, -1.2), (226, 40, 40), ch=0.06)
     k.frus(8, 0.5, 0.5, 0.15, (hx, SW + 0.07, -1.2), (190, 30, 30))
     # parking meter (no text)
-    mx = -6.2
+    mx = 10.6
     k.frus(6, 0.1, 0.1, 3.2, (mx, SW + 1.6, -1.0), (90, 96, 110))
     k.cbox((0.6, 0.9, 0.45), (mx, SW + 3.5, -1.0), (90, 96, 110), ch=0.1)
     k.cbox((0.4, 0.35, 0.05), (mx, SW + 3.6, -0.76), (180, 230, 210), emit=0.3)
