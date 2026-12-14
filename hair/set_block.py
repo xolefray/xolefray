@@ -467,7 +467,7 @@ def _g_ground(k, out):
     for x in np.arange(X0, X1, 6.0):
         k.cbox((3.0, 0.03, 0.16), (float(x), 0.02, 13.0), LINE, cast=False)
     # parking spot T-marks
-    for x in (0.0, 11.2):
+    for x in (1.4, 12.4):
         k.cbox((0.18, 0.03, 1.8), (x, 0.02, 4.5), LINE, cast=False)
     k.cbox((L, SW + 0.05, 0.7), (xc, (SW + 0.05) / 2, 16.35), CURB, ch=0.06, cast=False)
     k.cbox((L, SW, 6.0), (xc, SW / 2, 19.7), SIDEWALK, cast=False)
@@ -613,11 +613,6 @@ def _g_furniture(k, out):
     k.frus(8, 0.46, 0.2, 0.5, (hx, SW + 1.5, -1.2), (226, 40, 40))
     k.cbox((1.1, 0.3, 0.3), (hx, SW + 0.9, -1.2), (226, 40, 40), ch=0.06)
     k.frus(8, 0.5, 0.5, 0.15, (hx, SW + 0.07, -1.2), (190, 30, 30))
-    # parking meter (no text)
-    mx = 10.6
-    k.frus(6, 0.1, 0.1, 3.2, (mx, SW + 1.6, -1.0), (90, 96, 110))
-    k.cbox((0.6, 0.9, 0.45), (mx, SW + 3.5, -1.0), (90, 96, 110), ch=0.1)
-    k.cbox((0.4, 0.35, 0.05), (mx, SW + 3.6, -0.76), (180, 230, 210), emit=0.3)
     # bin + bench by the shop corner, potted shrubs by the stoop
     k.frus(8, 0.6, 0.5, 1.9, (13.4 + 4.0, SW + 0.95, -1.2), (40, 130, 100))
     k.frus(8, 0.66, 0.66, 0.15, (17.4, SW + 1.95, -1.2), (30, 100, 80))
@@ -649,10 +644,10 @@ def _block_static():
 
 
 # ================================================================ stand-ins (props_hr replaces)
-SEDAN = (5.4, 0.0, 2.9)         # centre on the road, faces +X (yaw 90), ~9 long x 4 wide assumed
+SEDAN = (6.6, 0.0, 2.9)         # centre on the road, faces +X (yaw 90), ~9 long x 4 wide assumed
 SEDAN_LEN = 9.0
 ATM = (12.2, SW, BZ - 0.2)       # ATM front-face base centre (recess back at z BZ-1.4)
-SIGN = (-1.3, SW, BZ + 3.75)
+SIGN = (-1.4, SW + 0.8, BZ + 2.55)
 
 
 def _sign_stand_in():
@@ -943,7 +938,7 @@ def _cam(pos, target, fov):
 
 _bump_x = SEDAN[0] + SEDAN_LEN / 2
 BLOCK = {
-    'stoop': (0.3, SW + 1.2, BZ + 1.1), 'stoop_yaw': 0.0,             # top landing in front of the door
+    'stoop': (0.9, SW + 1.2, BZ + 1.0), 'stoop_yaw': 0.0,             # top landing in front of the door
     'stoop_sidewalk': (0.0, SW, BZ + 4.6),                            # on the sidewalk below the steps
     'door': (0.0, SW + 1.2, BZ + 0.3), 'door_size': (3.6, 6.4),
     'sign_spot': SIGN, 'sign_yaw': 0.0, 'sign_lean_deg': 14.0,
@@ -968,16 +963,16 @@ BLOCK = {
 _m1 = stair_path(0.105)[0]
 CAMS = {
     # S02 b1: business beat - Milo on the stoop, door + canopy + cardboard sign
-    'front_door': _cam((-0.2, 4.4, BZ + 21.0), (-0.4, 3.9, BZ + 1.5), 40),
+    'front_door': _cam((0.0, 3.6, BZ + 21.0), (-0.3, 2.2, BZ + 1.5), 42),
     # S02 b2: side 3/4 from the road: Milo crouched at the front bumper, sedan, mechanic at the rear wheel
-    'curb_lift': _cam((21.0, 6.0, 23.0), (10.0, 0.8, 3.0), 40),
-    'lift_close': _cam((17.5, 3.4, 12.5), (11.4, 2.4, 2.8), 40),
+    'curb_lift': _cam((22.2, 6.0, 23.0), (11.2, 0.8, 3.0), 40),
+    'lift_close': _cam((18.7, 3.4, 12.5), (12.6, 2.4, 2.8), 40),
     # S02 b3: Milo's head at the ATM seam, room for the cash fountain (upper left)
-    'atm_close': _cam((19.6, 6.2, BZ + 9.5), (11.4, 4.4, BZ + 1.0), 42),
+    'atm_close': _cam((18.6, 6.4, BZ + 11.5), (11.9, 3.3, BZ + 0.6), 42),
     # S02 b4: stairwell wide, Milo on flight 1 + fridge on the spike (headroom to ~y 15)
     'stairs_wide': _cam((_m1[0] + 4.0, 6.5, 13.5), (_m1[0] - 0.3, 7.4, -3.0), 46),
     # S04 b2-b3: whole building, vertical framing
-    'exterior_wide': _cam((-1.0, 18.0, 92.0), (-0.5, 6.8, BZ), 42),
+    'exterior_wide': _cam((-1.0, 18.0, 92.0), (-0.5, 7.4, BZ), 44),
     # S04 b2: base + dust close
     'building_close': _cam((-15.0, 2.4, 13.0), (-3.5, 8.0, BZ), 50),
 }
