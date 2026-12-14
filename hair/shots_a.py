@@ -216,7 +216,7 @@ def grow(t, dur=4 * F):
 # ================================================================== S01 A: bedroom sit-up + gleam
 BED_POS = A['bed_sit']
 BED_Y = A['bed_seat_y']
-SIT_K0 = 0.30                      # frame 0: already part-way up (interesting frame 0)
+SIT_K0 = 0.08                      # frame 0: already part-way up (interesting frame 0)
 SIT_DUR = 4 * F                    # pop upright
 GROW_AT = 3 * F                    # spike starts shooting up (s since cut)
 GROW_DUR = 4 * F
@@ -438,13 +438,13 @@ LIFT_YAW = 90.0
 LIFT_HEAD_YAW = -22.0              # face turns toward the lens as the neck straightens
 LIFT_Z = SEDAN_POS[2]
 WRENCH_CUT = CUE['fx_s02_wrench'] - 5 * F
-CAM_2B_POS = (7.5, 3.4, 16.5)
-CAM_2B_FOV = 40.0
-CAM_2B_XY = (330, 760)
-CAM_2C_POS = (5.0, 5.5, 22.0)
+CAM_2B_POS = (8.0, 7.0, 19.0)
+CAM_2B_FOV = 42.0
+CAM_2B_PT = (1.6, 2.4, 3.6)         # between Milo's head and the bumper
+CAM_2B_XY = (340, 820)
+CAM_2C_OFF = (-3.5, 2.2, 9.5)      # insert: from the hub, front-left (Milo off frame left)
 CAM_2C_FOV = 40.0
-CAM_2C_PT = (4.2, 2.4, 4.6)
-CAM_2C_XY = (470, 760)
+CAM_2C_XY = (360, 820)
 WHEEL_OFF_AT = 0.3                 # s after fx_s02_wrench: the wheel pops off
 MECH_DZ = 1.75                     # mechanic kneels this far in front (+Z) of the hub
 MECH_DX = 1.0
@@ -522,30 +522,28 @@ def _s02_b(g):
     tb = g - CUE['s02_b2']
     q, lift = lift_state(g)
     tk = g - CUE['fx_s02_crank']
-    hc0 = lerp(T.head_center(MB, _lift_pose(0.0)), T.head_center(MB, _lift_pose(1.0)), 0.5)
-    hc0 = (hc0[0] + q['pos'][0], hc0[1], hc0[2] + LIFT_Z)
-    c = aim(CAM_2B_POS, hc0, CAM_2B_FOV, CAM_2B_XY)
+    c = aim(CAM_2B_POS, CAM_2B_PT, CAM_2B_FOV, CAM_2B_XY)
     c = zoom(c, 0.05 * smooth(tb / 1.2))
     c = shake_px(c, tk - LIFT_DUR, 8, 0.25)
-    mi, qm, off = mech_items(g, lift)
-    actors = T.avatar_items(MB, q) + mi
+    off = False                       # the mechanic walks on in setup C (he would block the car here)
+    actors = T.avatar_items(MB, q)
     ov = []
     if 0 < tk < LIFT_DUR:
         ov.append(fx('dust', tk, xy=pt_px(c, (q['pos'][0], 0.0, LIFT_Z)), size=120))
     dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, cow_tip(MB, q)), 'lift': (round(lift, 2), 0),
-           'fwd': facing(c, MB, q), 'mech': face_px(c, MC, qm)}
+           'fwd': facing(c, MB, q)}
     return block_frame(g, c, actors, dbg, ov, center=q['pos'], sedan_kw=dict(lift=lift, wheel_off=off))
 
 
 def _s02_c(g):
     tw = g - CUE['fx_s02_wrench']
     q, lift = lift_state(g)
-    c = aim(CAM_2C_POS, CAM_2C_PT, CAM_2C_FOV, CAM_2C_XY)
+    hub = _hub(lift)
+    c = aim(add(hub, CAM_2C_OFF), hub, CAM_2C_FOV, CAM_2C_XY)
     c = zoom(c, 0.04 * smooth((g - WRENCH_CUT) / 0.8) + punch(tw, 3 * F, 0.08))
     mi, qm, off = mech_items(g, lift)
     actors = T.avatar_items(MB, q) + mi
     ov = []
-    hub = _hub(lift)
     if tw >= 0:
         ov.append(fx('sparkle', tw, xy=pt_px(c, hub), size=60, n=3))
     if tw >= WHEEL_OFF_AT:
@@ -557,7 +555,7 @@ def _s02_c(g):
 
 # ================================================================== S02 D: ATM pry + cash
 PRY_YAW = 180.0
-PRY_HEAD_YAW = -40.0               # after the jerk he looks round at the lens
+PRY_HEAD_YAW = -30.0               # after the jerk he looks round at the lens
 JERK_DUR = 4 * F
 CAM_2D_POS = (18.5, 6.2, 3.0)
 CAM_2D_FOV = 46.0
@@ -610,7 +608,7 @@ def _s02_d(g):
     Ma = trans(*ATM_POS) @ rot_y(ATM_YAW) @ scale_m(ATM_SCALE)
     corig = tuple(float(v) for v in (Ma @ np.array([0.0, 2.8, 0.7, 1.0]))[:3])
     if tc >= 0:
-        actors += HR.cash_fountain(tc, corig, dir=(-0.6, 0.8, 0.6), n=40, floor=B['atm_stand'][1], size=1.2, dur=1.0)
+        actors += HR.cash_fountain(tc, corig, dir=(0.4, 1.2, 0.5), n=50, floor=B['atm_stand'][1], size=1.4, dur=1.0)
     ov = []
     if tp >= 0:
         ov.append(fx('pop', tp, xy=pt_px(c, seam), size=170))

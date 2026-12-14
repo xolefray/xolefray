@@ -17,7 +17,7 @@ Setups
     S03 E  s03_b5         3/4 low: landlord drills FOUR bolts through the spike into the beam, one pop each
     S04 A  cut            squint close: blank -> squint_grit on "yank", YANK down ON fx_s04_grunt (tip pinned)
     S04 B  s04_b2         EXTERIOR low wide, building fills the frame: jerks sideways ON fx_s04_boom_peak
-    S04 C  s04_b3         exterior, closer on the shifted base: gap + cracks vs the shop, dust settling
+    (b3 holds S04 B: wobble settles, dust drifts, crack + gap at the base)
     S04 D  s04_b4         SMASH CUT inside (tilted room): Milo deadpan right; drywall bursts ON fx_s04_crash_peak,
                           neighbour drops in on the toilet (squash), panic + phone; flush ON fx_s04_flush
 """
@@ -234,7 +234,7 @@ def room_frame(g, c, actors, dbg, ov=(), tilt=0.0, hole=0, extra=(), center=None
 # ================================================================== the cast
 MILO_A = (-0.35, 0.0, 1.7)            # where Milo stands before the landlord shoves him under the beam
 SAG_POS = (0.25, A['ceiling_y'], 1.75)
-SAG_SIZE = 3.0
+SAG_SIZE = 3.2
 LL_B = (1.35, 0.0, 2.8)                 # landlord in S03 b2/b3 (front-right of Milo)
 LL_B_YAW = -35.0
 
@@ -352,9 +352,48 @@ def sag_k(g):
     return base
 
 
+SAG_BELLY = 1.3                        # extra downward stretch of the bulge (fat belly)
+SAG_RECOLOR = {HR.DRYWALL: (212, 186, 140), (226, 214, 190): (150, 102, 52), HR.STAIN: (112, 72, 34),
+               HR.STAIN_L: (168, 120, 66), (172, 124, 70): (98, 62, 28)}
+DRIP_COL = (120, 84, 44)
+DRIP_PER = 0.42                         # s between big brown drips
+
+
 def sag_items(g):
     k = sag_k(g)
-    return HR.ceiling_sag(k, t=g, pos=SAG_POS, size=SAG_SIZE, drips=True, fall=A['ceiling_y'])
+    raw = HR.ceiling_sag(k, t=g, pos=SAG_POS, size=SAG_SIZE, drips=False, fall=A['ceiling_y'])
+    out = []
+    for it in raw:                      # water-stained, not a light fitting: brown rings, no glow, dark halo
+        n = dict(it)
+        if n.get('color') in SAG_RECOLOR:
+            n['color'] = SAG_RECOLOR[n['color']]
+        if 'emit' in n:
+            n['emit'] = 0.0
+        if n.get('alpha') is not None and n.get('mesh_key') == ('toon', 'disc'):
+            n['alpha'] = 0.75
+            n['color'] = (150, 104, 56)
+        out.append(n)
+    p = SAG_POS
+    M = trans(*p) @ scale_m(1.0, SAG_BELLY, 1.0) @ trans(-p[0], -p[1], -p[2])
+    out = xf_items(out, M)
+    # big dark stain halo on the ceiling plane round the bulge
+    out.append(dict(T._mesh(T._disc_geo(), trans(p[0], p[1] - 0.01, p[2]) @ rot_x(90)
+                            @ scale_m(SAG_SIZE * 0.85, SAG_SIZE * 0.85, 0.01), (176, 132, 82)), cast=False, alpha=0.55))
+    if k > 0.3:                         # fat brown drips from the low point
+        D = SAG_SIZE * 0.32 * k * SAG_BELLY
+        low = np.array([p[0], p[1] - D, p[2]])
+        for j in range(3):
+            u = ((g + j * DRIP_PER / 3) % DRIP_PER)
+            if u < 0.12:
+                s = u / 0.12
+                q = low + np.array([0, -0.1 * s, 0])
+                out.append(HR._gem(trans(*q) @ scale_m(1, 1.5, 1), 0.2 * (0.4 + 0.6 * s), DRIP_COL))
+            else:
+                w = u - 0.12
+                y = 0.5 * 26 * w * w
+                if y < low[1] - 0.2:
+                    out.append(HR._gem(trans(*(low + np.array([0, -0.2 - y, 0]))) @ scale_m(0.8, 1.9, 0.8), 0.18, DRIP_COL))
+    return out
 
 
 def _ll_up_q(g, pos=LL_B, yaw=LL_B_YAW):
@@ -598,7 +637,7 @@ def _s03_e(g):
     ql = {'pos': LL_E, 'yaw': LL_E_YAW, 'face': 'smug', 'head_yaw': 30.0, 'head_pitch': -12.0,
           'blink': blink_at(g, 2.6, 0.4), 'look': (-0.3, 0.3)}
     ql = T.reach(ql, 'r', tuple(grip), LL)
-    ql = T.reach(ql, 'l', tuple(grip + M[:3, 2] * 0.55 + M[:3, 1] * 0.05), LL)
+    ql.update(arm_l=(6.0, 8.0), elbow_l=18.0)        # off arm hangs relaxed
     ql['hand_r'] = ql['hand_l'] = 'fist'
     rev = 1.0 if 0 <= td < 1.75 else 0.3 * clamp((tb) / 0.1)
     c = aim(CAM_3E_POS, CAM_3E_PT, CAM_3E_FOV, CAM_3E_XY)
@@ -673,10 +712,10 @@ def _s04_a(g):
 
 
 # ================================================================== S04 B/C: exterior BOOM
-CAM_4B_POS = (3.0, 7.0, 58.0)
+CAM_4B_POS = (3.0, 6.0, 40.0)
 CAM_4B_FOV = 50.0
 CAM_4B_PT = BK['building_base']         # building base centre
-CAM_4B_XY = (530, 1150)
+CAM_4B_XY = (530, 1430)
 CAM_4B_PUSH = 0.03
 BOOM_LEAD = 0.08                        # jerk starts this long before the boom peak (mid-snap ON the peak)
 BOOM_PUNCH = 0.08
@@ -692,7 +731,7 @@ def _boom_t():
     return CUE['fx_s04_boom_peak'] - BOOM_LEAD
 
 
-def _ext(g, c, extra_dust=True, sedan=True):
+def _ext(g, c, extra_dust=True, sedan=False):
     tb = _boom_t()
     sh = SHIFT_AMP * B.jerk_k(g, tb)
     wb = 1.5 * B.jerk_wobble(g, tb)
@@ -710,29 +749,18 @@ def _s04_b(g):
     tb = g - CUE['s04_b2']
     tau = g - CUE['fx_s04_boom_peak']
     c = aim(CAM_4B_POS, CAM_4B_PT, CAM_4B_FOV, CAM_4B_XY)
-    c = zoom(c, CAM_4B_PUSH * smooth(tb / 0.8) + punch(tau, 3 * F, BOOM_PUNCH))
+    c = zoom(c, CAM_4B_PUSH * smooth(tb / 2.4) + punch(tau, 3 * F, BOOM_PUNCH))
     c = shake_px(c, tau, 34, 0.75, freq=15)
     items, lk = _ext(g, c)
     ov = []
     if tau >= 0:
         ov.append(fx('flash', tau, color='white', alpha=0.35))
-        ov.append(fx('speed', tau, dir='radial', strength=0.6, xy=(520, 700)))
+        if tau < 0.5:
+            ov.append(fx('speed', tau, dir='radial', strength=0.6, xy=(520, 700)))
     bb = BK['building_base']
     dbg = {'base_l': pt_px(c, add(bb, (-9, 0, 0))), 'base_r': pt_px(c, add(bb, (9, 0, 0))),
            'roof': pt_px(c, add(bb, (0, 30.0, 0))), 'tank': pt_px(c, add(bb, (0, 42.0, -3)))}
     return {'cam': c, 'items': items, **lk, 'overlay': ov, '_dbg': dbg}
-
-
-def _s04_c(g):
-    tb = g - CUE['s04_b3']
-    c = aim(CAM_4C_POS, CAM_4C_PT, CAM_4C_FOV, CAM_4C_XY)
-    c = zoom(c, CAM_4C_PUSH * smooth(tb / 1.6))
-    items, lk = _ext(g, c, sedan=False)
-    lk['shadows'] = dict(lk['shadows'], center=CAM_4C_PT, radius=40)
-    bb = BK['building_base']
-    sh = SHIFT_AMP * B.jerk_k(g, _boom_t())
-    dbg = {'edge': pt_px(c, add(bb, (9 + BK['shift_dx'] * sh, 0.4, 0))), 'shop': pt_px(c, add(bb, (9, 0.4, 0)))}
-    return {'cam': c, 'items': items, **lk, 'overlay': [], '_dbg': dbg}
 
 
 # ================================================================== S04 D: neighbour drops in on the toilet
@@ -832,10 +860,8 @@ def s03(t, g):
 def s04(t, g):
     if g < CUE['s04_b2']:
         return _s04_a(g)
-    if g < CUE['s04_b3']:
+    if g < CUE['s04_b4']:             # b3 holds the shifted building (wobble settles, dust drifts)
         return _s04_b(g)
-    if g < CUE['s04_b4']:
-        return _s04_c(g)
     return _s04_d(g)
 
 
