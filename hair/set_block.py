@@ -238,13 +238,10 @@ def _window(k, x, y, w=2.4, h=3.0, seed=0, box=False, ac=False):
 def _ap_body(k, out):
     W = AX1 - AX0
     H = TOP - SW
-    k.cbox((W, H, DEPTH), (0, SW + H / 2, BZ - DEPTH / 2), BRICK)
-    out.append(fq((W, H - 2.0), (0, SW + 2.0 + (H - 2.0) / 2, BZ + 0.02), (0, 0, 0),
-                  _brick_img(W, H - 2.0, 'ap'), ('blk_brick', 'ap')))
-    out.append(fq((DEPTH, H - 2.0), (AX1 + 0.02, SW + 2.0 + (H - 2.0) / 2, BZ - DEPTH / 2), (90, 0, 0),
-                  _brick_img(DEPTH, H - 2.0, 'aps', BRICK_D), ('blk_brick', 'aps')))
-    out.append(fq((DEPTH, H - 2.0), (AX0 - 0.02, SW + 2.0 + (H - 2.0) / 2, BZ - DEPTH / 2), (-90, 0, 0),
-                  _brick_img(DEPTH, H - 2.0, 'aps', BRICK_D), ('blk_brick', 'aps')))
+    side = _brick_img(DEPTH, H, 'aps', BRICK_D)
+    out.append({'kind': 'box', 'size': (W, H, DEPTH), 'm': trans(0, SW + H / 2, BZ - DEPTH / 2), 'color': BRICK,
+                'bevel': False, 'tex': CY._all_faces({'front': _brick_img(W, H, 'ap'), 'left': side, 'right': side}),
+                'tex_key': ('blk_apbody', W, H)})
     # stone base band + basement grilles
     k.cbox((W + 0.3, 2.0, 0.5), (0, SW + 1.0, BZ + 0.1), STONE, ch=0.05)
     k.cbox((W + 0.4, 0.3, 0.7), (0, SW + 2.1, BZ + 0.15), STONE_D, ch=0.05)

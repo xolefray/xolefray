@@ -5125,11 +5125,11 @@ def _hr_cowlick_geo():
         c = (ctr[j] + ctr[j + 1]) / 2
         for i in range(n):
             f = [j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i]
-            (light if (i + j) % 3 == 0 else dark).append(wind(f, c))
+            (light if (i + j) % 5 in (0, 2) else dark).append(wind(f, c))
     j = len(rings) - 1
     for i in range(n):
         f = [j * n + i, j * n + (i + 1) % n, apex]
-        (light if (i + (j // 2)) % 3 == 0 else dark).append(wind(f, ctr[j] + np.array([0, 0.05, 0])))
+        (light if (i + j) % 5 in (0, 2) else dark).append(wind(f, ctr[j] + np.array([0, 0.05, 0])))
     dark.append(wind(list(range(n)), ctr[0] + np.array([0, 1.0, 0])))
     g = (('hrcowlick_d', Vn, dark), ('hrcowlick_l', Vn, light))
     _GEO['hrcowlick'] = g
@@ -5164,14 +5164,15 @@ def _hr_cowlick_items(st, p, hm):
     A, L, wx, wz = _hr_cow_m(st, p, hm)
     gd, gl = _hr_cowlick_geo()
     S = A @ scale_m(wx, L, wz)
-    base = _lerp3(_shade(col, 0.95), (90, 110, 150), 0.18)
+    base = _lerp3(_shade(col, 0.92), (80, 100, 140), 0.22)
+    steel = _lerp3(col, (214, 228, 248), 0.9)
     nc = dict(cast=False)
-    out = [_mesh(gd, S, base, **nc), _mesh(gl, S, _lerp3(col, HR_STEEL, 0.8), emit=0.25, **nc)]
+    out = [_mesh(gd, S, base, **nc), _mesh(gl, S, steel, emit=0.35, **nc)]
     # jagged side shards at the base (bangs fanning out of the spike root)
-    for sx, a, ln in ((-1, 30, 0.36), (1, 26, 0.3), (-1, 52, 0.2), (1, 54, 0.22)):
-        M = A @ trans(sx * wx * 0.55, L * 0.07, wz * 0.1) @ rot_z(-sx * a) @ rot_y(sx * 25)
-        out.append(_mesh(gd, M @ scale_m(wx * 0.5, L * ln, wz * 0.55), base, **nc))
-        out.append(_mesh(gl, M @ scale_m(wx * 0.5, L * ln, wz * 0.55), _lerp3(col, HR_STEEL, 0.8), emit=0.25, **nc))
+    for sx, a, ln in ((-1, 24, 0.2), (1, 20, 0.16)):
+        M = A @ trans(sx * wx * 0.5, L * 0.06, wz * 0.1) @ rot_z(-sx * a) @ rot_y(sx * 25)
+        out.append(_mesh(gd, M @ scale_m(wx * 0.4, L * ln, wz * 0.45), base, **nc))
+        out.append(_mesh(gl, M @ scale_m(wx * 0.4, L * ln, wz * 0.45), steel, emit=0.35, **nc))
     gt = p.get('gleam_t')
     if gt is not None and 0.0 <= float(gt) <= 1.0:            # glint band travelling base -> tip + sparkle
         u = 0.06 + 0.86 * float(gt)
