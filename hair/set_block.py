@@ -476,6 +476,17 @@ def _g_ground(k, out):
     k.cbox((L, SW, 6.0), (xc, SW / 2, 19.7), SIDEWALK, cast=False)
     k.cbox((L, 0.6, 0.8), (xc, SW + 0.3, 23.1), (190, 120, 90), ch=0.06)           # low park kerb
     k.cbox((L + 60, 0.3, 120.0), (xc, 0.15, 84.4), (110, 196, 90), cast=False)      # park lawn
+    k.cbox((L, 0.32, 3.0), (xc, 0.16, 29.0), (226, 206, 170), cast=False)              # park path
+    r = rng(71, 0)
+    for x in np.arange(-40.0, 50.0, 7.0):
+        x = float(x) + float(r.uniform(-1.5, 1.5))
+        z = float(r.uniform(25.0, 27.0))
+        k.rock(int(r.integers(0, 99)), (x, 1.0, z), (2.0, 1.6, 1.8), LEAF[int(r.integers(0, 3))])
+    for x in (-12.0, 9.0):
+        k.cbox((4.0, 0.3, 1.2), (x, 1.5, 31.2), (200, 120, 70), ch=0.05)
+        k.cbox((4.0, 1.2, 0.25), (x, 2.2, 31.8), (200, 120, 70), ch=0.05)
+        for sx in (-1.6, 1.6):
+            k.cbox((0.2, 1.4, 1.0), (x + sx, 0.85, 31.3), DARK)
     # side street at x 24.5..37 (crosswalk + road)
     k.cbox((12.0, 0.12, 30.0), (30.75, SW + 0.02, -15.0), ASPH, cast=False)
     k.cbox((0.7, SW + 0.05, 30.0), (24.4, (SW + 0.05) / 2, -15.0), CURB, cast=False)
@@ -600,20 +611,20 @@ def _g_furniture(k, out):
         CY.city_tree(tr, x, -1.6, s=1.15, v=i, y0=SW)
     out += tr
     # hydrant
-    hx = -8.6
+    hx = -12.4
     k.frus(8, 0.42, 0.42, 1.3, (hx, SW + 0.65, -1.2), (226, 40, 40))
     k.frus(8, 0.46, 0.2, 0.5, (hx, SW + 1.5, -1.2), (226, 40, 40))
     k.cbox((1.1, 0.3, 0.3), (hx, SW + 0.9, -1.2), (226, 40, 40), ch=0.06)
     k.frus(8, 0.5, 0.5, 0.15, (hx, SW + 0.07, -1.2), (190, 30, 30))
     # parking meter (no text)
-    mx = 0.6
+    mx = -6.2
     k.frus(6, 0.1, 0.1, 3.2, (mx, SW + 1.6, -1.0), (90, 96, 110))
     k.cbox((0.6, 0.9, 0.45), (mx, SW + 3.5, -1.0), (90, 96, 110), ch=0.1)
     k.cbox((0.4, 0.35, 0.05), (mx, SW + 3.6, -0.76), (180, 230, 210), emit=0.3)
     # bin + bench by the shop corner, potted shrubs by the stoop
     k.frus(8, 0.6, 0.5, 1.9, (13.4 + 4.0, SW + 0.95, -1.2), (40, 130, 100))
     k.frus(8, 0.66, 0.66, 0.15, (17.4, SW + 1.95, -1.2), (30, 100, 80))
-    for x in (3.9,):
+    for x in (-3.9, 3.9):
         k.frus(8, 0.6, 0.45, 1.0, (x, SW + 0.5, BZ + 0.8), (230, 120, 60))
         k.rock(int(abs(x) * 10), (x, SW + 1.5, BZ + 0.8), (1.0, 1.0, 1.0), LEAF[0])
     # alley bin on the left (in the 3.5 gap)
@@ -644,7 +655,7 @@ def _block_static():
 SEDAN = (5.4, 0.0, 2.9)         # centre on the road, faces +X (yaw 90), ~9 long x 4 wide assumed
 SEDAN_LEN = 9.0
 ATM = (12.2, SW, BZ - 0.2)       # ATM front-face base centre (recess back at z BZ-1.4)
-SIGN = (-4.5, SW, BZ + 0.75)
+SIGN = (-1.3, SW, BZ + 3.75)
 
 
 def _sign_stand_in():
@@ -653,9 +664,9 @@ def _sign_stand_in():
     x, y, z = SIGN
     M = trans(x, y, z) @ rot_x(-14)
     k = Kit('blk_sign')
-    k.cbox((2.9, 2.0, 0.1), (0, 1.0, 0), CARD, M=M)
+    k.cbox((2.5, 1.8, 0.1), (0, 0.9, 0), CARD, M=M)
     items = k.build()
-    it = fq((2.8, 1.92), (0, 1.0, 0.06), (0, 0, 0), _sign_img(), 'blk_sign')
+    it = fq((2.42, 1.72), (0, 0.9, 0.06), (0, 0, 0), _sign_img(), 'blk_sign')
     it['m'] = M @ it['m']
     items.append(it)
     _C['sign'] = items
@@ -935,17 +946,18 @@ def _cam(pos, target, fov):
 
 _bump_x = SEDAN[0] + SEDAN_LEN / 2
 BLOCK = {
-    'stoop': (0.0, SW + 1.2, BZ + 1.2), 'stoop_yaw': 0.0,             # top landing in front of the door
+    'stoop': (0.3, SW + 1.2, BZ + 1.1), 'stoop_yaw': 0.0,             # top landing in front of the door
     'stoop_sidewalk': (0.0, SW, BZ + 4.6),                            # on the sidewalk below the steps
     'door': (0.0, SW + 1.2, BZ + 0.3), 'door_size': (3.6, 6.4),
     'sign_spot': SIGN, 'sign_yaw': 0.0, 'sign_lean_deg': 14.0,
     'sedan_spot': SEDAN, 'sedan_yaw': 90.0, 'sedan_len_assumed': SEDAN_LEN,
     'front_bumper': (_bump_x, 1.0, SEDAN[2]),
-    'crouch_spot': (_bump_x + 1.4, 0.0, SEDAN[2]), 'crouch_yaw': -90.0,
-    'mechanic_spot': (SEDAN[0] - 2.9, 0.0, SEDAN[2] + 3.6), 'mechanic_yaw': 180.0,    # road-side rear wheel
-    'wheel_rear_road': (SEDAN[0] - 2.9, 0.85, SEDAN[2] + 1.85),
+    'crouch_spot': (_bump_x + 2.4, 0.0, SEDAN[2]), 'crouch_yaw': -90.0,     # lift_crouch k0 tip -> bumper
+    'mechanic_spot': (SEDAN[0] + 2.9, 0.0, SEDAN[2] + 3.6), 'mechanic_yaw': 180.0,    # road-side FRONT wheel
+    'wheel_front_road': (SEDAN[0] + 2.9, 0.85, SEDAN[2] + 1.85),
     'atm_spot': ATM, 'atm_recess': (12.2, SW, BZ - 1.4), 'atm_recess_size': (3.8, 7.0, 1.4),
-    'atm_stand': (12.2, SW, BZ + 1.7), 'atm_yaw': 180.0, 'atm_seam_y': SW + 4.9,
+    'atm_stand': (12.2, SW, BZ + 2.3), 'atm_yaw': 180.0, 'atm_seam_y': SW + 3.95,
+    'atm_seam': (12.2, SW + 3.95, BZ - 0.2),
     'building_base': (0.0, SW, BZ), 'building_size': (AX1 - AX0, TOP + 2.0, DEPTH), 'shift_dx': SHIFT_D,
     'dust_burst': [(float(x), SW + 0.4, BZ + 0.6) for x in np.linspace(AX0 - 1.0, AX1 + 1.0, 7)],
     'roof_y': TOP + 2.0,
@@ -959,17 +971,18 @@ BLOCK = {
 _m1 = stair_path(0.105)[0]
 CAMS = {
     # S02 b1: business beat - Milo on the stoop, door + canopy + cardboard sign
-    'front_door': _cam((-0.6, 4.6, BZ + 16.5), (-1.6, 4.3, BZ + 0.8), 38),
+    'front_door': _cam((-0.2, 4.4, BZ + 21.0), (-0.4, 3.9, BZ + 1.5), 40),
     # S02 b2: side 3/4 from the road: Milo crouched at the front bumper, sedan, mechanic at the rear wheel
-    'curb_lift': _cam((19.5, 4.6, 16.5), (6.4, 2.6, 2.8), 44),
+    'curb_lift': _cam((21.0, 6.0, 23.0), (10.0, 0.8, 3.0), 40),
+    'lift_close': _cam((17.5, 3.4, 12.5), (11.4, 2.4, 2.8), 40),
     # S02 b3: Milo's head at the ATM seam, room for the cash fountain (upper left)
-    'atm_close': _cam((18.6, 5.8, BZ + 11.5), (11.6, 4.4, BZ + 1.0), 40),
+    'atm_close': _cam((19.6, 6.2, BZ + 9.5), (11.4, 4.4, BZ + 1.0), 42),
     # S02 b4: stairwell wide, Milo on flight 1 + fridge on the spike (headroom to ~y 15)
     'stairs_wide': _cam((_m1[0] + 4.0, 6.5, 13.5), (_m1[0] - 0.3, 7.4, -3.0), 46),
     # S04 b2-b3: whole building, vertical framing
-    'exterior_wide': _cam((-1.0, 8.0, 98.0), (-0.5, 6.2, BZ), 41),
+    'exterior_wide': _cam((-1.0, 18.0, 92.0), (-0.5, 6.8, BZ), 42),
     # S04 b2: base + dust close
-    'building_close': _cam((15.0, 2.6, 15.0), (3.0, 7.5, BZ), 50),
+    'building_close': _cam((-15.0, 2.4, 13.0), (-3.5, 8.0, BZ), 50),
 }
 
 

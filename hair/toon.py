@@ -56,6 +56,11 @@ CHOKE FILM ADDITIONS (backward compatible; see the CHOKE FILM section at the end
 HEIST FILM ADDITIONS (backward compatible; see the HEIST FILM section at the end + briefs/API_HEIST_cast.md)
     pose keys bloodshot, bump, ski_mask/mask_tilt/mask_up, sweat/sweat_t, handcuffs; faces grin_smug, serene;
     styles milo_gamer, milo_robber, milo_jail, cop1-4; frames controller/hammer/wheel/bar + heist poses.
+
+HAIR FILM ADDITIONS (backward compatible; see the HAIR FILM section at the end + briefs/API_HAIR_cast.md)
+    cowlick (steel-sheened faceted spike) + cowlick_bend/stretch, gleam_t, cowlick_frame/tip/width/len; faces blank,
+    smug_u, shock_o, squint_grit, panic_big, proud; sticker; concrete_feet; styles milo_pj, milo_biz, landlord,
+    mechanic, neighbor, inspector; tool/pocket frames + hair poses (sit_up_bed ... mechanic_crouch).
 """
 import math
 
@@ -5369,10 +5374,10 @@ def _hr_outfit_items(st, U, R):
     if st.get('gut'):                                          # pot belly: jacket-brown dome + shirt strip + tie
         su = st.get('suit') or {}
         sh, jc = su.get('shirt', (236, 230, 206)), st.get('shirt', HR_BROWN_SUIT)
-        out.append(_mesh(_ico(), U @ trans(0, 2.86, 0.1) @ rot_y(18) @ scale_m(0.4, 0.52, 0.36), jc))
-        out.append(_mesh(_ico(), U @ trans(0, 2.9, 0.12) @ scale_m(0.15, 0.48, 0.36), sh))
-        out.append(_flat(U @ trans(0.0, 3.28, 0.39) @ rot_x(-38), (0.075, 0.34, 0.014), su.get('tie', (180, 150, 40))))
-        for y, z in ((3.02, 0.48), (2.78, 0.47), (2.56, 0.4)):
+        out.append(_mesh(_ico(), U @ trans(0, 2.86, 0.2) @ rot_y(18) @ scale_m(0.42, 0.56, 0.42), jc))
+        out.append(_mesh(_ico(), U @ trans(0, 2.9, 0.24) @ scale_m(0.16, 0.5, 0.41), sh))
+        out.append(_flat(U @ trans(0.0, 3.26, 0.47) @ rot_x(-48), (0.075, 0.36, 0.014), su.get('tie', (180, 150, 40))))
+        for y, z in ((3.0, 0.62), (2.76, 0.62), (2.52, 0.52)):
             out.append(_mesh(_disc_geo(), U @ trans(0.0, y, z) @ scale_m(0.022, 0.022, 0.01), (90, 80, 70)))
         out.append(_mesh(_loft(('hrbelt',), [(2.4, 0.39, 0.3, 0, 0.06), (2.5, 0.39, 0.3, 0, 0.06)],
                                shape=('oct', 0.62, 0.6)), R, (40, 28, 20)))

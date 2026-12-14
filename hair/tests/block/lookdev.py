@@ -73,9 +73,9 @@ def main():
     # S02 b2 crouch at the bumper + mechanic at the rear wheel
     cr = av('milo_biz', T.lift_crouch({'pos': B['crouch_spot'], 'yaw': B['crouch_yaw']}, k=0.0)) if T else []
     mech = av('mechanic', T.mechanic_crouch({'pos': B['mechanic_spot'], 'yaw': B['mechanic_yaw']}, t=t,
-                                            hub=B['wheel_rear_road'])) if T else []
-    out.append(shot('curb_lift', K['curb_lift'], S.block_items(t, cam=K['curb_lift']) + cr + mech,
-                    S.block_look(t, center=B['sedan_spot'])))
+                                            hub=B['wheel_front_road'])) if T else []
+    for nm in ('curb_lift', 'lift_close'):
+        out.append(shot(nm, K[nm], S.block_items(t, cam=K[nm]) + cr + mech, S.block_look(t, center=B['sedan_spot'])))
     # S02 b3 ATM
     m = av('milo_biz', T.pry_lever({'pos': B['atm_stand'], 'yaw': B['atm_yaw']}, k=0.0)) if T else []
     out.append(shot('atm_close', K['atm_close'], S.block_items(t, cam=K['atm_close']) + m,

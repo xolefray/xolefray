@@ -73,10 +73,10 @@ SLAB = 0.35
 BEAM_Z = 0.0
 JOISTS_Z = (-3.6,)                               # secondary beam (behind, smaller)
 MILO = (0.0, 0.0, 0.0)
-HX0, HX1, HZ0, HZ1 = -4.4, -1.75, 0.7, 3.0      # ceiling hole rectangle (in FRONT of the beam: visible)
+HX0, HX1, HZ0, HZ1 = -3.75, -1.2, 0.7, 3.0      # ceiling hole rectangle (in FRONT of the beam: visible)
 HOLE_C = ((HX0 + HX1) / 2, (HZ0 + HZ1) / 2)
-UP_Y = CEIL_Y + 1.35                             # upstairs floor top
-SAG = (0.25, CEIL_Y, 1.45)
+UP_Y = CEIL_Y + 0.95                             # upstairs floor top
+SAG = (0.5, CEIL_Y, 1.45)
 COUCH_C = (-4.0, 0.0, -2.9)                     # couch footprint centre (back against the back wall)
 DOOR_X0, DOOR_X1, DOOR_H = 1.75, 3.95, 6.15
 WIN_B = (-5.5, -2.1, 3.3, 5.9)                   # back-wall window x0, x1, y0, y1 (over the couch)
@@ -341,10 +341,10 @@ def _living_static():
     # ceiling (hole region filled separately)
     zc = (LZ0 + LZ1) / 2
     yc = CEIL_Y + SLAB / 2
-    k.cbox((HX0 - LX0 + 0.4, SLAB, LZ1 - LZ0), ((LX0 - 0.4 + HX0) / 2, yc, zc), CEIL, ch=0.02)
-    k.cbox((LX1 + 0.4 - HX1, SLAB, LZ1 - LZ0), ((LX1 + 0.4 + HX1) / 2, yc, zc), CEIL, ch=0.02)
-    k.cbox((HX1 - HX0, SLAB, HZ0 - LZ0), (HOLE_C[0], yc, (LZ0 + HZ0) / 2), CEIL, ch=0.02)
-    k.cbox((HX1 - HX0, SLAB, LZ1 - HZ1), (HOLE_C[0], yc, (LZ1 + HZ1) / 2), CEIL, ch=0.02)
+    k.cbox((HX0 - LX0 + 0.4, SLAB, LZ1 - LZ0), ((LX0 - 0.4 + HX0) / 2, yc, zc), CEIL, ch=0.02, emit=0.3)
+    k.cbox((LX1 + 0.4 - HX1, SLAB, LZ1 - LZ0), ((LX1 + 0.4 + HX1) / 2, yc, zc), CEIL, ch=0.02, emit=0.3)
+    k.cbox((HX1 - HX0, SLAB, HZ0 - LZ0), (HOLE_C[0], yc, (LZ0 + HZ0) / 2), CEIL, ch=0.02, emit=0.3)
+    k.cbox((HX1 - HX0, SLAB, LZ1 - HZ1), (HOLE_C[0], yc, (LZ1 + HZ1) / 2), CEIL, ch=0.02, emit=0.3)
     # HERO beam (runs along X right over Milo) + secondary joists
     k.cbox((LX1 - LX0, BEAM_H, BEAM_W), (0, BEAM_UND + BEAM_H / 2, BEAM_Z), BEAM, ch=0.08)
     for x in (-6.0, -3.0, 3.0, 6.0):                                       # wood grain notches on the hero beam
@@ -417,7 +417,8 @@ def _hole_items():
             wd = r.uniform(0.35, 0.7)
             pitch = r.uniform(12, 48)
             M = trans(px - n[0] * 0.08, y + 0.12, pz - n[1] * 0.08) @ rot_y(yaw + r.uniform(-25, 25)) @ rot_x(pitch)
-            k.cbox((wd, 0.16, ln), (0, 0, ln / 2), CEIL if r.random() < 0.7 else (232, 222, 204), M=M, ch=0.03)
+            k.frus(3, wd / 2, 0.03, ln * 1.6, (0, 0, ln * 0.8), CEIL if r.random() < 0.7 else (232, 222, 204),
+                   rot=(0, 90, 0), sq=0.4, M=M)
             if r.random() < 0.35:                                            # torn paper face, darker
                 k.cbox((wd * 0.6, 0.05, ln * 0.6), (0, -0.1, ln * 0.4), (210, 196, 170), M=M, ch=0.01)
     # shaft lining (dark cavity, joist ends, insulation)
@@ -425,14 +426,14 @@ def _hole_items():
     hc, hy = HOLE_C, (y0 + y1) / 2
     for sx in (-1, 1):
         x = HX0 - 0.1 if sx < 0 else HX1 + 0.1
-        k.cbox((0.2, y1 - y0, HZ1 - HZ0 + 0.4), (x, hy, hc[1]), (110, 74, 50), ch=0.02)
+        k.cbox((0.2, y1 - y0, HZ1 - HZ0 + 0.4), (x, hy, hc[1]), (176, 124, 80), ch=0.02)
     for sz in (-1, 1):
         z = HZ0 - 0.1 if sz < 0 else HZ1 + 0.1
-        k.cbox((HX1 - HX0 + 0.4, y1 - y0, 0.2), (hc[0], hy, z), (96, 64, 44), ch=0.02)
+        k.cbox((HX1 - HX0 + 0.4, y1 - y0, 0.2), (hc[0], hy, z), (160, 110, 70), ch=0.02)
     for i in range(5):
         x = HX0 + 0.1 + r.uniform(0, HX1 - HX0 - 0.2)
         z = HZ0 + 0.05 if i % 2 else HZ1 - 0.05
-        k.rock(7310 + i, (x, hy + r.uniform(-0.2, 0.3), z), (0.35, 0.3, 0.3), PINK_INS)
+        k.rock(7310 + i, (x, hy + r.uniform(-0.1, 0.2), z), (0.2, 0.16, 0.16), PINK_INS)
     for i, z in enumerate((HZ0 + 0.5, HZ1 - 0.6)):                          # snapped joist stubs
         L = r.uniform(0.5, 0.9)
         k.cbox((L, 0.4, 0.35), (HX0 + L / 2 - 0.05, y0 + 0.55, z), BEAM_L, rot=(0, 0, -14), ch=0.04)
@@ -467,7 +468,7 @@ def _hole_items():
 
 def _plug_items():
     k = Kit('apt_plug')
-    k.cbox((HX1 - HX0 + 0.02, SLAB, HZ1 - HZ0 + 0.02), (HOLE_C[0], CEIL_Y + SLAB / 2, HOLE_C[1]), CEIL, ch=0.0)
+    k.cbox((HX1 - HX0 + 0.02, SLAB, HZ1 - HZ0 + 0.02), (HOLE_C[0], CEIL_Y + SLAB / 2, HOLE_C[1]), CEIL, ch=0.0, emit=0.3)
     return k.build()
 
 
@@ -485,6 +486,18 @@ def _living_anim(t):
     zc = (WIN_L[0] + WIN_L[1]) / 2
     out.append({'kind': 'quad', 'size': (3.8, 7.0), 'img': _shaft_img(), 'tex_key': 'apt_shaft',
                 'm': mat_trs((LX0 + 2.6, 2.4, zc), (90, -55, 0)), 'blend': 'add', 'alpha': b * 0.9, 'cast': False})
+    return out
+
+
+def _hole_light(t):
+    """warm light + plaster dust pouring down through the open hole (additive, breathing)."""
+    out = []
+    out.append(sprite((HOLE_C[0], UP_Y + 0.3, HOLE_C[1]), 3.4, (255, 246, 210), alpha=0.55))
+    for i in range(10):
+        r = rng(7350, i)
+        y = CEIL_Y - ((t * r.uniform(0.6, 1.2) + r.uniform(0, 1)) % 1.0) * CEIL_Y
+        out.append(sprite((HOLE_C[0] + r.uniform(-1.0, 1.0), y, HOLE_C[1] + r.uniform(-0.8, 0.8)), 0.18,
+                          (255, 250, 236), alpha=0.5))
     return out
 
 
@@ -524,6 +537,8 @@ def living_items(t=0.0, cam=None, tilt=0.0, hole=0, door=0.0):
     if ('door', dk) not in _C:
         _C[('door', dk)] = _door_items(dk / 20)
     items = _C['liv'] + (_C['hole'] if hole else _C['plug']) + _C[('door', dk)] + _living_anim(t)
+    if hole:
+        items = items + _hole_light(t)
     return tilt_items(items, tilt) if tilt else list(items)
 
 
@@ -731,7 +746,7 @@ APT = {
     'bed_window': _o(BO, (3.6, 4.7, BZ0)),
     # bathroom
     'mirror_spot': _o(AO, (0.0, 0.0, 2.9)), 'mirror_yaw': 180.0, 'mirror_plane_z': 0.0,
-    'mirror_rect': {'x': (AO[0] + MIR[0], AO[0] + MIR[1]), 'y': (MIR[2], MIR[3])},
+    'mirror_rect': {'x': (float(AO[0] + MIR[0]), float(AO[0] + MIR[1])), 'y': (MIR[2], MIR[3])},
     'sink': _o(AO, (0.0, VAN_Y + 0.5, 1.05)), 'counter_y': VAN_Y, 'toothbrush_cup': _o(AO, (-1.8, VAN_Y, 0.7)),
     # living room
     'beam_spot': MILO, 'milo_yaw': 0.0, 'beam_underside_y': BEAM_UND, 'beam_z': BEAM_Z, 'beam_width': BEAM_W,
@@ -764,8 +779,8 @@ CAMS = {
     'sag_up': _cam((2.2, 2.3, 6.8), (0.0, 6.6, 0.6), 50),
     'feet_close': _cam((1.9, 2.4, 6.6), (0.0, -0.15, 0.0), 40),
     'beam_close': _cam((2.4, 4.4, 9.9), (0.0, 4.86, 0.0), 36),
-    'squint_close': _cam((0.3, 4.6, 8.95), (0.0, 4.24, 0.0), 36),
-    'hole_drop': _cam((-0.7, 2.6, 9.6), (-1.6, 4.5, 1.2), 52),
+    'squint_close': _cam((0.3, 4.75, 9.0), (0.0, 4.42, 0.0), 30),
+    'hole_drop': _cam((-0.8, 2.6, 9.6), (-1.55, 4.5, 1.2), 52),
     'inspector_two': _cam((-0.4, 4.4, 10.7), (1.15, 3.66, 0.4), 40),
     'final_pull': _cam((1.0, 4.2, 23.8), (-0.4, 0.45, 0.0), 42),
     'eyes_tight': _cam((0.0, 4.95, 8.5), (0.0, 4.62, 0.0), 22),
