@@ -216,14 +216,15 @@ def grow(t, dur=4 * F):
 # ================================================================== S01 A: bedroom sit-up + gleam
 BED_POS = A['bed_sit']
 BED_Y = A['bed_seat_y']
-SIT_K0 = 0.62                      # frame 0: already part-way up (interesting frame 0)
+SIT_K0 = 0.30                      # frame 0: already part-way up (interesting frame 0)
 SIT_DUR = 4 * F                    # pop upright
 GROW_AT = 3 * F                    # spike starts shooting up (s since cut)
 GROW_DUR = 4 * F
 CAM_1A_POS = (BED_POS[0] - 4.6, 5.3, BED_POS[2] + 7.6)
 CAM_1A_FOV = 34.0
-CAM_1A_XY = (500, 760)             # head centre on screen
-CAM_1A_PUSH = 0.10
+CAM_1A_XY = (500, 830)             # head centre on screen
+CAM_1A_PUSH = 0.06
+COWLICK_AT = 1.81                 # s after s01_b1: the word "cowlick" -> zoom punch
 GLEAM_DUR = 7 * F
 
 
@@ -249,7 +250,8 @@ def _s01_a(g):
     q1 = dict(q, cowlick=1)
     hc = T.head_center(MP, dict(T.sit_up_bed({'pos': BED_POS, 'yaw': 0.0}, 1.0, bed_y=BED_Y), cowlick=1))
     c = aim(CAM_1A_POS, hc, CAM_1A_FOV, CAM_1A_XY)
-    c = zoom(c, CAM_1A_PUSH * smooth(t / 3.3) + punch(tg, 3 * F, 0.12))
+    tw = g - (CUE['s01_b1'] + COWLICK_AT)
+    c = zoom(c, CAM_1A_PUSH * smooth(t / 3.3) + punch(tw, 3 * F, 0.07) + punch(tg, 3 * F, 0.07))
     tp = t - GROW_AT
     c = shake_px(c, tp - GROW_DUR, 10, 0.25)
     items = SA.bed_items(g, c) + T.avatar_items(MP, q)
@@ -259,7 +261,7 @@ def _s01_a(g):
     if t < SIT_DUR + 2 * F:
         ov.append(fx('speed', t, dir='up', strength=0.6))
     if tg >= 0:
-        items += HR.gleam_fx(tg, cow_base(MP, q1), cow_tip(MP, q1), dur=GLEAM_DUR, size=1.3, cam=c['pos'])
+        items += HR.gleam_fx(tg, cow_base(MP, q1), cow_tip(MP, q1), dur=GLEAM_DUR, size=0.6, cam=c['pos'])
     dbg = {'milo': face_px(c, MP, q), 'tip': pt_px(c, cow_tip(MP, q1)), 'fwd': facing(c, MP, q)}
     lk = tune(SA.bed_look(g), amb=1.0, bloom=0.16, vig=0.3)
     return {'cam': c, 'items': items, **lk, 'overlay': ov, '_dbg': dbg}
@@ -268,16 +270,19 @@ def _s01_a(g):
 # ================================================================== S01 B/C: mirror (cam = the mirror)
 MIR_POS = A['mirror_spot']
 MIR_YAW = 180.0
-CAM_1B_POS = (MIR_POS[0] + 0.5, 4.7, -5.2)
+CAM_1B_POS = (MIR_POS[0] + 2.1, 4.9, -5.0)
 CAM_1B_FOV = 36.0
-CAM_1B_XY = (470, 820)
+CAM_1B_XY = (440, 800)
 COMB_SCALE = 0.75
 COMB_LEAD = 0.12                   # comb reaches the top this long before the snap (strain)
-CAM_1C_POS = (MIR_POS[0] - 0.9, 4.2, -6.4)
+CAM_1C_POS = (MIR_POS[0] + 2.4, 4.3, -6.2)
 CAM_1C_FOV = 38.0
-CAM_1C_XY = (560, 860)
+CAM_1C_XY = (470, 860)
 HAM_SCALE = 0.9
 SWING_DUR = 0.2
+HAM_U = 0.8                        # strike point up the spike (keeps the fist above the eyes)
+HAM_RAISE = (0.95, 5.35, 0.3)       # body-local: hammer cocked up beside the head, clear of the face
+ARM_DROP = 0.35                    # s after the shatter: the arm (handle stub) drops to the side
 
 
 def _mirror_q(g, **kw):
@@ -323,6 +328,21 @@ def _s01_b(g):
     return {'cam': c, 'items': items, **lk, 'overlay': ov, '_dbg': dbg}
 
 
+def _hammer_q(g, k, tp):
+    q0 = _mirror_q(g, blink=0.0 if tp > -0.6 else blink_at(g, 2.6, 0.4))
+    q = T.self_hammer(q0, k, MP, u=HAM_U)
+    h1 = np.array(T.hand_world(MP, T.self_hammer(q0, 1.0, MP, u=HAM_U), 'r'))
+    h0 = np.array(T._body_pt(MP, q, *HAM_RAISE))
+    tgt = h0 + (h1 - h0) * (k * k)
+    if tp > ARM_DROP:                       # handle stub drops away: the blank face reads clean
+        d = smooth((tp - ARM_DROP) / 0.25)
+        right = np.array(T._body_pt(MP, q, 1.0, 0, 0)) - np.array(T._body_pt(MP, q, 0, 0, 0))
+        tgt = tgt + (np.array([0.0, -1.2, 0.0]) + right * 0.9) * d
+    q = T.reach(q, 'r', tuple(tgt), MP)
+    q['hand_r'] = 'fist'
+    return q
+
+
 def _s01_c(g):
     tb = g - CUE['s01_b3']
     tp = g - CUE['fx_s01_shatter_peak']
@@ -332,14 +352,12 @@ def _s01_c(g):
         k = (tp + SWING_DUR) / SWING_DUR
     else:
         k = 1.0 - 0.12 * smooth(tp / 0.12) * (1 - smooth((tp - 0.3) / 0.4))
-    q = T.self_hammer(_mirror_q(g, blink=0.0 if tp > -0.6 else blink_at(g, 2.6, 0.4)), k, MP)
-    if tp < -SWING_DUR:      # wind-up: hammer cocks a touch higher before the swing
-        q = T.self_hammer(_mirror_q(g), 0.0, MP)
+    q = _hammer_q(g, k, tp)
     hc = T.head_center(MP, _mirror_q(g))
     c = aim(CAM_1C_POS, hc, CAM_1C_FOV, CAM_1C_XY)
     c = zoom(c, 0.05 * smooth(tb / 1.3) + punch(tp, 3 * F, 0.16))
     c = shake_px(c, tp, 26, 0.4)
-    q1 = T.self_hammer(_mirror_q(g), 1.0, MP)
+    q1 = _hammer_q(g, 1.0, -1.0)
     hit = tuple(float(v) for v in T.hammer_head(MP, q1))
     items = SA.bath_items(g, c) + T.avatar_items(MP, q)
     items += HR.hammer_shatter(tp, T.hammer_frame(MP, q), scale=HAM_SCALE, origin=hit if tp >= 0 else None,
@@ -363,9 +381,9 @@ def s01(t, g):
 
 
 # ================================================================== S02 block props (always drawn: continuity)
-SIGN_POS = (B['sign_spot'][0] - 0.2, B['sign_spot'][1], B['sign_spot'][2] + 0.3)
-SIGN_ROT = (-14.0, 12.0, 0.0)
-SIGN_SCALE = 1.0
+SIGN_POS = (-0.75, 5.3, -7.5)      # taped to the left door leaf, at head height (centre)
+SIGN_ROT = (0.0, 0.0, -4.0)
+SIGN_SCALE = 0.8
 SEDAN_POS = (8.0, 0.0, B['sedan_spot'][2])
 SEDAN_YAW = 180.0                  # nose -> -X (toward the stoop) so the off wheel is on the ROAD side
 ATM_POS = (B['atm_spot'][0], B['atm_spot'][1], -9.4)
@@ -375,7 +393,7 @@ ATM_SCALE = 0.93                   # seam height == pry_lever k0 tip height
 
 def block_frame(g, c, actors, dbg, ov=(), center=None, sedan_kw=None, atm_k=0.0, radius=40, **lk):
     items = SB.block_items(g, c, sign=False, sedan=False, atm=False)
-    items += HR.hair_sign(pos=SIGN_POS, rot=SIGN_ROT, scale=SIGN_SCALE)
+    items += HR.hair_sign(pos=SIGN_POS, rot=SIGN_ROT, scale=SIGN_SCALE, stick=False)
     items += HR.sedan(**dict(dict(t=g, pos=SEDAN_POS, yaw=SEDAN_YAW), **(sedan_kw or {})))
     items += HR.atm_machine(atm_k, pos=ATM_POS, yaw=ATM_YAW, scale=ATM_SCALE, t=g)
     items += actors
@@ -384,11 +402,11 @@ def block_frame(g, c, actors, dbg, ov=(), center=None, sedan_kw=None, atm_k=0.0,
 
 
 # ================================================================== S02 A: stoop + sign
-STOOP = B['stoop']
-CAM_2A_POS = (2.2, 4.4, -7.0 + 12.5)
-CAM_2A_FOV = 34.0
-CAM_2A_XY = (560, 560)
-CAM_2A_PUSH = 0.16                 # quick push over the first second
+STOOP = (B['stoop'][0] + 0.4, B['stoop'][1], B['stoop'][2])
+CAM_2A_POS = (1.6, 5.6, -7.0 + 13.0)
+CAM_2A_FOV = 38.0
+CAM_2A_XY = (690, 690)
+CAM_2A_PUSH = 0.10                 # quick push over the first second
 BIZ_AT = 2.0                       # s after s02_b1: "business" -> brow up + punch
 
 
@@ -396,8 +414,8 @@ def _s02_a(g):
     tc = g - CUT['S02'][0]
     tz = g - (CUE['s02_b1'] + BIZ_AT)
     face = 'blank' if tz < 0 else 'raised_brow'
-    q = {'pos': STOOP, 'yaw': -10.0, 'face': face, 'cowlick': 1, 'blink': blink_at(g, 2.7, 0.9),
-         'head_yaw': -6.0}
+    q = {'pos': STOOP, 'yaw': 6.0, 'face': face, 'cowlick': 1, 'blink': blink_at(g, 2.7, 0.9),
+         'head_yaw': 4.0}
     if tz >= 0:
         q['squash'] = 1.0 + 0.05 * math.exp(-tz * 10) * math.cos(tz * 35)
         q['blink'] = 0.0
@@ -408,7 +426,7 @@ def _s02_a(g):
     if tz >= 0:
         ov.append(fx('sparkle', tz, xy=pt_px(c, add(hc, (0.7, 0.6, 0))), size=70, n=2))
     dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, cow_tip(MB, q)),
-           'sign': pt_px(c, add(SIGN_POS, (0, 2.5, 0)), 0.9), 'fwd': facing(c, MB, q)}
+           'sign': pt_px(c, SIGN_POS, 0.9), 'fwd': facing(c, MB, q)}
     return block_frame(g, c, T.avatar_items(MB, q), dbg, ov, center=STOOP)
 
 
@@ -417,18 +435,19 @@ LIFT_C0 = dict(head_pitch=83.0, bend=55.0, knee=135.0, leg=85.0)   # spike horiz
 LIFT_C1 = dict(head_pitch=28.0, bend=15.0, knee=145.0, leg=88.0)   # back + neck straightened: nose up ~3 ft
 LIFT_DUR = 0.85                    # crank: s from fx_s02_crank to full lift
 LIFT_YAW = 90.0
+LIFT_HEAD_YAW = -22.0              # face turns toward the lens as the neck straightens
 LIFT_Z = SEDAN_POS[2]
 WRENCH_CUT = CUE['fx_s02_wrench'] - 5 * F
-CAM_2B_POS = (5.6, 3.0, 11.0)
-CAM_2B_FOV = 36.0
-CAM_2B_XY = (430, 720)
-CAM_2C_POS = (9.5, 4.2, 15.5)
-CAM_2C_FOV = 38.0
-CAM_2C_PT = (2.4, 2.6, 4.0)
-CAM_2C_XY = (520, 760)
+CAM_2B_POS = (7.5, 3.4, 16.5)
+CAM_2B_FOV = 40.0
+CAM_2B_XY = (330, 760)
+CAM_2C_POS = (5.0, 5.5, 22.0)
+CAM_2C_FOV = 40.0
+CAM_2C_PT = (4.2, 2.4, 4.6)
+CAM_2C_XY = (470, 760)
 WHEEL_OFF_AT = 0.3                 # s after fx_s02_wrench: the wheel pops off
 MECH_DZ = 1.75                     # mechanic kneels this far in front (+Z) of the hub
-MECH_DX = 0.25
+MECH_DX = 1.0
 
 
 def lift_k(g):
@@ -466,6 +485,7 @@ def lift_state(g):
     lp = HR.sedan_lift_point(SEDAN_POS, SEDAN_YAW, 1.0, lift)
     q['pos'] = (float(lp[0] - tip[0]), 0.0, LIFT_Z)
     q['blink'] = blink_at(g, 2.4, 0.2)
+    q['head_yaw'] = LIFT_HEAD_YAW * kk
     if 0.0 < g - CUE['fx_s02_crank'] < LIFT_DUR:
         q['blink'] = 0.0
     return q, lift
@@ -502,7 +522,7 @@ def _s02_b(g):
     tb = g - CUE['s02_b2']
     q, lift = lift_state(g)
     tk = g - CUE['fx_s02_crank']
-    hc0 = T.head_center(MB, _lift_pose(0.5))
+    hc0 = lerp(T.head_center(MB, _lift_pose(0.0)), T.head_center(MB, _lift_pose(1.0)), 0.5)
     hc0 = (hc0[0] + q['pos'][0], hc0[1], hc0[2] + LIFT_Z)
     c = aim(CAM_2B_POS, hc0, CAM_2B_FOV, CAM_2B_XY)
     c = zoom(c, 0.05 * smooth(tb / 1.2))
@@ -537,11 +557,12 @@ def _s02_c(g):
 
 # ================================================================== S02 D: ATM pry + cash
 PRY_YAW = 180.0
+PRY_HEAD_YAW = -40.0               # after the jerk he looks round at the lens
 JERK_DUR = 4 * F
-CAM_2D_POS = (19.0, 5.6, -1.2)
-CAM_2D_FOV = 40.0
-CAM_2D_XY = (560, 760)
-CASH_PUNCH = 0.14
+CAM_2D_POS = (18.5, 6.2, 3.0)
+CAM_2D_FOV = 46.0
+CAM_2D_XY = (370, 660)
+CASH_PUNCH = 0.08
 
 
 def pry_k(g):
@@ -575,9 +596,11 @@ def _s02_d(g):
     k = pry_k(g)
     strain = 0.0 if tp >= 0 else 2.0 * math.sin(g * 70)
     q = T.pry_lever({'pos': PRY_POS, 'yaw': PRY_YAW, 'cowlick': 1, 'face': 'blank',
-                     'blink': blink_at(g, 2.5, 0.5) if tp > 0.4 else 0.0}, k)
+                     'blink': blink_at(g, 2.5, 0.5) if tp > 0.4 else 0.0,
+                     'head_yaw': PRY_HEAD_YAW * smooth(tp / 0.3)}, k)
     q['head_pitch'] = q.get('head_pitch', 0.0) + strain
-    hc = T.head_center(MB, T.pry_lever({'pos': PRY_POS, 'yaw': PRY_YAW, 'cowlick': 1}, 0.6))
+    hc = T.head_center(MB, T.pry_lever({'pos': PRY_POS, 'yaw': PRY_YAW, 'cowlick': 1}, 1.0))
+    seam0 = HR.atm_seam_point(ATM_POS, ATM_YAW, ATM_SCALE)
     c = aim(CAM_2D_POS, hc, CAM_2D_FOV, CAM_2D_XY)
     c = zoom(c, 0.04 * smooth(tb / 2.0) + punch(tp, 3 * F, 0.1) + punch(tc, 3 * F, CASH_PUNCH))
     c = shake_px(c, tp, 22, 0.35)
@@ -587,7 +610,7 @@ def _s02_d(g):
     Ma = trans(*ATM_POS) @ rot_y(ATM_YAW) @ scale_m(ATM_SCALE)
     corig = tuple(float(v) for v in (Ma @ np.array([0.0, 2.8, 0.7, 1.0]))[:3])
     if tc >= 0:
-        actors += HR.cash_fountain(tc, corig, dir=(-0.15, 0.7, 1.0), n=40, floor=B['atm_stand'][1], size=1.2, dur=1.0)
+        actors += HR.cash_fountain(tc, corig, dir=(-0.6, 0.8, 0.6), n=40, floor=B['atm_stand'][1], size=1.2, dur=1.0)
     ov = []
     if tp >= 0:
         ov.append(fx('pop', tp, xy=pt_px(c, seam), size=170))
@@ -602,20 +625,21 @@ def _s02_d(g):
 FLIGHT_FOOT, FLIGHT_YAW = B['stair_flights'][0]
 MARCH_T0 = 0.9                     # s of march already done at the cut (a few treads up)
 MARCH_SPEED = 0.85
-FRIDGE_SCALE = 0.85
+FRIDGE_SCALE = 0.75
 FRIDGE_SPIN = 40.0                 # deg / s
-CAM_2E_OFF = (5.5, 0.6, 10.5)      # from the body
+CAM_2E_OFF = (8.0, 6.0, 13.0)      # from the feet
 CAM_2E_FOV = 50.0
 CAM_2E_XY = (470, 900)
-CAM_2F_D = 6.0
+MARCH_HEAD_YAW = -30.0
+CAM_2F_OFF = (3.5, 1.0, 8.5)        # from the head
 CAM_2F_FOV = 34.0
-CAM_2F_XY = (520, 800)
+CAM_2F_XY = (520, 860)
 
 
 def march_q(g, face='blank'):
     t = MARCH_T0 + (g - CUE['s02_b4'])
     q = T.march_stairs({'pos': FLIGHT_FOOT, 'yaw': FLIGHT_YAW, 'cowlick': 1, 'face': face,
-                        'blink': blink_at(g, 2.9, 0.3)}, t, speed=MARCH_SPEED, rise=B['stair_riser'],
+                        'blink': blink_at(g, 2.9, 0.3), 'head_yaw': MARCH_HEAD_YAW}, t, speed=MARCH_SPEED, rise=B['stair_riser'],
                        run=B['stair_run'], style=MB)
     return q
 
@@ -642,7 +666,7 @@ def _s02_e(g):
     c = zoom(c, 0.04 * smooth(tb / 2.7))
     actors = T.avatar_items(MB, q) + fridge_items(g, q)
     tip = cow_tip(MB, q)
-    dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, tip), 'fridge_top': pt_px(c, add(tip, (0, 5.6 * FRIDGE_SCALE, 0))),
+    dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, tip), 'fridge_top': pt_px(c, add(tip, (0, 5.1 * FRIDGE_SCALE, 0))),
            'feet': pt_px(c, base), 'fwd': facing(c, MB, q)}
     return stair_frame(g, c, actors, dbg, center=base)
 
@@ -653,15 +677,15 @@ def _s02_f(g):
     q.update(blink=0.0, head_yaw=-25.0, head_pitch=-4.0)
     q['head_scale'] = 1.0 + 0.1 * snap(td, 3 * F, 0.5) * math.exp(-td * 4)
     hc = T.head_center(MB, q)
-    yaw = math.radians(FLIGHT_YAW - 40.0)
-    pos = (hc[0] + CAM_2F_D * math.sin(yaw), hc[1] + 0.6, hc[2] + CAM_2F_D * math.cos(yaw))
+    pos = add(hc, CAM_2F_OFF)
     c = aim(pos, hc, CAM_2F_FOV, CAM_2F_XY)
     c = zoom(c, punch(td, 3 * F, 0.1) + 0.04 * smooth(td / 0.7))
     actors = T.avatar_items(MB, q) + HR.fridge(t=CUE['s02_b5'], spin=FRIDGE_SPIN * (CUE['s02_b5'] - CUE['s02_b4']) + 8 * td,
                                                pos=cow_tip(MB, q), scale=FRIDGE_SCALE, wobble=1.0)
-    ov = [fx('sparkle', td, xy=pt_px(c, add(hc, (0.0, 0.2, 0.0))), size=260, n=3)]
+    side = pt_px(c, hc)
+    ov = [fx('sparkle', td, xy=(side[0] + 300, side[1] - 120), size=150, n=3)]
     if td >= 0:
-        ov.append(fx('pop', td, xy=pt_px(c, add(hc, (0.5, -0.3, 0.3))), size=120))
+        ov.append(fx('pop', td, xy=(side[0] + 290, side[1] + 60), size=120))
     dbg = {'milo': face_px(c, MB, q), 'tip': pt_px(c, cow_tip(MB, q)), 'fwd': facing(c, MB, q)}
     return stair_frame(g, c, actors, dbg, ov, center=q['pos'], key=1.1)
 

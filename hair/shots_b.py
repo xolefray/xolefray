@@ -233,9 +233,9 @@ def room_frame(g, c, actors, dbg, ov=(), tilt=0.0, hole=0, extra=(), center=None
 
 # ================================================================== the cast
 MILO_A = (-0.35, 0.0, 1.7)            # where Milo stands before the landlord shoves him under the beam
-SAG_POS = (0.25, A['ceiling_y'], 1.45)
-SAG_SIZE = 2.4
-LL_B = (2.0, 0.0, 2.6)                 # landlord in S03 b2/b3 (front-right of Milo)
+SAG_POS = (0.25, A['ceiling_y'], 1.75)
+SAG_SIZE = 3.0
+LL_B = (1.35, 0.0, 2.8)                 # landlord in S03 b2/b3 (front-right of Milo)
 LL_B_YAW = -35.0
 
 
@@ -279,9 +279,17 @@ def bolt_head(i):
     return tuple((BOLT_FRAME @ np.r_[p, 1.0])[:3])
 
 
+NB_PHONE_Y = 4.0                       # rig default 3.75 (phone sat in the caption band in the drop shot)
+
+
 def neighbor_q(g, pos=NB_TOILET):
-    return T.toilet_sit({'pos': (pos[0], 0.0, pos[2] + 0.2), 'yaw': NB_YAW, 'sweat': 1, 'sweat_t': g,
+    q = T.toilet_sit({'pos': (pos[0], 0.0, pos[2] + 0.2), 'yaw': NB_YAW, 'sweat': 1, 'sweat_t': g,
                          'blink': blink_at(g, 2.3, 1.4)}, seat_y=HR.TOILET_SEAT, t=g)
+    j = 0.02 * math.sin(2 * math.pi * 7 * float(g))
+    for sd, sx in (('l', -0.1), ('r', 0.1)):           # phone held a touch higher than the rig default
+        q = T.reach(q, sd, T._body_pt(NB, q, sx, NB_PHONE_Y + j, 0.95), NB)
+        q['hand_' + sd] = 'fist'
+    return q
 
 
 def neighbor_items(g, flush_t=None):
@@ -291,7 +299,7 @@ def neighbor_items(g, flush_t=None):
 
 
 # ================================================================== S03 A: record scratch snap zoom
-CAM_3A_POS = add(MILO_A, (0.9, 4.75, 7.2))
+CAM_3A_POS = add(MILO_A, (1.2, 4.75, 10.0))
 CAM_3A_FOV0 = 34.0
 CAM_3A_ZOOM = 0.5                      # fov x (1 - this) after the snap
 CAM_3A_XY0 = (540, 800)                # mouth on screen before the snap
@@ -328,9 +336,9 @@ def _s03_a(g):
 
 
 # ================================================================== S03 B: the sag, landlord looks up
-CAM_3B_POS = (2.9, 2.6, 9.4)
-CAM_3B_FOV = 50.0
-CAM_3B_XY = (470, 430)                 # sag low point on screen
+CAM_3B_POS = (2.6, 3.2, 12.5)
+CAM_3B_FOV = 46.0
+CAM_3B_XY = (440, 560)                 # sag low point on screen
 CAM_3B_PUSH = 0.07
 SAG_K0 = 0.45
 GROAN_PUNCH = 0.1
@@ -373,16 +381,17 @@ def _s03_b(g):
 
 
 # ================================================================== S03 C: $20 + shove under the beam
-CAM_3C_POS = (1.4, 4.6, 10.6)
+CAM_3C_POS = (-0.2, 4.6, 10.8)
 CAM_3C_FOV = 40.0
 CAM_3C_PT = (0.6, 5.0, 1.2)
-CAM_3C_XY = (520, 600)
+CAM_3C_XY = (530, 600)
 CAM_3C_PUSH = 0.05
-LL_C = (1.75, 0.0, 2.35)
+LL_C = (1.25, 0.0, 2.4)
 LL_C_YAW = -40.0
 W_PROP = 20.92                          # placeholder overwritten below from words.json
 SHOVE_T0 = 0.0                          # set below
 SHOVE_DUR = 0.42
+BILL_K = 0.6                            # bill hand: fraction of the way from Milo's head to the landlord's
 SPROING_DUR = 4 * F
 
 
@@ -426,14 +435,21 @@ def _ll_c_q(g):
     tb = g - CUE['s03_b3']
     ts = g - SHOVE_T0
     k = smooth(ts / SHOVE_DUR)
-    pos = lerp(LL_C, add(LL_C, (-0.8, 0.0, -1.3)), k)
+    pos = lerp(LL_C, add(LL_C, (-0.35, 0.0, -0.9)), k)
     q = T.wave_bill({'pos': pos, 'yaw': LL_C_YAW, 'face': 'smug', 'blink': blink_at(g, 2.7, 0.9),
                      'head_yaw': 18.0}, t=g)
-    if ts > -0.12:                      # left mitt onto Milo's shoulder for the shove
-        qm = _milo_c_q(g)
-        sh = np.array(T.head_center(MB, qm)) + np.array([0.35, -0.95, 0.15])
-        q = T.reach(q, 'l', tuple(sh), LL)
-        q['hand_l'] = None
+    qm0 = _milo_c_q(g)
+    hm = np.array(T.head_center(MB, qm0))
+    hl = np.array(T.head_center(LL, dict(q, pos=pos)))
+    w = math.sin(2 * math.pi * 3.0 * g)
+    bh = hm + (hl - hm) * BILL_K + np.array([0.0, -0.55 - 0.75 * k + 0.06 * w, 0.55 + 0.3 * k])
+    q = T.reach(q, 'r', tuple(bh), LL)
+    q['hand_r'] = 'fist'
+    ka = smooth((ts + 0.2) / 0.16)       # left mitt swings from his hip onto Milo's shoulder for the shove
+    rest = np.array(T._body_pt(LL, q, -0.55, 2.9, 0.25))
+    sh = np.array(T.head_center(MB, qm0)) + np.array([0.35, -0.95, 0.15])
+    q = T.reach(q, 'l', tuple(rest + (sh - rest) * ka), LL)
+    q['hand_l'] = None if ka > 0.5 else 'fist'
     q['bend'] = 6.0 * math.sin(math.pi * clamp(ts / SHOVE_DUR))
     return q
 
@@ -448,7 +464,7 @@ def _s03_c(g):
     qm = _milo_c_q(g)
     ql = _ll_c_q(g)
     wave = clamp(1.0 - 0.6 * smooth((tr - 0.9) / 0.5)) if tr > 0 else 0.25
-    bill = HR.bill_20(T.bill_frame(LL, ql) @ trans(0, -0.05, 0.05) @ rot_y(LL_C_YAW * -0.6), crumple=0.45,
+    bill = HR.bill_20(T.bill_frame(LL, ql) @ trans(0, -0.05, 0.05) @ rot_y(-LL_C_YAW * 0.5), crumple=0.45,
                       t=g, wave=wave)
     actors = T.avatar_items(MB, qm) + T.avatar_items(LL, ql) + bill + sag_items(g)
     ov = []
@@ -469,7 +485,7 @@ CAM_3D_FOV = 42.0
 CAM_3D_PT = (0.0, 0.35, 0.1)
 CAM_3D_XY = (470, 820)
 CAM_3D_PUSH = 0.05
-CHUTE_SRC = (5.2, 5.2, 4.2)
+CHUTE_SRC = (2.6, 3.3, 2.0)
 POUR_LEAD = 0.16                       # concrete starts falling this long before the splorch peak
 SET_DUR = 0.4                          # mound -> crisp block
 
@@ -497,7 +513,7 @@ def _s03_d(g):
     if 0 <= kb < 1.0:
         actors += HR.concrete_block(kb, floor_c, size=size, yaw=yaw)
     pour = clamp((tp + POUR_LEAD) / 0.06) * (1 - smooth((tp - 0.35) / 0.3))
-    actors += HR.concrete_chute(g, CHUTE_SRC, floor_c, k=pour, width=1.0, drop=2.4)
+    actors += HR.concrete_chute(g, CHUTE_SRC, floor_c, k=pour, width=1.0, drop=1.5)
     ov = []
     if tp >= 0:
         ov.append(fx('pop', tp, xy=pt_px(c, add(floor_c, (0, 0.7, 0))), size=200))
@@ -508,17 +524,17 @@ def _s03_d(g):
 
 
 # ================================================================== S03 E: drill + 4 bolts
-CAM_3E_POS = (-2.3, 3.7, 8.4)
+CAM_3E_POS = (-1.2, 3.7, 9.0)
 CAM_3E_FOV = 38.0
 CAM_3E_PT = (0.45, 5.15, 0.3)
-CAM_3E_XY = (520, 640)
-CAM_3E_PUSH = 0.06
-LL_E = (1.75, 0.0, 1.25)
+CAM_3E_XY = (400, 640)
+CAM_3E_PUSH = 0.03
+LL_E = (1.3, 0.0, 1.3)
 LL_E_YAW = -75.0
 BOLT_T0 = 0.06                          # first bolt starts this long after fx_s03_drill
 BOLT_GAP = 0.36                          # s between bolt seats
 BOLT_SPIN = 0.2                          # s to spin in
-DRILL_DIR = (0.85, -0.05, 0.52)         # from the bolt head back toward the grip (drill points the other way)
+DRILL_DIR = (0.78, -0.5, 0.38)         # from the bolt head back toward the grip (drill points the other way)
 
 
 def bolt_seat_t(i):
@@ -582,7 +598,7 @@ def _s03_e(g):
     ql = {'pos': LL_E, 'yaw': LL_E_YAW, 'face': 'smug', 'head_yaw': 30.0, 'head_pitch': -12.0,
           'blink': blink_at(g, 2.6, 0.4), 'look': (-0.3, 0.3)}
     ql = T.reach(ql, 'r', tuple(grip), LL)
-    ql = T.reach(ql, 'l', tuple(grip + M[:3, 1] * 0.35 + M[:3, 2] * 0.25), LL)
+    ql = T.reach(ql, 'l', tuple(grip + M[:3, 2] * 0.55 + M[:3, 1] * 0.05), LL)
     ql['hand_r'] = ql['hand_l'] = 'fist'
     rev = 1.0 if 0 <= td < 1.75 else 0.3 * clamp((tb) / 0.1)
     c = aim(CAM_3E_POS, CAM_3E_PT, CAM_3E_FOV, CAM_3E_XY)
@@ -602,7 +618,8 @@ def _s03_e(g):
             ov.append(fx('pop', ti, xy=pt_px(c, bolt_head(i)), size=80))
     dbg = {'milo': face_px(c, MB, qm), 'll': face_px(c, LL, ql), 'b0': pt_px(c, bolt_head(0), 0.3),
            'b3': pt_px(c, bolt_head(3), 0.3), 'tip': pt_px(c, T.cowlick_tip(MB, qm)),
-           'fwdM': facing(c, MB, qm), 'fwdL': facing(c, LL, ql)}
+           'fwdM': facing(c, MB, qm), 'fwdL': facing(c, LL, ql),
+           'grip_err': (round(100 * float(np.linalg.norm(np.array(T.hand_world(LL, ql, 'r')) - grip))), 0)}
     return room_frame(g, c, actors, dbg, ov)
 
 
@@ -611,10 +628,10 @@ BOLTS_DONE = (5.0, 5.0, 5.0, 5.0)
 
 # ================================================================== S04 A: squint + yank
 CAM_4A_POS = (0.35, 4.85, 9.6)
-CAM_4A_FOV = 31.0
+CAM_4A_FOV = 33.0
 CAM_4A_PT = (0.0, 4.72, 0.0)
-CAM_4A_XY = (530, 830)
-CAM_4A_PUSH = 0.06
+CAM_4A_XY = (530, 800)
+CAM_4A_PUSH = 0.04
 YANK_ANT = 0.18                         # anticipation (rise) before the yank
 
 
@@ -646,7 +663,7 @@ def _s04_a(g):
     ty = g - CUE['fx_s04_grunt']
     q = _milo_4a_q(g)
     c = aim(CAM_4A_POS, CAM_4A_PT, CAM_4A_FOV, CAM_4A_XY)
-    c = zoom(c, CAM_4A_PUSH * smooth(tc / 1.6) + punch(ty, 3 * F, 0.1))
+    c = zoom(c, CAM_4A_PUSH * smooth(tc / 1.6) + punch(ty, 3 * F, 0.06))
     c = shake_px(c, ty, 14, 0.5, freq=21)
     actors = T.avatar_items(MB, q) + bolt_items(BOLTS_DONE)
     ov = [fx('speed', ty, dir='down', strength=0.7)] if 0 <= ty < 0.45 else []
@@ -656,17 +673,18 @@ def _s04_a(g):
 
 
 # ================================================================== S04 B/C: exterior BOOM
-CAM_4B_POS = (3.0, 2.2, 34.0)
-CAM_4B_FOV = 58.0
-CAM_4B_PT = (0.0, 15.0, -8.0)          # building front centre
-CAM_4B_XY = (520, 560)
+CAM_4B_POS = (3.0, 7.0, 58.0)
+CAM_4B_FOV = 50.0
+CAM_4B_PT = BK['building_base']         # building base centre
+CAM_4B_XY = (530, 1150)
 CAM_4B_PUSH = 0.03
 BOOM_LEAD = 0.08                        # jerk starts this long before the boom peak (mid-snap ON the peak)
 BOOM_PUNCH = 0.08
-CAM_4C_POS = (12.5, 1.6, 14.0)
-CAM_4C_FOV = 50.0
-CAM_4C_PT = (7.6, 5.5, -8.0)           # right edge of the shifted building, base
-CAM_4C_XY = (470, 640)
+SHIFT_AMP = 1.5                         # exterior jerk exaggerated (x BLOCK shift_dx) so it reads on a phone
+CAM_4C_POS = (0.5, 6.0, 30.0)
+CAM_4C_FOV = 40.0
+CAM_4C_PT = (6.6, 8.0, -8.0)           # the dark gap between the shifted building and the shop
+CAM_4C_XY = (720, 640)
 CAM_4C_PUSH = 0.05
 
 
@@ -674,11 +692,11 @@ def _boom_t():
     return CUE['fx_s04_boom_peak'] - BOOM_LEAD
 
 
-def _ext(g, c, extra_dust=True):
+def _ext(g, c, extra_dust=True, sedan=True):
     tb = _boom_t()
-    sh = B.jerk_k(g, tb)
-    wb = B.jerk_wobble(g, tb)
-    items = B.block_items(g, cam=c, shift=sh, wobble=wb, sign=False, sedan=True, atm=True)
+    sh = SHIFT_AMP * B.jerk_k(g, tb)
+    wb = 1.5 * B.jerk_wobble(g, tb)
+    items = B.block_items(g, cam=c, shift=sh, wobble=wb, sign=False, sedan=sedan, atm=True)
     tau = g - CUE['fx_s04_boom_peak']
     if tau >= 0 and extra_dust:
         base = add(BK['building_base'], (BK['shift_dx'] * sh, 0.4, 0.8))
@@ -709,24 +727,29 @@ def _s04_c(g):
     tb = g - CUE['s04_b3']
     c = aim(CAM_4C_POS, CAM_4C_PT, CAM_4C_FOV, CAM_4C_XY)
     c = zoom(c, CAM_4C_PUSH * smooth(tb / 1.6))
-    items, lk = _ext(g, c)
+    items, lk = _ext(g, c, sedan=False)
     lk['shadows'] = dict(lk['shadows'], center=CAM_4C_PT, radius=40)
     bb = BK['building_base']
-    sh = B.jerk_k(g, _boom_t())
+    sh = SHIFT_AMP * B.jerk_k(g, _boom_t())
     dbg = {'edge': pt_px(c, add(bb, (9 + BK['shift_dx'] * sh, 0.4, 0))), 'shop': pt_px(c, add(bb, (9, 0.4, 0)))}
     return {'cam': c, 'items': items, **lk, 'overlay': [], '_dbg': dbg}
 
 
 # ================================================================== S04 D: neighbour drops in on the toilet
-CAM_4D_POS = (0.2, 2.4, 9.2)
-CAM_4D_FOV = 50.0
-CAM_4D_PT = (-1.25, 4.4, 1.0)
-CAM_4D_XY = (520, 640)
+CAM_4D_POS = (-2.5, 2.6, 10.5)
+CAM_4D_FOV = 47.0
+CAM_4D_PT = None                        # = neighbour head (seated, tilted)
+CAM_4D_XY = (330, 840)
 CAM_4D_PUSH = 0.05
 DROP_DUR = 0.3                          # ceiling -> floor
 LAND_SQ = 0.22                          # squash amount on landing
 HOLE_O = (NB_TOILET[0], A['ceiling_y'], NB_TOILET[2])
 FLUSH_PUNCH = 0.07
+BURST_SIZE = 0.65
+BURST_OFF = (0.0, 0.0, -0.8)            # puffs a bit behind the neighbour so they never cover his face
+
+
+NB_HEAD = tw(T.head_center(NB, neighbor_q(0.0)), TILT)
 
 
 def _drop_y(g):
@@ -747,7 +770,7 @@ def _s04_d(g):
     look_up = smooth((tb - 0.35) / 0.2) * (1 - smooth((tc - 0.6) / 0.25))
     qm = milo_q(g, face='blank', look=(-0.45 * look_up - 0.4 * (tc > 0.6), 0.45 * look_up),
                 head_yaw=-12.0 * look_up - 10.0 * smooth((tc - 0.6) / 0.25) * (tc > 0.6))
-    c = aim(CAM_4D_POS, CAM_4D_PT, CAM_4D_FOV, CAM_4D_XY)
+    c = aim(CAM_4D_POS, NB_HEAD, CAM_4D_FOV, CAM_4D_XY)
     c = zoom(c, CAM_4D_PUSH * smooth(tb / 3.1) + punch(tc, 3 * F, 0.08) + punch(tl, 2 * F, 0.04)
              + punch(tf, 4 * F, FLUSH_PUNCH))
     c = shake_px(c, tc, 30, 0.5, freq=18)
@@ -768,7 +791,7 @@ def _s04_d(g):
             M = trans(*p) @ scale_m(1 + 0.6 * s, 1 - s, 1 + 0.6 * s) @ trans(-p[0], -p[1], -p[2])
         actors += xf_items(nb, M)
         if tc < 1.6:
-            actors += HR.drywall_burst(tc, HOLE_O, size=1.0, floor=0.0, hole=False)
+            actors += HR.drywall_burst(tc, add(HOLE_O, BURST_OFF), size=BURST_SIZE, floor=0.0, hole=False)
     else:
         # creaks: plaster dust trickles from the ceiling patch just before the crash
         tt = g - (CUE['fx_s04_crash'] - 0.6)
